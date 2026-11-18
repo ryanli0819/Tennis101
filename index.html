@@ -34,7 +34,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
   position: fixed; z-index: 5;
   top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 12px;
   padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
-  display: flex; align-items: center; justify-content: center; gap: 10px;
+  display: flex; align-items: center; justify-content: center; justify-content: safe center; gap: 10px;
   background: rgb(14 23 41 / .86); border-bottom: 1px solid var(--line);
   font-family: var(--f-num); font-size: 10px; line-height: 12px; color: var(--muted);
   font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden;
@@ -43,19 +43,27 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 .scorebug.live { opacity: .34; }
 .sb-tag { color: var(--ink); }
 .sb-tag.tag-tb { color: var(--ball); }
-.sb-p { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.sb-p { display: flex; align-items: center; gap: 4px; }   /* never narrower than its contents: score cells can't be overlapped */
 .sb-serve { width: 6px; height: 6px; flex: none; }
 .sb-serve i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--ball); }
 .sb-p .stripe { width: 3px; height: 9px; border-radius: 1px; flex: none; }
-.sb-p b { font-family: var(--f-name); font-size: 12px; line-height: 12px; font-weight: 700; letter-spacing: .02em; color: var(--ink); min-width: 3.2em; overflow: hidden; text-overflow: ellipsis; }
+.sb-p b { font-family: var(--f-name); font-size: 12px; line-height: 12px; font-weight: 700; letter-spacing: .02em; color: var(--ink); max-width: 10em; overflow: hidden; text-overflow: ellipsis; }
 .sb-p small { font-size: 10px; letter-spacing: .04em; }
 .sb-set { min-width: 7px; text-align: center; }
+.sb-set, .sb-cur, .sb-pts, .sb-serve, .sb-tag, .stripe { flex-shrink: 0; }   /* score cells never shrink; names and the call give way */
 .sb-set.won { color: var(--ink); font-weight: 600; }
 .sb-set sup { font-size: 10px; line-height: 10px; vertical-align: 0; position: relative; top: -2px; margin-left: 1px; margin-right: 2px; }
 .sb-cur { padding: 0 2px; background: var(--panel-2); color: var(--ink); font-weight: 600; }
 .sb-pts { min-width: 14px; padding: 0 2px; text-align: center; background: var(--ink); color: var(--chip-ink); font-weight: 600; }
 .sb-pts.adv { background: var(--ball); }
-.sb-call { color: var(--ink); min-width: 0; flex-shrink: 4; overflow: hidden; text-overflow: ellipsis; }   /* when space runs out the call shrinks first, then the names */
+.sb-call, .sb-to { min-width: 0; flex-shrink: 4; overflow: hidden; text-overflow: ellipsis; }   /* when space runs out these shrink first, then the names */
+.sb-call { color: var(--ink); }
+/* Too wide (fitScore adds the next level until it fits): t1 drops the call, "TO SERVE" and country codes; t2 drops BEST OF
+   and cuts names to ~6 letters; t3 to ~3. Every score cell always stays; the full score is in the aria-label. */
+.scorebug.t1 .sb-call, .scorebug.t1 .sb-to, .scorebug.t1 .sb-p small { display: none; }
+.scorebug.t2 .sb-bo { display: none; }
+.scorebug.t2 .sb-p b { max-width: 5em; }
+.scorebug.t3 .sb-p b { max-width: 2.6em; }
 .sb-short { display: none; }
 /* Narrow: same items, shorter words (BEST OF 3 → BO3, TIEBREAK · FIRST TO 7 → TB 7); country codes and "<NAME> TO SERVE"
    leave the strip (the yellow serve dot shows the server; both stay in the scoreboard's aria-label for screen readers). */
@@ -382,7 +390,16 @@ function renderScore() {                                  // one thin strip acro
   // The play bar's Undo / Point buttons are gone (HQ-20261118-002); keep this null-safe in case a sibling PR adds them back.
   const undoBtn = document.getElementById("undoBtn"); if (undoBtn) undoBtn.disabled = history.length === 0;
   ["ptA", "ptB"].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = S.over || rally !== null; });
+  fitScore();
 }
+function fitScore() {                                     // drop the least-needed words until the strip fits (see .t1 / .t2)
+  bug.classList.remove("t1", "t2", "t3");
+  const squeezed = el => el.offsetParent && el.clientWidth < Math.min(el.scrollWidth, 30);   // a call cut to a stub says nothing
+  const fits = () => bug.scrollWidth <= bug.clientWidth + 1 && ![...bug.querySelectorAll(".sb-call, .sb-to")].some(squeezed);
+  for (const t of ["t1", "t2", "t3"]) { if (fits()) break; bug.classList.add(t); }
+}
+addEventListener("resize", fitScore);
+if (document.fonts) document.fonts.ready.then(fitScore);
 
 /* =====================================================================
    COURT + CAMERA (broadcast view from behind Sinner; pixel buffer)
