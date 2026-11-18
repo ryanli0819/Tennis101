@@ -65,25 +65,26 @@ Sections in the script, top to bottom:
 - Umpire call says the **server's score first** ("30–15", "15 ALL", "LOVE ALL").
 
 ## Scoreboard layout (must stay like this)
-- Fixed to the **bottom-left corner**, raised **1/8 of the screen height** from the bottom (`bottom: 12.5%`), with a 16 px side gutter.
-- Header row: `SET n` (or `TIEBREAK · FIRST TO 7/10` in ball-yellow) and `BEST OF 3/5`.
-- One row per player: serve dot (yellow ball, shown only next to the current server), color stripe, surname, country code, one column per finished set (winner's games bright, loser's dim), current-set games (shaded), current points (light chip).
-- Footer: umpire call on the left, `<NAME> TO SERVE` on the right.
-- **While a point is being played the scoreboard goes semi-transparent (`.live` → opacity 0.34) but stays visible.** It returns to full opacity ~0.9 s after the point ends.
+Ryan's decision (Nov 18, HQ-20261118-002): the scoreboard is **one thin row across the top** that never covers the players or the ball and takes no taps. This replaces the old bottom-left board.
+- Fixed to the top edge (`top: env(safe-area-inset-top)`), full width, **12 px row + 1 px rule = 13 px tall**, so it ends above the stamina bars and camera hint (top 14 px) and the serve-cam inset frame (top 13 px). `pointer-events: none`; text can't be selected.
+- Left to right: `SET n` (or `TIEBREAK · FIRST TO 7/10` in ball-yellow) · `BEST OF 3/5` · per player: serve dot (only next to the current server), colour stripe, surname, country code, one cell per finished set (winner's games bright, loser's dim; tiebreak score as a superscript), current-set games (shaded), current points (light chip) · umpire call · `<NAME> TO SERVE` (`<NAME> WINS` at the end).
+- At ≤ 480 px wide it shortens: `TB 7`, `BO3`, no country codes, no "TO SERVE" (the serve dot shows the server). If the row still doesn't fit (best of 5, long names), the umpire call shrinks first, then the surnames get an ellipsis. The full score is always in the `aria-label` (`aria-live="polite"`).
+- **While a point is being played the scoreboard goes semi-transparent (`.live` → opacity 0.34) but stays visible.** It returns to full opacity ~0.9 s after the point ends; no fade with `prefers-reduced-motion`.
 
 ## Controls (temporary, for testing until real gameplay exists)
 - Points serve **by themselves**: ~4 s after a point (`BETWEEN_POINTS`), with a 2 s READY countdown; 2.5 s after a fault or let. No key starts a point.
 - Every serve: GET SET (~1 s, position) → the bounce routine (2 bounces; Sinner's 1st serve uses his real routine frames) → windup → contact; the camera moves close behind the server (serve cam) so the whole windup shows. Serves curve (1st: flat-slice, low; 2nd: kick, high arc, jumps after the bounce). `planServe` decides fault / net / let / ace; `ACE_CHANCE` stores the ace probability (perfect spot + receiver on the wrong side). Second serves use Sinner's real 2nd-serve motion.
-- **E** held as you hit (or the touch Slice button) = **slice / drop shot**: short, low and slow, so your opponent must come forward.
-- **Esc** = pause (Resume / New match). Exit buttons only on side screens (locker room ✕ Exit, help Close) — none on the welcome page or during a match (Ryan's rule).
+- **No on-screen buttons or selectable text during play** (Ryan, Nov 18). Buttons exist only on the pause overlay, the game-over screen and the start flow / locker room. During play the court and HUD have `user-select: none` and `-webkit-touch-callout: none`.
+- **E** held as you hit = **slice / drop shot**: short, low and slow, so your opponent must come forward. (`setSliceArmed(on)` arms one touch slice; it disarms after one shot.)
+- **Esc**, or a **two-finger tap** on touch, = pause (Resume / New match on the overlay; focus goes to Resume). Two fingers land within 0.25 s, move < 10 px and lift within 0.45 s (`src/hud/pause-tap.js`); it never moves your player. Exit buttons only on side screens (locker room ✕ Exit, help Close) — none on the welcome page or during a match (Ryan's rule).
 - **Space** = slide in the direction you're moving (clay ~2.4 m, hard ~1.6 m, grass ~1.3 m; Agility adds a little; stamina cost, short recovery, cooldown).
 - **WASD** (W forward toward the net, S back, A left, D right) or drag on the court (touch): move your player — always, including walking to your serving spot during GET SET (the server is held to the legal area behind the baseline). Speed comes from the body + the Speed skill.
 - **Arrow keys** or click/tap the service box: aim your serve. **V**: serve cam ↔ first person.
 - Past the service line toward the net, the camera switches to the **net camera** (low, behind you) for volleys; it switches back when you retreat.
-- Shift / "Split step": split-step hop.
-- 1 / "Point <you>", 2 / "Point <opponent>": award a point manually (A and L now move the player).
-- Z / "Undo": restores the previous state (history stack of JSON snapshots).
-- "New match" → start flow at match length; "← Home" → welcome page (with Back to match while a match is on).
+- **Shift**: split-step hop.
+- Touch moves for slide, split step and slice are the Controls Designer's gestures (`src/controls/gestures.js`); the two-finger tap is reserved for pause.
+- Test keys: **1** / **2** award a point to you / your opponent (A and L now move the player); **Z** undoes the last point (history stack of JSON snapshots).
+- New match: Esc → New match (start flow at match length), or the game-over screen.
 - An oval stadium bowl surrounds the court, packed with people (`STADIUM`, `drawStadium`, `crowdPattern`); players animate from `src/animation/run-cycle.js`: a 20-frame stride cycle per player (`Anim.GAIT`) for each direction — run away, run toward, back-pedal, side run (body turned, profile) and side-step shuffle — plus plant, ready, split and slide.
 - Light: `LIGHTS[surface]` gives the shadow direction(s) (one sun by day, four floodlights at night), the stands' shade on the court and the sun glow; `drawShadows` casts body and ball shadows, `drawSunlight` adds the warm grade. The ball (`drawBall`, `BALL_R`) is round with felt, seam and highlight. `Anim.frame` cross-fades poses for 0.2 s when the movement changes.
 - Each surface has its own sky and light (`SCENES`): grass = summer afternoon, clay = warm late afternoon, hard = night under floodlights. Each pro wears an outfit per court (`ROSTER[].outfits`).
@@ -91,7 +92,7 @@ Sections in the script, top to bottom:
 ## Conventions
 - Units are metres and seconds everywhere in game logic.
 - Colors are CSS tokens in `:root`; the page is a deliberate single dark look (night match).
-- Keep it working at phone width (~400 px) as well as desktop; controls wrap.
+- Keep it working at phone width (~320–400 px) and landscape phones as well as desktop; nothing in the HUD may cover the players or the ball.
 - Respect `prefers-reduced-motion`.
 - When this grows past one file, split into `scoring.js`, `render.js`, `players.js`, `rally.js` without changing the scoring behavior. Keep a quick test of the scoring rules (deuce, AD in/out, 7–5, tiebreak to 7 and 10, serve after tiebreak, best-of-3 and best-of-5 finish).
 
