@@ -427,10 +427,7 @@ const AS = 3;
    The 30-FPS tier drops to the 1× buffer to cut fill rate. px is CSS pixels per buffer pixel (basePx / PX). */
 let PX = 1, px = 3, fpsTier = 120, dpr = 1, cssW = 0, cssH = 0;
 const abuf = document.createElement("canvas"), actx = abuf.getContext("2d");
-const q = v => Math.round(v * AS) / AS;                  // snap to the actor layer's finer pixel grid
-// Centre of a crisp PX-wide stroke: the pixel row/column that contains v when PX is odd (floor+0.5),
-// or the integer grid when PX is even. Not round+0.5: that systematically sat the line nearer the camera than the ball.
-const snapStroke = v => PX % 2 ? Math.floor(v) + 0.5 : Math.round(v);
+const q = v => Math.round(v * AS) / AS;                  // snap to the actor layer's finer pixel grid (ball, trail, shadows, court lines)
 let BW = 320, BH = 200, F = 150, HZ = 60;
 const COURT = { L: 11.885, DBL: 5.485, SGL: 4.115, SVC: 6.40 };
 /* Camera. BROADCAST = high behind the baseline. When you cross the NET_LINE toward the net, the camera
@@ -578,17 +575,24 @@ function poly(pts, color) {
 }
 function line(x1, y1, x2, y2, w = 0.05) {
   const a = proj(x1 - w, y1), c = proj(x2 + w, y2), a2 = proj(x1 + w, y1), c2 = proj(x2 - w, y2);
-  // draw as thin quad so far lines stay ~1px
+  // Horizontal fills share the ball's q() grid, then snap to whole actor pixels so a PX-tall line stays crisp (centre within 1/(2·AS) of q).
   const p1 = proj(x1, y1), p2 = proj(x2, y2);
   b.strokeStyle = "#f4f6f8"; b.lineWidth = PX; b.fillStyle = "#f4f6f8";
   const dx = p2.x - p1.x, dy = p2.y - p1.y;
-  if (Math.abs(dx) >= Math.abs(dy)) {                      // mostly horizontal: snap only y so the stroke is one crisp pixel row, centre = snapStroke
-    const y = snapStroke((p1.y + p2.y) / 2);
-    b.fillRect(Math.min(p1.x, p2.x), y - PX / 2, Math.abs(dx), PX);
-  } else {                                                 // mostly vertical: snap only x (perspective sidelines stay slanted, no y-bias)
+  if (Math.abs(dx) >= Math.abs(dy)) {                      // mostly horizontal: snap y onto q, then to whole actor pixels (crisp, no AA fringe)
+    const y = q((p1.y + p2.y) / 2);
+    // 3 actor rows cannot be centred on an integer actor coord; closest block is ≤ 1/(2·AS) from q.
+    const yA = Math.round((y - PX / 2) * AS) / AS;
+    b.fillRect(Math.min(p1.x, p2.x), yA, Math.abs(dx), PX);
+  } else {                                                 // mostly vertical: snap only x onto q (sidelines stay slanted)
     b.lineWidth = PX; b.beginPath();
-    b.moveTo(snapStroke(p1.x), p1.y); b.lineTo(snapStroke(p2.x), p2.y); b.stroke();
+    b.moveTo(q(p1.x), p1.y); b.lineTo(q(p2.x), p2.y); b.stroke();
   }
+}
+function drawCourtLines() {                               // on the actor layer (AS=3), so q() centres are actual pixels, not 1×-buffer fringes
+  const { L, DBL, SGL, SVC } = COURT;
+  [[-DBL, -L, DBL, -L], [-DBL, L, DBL, L], [-DBL, -L, -DBL, L], [DBL, -L, DBL, L], [-SGL, -L, -SGL, L], [SGL, -L, SGL, L],
+   [-SGL, -SVC, SGL, -SVC], [-SGL, SVC, SGL, SVC], [0, -SVC, 0, SVC], [0, -L, 0, -L + 0.2], [0, L, 0, L - 0.2]].forEach(l => line(...l));
 }
 
 /* Court surfaces. Colours here; pace (ball speed after the bounce) and bounce height used by the point flow.
@@ -614,9 +618,6 @@ function drawCourt() {
     }
     for (const sy of [-1, 1]) poly([proj(-2.6, sy * 10.9), proj(2.6, sy * 10.9), proj(2.2, sy * 13.2), proj(-2.2, sy * 13.2)], su.worn);
   }
-  const { L, DBL, SGL, SVC } = COURT;
-  [[-DBL, -L, DBL, -L], [-DBL, L, DBL, L], [-DBL, -L, -DBL, L], [DBL, -L, DBL, L], [-SGL, -L, -SGL, L], [SGL, -L, SGL, L],
-   [-SGL, -SVC, SGL, -SVC], [-SGL, SVC, SGL, SVC], [0, -SVC, 0, SVC], [0, -L, 0, -L + 0.2], [0, L, 0, L - 0.2]].forEach(l => line(...l));
   const st = LIGHT().stand;
   if (st) {                                               // the stands' shadow over part of the court, with a soft edge
     const y0 = Math.max(st.y0, -CAM_BACK + 0.5), y1 = Math.max(y0 + 0.1, st.y1);
@@ -1727,14 +1728,12 @@ const BALL_BOOST_NEAR = 2.0, BALL_BOOST_FAR = 1.25;     // GAME-DESIGN: Ryan's c
 function ballBoost(y) { const u = Math.min(1, Math.max(0, (y + COURT.L) / (2 * COURT.L))); return BALL_BOOST_NEAR + (BALL_BOOST_FAR - BALL_BOOST_NEAR) * u; }
 function ballRadiusPx(p, y) { return Math.min(BALL_R_PX_MAX * PX, Math.max(BALL_R_PX_MIN * PX, BALL_R * p.s) * (y == null ? 1 : ballBoost(y))); }  // floors in design pixels, so CSS size holds at 2×
 function drawBall(ball, inset = false) {
-  const p = proj(ball.x, ball.y, ball.z), r = ballRadiusPx(p, ball.y);
-  const snap = inset ? q : snapStroke;                     // main view: same crisp grid as court lines; inset does not snap (keeps q)
-  const cx = snap(p.x), cy = snap(p.y);
+  const p = proj(ball.x, ball.y, ball.z), r = ballRadiusPx(p, ball.y), cx = q(p.x), cy = q(p.y);
   const tr = ball._trail || (ball._trail = []);
   const sp = tr.length ? Math.hypot(ball.x - tr[0].x, ball.y - tr[0].y, ball.z - tr[0].z) : 0;
   if (sp > 0.12 && !matchMedia("(prefers-reduced-motion: reduce)").matches)      // moving fast: a short fading trail
     tr.slice(0, 3).forEach((o, k) => { const t = proj(o.x, o.y, o.z);
-      b.fillStyle = `rgba(216,238,76,${0.22 - k * 0.06})`; b.beginPath(); b.arc(snap(t.x), snap(t.y), r * (0.9 - k * 0.15), 0, Math.PI * 2); b.fill(); });
+      b.fillStyle = `rgba(216,238,76,${0.22 - k * 0.06})`; b.beginPath(); b.arc(q(t.x), q(t.y), r * (0.9 - k * 0.15), 0, Math.PI * 2); b.fill(); });
   if (!inset) { tr.unshift({ x: ball.x, y: ball.y, z: ball.z }); tr.length = Math.min(tr.length, 4); }
   const lx = litLeft() ? -1 : 1;
   const R_TINY = 2.5 * PX, R_SEAM = 4.5 * PX;            // GAME-DESIGN: under 2.5 design-px, skip seam/halo (they turn to mush); seam only when the two-arc curve can read. *PX so the CSS thresholds hold on the 2× buffer.
@@ -2898,6 +2897,7 @@ function frame(now) {
   actx.setTransform(1, 0, 0, 1, 0, 0); actx.clearRect(0, 0, abuf.width, abuf.height);
   actx.setTransform(AS, 0, 0, AS, 0, 0); actx.imageSmoothingEnabled = false;
   b = actx;                                              // actors go on the finer layer, far to near
+  drawCourtLines();                                      // lines on the 1/AS grid, under shadows (same stack as when they lived on buf)
   drawShadows();                                         // cast shadows first: everything stands on top of them
   items.sort((a, c) => c.y - a.y).forEach(it => it.draw());
   b = bMain;
