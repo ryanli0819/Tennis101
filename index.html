@@ -156,10 +156,13 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 }
 /* No selectable text, no callouts during play (touch long-press). Menus and overlays (.overlay, the start flow) keep normal text. */
 #court, .scorebug, .stamina, .callout, .ready, .toast, .cam-tag, .stick { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* HUD text never takes a tap: a drag that starts on the toast or the camera tag still reaches the court. */
+.toast, .cam-tag { pointer-events: none; }
 /* The camera tag's "V" hint is keyboard-only: hide it on touch screens. */
 @media (pointer: coarse) { .cam-tag { display: none !important; } }
 /* Key hints in the GET SET line are keyboard-only too. */
-@media (pointer: coarse) { .kb-hint { display: none; } }
+.ready .kb-hint { display: inline; margin: 0; font-size: inherit; }
+@media (pointer: coarse) { .ready .kb-hint { display: none; } }
 </style>
 
 <canvas id="court" aria-label="Pixel tennis court: Jannik Sinner near side, Carlos Alcaraz far side"></canvas>
