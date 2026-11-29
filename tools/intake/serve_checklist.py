@@ -24,7 +24,7 @@ VIDEO = (".mov", ".mp4", ".m4v")
 
 roster = re.findall(r'id: "([a-z-]+)", name: "([^"]+)", hand: "([LR])"', open(os.path.join(ROOT, "src/serve/motion/roster-serves.js")).read())
 stab = open(os.path.join(ROOT, "datasets/serves/tools/stabilize_serves.py")).read()
-clip_players = set(re.search(r"CLIP_PLAYERS = \[([^\]]*)\]", stab).group(1).replace('"', "").replace(" ", "").split(","))
+clip_players = set(n.strip().strip('"') for n in re.search(r"CLIP_PLAYERS = \[([^\]]*)\]", stab).group(1).split(",") if n.strip())
 clip_players.add("alcaraz")                                  # alcaraz-tracked.js (Ryan's leg-overlay clip)
 used_text = "".join(open(f).read()[:400000] for f in glob.glob(os.path.join(ROOT, "src/serve/motion/*-serve.js")))
 used_text += open(os.path.join(ROOT, "datasets/serves/tools/export_motion.py")).read()
@@ -45,6 +45,10 @@ CHECKED = {
     "de-minaur": [("1st", "https://www.youtube.com/watch?v=LvA9IJcS2ok", "✓ from 4:10, front view"), ("2nd", "https://www.youtube.com/watch?v=2TUIxZtAWnM", "slice serve")],
     "jodar": [("1st", "https://www.youtube.com/watch?v=jNnhYeRfyYo", "✓ 26-38 s")],
 }
+
+
+# Clips that are in but cannot be used, and why (Nov 29)
+UNUSABLE_SECOND = {"fils": "⚠️ in, not usable: the reel ramps its slow motion; refetch a real-speed or evenly slowed 2nd serve"}
 
 
 def own_videos(pid):
@@ -136,20 +140,23 @@ for pid, name, hand in roster:
     comp = [c for c in PEOPLE.get(pid, {}).get("clips", []) if str(c.get("stroke", "")).startswith("serve") and c.get("keypoints")]
     links = CHECKED.get(pid) or [("1st" if c["stroke"] == "serve1" else "2nd", c["url"], c.get("notes", "")[:60])
                                  for c in PEOPLE.get(pid, {}).get("clips", []) if str(c.get("stroke", "")).startswith("serve") and c.get("url")][:2]
-    if pid in clip_players:
+    own_js = os.path.join(ROOT, f"src/serve/motion/{pid}-serve.js")
+    own_text = open(own_js).read() if os.path.exists(own_js) else ""
+    if pid in clip_players and ('"first":{' in own_text or pid == "alcaraz"):
         first = "✅ in, used"
-    elif vids:
+    elif [v for v in vids if v not in second_clip(vids)]:
         first = "📥 in, rebuild next"
     elif comp:
         first = "🟡 compilation segment only"
     else:
         first = "❌ fetch"
     sec_v = second_clip(vids)
-    own_js = os.path.join(ROOT, f"src/serve/motion/{pid}-serve.js")
     if pid in clip_players and os.path.exists(own_js) and '"second":{' in open(own_js).read():
         second = "✅ in, used"
     elif pid == "alcaraz":
         second = "✅ same clip (one serve)"
+    elif sec_v and pid in UNUSABLE_SECOND:
+        second = UNUSABLE_SECOND[pid]
     elif sec_v:
         second = "📥 in, rebuild next"
     else:

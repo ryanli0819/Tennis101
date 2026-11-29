@@ -12,14 +12,14 @@ Quality: the player should fill most of the frame height (at least ~550 px tall)
 | Jannik Sinner | R | ✅ in, used | ✅ in, used | 6 | 1 |
 | Carlos Alcaraz | R | ✅ in, used | ✅ in, used | 13 | 4 |
 | Ben Shelton | L | ✅ in, used | ❌ fetch | 2 | 2 |
-| Daniil Medvedev | R | 📥 in, rebuild next | ❌ fetch | 2 | 2 |
+| Daniil Medvedev | R | ✅ in, used | ❌ fetch | 2 | 2 |
 | Flavio Cobolli | R | ✅ in, used | ✅ in, used | 3 | 0 |
-| Arthur Fils | R | ✅ in, used | 📥 in, rebuild next | 2 | 0 |
+| Arthur Fils | R | ✅ in, used | ⚠️ in, not usable: the reel ramps its slow motion; refetch a real-speed or evenly slowed 2nd serve | 2 | 0 |
 | Frances Tiafoe | R | ✅ in, used | ✅ in, used | 2 | 0 |
 | Alex de Minaur | R | ✅ in, used | ❌ fetch | 2 | 3 |
 | Rafael Jódar | R | ✅ in, used | ✅ in, used | 2 | 0 |
 | Novak Djokovic | R | ✅ in, used | ✅ in, used | 2 | 2 |
-| Taylor Fritz | R | ✅ in, used | ✅ in, used | 1 | 4 |
+| Taylor Fritz | R | 🟡 compilation segment only | ✅ in, used | 1 | 4 |
 | Felix Auger-Aliassime | R | ✅ in, used | ❌ fetch | 2 | 0 |
 | Tommy Paul | R | ✅ in, used | ❌ fetch | 2 | 0 |
 | Jiri Lehecka | R | ✅ in, used | ✅ in, used | 4 | 0 |
@@ -91,6 +91,7 @@ GOOD: every joint readable · USABLE: works, a sharper or closer clip would be b
 - [ ] **Alex de Minaur**: 2nd serve
   - 1st: https://www.youtube.com/watch?v=LvA9IJcS2ok (✓ from 4:10, front view)
   - 2nd: https://www.youtube.com/watch?v=2TUIxZtAWnM (slice serve)
+- [ ] **Taylor Fritz**: 1st serve
 - [ ] **Felix Auger-Aliassime**: 2nd serve
   - 1st: https://www.youtube.com/watch?v=Bdmb1ZOSQa8 (Felix Auger-Aliassime Serve [Slow Motion].)
 - [ ] **Tommy Paul**: 2nd serve
