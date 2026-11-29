@@ -31,4 +31,8 @@ whenever a step's number gets worse.
 - Bone length range over the whole serve (should be one value).
 - Worst frame-to-frame jump per joint, with its time — spikes cluster at tracker failures and solver flips.
 - Which side the toss arm and racket are on as the **user** sees them (near end, from behind), not as stored.
+- Judge that side with **both hands**: a side-on server tosses along his centre line, so the toss hand alone is a coin
+  flip and mirrored a left-hander. The racket hand hangs clearly on the hitting side up to the trophy; weight it more.
+- A clip that opens on a close-up and cuts to the wide view gets a high picture grade from the close-up: grade and
+  read events only on the part the serve uses.
 - Contact: wrist height and arm straightness on the frame the game strikes the ball.

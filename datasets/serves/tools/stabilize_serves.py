@@ -16,7 +16,7 @@ What it does to each serve (all in body heights, x = player's right, y = up, z =
     come from his roster serve at the same phase (events mapped piecewise: start, tossRelease, trophy, contact, finish).
 Usage: python3 -I datasets/serves/tools/stabilize_serves.py
 """
-import json, math, re, sys
+import json, os, math, re, sys
 from pathlib import Path
 import numpy as np
 
@@ -74,7 +74,7 @@ def rows_to_arrays(rows):
 
 # Pros whose serve follows their own clip (x and height from the clip, depth from the roster serve at the same phase).
 # Files are written by export_motion.py; the roster serve still supplies depth, heels, toes, ears and index fingers.
-CLIP_PLAYERS = ["sinner", "zverev", "shelton", "federer", "djokovic", "tiafoe", "nadal", "cobolli", "kyrgios"]
+CLIP_PLAYERS = ["sinner", "zverev", "shelton", "federer", "djokovic", "tiafoe", "nadal", "cobolli", "kyrgios", "mensik", "de-minaur"]
 
 
 def read_clips():
@@ -411,6 +411,18 @@ def seen_toss_side(tq, S, E, hand):
     return float(want * (S[m, IX[toss + "Wrist"], 0] - pel[:, 0] - (S[m, IX[toss + "Shoulder"], 0] - mid[:, 0])).mean())
 
 
+def seen_racket_side(tq, S, E, hand):
+    """Where the user sees the racket hand from the start to the trophy (+ = the hitting side). The racket hangs on the
+    hitting side of the hips through the bounces, toss and trophy. Nov 28: Shelton (lefty) and Mensik's 1st showed the
+    racket on the wrong side: a side-on server tosses along his centre line, so the toss hand alone was a coin flip."""
+    hit = "left" if hand == "L" else "right"; want = 1 if hand == "R" else -1
+    w = (tq >= E["start"]) & (tq <= E["trophy"])
+    if w.sum() < 2:
+        return 0.0
+    pel = (S[w, IX["leftHip"]] + S[w, IX["rightHip"]]) / 2
+    return float(want * (S[w, IX[hit + "Wrist"], 0] - pel[:, 0]).mean())
+
+
 def contact_at_peak(tq, S, ev, hand, reach=0.2):
     """Ryan, Nov 24: hitting points were far too low (some clips marked contact 1.5-1.7 m up). Contact is where the
     racket hand is highest, searched within 0.2 s of the clip's mark and after the toss; finish is kept after it."""
@@ -636,7 +648,9 @@ def main():
                 src = clip["source"] + " + depth from " + sv["id"] + ("" if not clip.get("knownEvents") else " (start filled from it)")
             before = (bone_spread(J0), jitter(t0, J0), foot_slide(t0, J0))
             tq, S, L, locks = stabilize(t0, J0, ev, hand)
-            flipx = seen_toss_side(tq, S, ev, hand) < 0
+            # toss hand and racket hand both vote; the racket hand counts double (it hangs clearly to one side)
+            side_votes = (round(seen_toss_side(tq, S, ev, hand), 3), round(seen_racket_side(tq, S, ev, hand), 3))
+            flipx = side_votes[0] + 2 * side_votes[1] < 0
             if flipx:  # the user would see the toss arm on the wrong side: turn x round (bones and pinned feet are unchanged)
                 S = S.copy(); S[:, :, 0] *= -1
             turned = "turned" if flipx and turned else "sideways" if flipx else "depth" if turned else None
@@ -650,7 +664,7 @@ def main():
             after = (bone_spread(S), jitter(tq, S, t0), foot_slide(tq, S))
             out.setdefault(p["id"], {})[role] = {
                 "id": sv["id"], "source": src, "events": ev, "hz": HZ, "t0": round(float(tq[0]), 4),
-                "bonesM": {g: round(v * 1, 4) for g, v in L.items()}, "planted": locks, "turned": turned, "facingVotes": votes, "contactMovedS": moved, "travel": travel, "style": styled.get("seen"),
+                "bonesM": {g: round(v * 1, 4) for g, v in L.items()}, "planted": locks, "turned": turned, "facingVotes": votes, "sideVotes": side_votes, "contactMovedS": moved, "travel": travel, "style": styled.get("seen"),
                 "before": dict(zip(("boneSpreadPct", "jitterPct", "footSlidePct"), before)),
                 "after": dict(zip(("boneSpreadPct", "jitterPct", "footSlidePct"), after)),
                 "rows": [[round(float(x), 4) for x in fr.reshape(-1)] for fr in S],

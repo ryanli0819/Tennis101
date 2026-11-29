@@ -13,21 +13,21 @@ Quality: the player should fill most of the frame height (at least ~550 px tall)
 | Carlos Alcaraz | R | ✅ in, used | ✅ in, used | 13 | 4 |
 | Ben Shelton | L | ✅ in, used | ❌ fetch | 2 | 2 |
 | Daniil Medvedev | R | 🟡 compilation segment only | ❌ fetch | 0 | 2 |
-| Flavio Cobolli | R | ✅ in, used | ❌ fetch | 1 | 0 |
+| Flavio Cobolli | R | ✅ in, used | ✅ in, used | 3 | 0 |
 | Arthur Fils | R | ❌ fetch | ❌ fetch | 0 | 0 |
 | Frances Tiafoe | R | ✅ in, used | ✅ in, used | 2 | 0 |
-| Alex de Minaur | R | 🟡 compilation segment only | ❌ fetch | 0 | 3 |
+| Alex de Minaur | R | ✅ in, used | ❌ fetch | 2 | 3 |
 | Rafael Jódar | R | ❌ fetch | ❌ fetch | 0 | 0 |
 | Novak Djokovic | R | ✅ in, used | ✅ in, used | 2 | 2 |
 | Taylor Fritz | R | 🟡 compilation segment only | ❌ fetch | 0 | 4 |
 | Felix Auger-Aliassime | R | ❌ fetch | ❌ fetch | 0 | 0 |
 | Tommy Paul | R | ❌ fetch | ❌ fetch | 0 | 0 |
 | Jiri Lehecka | R | ❌ fetch | ❌ fetch | 0 | 0 |
-| Jakub Mensik | R | ❌ fetch | ❌ fetch | 0 | 0 |
+| Jakub Mensik | R | ✅ in, used | ✅ in, used | 2 | 0 |
 | Alejandro Davidovich Fokina | R | ❌ fetch | ❌ fetch | 0 | 0 |
 | Brandon Nakashima | R | ❌ fetch | ❌ fetch | 0 | 0 |
 | Learner Tien | L | ❌ fetch | ❌ fetch | 0 | 0 |
-| Roger Federer | R | ✅ in, used | ❌ fetch | 1 | 0 |
+| Roger Federer | R | ✅ in, used | ✅ in, used | 2 | 0 |
 | Rafael Nadal | L | ✅ in, used | ❌ fetch | 1 | 0 |
 | Nick Kyrgios | R | ✅ in, used | ❌ fetch | 3 | 0 |
 
@@ -45,11 +45,18 @@ GOOD: every joint readable · USABLE: works, a sharper or closer clip would be b
 | Alexander Zverev | zverev serve sidebackview.mov | GOOD | 661 px | 1.4 % | 0.97 | 0.79 | 748x1618 | 55 |  |
 | Ben Shelton | shelton serve backview.mov | GOOD | 753 px | 1.9 % | 0.97 | 0.72 | 748x1618 | 55 |  |
 | Ben Shelton | shelton serve motion.mov | GOOD | 1004 px | 2.9 % | 0.87 | 0.43 | 1116x1924 | 31 |  |
+| Flavio Cobolli | Cobolli first serve (2).mov | REFETCH | 180 px | 2.8 % | 0.99 | 0.78 | 592x738 | 53 | player only 179 px tall |
+| Flavio Cobolli | Cobolli second serve.mov | REFETCH | 207 px | 2.7 % | 0.98 | 0.71 | 592x738 | 46 | player only 207 px tall |
 | Flavio Cobolli | cobolli first serve.mov | USABLE | 291 px | 2.2 % | 0.98 | 0.76 | 494x838 | 48 | player only 290 px tall: body readable, hands and racket too small |
 | Frances Tiafoe | Tiafoe First Wide.mov | USABLE | 388 px | 2.0 % | 0.98 | 0.7 | 494x820 | 45 | player only 388 px tall: body readable, hands and racket too small |
 | Frances Tiafoe | Tiafoe Second .mov | USABLE | 400 px | 1.8 % | 0.98 | 0.7 | 494x820 | 42 | player only 399 px tall: body readable, hands and racket too small |
+| Alex de Minaur | Minaur First serve2.mov | REFETCH | 212 px | 2.6 % | 0.98 | 0.74 | 592x738 | 46 | player only 211 px tall |
+| Alex de Minaur | de Minuar First serve.mov | REFETCH | 199 px | 2.6 % | 0.99 | 0.73 | 592x738 | 50 | player only 198 px tall |
 | Novak Djokovic | Djokovic First.mov | USABLE | 371 px | 1.7 % | 0.98 | 0.73 | 434x802 | 44 | player only 370 px tall: body readable, hands and racket too small |
 | Novak Djokovic | Djokovic Second.mov | USABLE | 316 px | 2.4 % | 0.98 | 0.73 | 676x858 | 45 | player only 316 px tall: body readable, hands and racket too small |
+| Jakub Mensik | Mensik First serve.mov | GOOD | 683 px | 2.0 % | 0.98 | 0.72 | 1064x1272 | 52 |  |
+| Jakub Mensik | Mensik Second serve.mov | USABLE | 350 px | 2.2 % | 0.97 | 0.75 | 616x808 | 52 | player only 350 px tall: body readable, hands and racket too small |
+| Roger Federer | Federer second serve.mov | USABLE | 461 px | 2.1 % | 0.98 | 0.79 | 1064x1272 | 56 | player only 460 px tall: body readable, hands and racket too small |
 | Rafael Nadal | Nadal serve.mov | USABLE | 336 px | 2.0 % | 0.94 | 0.75 | 616x798 | 58 | player only 336 px tall: body readable, hands and racket too small |
 | Nick Kyrgios | kyrgios Kygrios serve.mov | USABLE | 329 px | 2.1 % | 0.97 | 0.7 | 616x798 | 51 | player only 329 px tall: body readable, hands and racket too small |
 | Nick Kyrgios | kyrgios Kyrigos First T.mov | USABLE | 427 px | 2.4 % | 0.97 | 0.71 | 914x1358 | 30 | player only 427 px tall: body readable, hands and racket too small |
@@ -61,12 +68,9 @@ GOOD: every joint readable · USABLE: works, a sharper or closer clip would be b
   - 1st: https://www.youtube.com/watch?v=IQaEKk8luLM (Ben Shelton - Insane Serve and Forehand Slow Motion [4k]. Se)
 - [ ] **Daniil Medvedev**: 1st serve and 2nd serve
   - 1st: https://www.youtube.com/watch?v=ZJ39LcNagSM (✓ 31-39 s, from behind)
-- [ ] **Flavio Cobolli**: 2nd serve
-  - 1st: https://www.youtube.com/watch?v=XewX3v0Ku6o (✓ 16-24 s)
-  - 2nd: https://www.youtube.com/watch?v=iTzvJaTh9SQ (spin serve)
 - [ ] **Arthur Fils**: 1st serve and 2nd serve
   - 1st: https://www.youtube.com/watch?v=LvA9IJcS2ok (✓ about 380-391 s, front view)
-- [ ] **Alex de Minaur**: 1st serve and 2nd serve
+- [ ] **Alex de Minaur**: 2nd serve
   - 1st: https://www.youtube.com/watch?v=LvA9IJcS2ok (✓ from 4:10, front view)
   - 2nd: https://www.youtube.com/watch?v=2TUIxZtAWnM (slice serve)
 - [ ] **Rafael Jódar**: 1st serve and 2nd serve
@@ -78,8 +82,6 @@ GOOD: every joint readable · USABLE: works, a sharper or closer clip would be b
   - 1st: https://www.youtube.com/watch?v=8nrSUyzFFEc (Tommy Paul Serve [Slow Motion].)
 - [ ] **Jiri Lehecka**: 1st serve and 2nd serve
   - 1st: https://www.youtube.com/watch?v=Nd8hqaYvcQc (Jiri Lehecka Serve Technique [Slow Motion].)
-- [ ] **Jakub Mensik**: 1st serve and 2nd serve
-  - 1st: https://www.youtube.com/watch?v=mahQKAR-uAY (Jakub Mensik Serve Slow Motion - Next Gen Serve Technique.)
 - [ ] **Alejandro Davidovich Fokina**: 1st serve and 2nd serve
   - 1st: https://www.youtube.com/watch?v=ppsGgprXAiU (ダビドビッチ・フォキナのスライスサーブ（スロー）/ Davidovich Fokina Slice Serve Slow)
   - 2nd: https://www.youtube.com/watch?v=VGGNcvuFjJo (ダビドビッチ・フォキナのスピンサーブ（スロー）/ Davidovich Fokina Spin Serve Slow M)
@@ -88,9 +90,6 @@ GOOD: every joint readable · USABLE: works, a sharper or closer clip would be b
   - 1st: https://www.youtube.com/watch?v=J66RevDE9Lk (Matteo Berrettini vs Brandon Nakashima Highlights | Paris 20)
 - [ ] **Learner Tien**: 1st serve and 2nd serve
   - 1st: https://www.youtube.com/watch?v=w_C7WCf0Q2Y (Learner Tien – Next-Gen Star [4K Slow-Motion]. Left-handed. )
-- [ ] **Roger Federer**: 2nd serve
-  - 1st: https://www.youtube.com/watch?v=1YuShuvbZnM (Roger Federer Serve Slow Motion - ATP Tennis Serve Technique)
-  - 1st: https://www.youtube.com/watch?v=WsQ0ghZg5FE (Roger Federer Side View Serve in Super Slow Motion. 33 s.)
 - [ ] **Rafael Nadal**: 2nd serve
   - 1st: https://www.youtube.com/watch?v=VXTxuWxafKg (super slow motion, Cincinnati 2013)
 - [ ] **Nick Kyrgios**: 2nd serve

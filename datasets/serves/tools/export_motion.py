@@ -113,6 +113,31 @@ PLAYERS["kyrgios"] = {  # close-up during the bounces, then a camera cut: only t
                "known": ["tossRelease", "trophy", "contact", "finish"],
                "note": "1st serve (T), broadcast view from behind, real speed (kyrgios Kyrigos First T.mov 1.74-2.6 s; player small)"},
 }
+# Nov 28, 2026 (Ryan's second drop): Federer 2nd, Cobolli 2nd, Mensik 1st + 2nd, De Minaur 1st. Events read off stills.
+PLAYERS["federer"]["second"] = {  # close-up of a line judge until 0.32 s, then the broadcast view from behind; toss already up
+    "src": "datasets/serves/Federer/Federer-second-serve.keypoints.json", "mirror": False, "calm": (19, 30), "clean": "light",
+    "realSpeed": True, "leadFrom": 19, "events": {"start": 19, "tossRelease": 19, "trophy": 35, "contact": 50, "finish": 66},
+    "known": ["trophy", "contact", "finish"],
+    "note": "2nd serve, broadcast view from behind, real speed (Federer second serve.mov 0.34-1.2 s, Cincinnati)"}
+PLAYERS["cobolli"]["second"] = {  # Laver Cup, front view (far end); a replay wipe until 0.45 s
+    "src": "datasets/serves/cobolli/Cobolli-second-serve.keypoints.json", "mirror": True, "calm": (24, 33), "clean": "light",
+    "realSpeed": True, "leadFrom": 23, "events": {"start": 23, "tossRelease": 33, "trophy": 52, "contact": 69, "finish": 77},
+    "known": ["tossRelease", "trophy", "contact", "finish"],
+    "note": "2nd serve, front view, real speed (Cobolli second serve.mov 0.5-1.65 s; player small, ~210 px)"}
+PLAYERS["mensik"] = {
+    "first":  {"src": "datasets/serves/mensik/Mensik-First-serve.keypoints.json", "mirror": False, "calm": (84, 98), "clean": "light",
+               "realSpeed": True, "leadFrom": 84, "events": {"start": 84, "tossRelease": 84, "trophy": 105, "contact": 122, "finish": 134},
+               "known": ["trophy", "contact", "finish"],
+               "note": "1st serve, Laver Cup broadcast view from behind, real speed (Mensik First serve.mov 1.62-2.6 s; close-up before the cut)"},
+    "second": {"src": "datasets/serves/mensik/Mensik-Second-serve.keypoints.json", "mirror": False, "calm": (57, 70), "clean": "light",
+               "realSpeed": True, "leadFrom": 50, "events": {"start": 57, "tossRelease": 72, "trophy": 94, "contact": 114, "finish": 126},
+               "note": "2nd serve, high side view from behind, real speed (Mensik Second serve.mov 1.0-2.45 s)"},
+}
+PLAYERS["de-minaur"] = {  # Laver Cup, front view (far end); a second clip (Minaur First serve2.mov) shows the same motion
+    "first":  {"src": "datasets/serves/de-minaur/de-Minuar-First-serve.keypoints.json", "mirror": True, "calm": (0, 15), "clean": "light",
+               "realSpeed": True, "leadFrom": 0, "events": {"start": 8, "tossRelease": 23, "trophy": 50, "contact": 69, "finish": 81},
+               "note": "1st serve, front view, real speed (de Minuar First serve.mov 0-1.65 s; player small, ~200 px)"},
+}
 
 def light_clean(d):
     """Raw joints with confidence >= 0.3; a joint that jumps away from both neighbours (and they agree) is a spike: dropped."""
@@ -206,7 +231,8 @@ for player in (sys.argv[1:] or list(PLAYERS)):
                 "// Each motion's 'source' says which clip (or keyframes) it came from.\n"
                 "// Do not edit by hand: change the data or the script and re-run it. Owner: Serve Analyst.\n"
                 "window.SERVE_MOTIONS = window.SERVE_MOTIONS || {};\n"
-                f"window.SERVE_MOTIONS.{player} = {json.dumps(out, separators=(',', ':'))};\n")
+                + (f"window.SERVE_MOTIONS.{player}" if player.isidentifier() else f'window.SERVE_MOTIONS["{player}"]')
+                + f" = {json.dumps(out, separators=(',', ':'))};\n")
     for n, m in out.items():
         print(f"{player} {n:6s}: {len(m['frames'])} frames, x{m['timeScale']} time, events {m['events']}")
     print(f"wrote {os.path.relpath(OUT, ROOT)} ({os.path.getsize(OUT) // 1024} KB)")

@@ -44,6 +44,12 @@ def players_in(text):
     found = []
     for n, pid in KEYS:
         if pid not in found and re.search(r"\b" + re.escape(n.replace("-", " ")) + r"\b", t): found.append(pid)
+    if not found:   # a spelling slip (Ryan, Nov 28: "de Minuar"): a word of 5+ letters within one or two letters of a surname
+        import difflib
+        for w in re.findall(r"[a-z]{5,}", t):
+            for n, pid in KEYS:
+                if " " not in n and len(n) >= 5 and pid not in found and difflib.SequenceMatcher(None, w, n).ratio() >= 0.8:
+                    found.append(pid)
     return found
 
 def kind_of(text):
