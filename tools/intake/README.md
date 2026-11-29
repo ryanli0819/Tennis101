@@ -28,7 +28,7 @@ copy automatically with `tools/intake/convert.py` (PyAV in `tools/.venv`, git-ig
 
 **Already in the system → rejected.** A file whose content matches a video or photo already under `datasets/` (or one filed earlier in the same run) goes to the macOS Trash (recoverable until it's emptied), and the log names the copy it matches. Renamed or re-labelled copies are caught too; a re-recorded or re-encoded version of the same clip is a different file and is filed. A different file with an existing file's name is filed as `name (2).mov`, never over it.
 
-A name with a small spelling slip still finds its player ("de Minuar" → De Minaur, "Kyrigos" → Kyrgios). Files without a player name wait in `inbox/unsorted/`. A file naming several players (a compilation) goes to `datasets/video/_compilations/` with pose data, to be split per player. Everything is logged in `inbox/intake-log.json`.
+A name with a small spelling slip still finds its player ("de Minuar" → De Minaur, "Kyrigos" → Kyrgios). Files without a player name wait in `inbox/unsorted/`. **Deleting videos:** once a clip's `<clip>.keypoints.json` (and `.yolo.keypoints.json`) are in git, the video itself can go: the checklist counts the keypoints, and the duplicate check remembers the deleted clip's fingerprint (`media-index.json`, marked `deleted`), so dropping it in again still sends it to the Trash. A file naming several players (a compilation) goes to `datasets/video/_compilations/` with pose data, to be split per player. Everything is logged in `inbox/intake-log.json`.
 Videos and photos never leave the Mac (git-ignored); only keypoints (numbers) are committed.
 
 Optional: `install-watcher.sh` makes macOS run the intake automatically whenever a file lands in the inbox.

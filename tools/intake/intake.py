@@ -99,7 +99,12 @@ for dirpath, dirs, files in os.walk(os.path.join(ROOT, "datasets")):
     for f in files:
         if os.path.splitext(f)[1].lower() in VIDEO | IMAGE:
             fp = os.path.join(dirpath, f); known.setdefault(fingerprint(fp), os.path.relpath(fp, ROOT))
-index = {k: v for k, v in index.items() if os.path.exists(os.path.join(ROOT, k))}
+# Ryan, Nov 29: the local videos get deleted once their keypoints are in git. A deleted clip's fingerprint stays in
+# the index (marked "deleted"), so the same clip dropped in again is still recognised and sent to the Trash.
+for k, v in index.items():
+    if not os.path.exists(os.path.join(ROOT, k)):
+        v["deleted"] = True
+        known.setdefault(v["sha256"], k + " (keypoints only; video deleted)")
 
 def free_name(dest):
     """A different file already has this name: file it next to it as 'name (2).ext', never over it."""

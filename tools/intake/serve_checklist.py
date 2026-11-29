@@ -48,11 +48,24 @@ CHECKED = {
 
 
 def own_videos(pid):
+    """A pro's own serve clips. Ryan deletes the videos once their keypoints are in git (Nov 29), so a clip also counts
+    when only its <clip>.keypoints.json is left; it is listed under the video's name (the keypoints' "source")."""
     seen, out = set(), []
     for pat in (f"datasets/serves/{pid}/*", f"datasets/video/{pid}/serve*/*"):
         for f in glob.glob(os.path.join(ROOT, pat)):
             if f.lower().endswith(VIDEO) and f.lower() not in seen:
-                seen.add(f.lower()); out.append(os.path.relpath(f, ROOT))
+                seen.add(os.path.splitext(f)[0].replace(" ", "-").lower()); seen.add(f.lower()); out.append(os.path.relpath(f, ROOT))
+        for k in glob.glob(os.path.join(ROOT, pat)):
+            if not k.endswith(".keypoints.json") or k.endswith(".yolo.keypoints.json") or "compilation-" in os.path.basename(k):
+                continue
+            stem = k[: -len(".keypoints.json")]
+            if stem.lower() in seen:
+                continue
+            src = os.path.join(os.path.dirname(k), re.sub(r"\s*\(raw video.*\)$", "", json.load(open(k)).get("source") or "")
+                               or os.path.basename(stem) + ".mov")
+            if src.lower() in seen:
+                continue                                    # keypoints of a video already listed, under another name
+            seen.add(stem.lower()); seen.add(src.lower()); out.append(os.path.relpath(src, ROOT))
     return sorted(out)
 
 

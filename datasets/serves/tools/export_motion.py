@@ -139,6 +139,48 @@ PLAYERS["de-minaur"] = {  # Laver Cup, front view (far end); a second clip (Mina
                "note": "1st serve, front view, real speed (de Minuar First serve.mov 0-1.65 s; player small, ~200 px)"},
 }
 
+# Nov 29, 2026 (Ryan's third drop, 21 clips): event frames read off stills by eye. Slow-motion clips (no realSpeed)
+# are re-timed so toss release -> contact takes the real-speed time.
+def _spec(src, events, note, calm, mirror=False, real=True, lead=None, known=None):
+    d = {"src": src, "mirror": mirror, "calm": calm, "clean": "light", "events": events, "note": note}
+    if real: d["realSpeed"] = True
+    if lead is not None: d["leadFrom"] = lead
+    if known: d["known"] = known
+    return d
+LATE = ["trophy", "contact", "finish"]
+PLAYERS["medvedev"] = {"first": _spec("datasets/serves/medvedev/Medvedev-AD-side-serve.keypoints.json",
+    {"start": 84, "tossRelease": 107, "trophy": 148, "contact": 169, "finish": 189}, "1st serve (ad side), practice court from behind, real speed (Medvedev AD side serve.mov 1.2-3.3 s)", (60, 80))}
+PLAYERS["fils"] = {
+    "first": _spec("datasets/serves/fils/Fils-First-serve.keypoints.json", {"start": 6, "tossRelease": 19, "trophy": 55, "contact": 75, "finish": 89},
+                   "1st serve, clay, from behind, real speed (Fils First serve.mov 0-1.6 s)", (0, 6), lead=0)}
+# Fils second serve.mov: an edited slow-motion reel whose speed ramps, so one re-timing cannot fit it (trophy -> contact
+# came out 0.12 s); his 2nd serve stays the roster one until a real-speed or evenly slowed clip comes in.
+PLAYERS["jodar"] = {
+    "first": _spec("datasets/serves/jodar/Jodar-First-serve.keypoints.json", {"start": 10, "tossRelease": 10, "trophy": 25, "contact": 32, "finish": 45},
+                   "1st serve, ATP Finals broadcast from behind, real speed (Jodar First serve.mov 0.3-1.35 s; close-up before the cut)", (10, 16), lead=10, known=LATE),
+    "second": _spec("datasets/serves/jodar/Jodar-Second-serve.keypoints.json", {"start": 8, "tossRelease": 30, "trophy": 60, "contact": 85, "finish": 101},
+                    "2nd serve, ATP Finals broadcast from behind, real speed (Jodar Second serve.mov 0.15-1.85 s; player ~280 px)", (0, 8), lead=0)}
+PLAYERS["fritz"] = {"second": _spec("datasets/serves/fritz/Taylor-Fritz-second-serve.keypoints.json",
+    {"start": 346, "tossRelease": 418, "trophy": 518, "contact": 607, "finish": 662}, "2nd serve, Indian Wells practice, side view, slow motion (Taylor Fritz second serve.mov 6.0-11.5 s)", (300, 340), real=False)}
+PLAYERS["auger-aliassime"] = {"first": _spec("datasets/serves/auger-aliassime/Felix-Auger-Aliassime-Serve.keypoints.json",
+    {"start": 119, "tossRelease": 129, "trophy": 151, "contact": 168, "finish": 188}, "1st serve, US Open, from behind, real speed (Felix Auger-Aliassime Serve.mov 2.1-3.8 s)", (95, 115))}
+PLAYERS["paul"] = {"first": _spec("datasets/serves/paul/Tommy-Paul-First-serve-back-view.keypoints.json",
+    {"start": 4, "tossRelease": 4, "trophy": 15, "contact": 26, "finish": 34}, "1st serve, US Open practice, from behind, real speed (Tommy Paul First serve back view.mov 0.1-1.0 s; starts at the toss)", (4, 9), lead=4, known=LATE)}
+PLAYERS["lehecka"] = {
+    "first": _spec("datasets/serves/lehecka/Lehecka-First-serve-back.keypoints.json", {"start": 146, "tossRelease": 175, "trophy": 276, "contact": 328, "finish": 359},
+                   "1st serve, US Open, from behind, slow motion (Lehecka First serve back.mov 3.5-8.6 s)", (110, 140), real=False),
+    "second": _spec("datasets/serves/lehecka/Lehecka-Second-serve-.keypoints.json", {"start": 64, "tossRelease": 90, "trophy": 119, "contact": 139, "finish": 157},
+                    "2nd serve, Indian Wells, side-back view, real speed (Lehecka Second serve .mov 0.8-2.7 s)", (40, 60))}
+PLAYERS["davidovich-fokina"] = {
+    "first": _spec("datasets/serves/davidovich-fokina/Fokina-First-serve.keypoints.json", {"start": 3, "tossRelease": 20, "trophy": 50, "contact": 65, "finish": 84},
+                   "1st serve, Australian Open practice, side-back view, real speed (Fokina First serve.mov 0-1.45 s)", (0, 4), lead=0),
+    "second": _spec("datasets/serves/davidovich-fokina/Fokina-Second-serve.keypoints.json", {"start": 58, "tossRelease": 79, "trophy": 109, "contact": 126, "finish": 142},
+                    "2nd serve, Australian Open practice, side-back view, real speed (Fokina Second serve.mov 0.7-2.45 s)", (30, 55))}
+PLAYERS["nakashima"] = {"first": _spec("datasets/serves/nakashima/Nakashima-First.keypoints.json",
+    {"start": 198, "tossRelease": 223, "trophy": 245, "contact": 263, "finish": 277}, "1st serve, Indian Wells practice, front-side view, real speed (Nakashima First.mov 4.27-6.2 s, one shot of an edited reel)", (192, 200), mirror=True, lead=192)}
+PLAYERS["tien"] = {"first": _spec("datasets/serves/tien/Tien-first-serve-back-view.keypoints.json",
+    {"start": 32, "tossRelease": 54, "trophy": 140, "contact": 178, "finish": 197}, "1st serve (left-handed), practice, from behind, slow motion (Tien first serve back view.mov 1.0-6.2 s)", (5, 30), real=False)}
+
 def light_clean(d):
     """Raw joints with confidence >= 0.3; a joint that jumps away from both neighbours (and they agree) is a spike: dropped."""
     F = d["frames"]
