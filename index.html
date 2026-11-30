@@ -5,7 +5,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Silkscreen&display=swap">
 <style>
-/* Layout: full-bleed pixel night-session court canvas; broadcast scorebug pinned bottom-left, raised 1/8 of the screen height; match controls along the bottom edge. Single dark look by choice (night match). */
+/* Layout: full-bleed pixel night-session court canvas; the scoreboard is one thin strip across the top (takes no taps); no on-screen buttons during play (keys + touch gestures). Single dark look by choice (night match). */
 :root {
   --night: #0a1120;
   --panel: #0e1729;
@@ -27,61 +27,55 @@ html, body { height: 100%; margin: 0; }
 body { background: var(--night); color: var(--ink); font-family: var(--f-name); overflow: hidden; }
 #court { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 
-/* ---------- Scoreboard (bottom-left, 1/8 above the bottom) ---------- */
+/* ---------- Scoreboard: one thin strip across the top (Ryan, Nov 18, HQ-20261118-002) ----------
+   13 css px tall (12 + 1 px rule) so it ends above everything else on top: stamina bars (top 14), cam tag (top 14),
+   serve-cam inset frame (top 13). pointer-events none: it never takes a tap or a drag. */
 .scorebug {
-  position: fixed;
-  left: max(16px, env(safe-area-inset-left, 0px));
-  bottom: calc(12.5% + env(safe-area-inset-bottom, 0px));
-  z-index: 5;
-  min-width: 260px;
-  max-width: calc(100% - 32px);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  box-shadow: 0 10px 30px rgb(0 0 0 / .45);
-  overflow: hidden;
-  opacity: 1;
-  transition: opacity .35s ease;
+  position: fixed; z-index: 5;
+  top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 12px;
+  padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; justify-content: center; justify-content: safe center; gap: 10px;
+  background: rgb(14 23 41 / .86); border-bottom: 1px solid var(--line);
+  font-family: var(--f-num); font-size: 10px; line-height: 12px; color: var(--muted);
+  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden;
+  pointer-events: none; opacity: 1; transition: opacity .35s ease;
 }
 .scorebug.live { opacity: .34; }
-.sb-head {
-  display: flex; justify-content: space-between; gap: 12px;
-  padding: 5px 10px; background: var(--panel-2);
-  font-family: var(--f-pix); font-size: 9px; letter-spacing: .06em; color: var(--muted);
-}
-.sb-head .tag-tb { color: var(--ball); }
-.sb-grid { display: grid; align-items: stretch; font-variant-numeric: tabular-nums; }
-.sb-cell { display: flex; align-items: center; justify-content: center; height: 34px; }
-.sb-row + .sb-row { border-top: 1px solid var(--line); }
-.sb-serve { width: 22px; }
-.sb-serve i { width: 9px; height: 9px; border-radius: 50%; background: var(--ball); box-shadow: 0 0 0 2px rgb(216 238 76 / .18); }
-.sb-name { justify-content: flex-start; gap: 7px; padding-right: 14px; min-width: 0; }
-.sb-name .stripe { width: 4px; height: 18px; border-radius: 1px; }
-.sb-name b { font-size: 21px; font-weight: 700; letter-spacing: .02em; line-height: 1; white-space: nowrap; }
-.sb-name small { font-family: var(--f-pix); font-size: 8px; color: var(--muted); letter-spacing: .08em; }
-.sb-set { width: 26px; font-family: var(--f-num); font-size: 16px; color: var(--muted); }
+.sb-tag { color: var(--ink); }
+.sb-tag.tag-tb { color: var(--ball); }
+.sb-p { display: flex; align-items: center; gap: 4px; }   /* never narrower than its contents: score cells can't be overlapped */
+.sb-serve { width: 6px; height: 6px; flex: none; }
+.sb-serve i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--ball); }
+.sb-p .stripe { width: 3px; height: 9px; border-radius: 1px; flex: none; }
+.sb-p b { font-family: var(--f-name); font-size: 12px; line-height: 12px; font-weight: 700; letter-spacing: .02em; color: var(--ink); max-width: 10em; overflow: hidden; text-overflow: ellipsis; }
+.sb-p small { font-size: 10px; letter-spacing: .04em; }
+.sb-set { min-width: 7px; text-align: center; }
+.sb-set, .sb-cur, .sb-pts, .sb-serve, .sb-tag, .stripe { flex-shrink: 0; }   /* score cells never shrink; names and the call give way */
 .sb-set.won { color: var(--ink); font-weight: 600; }
-.sb-set sup { font-size: 9px; margin-left: 1px; transform: translateY(-4px); }
-.sb-cur { width: 30px; font-family: var(--f-num); font-size: 17px; font-weight: 600; background: var(--panel-2); }
-.sb-pts { width: 46px; font-family: var(--f-num); font-size: 17px; font-weight: 600; background: var(--ink); color: var(--chip-ink); }
+.sb-set sup { font-size: 10px; line-height: 10px; vertical-align: 0; position: relative; top: -2px; margin-left: 1px; margin-right: 2px; }
+.sb-cur { padding: 0 2px; background: var(--panel-2); color: var(--ink); font-weight: 600; }
+.sb-pts { min-width: 14px; padding: 0 2px; text-align: center; background: var(--ink); color: var(--chip-ink); font-weight: 600; }
 .sb-pts.adv { background: var(--ball); }
-.sb-call {
-  padding: 5px 10px; border-top: 1px solid var(--line);
-  font-family: var(--f-pix); font-size: 10px; letter-spacing: .06em; color: var(--ink);
-  display: flex; justify-content: space-between; gap: 10px;
+.sb-call, .sb-to { min-width: 0; flex-shrink: 4; overflow: hidden; text-overflow: ellipsis; }   /* when space runs out these shrink first, then the names */
+.sb-call { color: var(--ink); }
+/* Too wide (fitScore adds the next level until it fits): t1 drops the call, "TO SERVE" and country codes; t2 drops BEST OF
+   and cuts names to ~6 letters; t3 to ~3. Every score cell always stays; the full score is in the aria-label. */
+.scorebug.t1 .sb-call, .scorebug.t1 .sb-to, .scorebug.t1 .sb-p small { display: none; }
+.scorebug.t2 .sb-bo { display: none; }
+.scorebug.t2 .sb-p b { max-width: 5em; }
+.scorebug.t3 .sb-p b { max-width: 2.6em; }
+.sb-short { display: none; }
+/* Narrow: same items, shorter words (BEST OF 3 → BO3, TIEBREAK · FIRST TO 7 → TB 7); country codes and "<NAME> TO SERVE"
+   leave the strip (the yellow serve dot shows the server; both stay in the scoreboard's aria-label for screen readers). */
+@media (max-width: 480px) {
+  .scorebug { gap: 6px; }
+  .sb-p { gap: 3px; }
+  .sb-long, .sb-p small, .sb-to { display: none; }
+  .sb-short { display: inline; }
 }
-.sb-call span:last-child { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .scorebug { transition: none; } }
 
-/* ---------- Bottom controls ---------- */
-.controls {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px));
-  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px;
-  pointer-events: none;
-}
-.controls > * { pointer-events: auto; }
+/* ---------- Buttons (pause overlay, game over, start flow only: none during play) ---------- */
 .btn {
   font-family: var(--f-name); font-size: 15px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
   color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 5px;
@@ -93,7 +87,6 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 .btn kbd { font-family: var(--f-pix); font-size: 8px; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 1px 4px; }
 .btn.primary { background: var(--ball); color: var(--chip-ink); border-color: var(--ball); }
 .btn.primary kbd { color: var(--chip-ink); border-color: rgb(10 17 32 / .35); }
-.btn .dot { width: 8px; height: 8px; border-radius: 50%; }
 
 .home-btn { position: fixed; z-index: 6; top: calc(12px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); }
 .cam-tag {
@@ -151,7 +144,6 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 /* ---------- Body HUD (top-right): stamina, speed, split-step feedback ---------- */
 .stamina { position: fixed; z-index: 5; top: calc(14px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px));
   width: 120px; display: grid; gap: 4px; pointer-events: none; }
-.stamina-label { font-family: var(--f-pix); font-size: 7px; letter-spacing: .1em; color: rgb(238 243 251 / .75); text-shadow: 0 1px 0 rgb(0 0 0 / .5); }
 .bar { position: relative; height: 5px; background: rgb(14 23 41 / .65); border-radius: 2px; overflow: hidden; }
 .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; }
 .bar .cap { position: absolute; top: 0; bottom: 0; width: 2px; background: rgb(238 243 251 / .7); }
@@ -167,20 +159,25 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 
 @media (max-width: 480px) {
   .cam-tag { top: calc(56px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); transform: none; font-size: 8px; }
-  .sb-name b { font-size: 18px; }
-  .sb-cell { height: 30px; }
   .btn { font-size: 13px; padding: 6px 9px; }
   .btn kbd { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .scorebug { transition: none; } }
+/* No selectable text, no callouts during play (touch long-press). Menus and overlays (.overlay, the start flow) keep normal text. */
+#court, .scorebug, .stamina, .callout, .ready, .toast, .cam-tag, .stick { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* HUD text never takes a tap: a drag that starts on the toast or the camera tag still reaches the court. */
+.toast, .cam-tag { pointer-events: none; }
+/* The camera tag's "V" hint is keyboard-only: hide it on touch screens. */
+@media (pointer: coarse) { .cam-tag { display: none !important; } }
+/* Key hints in the GET SET line are keyboard-only too. */
+.ready .kb-hint { display: inline; margin: 0; font-size: inherit; }
+@media (pointer: coarse) { .ready .kb-hint { display: none; } }
 </style>
 
 <canvas id="court" aria-label="Pixel tennis court: Jannik Sinner near side, Carlos Alcaraz far side"></canvas>
 
 
-<!-- Stamina only (no box, no heights or weights: Ryan's call). Messages (split-step, slide, ace chance) pop up above the buttons. -->
-<div class="stamina" aria-label="Stamina">
-  <span class="stamina-label">STAMINA</span>
+<!-- Stamina only (no box, no heights or weights: Ryan's call; no label text during play). Messages (split-step, slide, ace chance) pop up low in the middle. -->
+<div class="stamina" role="img" aria-label="Stamina">
   <div class="bar"><i id="st0" style="background:var(--sinner)"></i><span class="cap" id="cap0"></span></div>
   <div class="bar"><i id="st1" style="background:var(--alcaraz)"></i><span class="cap" id="cap1"></span></div>
 </div>
@@ -191,16 +188,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 
 <section class="scorebug" id="scorebug" aria-live="polite" aria-label="Scoreboard"></section>
 
-<div class="controls">
-  <button class="btn primary" id="pauseBtn" type="button">Pause <kbd>ESC</kbd></button>
-  <button class="btn" id="slideBtn" type="button">Slide <kbd>SPACE</kbd></button>
-  <button class="btn" id="splitBtn" type="button">Split step <kbd>SHIFT</kbd></button>
-  <button class="btn" id="sliceBtn" type="button" aria-pressed="false">Slice <kbd>E</kbd></button>
-  <button class="btn" id="ptA" type="button"><span class="dot" id="dotA" style="background:var(--sinner)"></span><span id="lblA">Point Sinner</span> <kbd>1</kbd></button>
-  <button class="btn" id="ptB" type="button"><span class="dot" id="dotB" style="background:var(--alcaraz)"></span><span id="lblB">Point Alcaraz</span> <kbd>2</kbd></button>
-  <button class="btn" id="undoBtn" type="button">Undo <kbd>Z</kbd></button>
-  <button class="btn" id="newBtn" type="button">New match</button>
-</div>
+<!-- No on-screen buttons during play (Ryan, Nov 18, HQ-20261118-002): Esc / two-finger tap = pause; Space, Shift, E, 1, 2, Z keep their actions. -->
 
 <div class="overlay" id="result" hidden>
   <div class="card">
@@ -375,37 +363,43 @@ function umpireCall() {
    SCOREBOARD RENDER
    ===================================================================== */
 const bug = document.getElementById("scorebug");
-function renderScore() {
+function renderScore() {                                  // one thin strip across the top (HQ-20261118-002)
   const setNo = S.sets.length + 1;
-  const cols = ["22px", "1fr", ...S.sets.map(() => "26px"), S.over ? null : "30px", S.over ? null : "46px"].filter(Boolean);
   const pts = pointLabels();
-  const head = S.over
-    ? `<span>FINAL</span><span>BEST OF ${cfg.bestOf}</span>`
-    : `<span>${S.tb ? `<span class="tag-tb">TIEBREAK · FIRST TO ${cfg.tbTo}</span>` : `SET ${setNo}`}</span><span>BEST OF ${cfg.bestOf}</span>`;
-  const rows = [0, 1].map(i => {
+  const tag = S.over ? `<span class="sb-tag">FINAL</span>`
+    : S.tb ? `<span class="sb-tag tag-tb"><span class="sb-long">TIEBREAK · FIRST TO ${cfg.tbTo}</span><span class="sb-short">TB ${cfg.tbTo}</span></span>`
+    : `<span class="sb-tag">SET ${setNo}</span>`;
+  const bo = `<span class="sb-bo"><span class="sb-long">BEST OF ${cfg.bestOf}</span><span class="sb-short">BO${cfg.bestOf}</span></span>`;
+  const players = [0, 1].map(i => {
     const P = PLAYERS[i];
     const serving = !S.over && S.server === i;
     const setCells = S.sets.map(st => {
       const won = st.winner === i;
       const tbSup = st.tb && !won ? `<sup>${st.tb[i]}</sup>` : "";
-      return `<div class="sb-cell sb-set${won ? " won" : ""}">${st.g[i]}${tbSup}</div>`;
+      return `<span class="sb-set${won ? " won" : ""}">${st.g[i]}${tbSup}</span>`;
     }).join("");
     const live = S.over ? "" :
-      `<div class="sb-cell sb-cur">${S.games[i]}</div>` +
-      `<div class="sb-cell sb-pts${pts[i] === "AD" ? " adv" : ""}">${pts[i]}</div>`;
-    return `<div class="sb-grid sb-row" style="grid-template-columns:${cols.join(" ")}">
-      <div class="sb-cell sb-serve">${serving ? '<i title="Serving" aria-label="Serving"></i>' : ""}</div>
-      <div class="sb-cell sb-name"><span class="stripe" style="background:${P.ui || P.shirt}"></span><b>${P.last}</b><small>${P.code}</small></div>
-      ${setCells}${live}
-    </div>`;
+      `<span class="sb-cur">${S.games[i]}</span>` +
+      `<span class="sb-pts${pts[i] === "AD" ? " adv" : ""}">${pts[i] || "&nbsp;"}</span>`;
+    return `<span class="sb-p"><span class="sb-serve">${serving ? '<i title="Serving"></i>' : ""}</span><span class="stripe" style="background:${P.ui || P.shirt}"></span><b>${P.last}</b><small>${P.code}</small>${setCells}${live}</span>`;
   }).join("");
   const serverName = PLAYERS[S.server].first + " " + PLAYERS[S.server].last.charAt(0) + PLAYERS[S.server].last.slice(1).toLowerCase();
   const callRight = S.over ? `${PLAYERS[S.winner].last} WINS` : `${PLAYERS[S.server].last} TO SERVE`;
-  bug.innerHTML = `<div class="sb-head">${head}</div>${rows}<div class="sb-call"><span>${umpireCall()}</span><span>${callRight}</span></div>`;
+  bug.innerHTML = `${tag}${bo}${players}<span class="sb-call">${umpireCall()}</span><span class="sb-to">${callRight}</span>`;
   bug.setAttribute("aria-label", `Scoreboard. ${umpireCall()}. ${serverName} serving.`);
-  document.getElementById("undoBtn").disabled = history.length === 0;
-  ["ptA", "ptB"].forEach(id => document.getElementById(id).disabled = S.over || rally !== null);
+  // The play bar's Undo / Point buttons are gone (HQ-20261118-002); keep this null-safe in case a sibling PR adds them back.
+  const undoBtn = document.getElementById("undoBtn"); if (undoBtn) undoBtn.disabled = history.length === 0;
+  ["ptA", "ptB"].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = S.over || rally !== null; });
+  fitScore();
 }
+function fitScore() {                                     // drop the least-needed words until the strip fits (see .t1 / .t2)
+  bug.classList.remove("t1", "t2", "t3");
+  const squeezed = el => el.offsetParent && el.clientWidth < Math.min(el.scrollWidth, 30);   // a call cut to a stub says nothing
+  const fits = () => bug.scrollWidth <= bug.clientWidth + 1 && ![...bug.querySelectorAll(".sb-call, .sb-to")].some(squeezed);
+  for (const t of ["t1", "t2", "t3"]) { if (fits()) break; bug.classList.add(t); }
+}
+addEventListener("resize", fitScore);
+if (document.fonts) document.fonts.ready.then(fitScore);
 
 /* =====================================================================
    COURT + CAMERA (broadcast view from behind Sinner; pixel buffer)
@@ -2573,8 +2567,10 @@ function renderReady() {
   const no = positioning ? nextServe.no : rally.serveNo;
   const who = S.server === 0 ? "YOUR SERVE" : `${PLAYERS[S.server].last} TO SERVE`;
   readyBig.textContent = positioning ? "GET SET" : "";
-  readySmall.textContent = `${who} · ${no === 2 ? "2ND" : "1ST"} SERVE · ` +
-    (S.server === 0 ? (positioning ? "WASD: YOUR SPOT · ARROWS / CLICK: AIM" : "ARROWS / CLICK: AIM · V: FIRST PERSON") : "WASD: MOVE INTO POSITION");
+  // The key hints are keyboard-only: wrapped in .kb-hint, hidden on touch screens (pointer: coarse) by CSS (HQ-20261118-002).
+  const hint = S.server === 0 ? (positioning ? "WASD: YOUR SPOT · ARROWS / CLICK: AIM" : "ARROWS / CLICK: AIM · V: FIRST PERSON") : "WASD: MOVE INTO POSITION";
+  const html = `${who} · ${no === 2 ? "2ND" : "1ST"} SERVE<span class="kb-hint"> · ${hint}</span>`;
+  if (readySmall.innerHTML !== html) readySmall.innerHTML = html;
 }
 
 /* Faint ground ring = Sinner's real reach (arm + racket), so you can learn your body */
@@ -2599,10 +2595,11 @@ function labelPlayers() {
     const P = PLAYERS[i];
     document.getElementById("st" + i).style.background = P.ui || P.shirt;
   });
-  document.getElementById("lblA").textContent = "Point " + PLAYERS[0].last.charAt(0) + PLAYERS[0].last.slice(1).toLowerCase();
-  document.getElementById("lblB").textContent = "Point " + PLAYERS[1].last.charAt(0) + PLAYERS[1].last.slice(1).toLowerCase();
-  document.getElementById("dotA").style.background = PLAYERS[0].ui;
-  document.getElementById("dotB").style.background = PLAYERS[1].ui;
+  [["lblA", "dotA"], ["lblB", "dotB"]].forEach(([lbl, dot], i) => {   // Point buttons removed (HQ-20261118-002); null-safe
+    const l = document.getElementById(lbl), d = document.getElementById(dot);
+    if (l) l.textContent = "Point " + PLAYERS[i].last.charAt(0) + PLAYERS[i].last.slice(1).toLowerCase();
+    if (d) d.style.background = PLAYERS[i].ui;
+  });
   canvas.setAttribute("aria-label", `Pixel tennis court: ${PLAYERS[0].first} ${PLAYERS[0].last} (you) near side, ${PLAYERS[1].first} ${PLAYERS[1].last} far side`);
 }
 labelPlayers();
@@ -2670,10 +2667,8 @@ function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 2200);
 }
 
-document.getElementById("pauseBtn").onclick = () => setPaused(!paused);
 document.getElementById("resumeBtn").onclick = () => setPaused(false);
 document.getElementById("pauseNew").onclick = () => openSetup(1);
-document.getElementById("slideBtn").onclick = () => slide(0);
 /* SLICE ARMED: the one switch for "your next shot is a slice" (Slice button, sideways flick). It disarms after one shot
    (hitBall). E held as you hit is separate and unchanged. The button may be gone (HUD cleanup); then only the state changes. */
 function setSliceArmed(on) {
@@ -2684,12 +2679,10 @@ function setSliceArmed(on) {
 const toggleSlice = () => setSliceArmed(!input.slice);
 const sliceBtn = document.getElementById("sliceBtn");
 if (sliceBtn) sliceBtn.onclick = toggleSlice;
-document.getElementById("ptA").onclick = () => manualPoint(0);
-document.getElementById("ptB").onclick = () => manualPoint(1);
-document.getElementById("undoBtn").onclick = undo;
-document.getElementById("newBtn").onclick = () => openSetup(1);
 document.getElementById("againBtn").onclick = () => openSetup(1);
-document.getElementById("splitBtn").onclick = () => splitStep(0);
+/* No play-bar buttons (Ryan, Nov 18, HQ-20261118-002): Pause, Slide, Split step, Slice, Point ×2, Undo and New match are gone
+   from the DOM. Their actions stay on the keys below (Esc, Space, Shift, E, 1, 2, Z) and pause on touch is a two-finger tap
+   (src/hud/pause-tap.js). Only the pause overlay, game-over screen and start flow have buttons. */
 const MOVE_KEYS = ["w", "a", "s", "d", "e", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];   // WASD moves, arrows aim, E held = slice
 const keyOf = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key);   // W and w (Shift held) are the same key
 addEventListener("keyup", e => input.keys.delete(keyOf(e)));
@@ -2781,4 +2774,6 @@ resize(); resetPositions(); renderScore(); requestAnimationFrame(frame);
 <script src="src/serve/motion/serves-stable.js?v=0.18.0"></script>
 <script src="src/serve/motion/alcaraz-poetry.js?v=0.13.0"></script>
 <script src="src/serve/motion/alcaraz-tracked.js?v=0.14.1"></script>
+<!-- Two-finger tap = pause on touch (Front-end Menus Builder, HQ-20261118-002.WF); capture-phase listeners on the court -->
+<script src="src/hud/pause-tap.js?v=0.14.0"></script>
 <script>StartFlow.open();</script>

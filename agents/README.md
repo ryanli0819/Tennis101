@@ -72,7 +72,7 @@ Keep these stable. Change one only in your own PR, and say so in its description
 
 **Intake (everyone).** New clips and photos go into `datasets/inbox/`; `python3 -I tools/intake/intake.py` files them by player and type and runs the pose pipeline (see `tools/intake/README.md`).
 
-**Shot types.** `planShot(..., type)` with `type` = `"drive"` or `"slice"`. You slice by holding **E** (or with the touch Slice button) as you hit; the computer slices sometimes, more when stretched. A slice lands short (2–4.8 m past the net), low and clearly slower than a drive (≈11–15 m/s against 19–28), and barely carries after the bounce, so the receiver has to come forward.
+**Shot types.** `planShot(..., type)` with `type` = `"drive"` or `"slice"`. You slice by holding **E** as you hit; the computer slices sometimes, more when stretched. A slice lands short (2–4.8 m past the net), low and clearly slower than a drive (≈11–15 m/s against 19–28), and barely carries after the bounce, so the receiver has to come forward.
 
 **Match setup (Start Page Builder).** `src/start/flow.js`: Welcome → Match (best of 3 / 5, tiebreak 7 / 10) → Court (grass / red clay / hard) → Locker room → `startMatch({ bestOf, tbTo, surface, playerId, firstServer })`. Add a `controls` field when the Controls Designer is ready.
 
