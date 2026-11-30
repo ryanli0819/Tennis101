@@ -38,9 +38,12 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
   background: rgb(14 23 41 / .86); border-bottom: 1px solid var(--line);
   font-family: var(--f-num); font-size: 10px; line-height: 12px; color: var(--muted);
   font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden;
-  pointer-events: none; opacity: 1; transition: opacity .35s ease;
+  pointer-events: none; opacity: 1; transition: background-color .35s ease;
 }
-.scorebug.live { opacity: .34; }
+/* During a point (.live) the strip darkens to a near-solid backing instead of fading out (Kyle, Nov 29: at opacity .34 it was
+   unreadable over the crowd). Nothing in play ever goes under the strip (0 px² player/ball overlap at every size), so it does
+   not need to be see-through; at .94 the dimmest text (--muted, 10 px) stays above 4.5:1 even over a white crowd pixel. */
+.scorebug.live { background: rgb(10 17 32 / .94); }
 .sb-tag { color: var(--ink); }
 .sb-tag.tag-tb { color: var(--ball); }
 .sb-p { display: flex; align-items: center; gap: 4px; }   /* never narrower than its contents: score cells can't be overlapped */
@@ -2312,7 +2315,7 @@ function startRally(no = 1) {                            // no = 1st or 2nd serv
     rally.serve.captured = true;
     pos[i].motion = { t: t0, m, t0, flip: serveFlip(i, m) };
   }
-  bug.classList.add("live");                     // scoreboard fades while the point is live
+  bug.classList.add("live");                     // scoreboard backing darkens while the point is live (text stays readable)
   renderScore();
 }
 
