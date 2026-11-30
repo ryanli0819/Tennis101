@@ -8,7 +8,8 @@ import { createRequire } from "node:module";
 const R = createRequire(import.meta.url)("../src/ball/routes.js");
 const { COURT } = R, D = Math.PI / 180;
 const mulberry = seed => () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const envFor = (hitter, extra = {}) => ({ F: hitter === 0 ? 1 : -1, reach: 1.53, shoulderH: 1.505, kneeH: 0.44, camSign: 1, ...extra });   // Sinner (skeleton.js heights)
+const SIN = R.jointHeights("sinner", 1.91);   // population ratios (026796f): shoulder 1.562 m, knee 0.544 m
+const envFor = (hitter, extra = {}) => ({ F: hitter === 0 ? 1 : -1, reach: 1.53, shoulderH: SIN.shoulderH, kneeH: SIN.kneeH, camSign: 1, ...extra });
 const base = (o = {}) => ({ hitter: 0, side: "fh", contactH: 1.0, contactOffset: R.O0.fh, balance: 1, handed: "R", skill: 12,
                              from: { x: 0, y: -COURT.L }, contactLat: 0.355, inDir: { x: 0, y: -1 }, slice: false, ...o });
 const lanes = rs => Object.fromEntries(rs.map(r => [r.lane, r]));
@@ -148,4 +149,22 @@ test("4b default ball: shotToTarget's aim is the bounce, and the scripted flight
       assert.ok(Math.abs(x - aim.x) < 1e-9 && Math.abs(y - aim.y) < 1e-12, "lands on the bounce");
     }
   }
+});
+
+test("5 R3 joint heights (player_anatomy.json @ 026796f): high and low bands each drop a route; a 3-route set", () => {
+  const sin = R.jointHeights("sinner", 1.91), alc = R.jointHeights("alcaraz", 1.83);
+  assert.ok(Math.abs(sin.shoulderH - 0.818 * 1.91) < 1e-9 && Math.abs(sin.kneeH - 0.285 * 1.91) < 1e-9, "Sinner: population ratios");
+  assert.ok(Math.abs(alc.shoulderH - 0.7983 * 1.83) < 1e-9 && Math.abs(alc.kneeH - 0.2931 * 1.83) < 1e-9, "Alcaraz: MEASURED ratios (medium)");
+  for (const id of ["alcaraz", "davidovich-fokina", "fritz", "kyrgios", "medvedev", "shelton"]) assert.ok(R.JOINT_MEASURED[id], id);
+  assert.equal(Object.keys(R.JOINT_MEASURED).length, 6); assert.equal(R.JOINT_POP.ankle, 0.039);
+  const env = envFor(0, { shoulderH: alc.shoulderH, kneeH: alc.kneeH });
+  // HIGH: just above Alcaraz's shoulder (1.461 m) the short angle drops; just below it stays → a 3-route set from height alone
+  const hi = R.routesFor(base({ contactH: alc.shoulderH + 0.01 }), env), hiBelow = R.routesFor(base({ contactH: alc.shoulderH - 0.01 }), env);
+  assert.ok(!lanes(hi).short && lanes(hiBelow).short, "high drops the short angle at the shoulder edge");
+  assert.equal(hi.length, 3, "high → 3 routes (pull, middle, push)"); assert.deepEqual(hi.why.dropped, { short: ["high"] });
+  // LOW: just below the knee (0.536 m) push and short drop; just above they stay
+  const lo = R.routesFor(base({ contactH: alc.kneeH - 0.01 }), env), loAbove = R.routesFor(base({ contactH: alc.kneeH + 0.01 }), env);
+  assert.ok(!lanes(lo).push && lanes(loAbove).push, "low drops push at the knee edge"); assert.deepEqual(lo.why.dropped, { push: ["low"], short: ["low"] });
+  // skill < 12 alone → 3 routes
+  assert.equal(R.routesFor(base({ skill: 11 }), envFor(0)).length, 3);
 });

@@ -2267,17 +2267,30 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null
    scatter are rolled inside; the OUT call is still sh.out, scoring unchanged). Pure logic: src/ball/routes.js.
    Controls Designer wires the input and the cue. Until then the ONLY caller is the test hook ROUTES_HOOK (?routes=1,
    default OFF), so default gameplay is unchanged. The AI stays random. The physics ball is not used here. */
-const ROUTES_HOOK = { on: typeof location !== "undefined" && /[?&]routes=1(&|$)/.test(location.search), routes: null, side: null, choose: null, lastPicked: null, recomputes: 0 };
+const ROUTES_HOOK = { on: typeof location !== "undefined" && /[?&]routes=1(&|$)/.test(location.search), routes: null, side: null, ctx: null, choose: null, lastPicked: null, recomputes: 0, sideChanged: 0 };
 function routeEnv(i) {
-  const P = PLAYERS[i], BS = window.BodySkeleton;
-  let id = P.id, sk = BS && BS.skeletonFor(id);
-  if (!sk && BS) {                                       // no skeleton: nearest-height rostered skeleton, flagged (design L11)
-    id = Object.keys(BS.SKELETONS).reduce((b, k) => Math.abs(BS.SKELETONS[k].heightM - P.heightM) < Math.abs(BS.SKELETONS[b].heightM - P.heightM) ? k : b);
-    sk = BS.skeletonFor(id);
+  const P = PLAYERS[i], J = ShotRoutes.jointHeights(P.id, P.heightM);   // R3 joint heights (routes.js cites player_anatomy.json @ 026796f)
+  return { F: -sideSign(i), reach: BODY[i].reach, kneeH: J.kneeH, shoulderH: J.shoulderH, heightsLabel: J.label,
+           camSign: PLAYERS[0].side === "near" ? 1 : -1 };
+}
+/* Where the ball will be when hitter i meets it (prototype r2): he runs from where he stands toward the planned contact
+   sh.end at top speed for the time left (the reach prediction below) and waits at P*; the contact is the first point on the
+   ball's EXISTING post-bounce path (stepRally 2364–2367) that the hit trigger (2368–2374) would take from P*: in reach,
+   u ≥ 0.3, and u ≥ 0.95 or passing. Returns that ball position (z = predicted contactH) and the shortfall. Never at contact. */
+function predictContact(i, sh) {
+  const p = pos[i], B = BODY[i], e = sh.end;
+  const T = Math.max(0, sh.t1 + 0.85 * sh.t2 - sh.t), dist = Math.hypot(e.x - p.x, e.y - p.y), run = Math.min(dist, B.top * T);
+  const P = dist > 1e-9 ? { x: p.x + (e.x - p.x) * run / dist, y: p.y + (e.y - p.y) * run / dist } : { x: p.x, y: p.y };
+  const reach = B.reach * (sh.isServe ? 1.15 : 1), at = u => ({
+    x: sh.bounce.x + (e.x - sh.bounce.x) * u + sh.kick.side * u, y: sh.bounce.y + (e.y - sh.bounce.y) * u,
+    z: Math.max(0, e.z * u + 3.6 * SURF().bounce * sh.kick.up * u * (1 - u)) });
+  let prev = Infinity, hit = null;
+  for (let u = 0.3; u <= 1.6 + 1e-9; u += 0.01) {
+    const b = at(u), d = Math.hypot(b.x - P.x, b.y - P.y);
+    if (d <= reach && (u >= 0.95 || d > prev)) { hit = b; break; }
+    prev = d;
   }
-  const L = sk && sk.L;                                  // MEASURED ratio × ESTIMATED k × SOURCED height (skeleton.js labels)
-  return { F: -sideSign(i), reach: BODY[i].reach, kneeH: L ? L.shank : null, shoulderH: L ? L.shank + L.thigh + L.trunk : null,
-           heightsFrom: id, camSign: PLAYERS[0].side === "near" ? 1 : -1 };
+  return { ball: hit || at(1), shortfall: dist - run, reached: !!hit };
 }
 /* ctx for hitter i from the shot coming at him (window open, or an fh/bh flip). The contact is a PREDICTION. Step 0
    (evidence/proto/step0.md) measured that the raw "sh.end vs where he stands now" offset misses the real contact by
@@ -2286,12 +2299,11 @@ function routeEnv(i) {
 function routeCtx(i, sh) {
   const p = pos[i], B = BODY[i], P = PLAYERS[i], R = window.ShotRoutes, F = -sideSign(i), Rs = F * handSign(P), e = sh.end;
   const side = (e.x - p.x) * Rs >= 0 ? "fh" : "bh";
-  const T = Math.max(0, sh.t1 + 0.85 * sh.t2 - sh.t);   // time left to contact: the racket's own ttc estimate (~1297)
-  const short = Math.max(0, Math.hypot(e.x - p.x, e.y - p.y) - B.top * T);
+  const pc = predictContact(i, sh), short = Math.max(0, pc.shortfall);   // time left = the racket's own ttc estimate (~1297)
   const n = Math.hypot(e.x - sh.bounce.x, e.y - sh.bounce.y) || 1;
   const sk = window.getSkills ? getSkills(P.id) : null;
-  return { hitter: i, side, contactH: e.z, contactOffset: R.O0[side] - short, contactLat: R.LAT0[side], balance: short > 0 ? 0 : 1,
-           handed: handed(P) ? "L" : "R", skill: sk && sk.control != null ? sk.control : 10, from: { x: e.x, y: e.y },
+  return { hitter: i, side, contactH: pc.ball.z, contactOffset: R.O0[side] - short, contactLat: R.LAT0[side], balance: short > 0 ? 0 : 1,
+           handed: handed(P) ? "L" : "R", skill: sk && sk.control != null ? sk.control : 10, from: { x: pc.ball.x, y: pc.ball.y },
            inDir: { x: (e.x - sh.bounce.x) / n, y: (e.y - sh.bounce.y) / n }, slice: i === 0 && !!(input.keys.has("e") || input.slice) };
 }
 function routesFor(ctx) { return ShotRoutes.routesFor(ctx, routeEnv(ctx.hitter)); }
@@ -2299,13 +2311,14 @@ function shotToTarget(route, q, err) {
   const land = ShotRoutes.sampleLanding(route, q, err);   // rolls the miss (err × RISK_OUT[risk]) and the scatter
   return planShot(route.hitter ?? 0, false, q, land.out, null, route.type, { x: land.x, y: land.y });
 }
-function routeWindowOpen() {                             // test hook only: routes at window open
+function routeWindowOpen() {                             // test hook only: routes at window open (recomputes / sideChanged count flips)
   const sh = rally && rally.shot; if (!sh || sh.recv !== 0) return;
-  const ctx = routeCtx(0, sh); ROUTES_HOOK.side = ctx.side; ROUTES_HOOK.routes = routesFor(ctx); ROUTES_HOOK.recomputes = 0;
+  const ctx = routeCtx(0, sh); ROUTES_HOOK.side = ctx.side; ROUTES_HOOK.ctx = ctx; ROUTES_HOOK.routes = routesFor(ctx);
 }
 function routeWindowTick(sh) {                           // test hook only: recompute when fh/bh flips, never every frame
   const Rs = -sideSign(0) * handSign(PLAYERS[0]), side = (sh.end.x - pos[0].x) * Rs >= 0 ? "fh" : "bh";
-  if (side !== ROUTES_HOOK.side) { routeWindowOpen(); ROUTES_HOOK.recomputes++; }
+  if (side !== ROUTES_HOOK.side) { const before = ROUTES_HOOK.routes.map(r => r.id).join(); routeWindowOpen(); ROUTES_HOOK.recomputes++;
+    if (ROUTES_HOOK.routes.map(r => r.id).join() !== before) ROUTES_HOOK.sideChanged++; }
 }
 window.routesFor = routesFor; window.shotToTarget = shotToTarget; window.ROUTES_HOOK = ROUTES_HOOK;
 
@@ -2344,7 +2357,7 @@ function hitBall(i, isServe, volley = false) {
   if (o === 1) op.planSlice = !isServe && Math.random() < 0.15;    // the computer picks a slice early, so you can read its windup
   gradeSplit(o);
   if (o === 0) {
-    if (ROUTES_HOOK.on) routeWindowOpen();
+    if (ROUTES_HOOK.on) { ROUTES_HOOK.recomputes = 0; ROUTES_HOOK.sideChanged = 0; routeWindowOpen(); }
     if (Math.abs(op.vx) > 1.6 && op.vx * (rally.shot.end.x - op.x) < 0) say(0, "WRONG-FOOTED");
     ai.target = { x: 0, y: 12.2 }; ai.at = 0;         // AI recovers to the middle
   } else {

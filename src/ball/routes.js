@@ -15,7 +15,21 @@
   const SHORT = { x: 3.2, y: 5.0 };                            // GAME-DESIGN: pull-short, fixed (no aimBonus: 3.7 would leave 0.415 m)
   const SLICE = { x: 2.4, y: 4.0 };                            // GAME-DESIGN: slice set, short like today's slice (2.0–4.8)
   const SHORT_SKILL = 12;                                      // GAME-DESIGN: the short angle needs Control ≥ 12
-  const LOW_PAD = 0.10;                                        // ESTIMATED: stands in for the null ankle height (design L12)
+  /* STANDING JOINT HEIGHTS / stature (floor → landmark), for the high / low bands (design L11–L12, prototype r2).
+     Cited from datasets/anatomy/player_anatomy.json @ 026796f (branch agent/anatomy-lab-20261129-002, HQ-20261129-002.RD.1);
+     only the derived ratios are copied here, not the dataset. RD's rule: MEASURED ratios for the six medium-confidence players,
+     the SOURCED population ratios otherwise (Drillis & Contini 1966 in Winter 2009, Fig. 4.1: shoulder 0.818, hip 0.530,
+     knee 0.285, ankle 0.039), and ankle 0.039 for everyone. The knee ratio is floor→knee, so the ankle is already inside it
+     and the r1 +0.10 m "ankle pad" is gone. Band edges (ratio × SOURCED heightM) are ESTIMATED from these ratios. */
+  const JOINT_POP = { shoulder: 0.818, hip: 0.530, knee: 0.285, ankle: 0.039, label: "SOURCED Winter 2009 Fig 4.1" };
+  const JOINT_MEASURED = {                                   // MEASURED (anatomy-lab, BlazePose, medium confidence) [shoulder, hip, knee]
+    "alcaraz": [0.7983, 0.5139, 0.2931], "davidovich-fokina": [0.8163, 0.5139, 0.2880], "fritz": [0.8076, 0.5211, 0.2966],
+    "kyrgios": [0.8118, 0.5079, 0.2843], "medvedev": [0.8049, 0.5155, 0.2922], "shelton": [0.8003, 0.5253, 0.2887] };
+  function jointHeights(id, heightM) {
+    const m = JOINT_MEASURED[id], r = m ? { shoulder: m[0], hip: m[1], knee: m[2] } : JOINT_POP;
+    return { shoulderH: r.shoulder * heightM, hipH: r.hip * heightM, kneeH: r.knee * heightM, ankleH: JOINT_POP.ankle * heightM,
+             label: m ? "MEASURED ratio (026796f) × SOURCED height" : "SOURCED population ratio × SOURCED height" };
+  }
   const ANGLE_KEEP_DEG = 10;                                   // SOURCED (Brody BJSM 2006): "almost 10°" lateral margin; used as the angle-change limit
   const RISK_OUT = [0.6897, 0.9195, 1.4713];                   // GAME-DESIGN ratios 0.75:1:1.6, normalised so the neutral-set mean = 1.0000 (M3)
   const RISK_SD = [0.9, 1.0, 1.3];                             // GAME-DESIGN
@@ -65,7 +79,7 @@
     const stretched = Math.hypot(ctx.contactLat || 0, (ctx.contactOffset ?? o0)) / reach > 0.8;   // the game's own stretch rule (2272–2273)
     const offBal = (ctx.balance ?? 1) < 0.5 || stretched;     // GAME-DESIGN (design L13)
     const high = env.shoulderH != null && ctx.contactH > env.shoulderH;          // ESTIMATED (L12)
-    const low = env.kneeH != null && ctx.contactH < env.kneeH + LOW_PAD;         // ESTIMATED (L12)
+    const low = env.kneeH != null && ctx.contactH < env.kneeH;                   // ESTIMATED (L12): below the knee (floor → knee)
     const slice = !!ctx.slice;
     // incoming-angle change (Brody L6): angle between the outgoing direction and the reverse of the incoming one
     const angleChange = (tx, ty) => {
@@ -83,26 +97,27 @@
       add("push", ss * corner, Y * DEEP_Y, "drive", 1);
       add("short", -ss * SHORT.x, Y * SHORT.y, "drive", 2);
     }
+    const why = {}, dropR = (lane, r) => { drop.add(lane); (why[lane] = why[lane] || []).push(r); };
     const drop = new Set(), bump = (lane, n = 1) => { const r = lanes.find(l => l.lane === lane); if (r) r.risk = Math.min(2, r.risk + n); };
     // angle change > 10° on a deep corner → +1 (Brody L6)
     for (const l of lanes) if ((l.lane === "pull" || l.lane === "push") && angleChange(l.x, l.y) > ANGLE_KEEP_DEG) bump(l.lane);
-    if (!slice && (ctx.skill ?? 10) < SHORT_SKILL) drop.add("short");
+    if (!slice && (ctx.skill ?? 10) < SHORT_SKILL) dropR("short", "skill");
     // timing (design r2 angle rule, per contact and per Control)
-    if (psi > g.gPull) drop.add("pull"); else if (psi > g.gPull / 2) bump("pull");
-    if (psi > g.gPull / 2) drop.add("short");
-    if (-psi > g.gPush) drop.add("push"); else if (-psi > g.gPush / 2) bump("push");
+    if (psi > g.gPull) dropR("pull", "timing"); else if (psi > g.gPull / 2) bump("pull");
+    if (psi > g.gPull / 2) dropR("short", "timing");
+    if (-psi > g.gPush) dropR("push", "timing"); else if (-psi > g.gPush / 2) bump("push");
     if (!slice) {
-      if (high) { drop.add("short"); bump("push"); }
-      if (low) { drop.add("push"); drop.add("short"); }
+      if (high) { dropR("short", "high"); bump("push"); }
+      if (low) { dropR("push", "low"); dropR("short", "low"); }
     }
     if (offBal) {
-      drop.add("push"); drop.add("short");
+      dropR("push", "balance"); dropR("short", "balance");
       const p = lanes.find(l => l.lane === "pull"); if (p) p.risk = angleChange(p.x, p.y) <= ANGLE_KEEP_DEG ? Math.max(1, p.risk) : 2;
     }
-    let keep = lanes.filter(l => !drop.has(l.lane));
+    let keep = lanes.filter(l => !drop.has(l.lane)), restored = null;
     if (keep.length < 2) {                                    // GAME-DESIGN: never fewer than two
       const side = psi >= 0 ? "push" : "pull", back = lanes.find(l => l.lane === side);
-      if (back && !keep.includes(back)) { back.risk = 2; keep.push(back); }
+      if (back && !keep.includes(back)) { back.risk = 2; keep.push(back); restored = back.lane; }
     }
     const camSign = env.camSign ?? 1;
     const h = Math.abs(from.x) < 0.8 ? 0 : Math.sign(from.x) * ss;
@@ -117,6 +132,9 @@
       return { id: dir + "-" + depth, label: label(l), dir, target: { x: l.x, y: l.y }, type: l.type, risk: l.risk, lane: l.lane, hitter: ctx.hitter };
     });
     out.sort((a, b) => DIRS.indexOf(a.dir) - DIRS.indexOf(b.dir) || (a.id.endsWith("deep") ? 0 : 1) - (b.id.endsWith("deep") ? 0 : 1));
+    /* diagnostics (not part of the contract; an array property, so JSON and Controls ignore it):
+       which lanes each limit removed, and the lane the min-two rule put back */
+    Object.defineProperty(out, "why", { value: { dropped: why, restored }, enumerable: false });
     return out;
   }
 
@@ -156,7 +174,7 @@
   }
 
   const API = { COURT, MARGIN, DEEP_Y, DEFEND_Y, CORNER, SHORT, SLICE, SHORT_SKILL, RISK_OUT, RISK_SD, O0, R_SWING, LAT0, ANGLE_KEEP_DEG,
-                cornerX, alpha, gaps, psiDeg, dirOf, routesFor, defaultRoute, sampleLanding };
+                cornerX, alpha, gaps, psiDeg, dirOf, routesFor, defaultRoute, sampleLanding, JOINT_POP, JOINT_MEASURED, jointHeights };
   if (typeof module === "object" && module.exports) module.exports = API;
   root.ShotRoutes = API;
 })(typeof window !== "undefined" ? window : globalThis);
