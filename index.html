@@ -35,14 +35,14 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
   top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 12px;
   padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
   display: flex; align-items: center; justify-content: center; justify-content: safe center; gap: 10px;
-  background: rgb(14 23 41 / .86); border-bottom: 1px solid var(--line);
+  background: rgb(14 23 41 / .92); border-bottom: 1px solid var(--line);   /* .92: worst case over a white crowd pixel 5.22:1 for --muted */
   font-family: var(--f-num); font-size: 10px; line-height: 12px; color: var(--muted);
   font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden;
   pointer-events: none; opacity: 1; transition: background-color .35s ease;
 }
 /* During a point (.live) the strip darkens to a near-solid backing instead of fading out (Kyle, Nov 29: at opacity .34 it was
    unreadable over the crowd). Nothing in play ever goes under the strip (0 px² player/ball overlap at every size), so it does
-   not need to be see-through; at .94 the dimmest text (--muted, 10 px) stays above 4.5:1 even over a white crowd pixel. */
+   not need to be see-through; at .94 the dimmest text (--muted, 10 px) is 5.93:1 even over a white crowd pixel. */
 .scorebug.live { background: rgb(10 17 32 / .94); }
 .sb-tag { color: var(--ink); }
 .sb-tag.tag-tb { color: var(--ball); }
