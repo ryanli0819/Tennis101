@@ -19,12 +19,12 @@ test("taps too far apart in time or space are not a double-tap", () => {
   const h = create();
   tap(h, 1, 100, 500, 0); assert.equal(tap(h, 2, 300, 500, 150), null);
 });
-test("flick down = slide, sideways = slice, up and diagonals = nothing", () => {
+test("flick down = slide, sideways = slice, up = route pick, down-diagonals = nothing", () => {
   const g = create();
   assert.equal(swipe(g, 1, 300, 400, 0, 80, 0), "slide");
   assert.equal(swipe(g, 2, 300, 400, 90, 10, 1000), "slice");
   assert.equal(swipe(g, 3, 300, 400, -90, 5, 2000), "slice");
-  assert.equal(swipe(g, 4, 300, 400, 0, -90, 3000), null, "up / toward the opponent is reserved for aiming");
+  assert.equal(swipe(g, 4, 300, 400, 0, -90, 3000), "pickC", "up / toward the opponent picks the center route (HQ-20261129-003)");
   assert.equal(swipe(g, 5, 300, 400, 60, 60, 4000), null, "diagonal");
 });
 test("long press, slow drag and short wiggle do nothing", () => {
@@ -67,4 +67,25 @@ test("cancel forgets the finger", () => {
   const g = create();
   g.down(1, 300, 500, 0); g.cancel(1);
   assert.equal(g.up(1, 300, 500, 50), null);
+});
+
+// HQ-20261129-003.GP.1: route-pick sectors (θ: 0° = right, 90° = up). Slide and slice sectors are unchanged.
+const at = (deg, len = 60) => { const g = create(), r = deg * Math.PI / 180; return swipe(g, 1, 300, 400, len * Math.cos(r), -len * Math.sin(r), 0); };
+test("route picks: up = pickC within ±22.5°, up-right 38–67.5°, up-left 112.5–142°", () => {
+  for (const a of [67.5, 80, 90, 100, 112.5]) assert.equal(at(a), "pickC", `${a}°`);
+  for (const a of [38, 45, 60, 67]) assert.equal(at(a), "pickR", `${a}°`);
+  for (const a of [113, 120, 135, 142]) assert.equal(at(a), "pickL", `${a}°`);
+});
+test("route picks: guard band 33.7–38° does nothing; slice still owns ≤33.69°; slide and down-diagonals unchanged", () => {
+  for (const a of [34, 36, 37.9, 142.1, 144, 146]) assert.equal(at(a), null, `${a}°`);
+  for (const a of [0, 20, 33.5, 146.5, 180, 200, 213.5, 330]) assert.equal(at(a), "slice", `${a}°`);
+  for (const a of [240, 270, 300]) assert.equal(at(a), "slide", `${a}°`);
+  for (const a of [220, 235, 305, 320]) assert.equal(at(a), null, `${a}°`);
+});
+test("route picks need a real flick: short, slow or two-finger up moves do nothing", () => {
+  assert.equal(at(90, 30), null, "under FLICK_PX");
+  const g = create();
+  g.down(1, 300, 400, 0); assert.equal(g.up(1, 300, 330, 400), null, "slower than FLICK_MS (a held stick drag up)");
+  g.down(2, 100, 400, 1000); g.down(3, 300, 400, 1050);           // two fingers together (pause family): never a pick
+  assert.equal(g.up(3, 300, 320, 1150), null); assert.equal(g.up(2, 100, 400, 1160), null);
 });

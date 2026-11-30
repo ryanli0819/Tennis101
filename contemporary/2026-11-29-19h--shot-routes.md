@@ -1,0 +1,4 @@
+# Choose where your shot goes
+- Landed: not on main yet (branch agent/controls-designer-hq-20261129-003, HQ-20261129-003); Version Keeper: set the hour it merges
+- Source: Controls Designer, PR pending review (HQ-20261129-003.GP.1); the routes and the miss chance are the Ball Physicist's routesFor / shotToTarget (HQ-20261129-003.GP.2, see 2026-11-29-19h--shot-routes-groundwork.md), which this switches on
+- Change: While the ball comes to you, 2–4 shot routes are drawn on the opponent's court, and three small arrows next to your player show which one is on. Flick up-left, up or up-right on a phone, or press ←, ↑ or → on the keyboard, to pick one; your swing sends the ball there (a miss is still possible, more often on the riskier routes). Nothing picked means down the middle; ↓ goes back to it. Serve aiming, the computer's shots, moving, slide, split step and slice work as before.

@@ -3,7 +3,11 @@
      double-tap            → Split step   (splitStep(0), same as Shift)
      short flick DOWN      → Slide        (slide(0), same as Space; slides the way you are moving, not the flick's way)
      short flick SIDEWAYS  → Slice        (toggles the armed slice, same as the Slice button; disarms after one shot)
-   Reserved, so they do nothing here: a flick UP / toward the opponent (shot aiming, coming), a two-finger tap
+     short flick UP-LEFT / UP / UP-RIGHT → "pickL" / "pickC" / "pickR": choose a shot route (HQ-20261129-003.GP.1).
+       index.html only uses these while a ball is coming to you; at any other time they do nothing, as before.
+       Sectors (θ: 0° = right, 90° = up): slice within 33.69° of horizontal (FLICK_RATIO, unchanged); a guard band up to
+       DIAG_MIN_DEG (38°) does nothing; up-right 38–67.5°, up 67.5–112.5° (±UP_HALF_DEG), up-left 112.5–142°.
+   Reserved, so they do nothing here: a two-finger tap
    (pause, Front-end Menus Builder), a long press (nothing; selection/callouts are suppressed there), any other hold.
    A one-finger drag is still the move stick; this file never reads or changes the stick.
    Pure logic, no DOM: index.html feeds it pointer events and calls the move it returns.
@@ -17,6 +21,8 @@
     FLICK_MS: 250,      // a flick is a quick throw: down to up within this …
     FLICK_PX: 40,       // … travelling at least this far …
     FLICK_RATIO: 1.5,   // … clearly along one axis (diagonals do nothing)
+    UP_HALF_DEG: 22.5,  // a route-pick flick UP is within this of straight up …
+    DIAG_MIN_DEG: 38,   // … and an up-diagonal is between this and 90 − UP_HALF_DEG above horizontal (below it: guard band, nothing)
     TOGETHER_MS: 300,   // two fingers that land within this of each other, while both are down, are a multi-finger gesture (pause etc.)
   };
   function create() {
@@ -32,7 +38,7 @@
     }
     function move(id, x, y) { const g = live.get(id); if (g) { g.x = x; g.y = y; } }
     function cancel(id) { live.delete(id); }
-    /* Returns "split" | "slide" | "slice" | null. */
+    /* Returns "split" | "slide" | "slice" | "pickL" | "pickC" | "pickR" | null. */
     function up(id, x, y, t) {
       const g = live.get(id); if (!g) return null;
       live.delete(id);
@@ -50,8 +56,14 @@
       if (dt <= G.FLICK_MS && d >= G.FLICK_PX) {                 // a flick (screen y grows downward)
         if (dy > 0 && dy >= G.FLICK_RATIO * Math.abs(dx)) return "slide";
         if (Math.abs(dx) >= G.FLICK_RATIO * Math.abs(dy)) return "slice";
+        if (dy < 0) {                                            // upper half, outside the slice sector: a route pick or the guard band
+          const a = Math.round(Math.atan2(-dy, dx) * 180 / Math.PI * 1e6) / 1e6;   // 0..180, 90 = straight up (rounded: exact boundaries are stable)
+          if (Math.abs(a - 90) <= G.UP_HALF_DEG) return "pickC";
+          if (a >= G.DIAG_MIN_DEG && a < 90) return "pickR";
+          if (a <= 180 - G.DIAG_MIN_DEG && a > 90) return "pickL";
+        }
       }
-      return null;                                               // up-flick, diagonal, hold, long press, slow drag: nothing
+      return null;                                               // guard band, down-diagonal, hold, long press, slow drag: nothing
     }
     return { down, move, up, cancel, reset() { live.clear(); lastTap = null; } };
   }
