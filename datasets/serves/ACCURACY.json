@@ -1,0 +1,1375 @@
+{
+ "auger-aliassime.first": {
+  "pose": 2.7,
+  "arm": 4.0,
+  "legs": 2.9,
+  "phases": {
+   "stance": 2.5,
+   "toss": 2.6,
+   "drive": 2.0,
+   "landing": 2.9
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 90,
+  "mirroredWouldBe": 18.8,
+  "source": "datasets/serves/auger-aliassime/Felix-Auger-Aliassime-Serve.keypoints.json (clean)",
+  "game": {
+   "pose": 6.1,
+   "arm": 6.9,
+   "legs": 5.8,
+   "phases": {
+    "stance": 4.3,
+    "toss": 3.3,
+    "drive": 6.8,
+    "landing": 9.9
+   },
+   "worst": "landing",
+   "grade": "B",
+   "frames": 86,
+   "sizeFit": 0.91
+  },
+  "camera": [
+   25,
+   20
+  ]
+ },
+ "auger-aliassime.second": {
+  "pose": 2.9,
+  "arm": 4.4,
+  "legs": 2.6,
+  "phases": {
+   "stance": 2.3,
+   "toss": 2.5,
+   "drive": 2.5,
+   "landing": 3.1
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 90,
+  "mirroredWouldBe": 18.9,
+  "source": "datasets/serves/auger-aliassime/Felix-Auger-Aliassime-Serve.keypoints.json (clean)",
+  "game": {
+   "pose": 5.8,
+   "arm": 6.9,
+   "legs": 5.4,
+   "phases": {
+    "stance": 4.2,
+    "toss": 3.0,
+    "drive": 6.3,
+    "landing": 9.9
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 86,
+   "sizeFit": 0.86
+  },
+  "camera": [
+   25,
+   20
+  ]
+ },
+ "cobolli.first": {
+  "pose": 3.7,
+  "arm": 5.1,
+  "legs": 3.5,
+  "phases": {
+   "stance": 2.7,
+   "toss": 3.7,
+   "drive": 3.4,
+   "landing": 5.8
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 108,
+  "mirroredWouldBe": 28.6,
+  "source": "datasets/serves/cobolli/cobolli-first-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 6.8,
+   "arm": 10.1,
+   "legs": 6.4,
+   "phases": {
+    "stance": 6.7,
+    "toss": 7.2,
+    "drive": 8.1,
+    "landing": 6.6
+   },
+   "worst": "drive",
+   "grade": "B",
+   "frames": 105,
+   "sizeFit": 0.93
+  }
+ },
+ "cobolli.second": {
+  "pose": 3.5,
+  "arm": 5.9,
+  "legs": 3.3,
+  "phases": {
+   "stance": 1.7,
+   "toss": 2.5,
+   "drive": 4.7,
+   "landing": 4.3
+  },
+  "worst": "drive",
+  "grade": "A",
+  "frames": 58,
+  "mirroredWouldBe": 20.2,
+  "source": "datasets/serves/cobolli/Cobolli-second-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 5.3,
+   "arm": 6.9,
+   "legs": 6.5,
+   "phases": {
+    "stance": 3.3,
+    "toss": 4.7,
+    "drive": 6.9,
+    "landing": 5.2
+   },
+   "worst": "drive",
+   "grade": "A",
+   "frames": 58,
+   "sizeFit": 0.94
+  }
+ },
+ "davidovich-fokina.first": {
+  "pose": 3.6,
+  "arm": 6.2,
+  "legs": 2.3,
+  "phases": {
+   "stance": 2.0,
+   "toss": 2.3,
+   "drive": 3.6,
+   "landing": 6.3
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 88,
+  "mirroredWouldBe": 21.9,
+  "source": "datasets/serves/davidovich-fokina/Fokina-First-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 5.9,
+   "arm": 9.1,
+   "legs": 3.9,
+   "phases": {
+    "stance": 5.6,
+    "toss": 4.6,
+    "drive": 6.4,
+    "landing": 7.5
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 84,
+   "sizeFit": 1.03
+  },
+  "camera": [
+   20,
+   5
+  ]
+ },
+ "davidovich-fokina.second": {
+  "pose": 3.2,
+  "arm": 5.4,
+  "legs": 2.7,
+  "phases": {
+   "stance": 2.3,
+   "toss": 2.8,
+   "drive": 3.1,
+   "landing": 5.2
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 106,
+  "mirroredWouldBe": 23.3,
+  "source": "datasets/serves/davidovich-fokina/Fokina-Second-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 4.7,
+   "arm": 8.7,
+   "legs": 3.5,
+   "phases": {
+    "stance": 3.5,
+    "toss": 3.9,
+    "drive": 6.3,
+    "landing": 8.0
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 102,
+   "sizeFit": 0.96
+  },
+  "camera": [
+   20,
+   5
+  ]
+ },
+ "de-minaur.first": {
+  "pose": 2.8,
+  "arm": 3.8,
+  "legs": 3.3,
+  "phases": {
+   "stance": 2.4,
+   "toss": 1.7,
+   "drive": 3.0,
+   "landing": 4.2
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 85,
+  "mirroredWouldBe": 21.9,
+  "source": "datasets/serves/de-minaur/de-Minuar-First-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 3.9,
+   "arm": 4.5,
+   "legs": 4.9,
+   "phases": {
+    "stance": 3.4,
+    "toss": 2.6,
+    "drive": 4.5,
+    "landing": 5.3
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 85,
+   "sizeFit": 0.99
+  }
+ },
+ "de-minaur.second": {
+  "pose": 3.4,
+  "arm": 5.5,
+  "legs": 3.2,
+  "phases": {
+   "stance": 2.9,
+   "toss": 3.1,
+   "drive": 3.0,
+   "landing": 3.9
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 85,
+  "mirroredWouldBe": 22.2,
+  "source": "datasets/serves/de-minaur/de-Minuar-First-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 4.3,
+   "arm": 5.7,
+   "legs": 4.8,
+   "phases": {
+    "stance": 3.9,
+    "toss": 3.7,
+    "drive": 4.4,
+    "landing": 4.9
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 85,
+   "sizeFit": 0.98
+  }
+ },
+ "djokovic.first": {
+  "pose": 4.8,
+  "arm": 5.5,
+  "legs": 4.2,
+  "phases": {
+   "stance": 3.0,
+   "toss": 3.4,
+   "drive": 4.3,
+   "landing": 6.3
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 68,
+  "mirroredWouldBe": 25.4,
+  "source": "datasets/serves/djokovic/Djokovic-First.keypoints.json (clean)",
+  "game": {
+   "pose": 4.9,
+   "arm": 7.1,
+   "legs": 4.8,
+   "phases": {
+    "stance": 3.4,
+    "toss": 3.8,
+    "drive": 6.0,
+    "landing": 6.1
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 64,
+   "sizeFit": 0.64
+  },
+  "camera": [
+   0,
+   22
+  ]
+ },
+ "djokovic.second": {
+  "pose": 7.9,
+  "arm": 11.2,
+  "legs": 6.3,
+  "phases": {
+   "stance": 7.7,
+   "toss": 7.9,
+   "drive": 7.5,
+   "landing": 7.3
+  },
+  "worst": "toss",
+  "grade": "B",
+  "frames": 45,
+  "mirroredWouldBe": 29.9,
+  "source": "datasets/serves/djokovic/Djokovic-Second.keypoints.json (clean)",
+  "game": {
+   "pose": 6.2,
+   "arm": 9.8,
+   "legs": 6.8,
+   "phases": {
+    "stance": 5.8,
+    "toss": 5.2,
+    "drive": 6.0,
+    "landing": 6.7
+   },
+   "worst": "landing",
+   "grade": "B",
+   "frames": 40,
+   "sizeFit": 0.68
+  },
+  "camera": [
+   0,
+   22
+  ]
+ },
+ "federer.first": {
+  "pose": 2.8,
+  "arm": 2.9,
+  "legs": 3.0,
+  "phases": {
+   "stance": 2.5,
+   "toss": 2.7,
+   "drive": 2.4,
+   "landing": 3.3
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 193,
+  "mirroredWouldBe": 18.6,
+  "source": "datasets/serves/federer/federer-back.keypoints.json (clean)",
+  "game": {
+   "pose": 5.0,
+   "arm": 6.2,
+   "legs": 4.8,
+   "phases": {
+    "stance": 4.7,
+    "toss": 7.0,
+    "drive": 3.9,
+    "landing": 4.2
+   },
+   "worst": "toss",
+   "grade": "A",
+   "frames": 190,
+   "sizeFit": 0.97
+  }
+ },
+ "federer.second": {
+  "pose": 5.9,
+  "arm": 7.1,
+  "legs": 6.0,
+  "phases": {
+   "toss": 5.9,
+   "drive": 6.6,
+   "landing": 5.2
+  },
+  "worst": "drive",
+  "grade": "A",
+  "frames": 51,
+  "mirroredWouldBe": 24.6,
+  "source": "datasets/serves/Federer/Federer-second-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 7.1,
+   "arm": 11.3,
+   "legs": 5.6,
+   "phases": {
+    "toss": 7.3,
+    "drive": 6.3,
+    "landing": 7.6
+   },
+   "worst": "landing",
+   "grade": "B",
+   "frames": 47,
+   "sizeFit": 0.85
+  },
+  "camera": [
+   0,
+   22
+  ]
+ },
+ "fils.first": {
+  "pose": 3.2,
+  "arm": 3.5,
+  "legs": 3.2,
+  "phases": {
+   "stance": 2.4,
+   "toss": 2.3,
+   "drive": 3.5,
+   "landing": 5.5
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 93,
+  "mirroredWouldBe": 29.8,
+  "source": "datasets/serves/fils/Fils-First-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 5.9,
+   "arm": 5.9,
+   "legs": 4.3,
+   "phases": {
+    "stance": 6.1,
+    "toss": 5.6,
+    "drive": 4.9,
+    "landing": 7.3
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 92,
+   "sizeFit": 0.94
+  },
+  "camera": [
+   0,
+   20
+  ]
+ },
+ "fils.second": {
+  "pose": 3.2,
+  "arm": 3.5,
+  "legs": 3.2,
+  "phases": {
+   "stance": 2.4,
+   "toss": 2.3,
+   "drive": 3.5,
+   "landing": 5.5
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 93,
+  "mirroredWouldBe": 29.8,
+  "source": "datasets/serves/fils/Fils-First-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 5.9,
+   "arm": 5.7,
+   "legs": 4.3,
+   "phases": {
+    "stance": 6.1,
+    "toss": 5.6,
+    "drive": 4.8,
+    "landing": 7.3
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 92,
+   "sizeFit": 0.94
+  },
+  "camera": [
+   0,
+   20
+  ]
+ },
+ "fritz.second": {
+  "pose": 3.0,
+  "arm": 4.2,
+  "legs": 2.4,
+  "phases": {
+   "stance": 1.9,
+   "toss": 1.7,
+   "drive": 3.2,
+   "landing": 6.6
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 337,
+  "mirroredWouldBe": 19.8,
+  "source": "datasets/serves/fritz/Taylor-Fritz-second-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 8.1,
+   "arm": 13.1,
+   "legs": 7.2,
+   "phases": {
+    "stance": 5.1,
+    "toss": 5.5,
+    "drive": 11.7,
+    "landing": 11.9
+   },
+   "worst": "landing",
+   "grade": "B",
+   "frames": 335,
+   "sizeFit": 1.0
+  },
+  "camera": [
+   65,
+   5
+  ]
+ },
+ "jodar.first": {
+  "pose": 3.6,
+  "arm": 5.2,
+  "legs": 3.3,
+  "phases": {
+   "toss": 3.3,
+   "drive": 2.9,
+   "landing": 4.1
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 37,
+  "mirroredWouldBe": 18.2,
+  "source": "datasets/serves/jodar/Jodar-First-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 5.1,
+   "arm": 5.1,
+   "legs": 5.7,
+   "phases": {
+    "toss": 3.8,
+    "drive": 5.2,
+    "landing": 6.6
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 35,
+   "sizeFit": 0.91
+  },
+  "camera": [
+   0,
+   22
+  ]
+ },
+ "jodar.second": {
+  "pose": 3.0,
+  "arm": 4.2,
+  "legs": 2.7,
+  "phases": {
+   "stance": 1.6,
+   "toss": 1.8,
+   "drive": 3.8,
+   "landing": 4.7
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 105,
+  "mirroredWouldBe": 16.6,
+  "source": "datasets/serves/jodar/Jodar-Second-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 4.4,
+   "arm": 4.5,
+   "legs": 5.0,
+   "phases": {
+    "stance": 2.6,
+    "toss": 2.8,
+    "drive": 6.0,
+    "landing": 6.8
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 102,
+   "sizeFit": 0.96
+  },
+  "camera": [
+   0,
+   22
+  ]
+ },
+ "kyrgios.first": {
+  "pose": 5.3,
+  "arm": 6.7,
+  "legs": 7.6,
+  "phases": {
+   "stance": 5.8,
+   "toss": 6.6,
+   "drive": 5.2,
+   "landing": 4.7
+  },
+  "worst": "toss",
+  "grade": "A",
+  "frames": 29,
+  "mirroredWouldBe": 29.7,
+  "source": "datasets/serves/kyrgios/kyrgios-Kyrigos-First-T.keypoints.json (clean)",
+  "game": {
+   "pose": 6.1,
+   "arm": 9.1,
+   "legs": 7.1,
+   "phases": {
+    "stance": 4.8,
+    "toss": 5.2,
+    "drive": 7.3,
+    "landing": 6.1
+   },
+   "worst": "drive",
+   "grade": "B",
+   "frames": 27,
+   "sizeFit": 0.67
+  },
+  "camera": [
+   0,
+   25
+  ]
+ },
+ "kyrgios.second": {
+  "pose": 5.3,
+  "arm": 6.6,
+  "legs": 7.9,
+  "phases": {
+   "stance": 4.8,
+   "toss": 6.9,
+   "drive": 6.2,
+   "landing": 4.4
+  },
+  "worst": "toss",
+  "grade": "A",
+  "frames": 29,
+  "mirroredWouldBe": 29.8,
+  "source": "datasets/serves/kyrgios/kyrgios-Kyrigos-First-T.keypoints.json (clean)",
+  "game": {
+   "pose": 6.4,
+   "arm": 7.5,
+   "legs": 7.8,
+   "phases": {
+    "stance": 4.4,
+    "toss": 6.0,
+    "drive": 7.9,
+    "landing": 6.3
+   },
+   "worst": "drive",
+   "grade": "B",
+   "frames": 27,
+   "sizeFit": 0.64
+  },
+  "camera": [
+   0,
+   25
+  ]
+ },
+ "lehecka.first": {
+  "pose": 3.7,
+  "arm": 5.2,
+  "legs": 2.8,
+  "phases": {
+   "stance": 3.8,
+   "toss": 2.2,
+   "drive": 5.1,
+   "landing": 6.0
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 228,
+  "mirroredWouldBe": 15.4,
+  "source": "datasets/serves/lehecka/Lehecka-First-serve-back.keypoints.json (clean)",
+  "game": {
+   "pose": 5.5,
+   "arm": 5.6,
+   "legs": 4.9,
+   "phases": {
+    "stance": 4.7,
+    "toss": 3.8,
+    "drive": 7.9,
+    "landing": 7.7
+   },
+   "worst": "drive",
+   "grade": "A",
+   "frames": 230,
+   "sizeFit": 0.99
+  },
+  "camera": [
+   10,
+   25
+  ]
+ },
+ "lehecka.second": {
+  "pose": 3.1,
+  "arm": 4.3,
+  "legs": 2.4,
+  "phases": {
+   "stance": 2.2,
+   "toss": 3.3,
+   "drive": 2.9,
+   "landing": 4.5
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 114,
+  "mirroredWouldBe": 17.7,
+  "source": "datasets/serves/lehecka/Lehecka-Second-serve-.keypoints.json (clean)",
+  "game": {
+   "pose": 4.3,
+   "arm": 5.9,
+   "legs": 3.7,
+   "phases": {
+    "stance": 2.7,
+    "toss": 5.1,
+    "drive": 5.4,
+    "landing": 5.1
+   },
+   "worst": "drive",
+   "grade": "A",
+   "frames": 110,
+   "sizeFit": 0.97
+  },
+  "camera": [
+   0,
+   5
+  ]
+ },
+ "medvedev.first": {
+  "pose": 3.2,
+  "arm": 4.3,
+  "legs": 2.5,
+  "phases": {
+   "stance": 2.9,
+   "toss": 3.2,
+   "drive": 2.4,
+   "landing": 4.8
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 126,
+  "mirroredWouldBe": 17.4,
+  "source": "datasets/serves/medvedev/Medvedev-AD-side-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 6.2,
+   "arm": 9.0,
+   "legs": 4.8,
+   "phases": {
+    "stance": 6.8,
+    "toss": 5.8,
+    "drive": 6.2,
+    "landing": 7.7
+   },
+   "worst": "landing",
+   "grade": "B",
+   "frames": 122,
+   "sizeFit": 0.95
+  },
+  "camera": [
+   40,
+   10
+  ]
+ },
+ "medvedev.second": {
+  "pose": 2.9,
+  "arm": 3.6,
+  "legs": 2.8,
+  "phases": {
+   "stance": 2.8,
+   "toss": 3.4,
+   "drive": 2.2,
+   "landing": 3.4
+  },
+  "worst": "toss",
+  "grade": "A",
+  "frames": 126,
+  "mirroredWouldBe": 17.1,
+  "source": "datasets/serves/medvedev/Medvedev-AD-side-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 5.5,
+   "arm": 7.9,
+   "legs": 5.0,
+   "phases": {
+    "stance": 6.4,
+    "toss": 4.2,
+    "drive": 5.0,
+    "landing": 7.5
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 122,
+   "sizeFit": 0.94
+  },
+  "camera": [
+   40,
+   10
+  ]
+ },
+ "mensik.first": {
+  "pose": 5.3,
+  "arm": 6.1,
+  "legs": 4.1,
+  "phases": {
+   "toss": 6.7,
+   "drive": 3.2,
+   "landing": 5.0
+  },
+  "worst": "toss",
+  "grade": "A",
+  "frames": 54,
+  "mirroredWouldBe": 19.3,
+  "source": "datasets/serves/mensik/Mensik-First-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 6.1,
+   "arm": 7.5,
+   "legs": 6.9,
+   "phases": {
+    "toss": 7.4,
+    "drive": 5.3,
+    "landing": 5.1
+   },
+   "worst": "toss",
+   "grade": "B",
+   "frames": 51,
+   "sizeFit": 0.8
+  },
+  "camera": [
+   0,
+   25
+  ]
+ },
+ "mensik.second": {
+  "pose": 2.7,
+  "arm": 4.1,
+  "legs": 2.1,
+  "phases": {
+   "stance": 2.0,
+   "toss": 1.7,
+   "drive": 2.2,
+   "landing": 5.2
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 80,
+  "mirroredWouldBe": 15.5,
+  "source": "datasets/serves/mensik/Mensik-Second-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 4.7,
+   "arm": 5.9,
+   "legs": 4.6,
+   "phases": {
+    "stance": 3.4,
+    "toss": 3.4,
+    "drive": 5.0,
+    "landing": 7.5
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 77,
+   "sizeFit": 0.93
+  },
+  "camera": [
+   30,
+   25
+  ]
+ },
+ "nadal.first": {
+  "pose": 4.9,
+  "arm": 6.1,
+  "legs": 4.8,
+  "phases": {
+   "stance": 3.0,
+   "toss": 3.0,
+   "drive": 5.2,
+   "landing": 6.7
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 79,
+  "mirroredWouldBe": 22.9,
+  "source": "datasets/serves/nadal/Nadal-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 4.7,
+   "arm": 5.5,
+   "legs": 5.4,
+   "phases": {
+    "stance": 3.0,
+    "toss": 4.4,
+    "drive": 5.5,
+    "landing": 5.0
+   },
+   "worst": "drive",
+   "grade": "A",
+   "frames": 75,
+   "sizeFit": 0.75
+  },
+  "camera": [
+   0,
+   25
+  ]
+ },
+ "nadal.second": {
+  "pose": 4.8,
+  "arm": 5.3,
+  "legs": 5.2,
+  "phases": {
+   "stance": 4.2,
+   "toss": 3.6,
+   "drive": 4.9,
+   "landing": 5.8
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 79,
+  "mirroredWouldBe": 22.6,
+  "source": "datasets/serves/nadal/Nadal-serve.keypoints.json (clean)",
+  "game": {
+   "pose": 5.0,
+   "arm": 4.9,
+   "legs": 6.1,
+   "phases": {
+    "stance": 3.4,
+    "toss": 4.6,
+    "drive": 6.0,
+    "landing": 5.3
+   },
+   "worst": "drive",
+   "grade": "A",
+   "frames": 75,
+   "sizeFit": 0.73
+  },
+  "camera": [
+   0,
+   25
+  ]
+ },
+ "nakashima.first": {
+  "pose": 3.7,
+  "arm": 4.9,
+  "legs": 3.0,
+  "phases": {
+   "stance": 2.9,
+   "toss": 2.2,
+   "drive": 2.8,
+   "landing": 5.8
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 88,
+  "mirroredWouldBe": 33.1,
+  "source": "datasets/serves/nakashima/Nakashima-First.keypoints.json (clean)",
+  "game": {
+   "pose": 4.7,
+   "arm": 6.3,
+   "legs": 4.6,
+   "phases": {
+    "stance": 3.5,
+    "toss": 2.4,
+    "drive": 4.5,
+    "landing": 7.8
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 86,
+   "sizeFit": 0.84
+  }
+ },
+ "nakashima.second": {
+  "pose": 3.6,
+  "arm": 5.3,
+  "legs": 2.8,
+  "phases": {
+   "stance": 2.7,
+   "toss": 2.3,
+   "drive": 3.7,
+   "landing": 5.3
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 88,
+  "mirroredWouldBe": 32.9,
+  "source": "datasets/serves/nakashima/Nakashima-First.keypoints.json (clean)",
+  "game": {
+   "pose": 4.9,
+   "arm": 7.4,
+   "legs": 4.6,
+   "phases": {
+    "stance": 3.5,
+    "toss": 2.6,
+    "drive": 5.1,
+    "landing": 7.8
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 86,
+   "sizeFit": 0.85
+  }
+ },
+ "paul.first": {
+  "pose": 4.3,
+  "arm": 5.7,
+  "legs": 2.5,
+  "phases": {
+   "toss": 4.1,
+   "drive": 3.5,
+   "landing": 5.3
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 34,
+  "mirroredWouldBe": 24.8,
+  "source": "datasets/serves/paul/Tommy-Paul-First-serve-back-view.keypoints.json (clean)",
+  "game": {
+   "pose": 5.3,
+   "arm": 5.5,
+   "legs": 5.0,
+   "phases": {
+    "toss": 4.8,
+    "drive": 5.3,
+    "landing": 5.9
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 34,
+   "sizeFit": 0.87
+  },
+  "camera": [
+   0,
+   25
+  ]
+ },
+ "paul.second": {
+  "pose": 3.2,
+  "arm": 3.6,
+  "legs": 2.7,
+  "phases": {
+   "toss": 2.0,
+   "drive": 2.5,
+   "landing": 4.7
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 34,
+  "mirroredWouldBe": 24.5,
+  "source": "datasets/serves/paul/Tommy-Paul-First-serve-back-view.keypoints.json (clean)",
+  "game": {
+   "pose": 7.4,
+   "arm": 11.9,
+   "legs": 5.9,
+   "phases": {
+    "toss": 8.0,
+    "drive": 6.3,
+    "landing": 7.3
+   },
+   "worst": "toss",
+   "grade": "B",
+   "frames": 34,
+   "sizeFit": 0.9
+  },
+  "camera": [
+   0,
+   25
+  ]
+ },
+ "shelton.first": {
+  "pose": 4.2,
+  "arm": 5.1,
+  "legs": 4.6,
+  "phases": {
+   "stance": 3.7,
+   "toss": 3.5,
+   "drive": 3.2,
+   "landing": 5.9
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 283,
+  "mirroredWouldBe": 31.1,
+  "source": "datasets/serves/shelton/shelton-serve-backview.keypoints.json (clean)",
+  "game": {
+   "pose": 13.6,
+   "arm": 15.9,
+   "legs": 12.4,
+   "phases": {
+    "stance": 10.8,
+    "toss": 8.6,
+    "drive": 10.5,
+    "landing": 22.4
+   },
+   "worst": "landing",
+   "grade": "D",
+   "frames": 276,
+   "sizeFit": 0.79
+  }
+ },
+ "shelton.second": {
+  "pose": 4.6,
+  "arm": 6.1,
+  "legs": 4.4,
+  "phases": {
+   "stance": 3.6,
+   "toss": 3.7,
+   "drive": 3.6,
+   "landing": 6.7
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 283,
+  "mirroredWouldBe": 31.0,
+  "source": "datasets/serves/shelton/shelton-serve-backview.keypoints.json (clean)",
+  "game": {
+   "pose": 13.4,
+   "arm": 15.7,
+   "legs": 12.2,
+   "phases": {
+    "stance": 11.0,
+    "toss": 8.9,
+    "drive": 10.0,
+    "landing": 22.1
+   },
+   "worst": "landing",
+   "grade": "D",
+   "frames": 276,
+   "sizeFit": 0.8
+  }
+ },
+ "sinner.first": {
+  "pose": 2.6,
+  "arm": 2.8,
+  "legs": 2.6,
+  "phases": {
+   "stance": 2.1,
+   "toss": 1.1,
+   "drive": 3.0,
+   "landing": 3.9
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 314,
+  "mirroredWouldBe": 19.4,
+  "source": "datasets/serves/sinner/back-side.keypoints.json (clean)",
+  "game": {
+   "pose": 5.8,
+   "arm": 7.2,
+   "legs": 5.8,
+   "phases": {
+    "stance": 6.7,
+    "toss": 6.0,
+    "drive": 6.1,
+    "landing": 4.2
+   },
+   "worst": "stance",
+   "grade": "A",
+   "frames": 309,
+   "sizeFit": 0.89
+  }
+ },
+ "sinner.second": {
+  "pose": 3.5,
+  "arm": 4.2,
+  "legs": 3.1,
+  "phases": {
+   "stance": 4.5,
+   "toss": 1.8,
+   "drive": 3.2,
+   "landing": 3.6
+  },
+  "worst": "stance",
+  "grade": "A",
+  "frames": 129,
+  "mirroredWouldBe": 20.8,
+  "source": "datasets/serves/sinner/back-close.keypoints.json (clean)",
+  "game": {
+   "pose": 6.3,
+   "arm": 7.5,
+   "legs": 8.4,
+   "phases": {
+    "stance": 7.1,
+    "toss": 6.0,
+    "drive": 6.6,
+    "landing": 4.3
+   },
+   "worst": "stance",
+   "grade": "B",
+   "frames": 129,
+   "sizeFit": 0.83
+  }
+ },
+ "tiafoe.first": {
+  "pose": 5.3,
+  "arm": 7.8,
+  "legs": 3.9,
+  "phases": {
+   "stance": 1.9,
+   "toss": 4.4,
+   "drive": 4.0,
+   "landing": 8.3
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 72,
+  "mirroredWouldBe": 22.0,
+  "source": "datasets/serves/tiafoe/Tiafoe-First-Wide.keypoints.json (clean)",
+  "game": {
+   "pose": 4.7,
+   "arm": 8.3,
+   "legs": 3.3,
+   "phases": {
+    "stance": 2.1,
+    "toss": 1.9,
+    "drive": 6.2,
+    "landing": 7.2
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 68,
+   "sizeFit": 0.72
+  },
+  "camera": [
+   0,
+   22
+  ]
+ },
+ "tiafoe.second": {
+  "pose": 4.3,
+  "arm": 6.0,
+  "legs": 2.9,
+  "phases": {
+   "stance": 2.3,
+   "toss": 3.0,
+   "drive": 3.3,
+   "landing": 6.3
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 60,
+  "mirroredWouldBe": 17.9,
+  "source": "datasets/serves/tiafoe/Tiafoe-Second-.keypoints.json (clean)",
+  "game": {
+   "pose": 5.7,
+   "arm": 8.8,
+   "legs": 4.7,
+   "phases": {
+    "stance": 2.4,
+    "toss": 3.1,
+    "drive": 6.6,
+    "landing": 7.9
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 56,
+   "sizeFit": 0.9
+  },
+  "camera": [
+   0,
+   22
+  ]
+ },
+ "tien.first": {
+  "pose": 4.0,
+  "arm": 5.5,
+  "legs": 2.3,
+  "phases": {
+   "stance": 2.9,
+   "toss": 2.6,
+   "drive": 4.3,
+   "landing": 6.9
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 159,
+  "mirroredWouldBe": 27.9,
+  "source": "datasets/serves/tien/Tien-first-serve-back-view.keypoints.json (clean)",
+  "game": {
+   "pose": 8.7,
+   "arm": 10.9,
+   "legs": 7.3,
+   "phases": {
+    "stance": 6.5,
+    "toss": 7.1,
+    "drive": 8.2,
+    "landing": 14.1
+   },
+   "worst": "landing",
+   "grade": "B",
+   "frames": 160,
+   "sizeFit": 1.0
+  },
+  "camera": [
+   35,
+   10
+  ]
+ },
+ "tien.second": {
+  "pose": 4.1,
+  "arm": 4.4,
+  "legs": 2.5,
+  "phases": {
+   "stance": 3.2,
+   "toss": 3.4,
+   "drive": 5.2,
+   "landing": 5.4
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 156,
+  "mirroredWouldBe": 26.9,
+  "source": "datasets/serves/tien/Tien-first-serve-back-view.keypoints.json (clean)",
+  "game": {
+   "pose": 7.6,
+   "arm": 7.9,
+   "legs": 6.3,
+   "phases": {
+    "stance": 7.1,
+    "toss": 7.3,
+    "drive": 8.5,
+    "landing": 8.3
+   },
+   "worst": "drive",
+   "grade": "B",
+   "frames": 160,
+   "sizeFit": 1.06
+  },
+  "camera": [
+   35,
+   10
+  ]
+ },
+ "zverev.first": {
+  "pose": 3.9,
+  "arm": 5.5,
+  "legs": 3.9,
+  "phases": {
+   "stance": 2.7,
+   "toss": 3.9,
+   "drive": 4.0,
+   "landing": 5.3
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 109,
+  "mirroredWouldBe": 20.5,
+  "source": "datasets/serves/zverev/zverev-serve-backview.keypoints.json (clean)",
+  "game": {
+   "pose": 5.2,
+   "arm": 6.5,
+   "legs": 6.1,
+   "phases": {
+    "stance": 3.7,
+    "toss": 5.5,
+    "drive": 4.9,
+    "landing": 5.8
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 105,
+   "sizeFit": 0.98
+  }
+ },
+ "zverev.second": {
+  "pose": 4.0,
+  "arm": 5.5,
+  "legs": 3.7,
+  "phases": {
+   "stance": 3.2,
+   "toss": 2.0,
+   "drive": 4.4,
+   "landing": 6.5
+  },
+  "worst": "landing",
+  "grade": "A",
+  "frames": 124,
+  "mirroredWouldBe": 23.9,
+  "source": "datasets/serves/zverev/zverev-serve-backview.keypoints.json (clean)",
+  "game": {
+   "pose": 5.0,
+   "arm": 5.9,
+   "legs": 6.2,
+   "phases": {
+    "stance": 3.6,
+    "toss": 3.9,
+    "drive": 5.6,
+    "landing": 7.4
+   },
+   "worst": "landing",
+   "grade": "A",
+   "frames": 121,
+   "sizeFit": 0.98
+  }
+ }
+}

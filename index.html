@@ -702,13 +702,13 @@ function sigHead(P, near, hx, hy, r, hr, hrD, hrL) {
 }
 
 function drawCapturedFigure(i, p, W) {
-  const P = PLAYERS[i], skin = "#e1b48b";
+  const P = PLAYERS[i], skin = P.skin || "#e1b48b";   // skin tone per pro (src/players/looks.js)
   const g = proj(p.x, p.y);
   /* VOLUME. The captured body is a set of world-space solids (tapered torso, round limbs, a skull),
      projected with whatever camera is on — behind, side, or the review slant. Screen-space cards collapse
      to a stick from the side; these keep a waist, a back and a face. Joints are not moved. */
   const lit = litLeft() ? -1 : 1;
-  const Hm = P.heightM;
+  const Hm = visHeight(P) * buildWidth(P);   // widths and head size follow the drawn height and build
   const add3 = (a, c) => ({ x: a.x + c.x, y: a.y + c.y, z: a.z + c.z });
   const sub3 = (a, c) => ({ x: a.x - c.x, y: a.y - c.y, z: a.z - c.z });
   const mul3 = (a, s) => ({ x: a.x * s, y: a.y * s, z: a.z * s });
@@ -763,9 +763,10 @@ function drawCapturedFigure(i, p, W) {
        his left. A server faces into the court for the whole motion, so a flat clip faces the net (the user sees his
        back from the near end, his front at the far end). Measured-depth serves keep the nose rule. */
     const flatClip = !(p.motion && p.motion.m && p.motion.m.measuredDepth);
-    if (flatClip) { if (fy * -sideSign(i) < 0) { fx = -fx; fy = -fy; } }
+    if (W._profile) { if (fx * W._profile * -sideSign(i) < 0) { fx = -fx; fy = -fy; } }   // side profile: chest to his hitting side
+    else if (flatClip) { if (fy * -sideSign(i) < 0) { fx = -fx; fy = -fy; } }
     else if ((nose.x - sMid.x) * fx + (nose.y - sMid.y) * fy < 0) { fx = -fx; fy = -fy; }
-    if (Math.hypot(nose.x - sMid.x, nose.y - sMid.y) < 0.02 * Hm) { fx = 0; fy = -sideSign(i); }
+    if (!W._profile && Math.hypot(nose.x - sMid.x, nose.y - sMid.y) < 0.02 * Hm) { fx = 0; fy = -sideSign(i); }
   }
   const light = V3.norm({ x: lit < 0 ? -0.7 : 0.7, y: -0.2, z: 0.62 });
   /* WHOLE TORSO (Ryan, Nov 19: "take the entire body into consideration, including shoulder, hip, chest, ass rotations,
@@ -867,7 +868,8 @@ function drawCapturedFigure(i, p, W) {
       paint[s + "Thigh"] = () => { if (!Hp || !Kn) return;
         const q = 1 + 0.10 * A("quad_" + s);                                // quads / hamstrings working
         capsule(Hp, Kn, skin, 0.072 * Hm * q, 0.050 * Hm * (1 + 0.06 * A("quad_" + s)));
-        capsule(Hp, V3.lerp(Hp, Kn, 0.12), shortsC, 0.075 * Hm, 0.072 * Hm);   // the shorts' leg over the top of the thigh (GAME-DESIGN 12%)
+        capsule(Hp, V3.lerp(Hp, Kn, 0.12), shortsC, 0.075 * Hm, 0.072 * Hm);
+        if (P.capri && An) capsule(Hp, V3.lerp(Kn, An, 0.15), shortsC, 0.074 * Hm, 0.052 * Hm);   // knee-length shorts   // the shorts' leg over the top of the thigh (GAME-DESIGN 12%)
         if (done.has(s + "Shank")) knee(); };
       paint[s + "Shank"] = () => { if (!Kn || !An) return;
         capsule(Kn, An, skin, 0.048 * Hm, 0.036 * Hm);
@@ -883,16 +885,17 @@ function drawCapturedFigure(i, p, W) {
         capsule(heel, toe, shade(shoeC, -0.42), 0.030 * Hm, 0.022 * Hm);
         capsule({ x: heel.x, y: heel.y, z: heel.z + 0.018 }, { x: toe.x, y: toe.y, z: toe.z + 0.012 }, shoeC, 0.034 * Hm, 0.026 * Hm); };
       const Sh = W[s + "Shoulder"], El = W[s + "Elbow"], Wr = W[s + "Wrist"], Hd = W[s + "Index"] || W[s + "Hand"];
-      const foreC = s === "right" && P.sleeve ? P.sleeve : skin;
+      const armC = P.armSleeves || skin;                                     // Fils: white sleeves on both arms
+      const foreC = P.armSleeves || (s === "right" && P.sleeve ? P.sleeve : skin);
       const elbow = () => crease(Sh, El, Wr, 0.038 * Hm, skin);
       paint[s + "UpperArm"] = () => { if (!Sh || !El) return;
         const am = s === hitSide ? 1 + 0.08 * A("arm") : 1;                  // the racket arm tenses as it swings
-        capsule(Sh, El, skin, 0.046 * Hm * am, 0.038 * Hm * am);
-        capsule(Sh, V3.lerp(Sh, El, 0.46), P.shirt, 0.052 * Hm, 0.044 * Hm);
+        capsule(Sh, El, armC, 0.046 * Hm * am, 0.038 * Hm * am);
+        if (!P.sleeveless) capsule(Sh, V3.lerp(Sh, El, 0.46), P.shirt, 0.052 * Hm, 0.044 * Hm);
         if (done.has(s + "Forearm")) elbow(); };
       paint[s + "Forearm"] = () => { if (!El || !Wr) return;
         capsule(El, Wr, foreC, 0.036 * Hm * (s === hitSide ? 1 + 0.10 * A("arm") : 1), 0.028 * Hm);
-        capsule(V3.lerp(Wr, El, 0.14), V3.lerp(Wr, El, 0.04), "#f3f3f0", 0.022 * Hm, 0.020 * Hm);
+        capsule(V3.lerp(Wr, El, 0.14), V3.lerp(Wr, El, 0.04), P.wrist || "#f3f3f0", 0.022 * Hm, 0.020 * Hm);
         if (done.has(s + "UpperArm")) elbow(); };
       paint[s + "Hand"] = () => { if (Wr && Hd) capsule(Wr, Hd, skin, 0.026 * Hm, 0.020 * Hm); };
     }
@@ -911,14 +914,15 @@ function drawCapturedFigure(i, p, W) {
     };
     // HEAD: thorax facing (fx, fy from the shoulder line, sign from the nose) turned toward W._look (GAME-DESIGN 0.35 ≈ 19°)
     const neckW = W.neck || (sMid && { x: sMid.x, y: sMid.y, z: sMid.z + 0.04 * Hm });
-    const RH0 = 0.105 * Hm;
+    const RH0 = 0.074 * Hm;   // Ryan, Nov 29: heads were gigantic (0.105 = a head a fifth of the body); real ≈ 1/7
     const look = W._look || { x: 0, up: 0 };
     let hfx = fx + 0.35 * Math.max(-1, Math.min(1, look.x || 0)), hfy = fy; { const l = Math.hypot(hfx, hfy) || 1; hfx /= l; hfy /= l; }
     let hax = -hfy, hay = hfx; if (hax * ax + hay * ay < 0) { hax = -hax; hay = -hay; }
-    const tilt = 0.5 * Math.max(0, Math.min(1, look.up || 0));               // looking up at the toss (GAME-DESIGN)
-    const center = neckW && { x: neckW.x + fx * 0.02 * Hm, y: neckW.y + fy * 0.02 * Hm, z: neckW.z + 0.100 * Hm };
+    let tilt = 0.5 * Math.max(0, Math.min(1, look.up || 0));               // looking up at the toss (GAME-DESIGN)
+    if (W._head) { const hd = headFrame(fx, fy, ax, ay, W._head); hfx = hd.fx; hfy = hd.fy; hax = hd.ax; hay = hd.ay; tilt = hd.tilt; }
+    const center = neckW && { x: neckW.x + fx * 0.02 * Hm, y: neckW.y + fy * 0.02 * Hm, z: neckW.z + 0.074 * Hm };
     const onSkull = (faceAmt, sideAmt, upAmt, Rk = 1) => {
-      const x = hfx * faceAmt + hax * sideAmt, y = hfy * faceAmt + hay * sideAmt, z = upAmt + tilt * Math.max(0, faceAmt);
+      const x = hfx * faceAmt + hax * sideAmt, y = hfy * faceAmt + hay * sideAmt, z = upAmt + tilt * Math.max(0, faceAmt) + (W._head ? W._head.roll || 0 : 0) * 0.8 * sideAmt;
       const l = Math.hypot(x, y, z) || 1;
       return { x: center.x + x / l * RH0 * Rk, y: center.y + y / l * RH0 * Rk, z: center.z + z / l * RH0 * Rk };
     };
@@ -932,10 +936,15 @@ function drawCapturedFigure(i, p, W) {
     };
     paint.head = () => {
       if (!center || !W.nose) return;
-      const [hr, hrD, hrL] = HAIR[P.id] || [P.hair, P.hair, P.hair];
+      const [hr, hrD, hrL] = HAIR[P.id] || P.hairTone || [P.hair, P.hair, P.hair];
       const R = RH0, c = proj(center.x, center.y, center.z), rad = pxRadius(center, R);
-      const longBand = P.look && P.look.style === "long-band", capCurls = P.look && P.look.style === "cap-curls";
+      const LK = lookOf(P), longBand = LK.long, capCurls = LK.flare, capOn = !!LK.cap, capBack = LK.cap === "back";
+      const bfx = capBack ? -hfx : hfx, bfy = capBack ? -hfy : hfy;          // where the brim points: the face, or the back of the head
       const curls = [];
+      if (LK.curly && !capOn) for (let k = 0; k < 9; k++) {                  // a curly top: a few big bumps over the crown (not a ring of beads)
+        const ang = Math.PI * 2 * k / 9, rr = k % 3 ? 0.45 : 0.2, up = 0.85 + 0.08 * (k % 2);
+        curls.push({ w: onSkull(Math.cos(ang) * rr, Math.sin(ang) * rr, up, 1.1), col: k % 3 ? hr : hrL });
+      }
       if (capCurls) for (let k = 0; k < 12; k++) {                            // ginger curls flaring out under the cap: sides and back, not the face
         const ang = Math.PI * (0.36 + 1.28 * k / 11), up = -0.15 + 0.16 * (k % 2);
         curls.push({ w: onSkull(Math.cos(ang), Math.sin(ang), up, 1.06), col: k % 3 ? hr : hrL });
@@ -946,10 +955,10 @@ function drawCapturedFigure(i, p, W) {
       // cap (Sinner): crown over the skull, rim higher at the front; brim toward his face
       const capC = P.cap || "#f2f2ef";
       const brim = [];
-      if (capCurls) { for (let k = -5; k <= 5; k++) { const ph = k / 5 * 1.25, cs = Math.cos(ph), sn = Math.sin(ph);
-          brim.push({ x: center.x + (hfx * cs + hax * sn) * R * 1.0, y: center.y + (hfy * cs + hay * sn) * R * 1.0, z: center.z + R * 0.3 }); }
+      if (capOn) { for (let k = -5; k <= 5; k++) { const ph = k / 5 * 1.25, cs = Math.cos(ph), sn = Math.sin(ph);
+          brim.push({ x: center.x + (bfx * cs + hax * sn) * R * 1.0, y: center.y + (bfy * cs + hay * sn) * R * 1.0, z: center.z + R * 0.3 }); }
         for (let k = 5; k >= -5; k--) { const ph = k / 5 * 1.25, cs = Math.cos(ph), sn = Math.sin(ph);
-          brim.push({ x: center.x + (hfx * cs * 1.62 + hax * sn * 1.05) * R, y: center.y + (hfy * cs * 1.62 + hay * sn * 1.05) * R, z: center.z + R * 0.22 }); } }
+          brim.push({ x: center.x + (bfx * cs * 1.62 + hax * sn * 1.05) * R, y: center.y + (bfy * cs * 1.62 + hay * sn * 1.05) * R, z: center.z + R * 0.22 }); } }
       const brimMid = brim.length ? brim.reduce((m, v) => add3(m, mul3(v, 1 / brim.length)), { x: 0, y: 0, z: 0 }) : null;
       const brimFront = brimMid && nearer(brimMid, center);
       const drawBrim = () => { const pp = brim.map(v => proj(v.x, v.y, v.z)); fillPoly(pp, shade(capC, -0.18));
@@ -992,18 +1001,24 @@ function drawCapturedFigure(i, p, W) {
         b.fillStyle = shade(skin, -0.08); b.beginPath(); b.ellipse(e.x, e.y, rad * 0.14, rad * 0.24, 0, 0, Math.PI * 2); b.fill();
       }
       curls.filter(cu => nearer(cu.w, center)).forEach(curl);
-      if (capCurls) {
+      if (capOn) {
         const dome = [];
-        for (let k = 0; k < 16; k++) { const ang = k / 16 * Math.PI * 2, cs = Math.cos(ang), back = (1 - cs) / 2;
+        for (let k = 0; k < 16; k++) { const ang = k / 16 * Math.PI * 2, cs = Math.cos(ang) * (capBack ? -1 : 1), back = (1 - cs) / 2;
           for (const lift of [0, 0.35, 0.7]) dome.push(onSkull(cs, Math.sin(ang), (0.3 - 0.42 * back) * (1 - lift) + 1.6 * lift, 1.06)); }
         dome.push(onSkull(0, 0, 1, 1.06));
         fillPoly(hull(dome.map(v => proj(v.x, v.y, v.z))), capC);
         const top = onSkull(0.2, 0, 1, 1.06), tp = proj(top.x, top.y, top.z);
         b.fillStyle = shade(capC, 0.12); b.beginPath(); b.arc(tp.x, tp.y, Math.max(1 / AS, rad * 0.18), 0, Math.PI * 2); b.fill();   // button
         if (brim.length && brimFront) drawBrim();
-      } else if (longBand) {
+      }
+      if (LK.tails) {                                                          // bandana: the knot at the back, two tails hanging
+        const knot = onSkull(-0.96, 0, 0.12);
+        for (const sd of [-0.35, 0.35]) capsule(knot, { x: knot.x - hfx * R * 0.5 + hax * R * sd, y: knot.y - hfy * R * 0.5 + hay * R * sd, z: knot.z - R * 1.3 },
+          shade(LK.band || "#f6f6f2", -0.06), R * 0.16, R * 0.08);
+      }
+      if (LK.band && !capOn) {
         b.save(); b.beginPath(); b.arc(c.x, c.y, rad * 1.02, 0, Math.PI * 2); b.clip();
-        b.strokeStyle = P.look.band || "#f6f6f2"; b.lineWidth = Math.max(1.4 / AS, rad * 0.18); b.lineCap = "round";
+        b.strokeStyle = LK.band; b.lineWidth = LK.thick ? Math.max(2.2 / AS, rad * 0.36) : Math.max(1.4 / AS, rad * 0.18); b.lineCap = "round";
         b.beginPath(); let pen = false;
         for (let k = 0; k <= 20; k++) {
           const ang = (k / 20) * Math.PI * 2;
@@ -1013,7 +1028,7 @@ function drawCapturedFigure(i, p, W) {
           if (!pen) { b.moveTo(d.x, d.y); pen = true; } else b.lineTo(d.x, d.y);
         }
         b.stroke(); b.restore();
-      } else sigHead(P, true, c.x, c.y, rad, hr, hrD, hrL);
+      }
     };
     // RACKET: a real 3D racket continuing the hitting forearm (same as below), slotted by depth
     let rk = null;
@@ -1071,12 +1086,12 @@ function drawCapturedFigure(i, p, W) {
   for (const s of arms) {
     const Sh = W[s + "Shoulder"], El = W[s + "Elbow"], Wr = W[s + "Wrist"];
     const sleeveEnd = V3.lerp(Sh, El, 0.46);
-    capsule(Sh, El, skin, 0.046 * Hm, 0.038 * Hm);
-    capsule(Sh, sleeveEnd, P.shirt, 0.052 * Hm, 0.044 * Hm);
-    if (Wr) capsule(El, Wr, s === "right" && P.sleeve ? P.sleeve : skin, 0.036 * Hm, 0.028 * Hm);
+    capsule(Sh, El, P.armSleeves || skin, 0.046 * Hm, 0.038 * Hm);
+    if (!P.sleeveless) capsule(Sh, sleeveEnd, P.shirt, 0.052 * Hm, 0.044 * Hm);
+    if (Wr) capsule(El, Wr, P.armSleeves || (s === "right" && P.sleeve ? P.sleeve : skin), 0.036 * Hm, 0.028 * Hm);
     if (Wr) {
       const band = V3.lerp(Wr, El, 0.14);
-      capsule(band, V3.lerp(Wr, El, 0.04), "#f3f3f0", 0.022 * Hm, 0.020 * Hm);
+      capsule(band, V3.lerp(Wr, El, 0.04), P.wrist || "#f3f3f0", 0.022 * Hm, 0.020 * Hm);
     }
     if (W[s + "Hand"] && Wr) capsule(Wr, W[s + "Hand"], skin, 0.026 * Hm, 0.020 * Hm);
   }
@@ -1091,23 +1106,36 @@ function drawCapturedFigure(i, p, W) {
   const neck = W.neck || (sMid && { x: sMid.x, y: sMid.y, z: sMid.z + 0.04 * Hm });
   const noseW = W.nose;
   if (neck && noseW && P.side === "near") {
-    const [hr, hrD, hrL] = HAIR[P.id] || [P.hair, P.hair, P.hair];
-    const R = 0.105 * Hm;
-    const center = { x: neck.x + fx * 0.02 * Hm, y: neck.y + fy * 0.02 * Hm, z: neck.z + 0.100 * Hm };
+    const [hr, hrD, hrL] = HAIR[P.id] || P.hairTone || [P.hair, P.hair, P.hair];
+    const R = 0.074 * Hm;
+    const center = { x: neck.x + fx * 0.02 * Hm, y: neck.y + fy * 0.02 * Hm, z: neck.z + 0.074 * Hm };
     capsule(sMid || neck, { x: center.x - fx * 0.01 * Hm, y: center.y - fy * 0.01 * Hm, z: center.z - R * 0.72 }, skin, 0.050 * Hm, 0.040 * Hm);
+    const HD = W._head ? headFrame(fx, fy, ax, ay, W._head) : { fx, fy, ax, ay, tilt: 0 }, roll = W._head ? W._head.roll || 0 : 0;
     const onSkull = (faceAmt, sideAmt, upAmt) => {
-      const x = fx * faceAmt + ax * sideAmt, y = fy * faceAmt + ay * sideAmt, z = upAmt;
+      const x = HD.fx * faceAmt + HD.ax * sideAmt, y = HD.fy * faceAmt + HD.ay * sideAmt, z = upAmt + HD.tilt * Math.max(0, faceAmt) + roll * 0.8 * sideAmt;
       const l = Math.hypot(x, y, z) || 1;
       return { x: center.x + x / l * R, y: center.y + y / l * R, z: center.z + z / l * R };
     };
-    const longBand = P.look && P.look.style === "long-band";
+    const LK = lookOf(P), longBand = LK.long;
     if (longBand) {
       const nape = onSkull(-0.9, 0, -0.2), tail = { x: nape.x - fx * R * 0.35, y: nape.y - fy * R * 0.35, z: neck.z };
       capsule(nape, tail, hr, R * 0.28, R * 0.16);
     }
     const c = proj(center.x, center.y, center.z), rad = pxRadius(center, R);
+    // CAP (any pro, forward or backwards): the brim points at the face or the back of the head; drawn behind the skull
+    // when it points away from the camera, in front of it otherwise
+    const capC = P.cap || "#f2f2ef", bd = LK.cap === "back" ? -1 : 1;
+    const brimTip = { x: center.x + bd * fx * R * 1.65, y: center.y + bd * fy * R * 1.65, z: center.z + R * 0.2 };
+    const brimFront = LK.cap && nearer(brimTip, center);
+    const drawBrim = () => { const a = proj(center.x + bd * fx * R * 0.6, center.y + bd * fy * R * 0.6, center.z + R * 0.28), t = proj(brimTip.x, brimTip.y, brimTip.z);
+      b.strokeStyle = shade(capC, -0.2); b.lineWidth = Math.max(1.6 / AS, rad * 0.62); b.lineCap = "round"; b.beginPath(); b.moveTo(a.x, a.y); b.lineTo(t.x, t.y); b.stroke(); };
+    if (LK.cap && !brimFront) drawBrim();
     b.fillStyle = hrD; b.beginPath(); b.arc(c.x, c.y, rad, 0, Math.PI * 2); b.fill();
     b.fillStyle = hr; b.beginPath(); b.arc(c.x, c.y - rad * 0.08, rad * 0.92, Math.PI, Math.PI * 2); b.fill();
+    if (LK.curly && !LK.cap) for (let k = 0; k < 9; k++) {                     // a curly top: big bumps over the crown
+      const rr = k % 3 ? 0.45 : 0.2, w = onSkull(Math.cos(k / 9 * Math.PI * 2) * rr, Math.sin(k / 9 * Math.PI * 2) * rr, 0.9), d = proj(w.x, w.y, w.z);
+      b.fillStyle = k % 3 ? hr : hrL; b.beginPath(); b.arc(d.x, d.y, Math.max(1 / AS, rad * 0.34), 0, Math.PI * 2); b.fill();
+    }
     const facePt = onSkull(0.9, 0.22, 0.02), fc = proj(facePt.x, facePt.y, facePt.z);
     const faceOff = Math.hypot(fc.x - c.x, fc.y - c.y);
     // a profile shows the face; a head turned away from the camera never does, even when a high camera puts the face point off-centre
@@ -1141,9 +1169,19 @@ function drawCapturedFigure(i, p, W) {
       const e = proj(ear.x, ear.y, ear.z);
       b.fillStyle = shade(skin, -0.08); b.beginPath(); b.ellipse(e.x, e.y, rad * 0.14, rad * 0.24, 0, 0, Math.PI * 2); b.fill();
     }
-    if (longBand) {
+    if (LK.cap) {                                                              // the crown over the skull, then a brim in front
+      b.fillStyle = capC; b.beginPath(); b.arc(c.x, c.y - rad * 0.12, rad * 1.04, Math.PI * 1.02, Math.PI * 1.98); b.lineTo(c.x + rad, c.y + rad * 0.12); b.lineTo(c.x - rad, c.y + rad * 0.12); b.fill();
+      b.fillStyle = shade(capC, -0.12); b.fillRect(q(c.x - rad), q(c.y + rad * 0.04), q(rad * 2), Math.max(1 / AS, q(rad * 0.12)));
+      if (brimFront) drawBrim();
+    }
+    if (LK.tails) {                                                            // bandana knot tails down the back
+      const knot = onSkull(-0.96, 0, 0.12);
+      for (const sd of [-0.35, 0.35]) capsule(knot, { x: knot.x - fx * R * 0.5 + ax * R * sd, y: knot.y - fy * R * 0.5 + ay * R * sd, z: knot.z - R * 1.3 },
+        shade(LK.band || "#f6f6f2", -0.06), R * 0.16, R * 0.08);
+    }
+    if (LK.band && !LK.cap) {
       b.save(); b.beginPath(); b.arc(c.x, c.y, rad * 1.02, 0, Math.PI * 2); b.clip();
-      b.strokeStyle = P.look.band || "#f6f6f2"; b.lineWidth = Math.max(1.4 / AS, rad * 0.18); b.lineCap = "round";
+      b.strokeStyle = LK.band; b.lineWidth = LK.thick ? Math.max(2.2 / AS, rad * 0.36) : Math.max(1.4 / AS, rad * 0.18); b.lineCap = "round";
       b.beginPath();
       let pen = false;
       for (let k = 0; k <= 20; k++) {
@@ -1156,8 +1194,8 @@ function drawCapturedFigure(i, p, W) {
       b.stroke(); b.restore();
     } else sigHead(P, true, c.x, c.y, rad, hr, hrD, hrL);
   } else if (neck && noseW) {
-    const r = Math.max(2, g.s * 0.12), hx = proj(noseW.x, noseW.y, noseW.z).x, hy = proj(noseW.x, noseW.y, noseW.z).y - g.s * 0.04;
-    const [hr, hrD, hrL] = HAIR[P.id] || [P.hair, P.hair, P.hair];
+    const r = Math.max(2, g.s * 0.085), hx = proj(noseW.x, noseW.y, noseW.z).x, hy = proj(noseW.x, noseW.y, noseW.z).y - g.s * 0.04;
+    const [hr, hrD, hrL] = HAIR[P.id] || P.hairTone || [P.hair, P.hair, P.hair];
     const px = 1 / AS, skinD = shade(skin, -0.18);
     b.fillStyle = skin; b.beginPath(); b.arc(hx, hy, r, 0, Math.PI * 2); b.fill();
     b.save(); b.beginPath(); b.arc(hx, hy, r, 0, Math.PI * 2); b.clip();
@@ -1177,6 +1215,39 @@ function drawCapturedFigure(i, p, W) {
    PLAYER SPRITE (detailed, on the actor layer) + 3D RACKET
    Owners: Player Artist (looks), Animator (frames). Everything is sized from the sprite height h, so real heights show.
    ===================================================================== */
+/* LOOK FEATURES (Ryan, Nov 29: "everyone looks the same"): one shape for every pro's signature look, read by both
+   painters. cap: "front" | "back"; flare: curls flaring out under it (Sinner); long: hair to the nape (Alcaraz,
+   Davidovich Fokina, Nadal); curly: a curly top (Cobolli); band: headband colour; tails: bandana knot tails (Nadal);
+   beard. The old style names stay readable. Data: src/players/looks.js. */
+/* HEAD DIRECTION (Ryan, Nov 29: "track the head of the players and which way the head is facing"). An own-clip serve
+   carries the clip's head track (export_motion.py → serves-stable.js "head": [t, yaw, up, roll]): yaw turns the face
+   from the chest toward his right (+) or left (−), up tips it back to look up (the toss), roll tips it sideways.
+   headFrame() turns the torso's facing (fx, fy) and right axis (ax, ay) into the head's. */
+function headFrame(fx, fy, ax, ay, H) {
+  const yw = clamp(H.yaw || 0, -1.3, 1.3), c = Math.cos(yw), s = Math.sin(yw);
+  return { fx: fx * c + ax * s, fy: fy * c + ay * s, ax: ax * c - fx * s, ay: ay * c - fy * s, tilt: 0.75 * clamp(H.up || 0, 0, 1) };
+}
+function headAt(m, t) {
+  const h = m.head; if (!h || !h.length) return null;
+  let k = 1; while (k < h.length - 1 && h[k][0] < t) k++;
+  const a = h[k - 1], c = h[k], u = clamp((t - a[0]) / ((c[0] - a[0]) || 1), 0, 1);
+  return { yaw: a[1] + (c[1] - a[1]) * u, up: a[2] + (c[2] - a[2]) * u, roll: (a[3] ?? 0) + ((c[3] ?? 0) - (a[3] ?? 0)) * u };
+}
+const HAIR_TYPES = new Set(["short", "buzz", "wavy", "curly", "coily", "long"]);
+function hairType(P) {
+  const R = P.hairStyle;                                                    // Grokbot's research wins
+  if (R) { if (R.texture === "curly" || R.texture === "coily" || R.texture === "wavy") return R.texture;
+           return R.top === "long" || R.top === "shoulder" ? "long" : R.top === "buzz" ? "buzz" : "short"; }
+  const L = P.look || {};
+  if (HAIR_TYPES.has(L.hair)) return L.hair;
+  return L.long || L.style === "long-band" ? "long" : L.curly || L.style === "cap-curls" ? "curly" : "short";
+}
+function lookOf(P) {
+  const L = P.look || {};
+  return { cap: L.cap || (L.style === "cap-curls" ? "front" : null), flare: !!(L.flare || L.style === "cap-curls"),
+           long: !!(L.long || L.style === "long-band" || hairType(P) === "long"), curly: !!L.curly || ["curly", "coily"].includes(hairType(P)), band: L.band || (L.style === "long-band" ? "#f6f6f2" : null),
+           tails: !!L.tails, beard: !!L.beard, thick: !!(L.bandThick || L.thick) };
+}
 const HAIR = { sinner: ["#e0702a", "#a8461a", "#f7a35c"], alcaraz: ["#2a1c14", "#120b07", "#4d3626"] };   // base, shadow, highlight
 const RACKET_LOOK = { sinner: { frame: "#1d1d22", accent: "#f2f2ef" }, alcaraz: { frame: "#1d1d22", accent: "#e2544a" } };
 function shade(hex, amt) {                               // lighten (+) or darken (−) a #rrggbb colour
@@ -1220,6 +1291,8 @@ function drawRacket(grip, u, n, look, ox = 0, oy = 0) {
   b.strokeStyle = look.frame; b.lineWidth = lw; b.beginPath(); b.ellipse(0, 0, major, minor, 0, 0, Math.PI * 2); b.stroke();
   b.strokeStyle = look.accent; b.lineWidth = Math.max(1 / AS, lw * 0.5);  // a painted accent along the top of the frame
   b.beginPath(); b.ellipse(0, 0, major, minor, 0, -0.55, 0.55); b.stroke();
+  if (look.accent2 && look.accent2 !== look.frame) {                     // the second paint colour along the bottom (two-tone lines)
+    b.strokeStyle = look.accent2; b.beginPath(); b.ellipse(0, 0, major, minor, 0, Math.PI - 0.55, Math.PI + 0.55); b.stroke(); }
   b.restore();
 }
 
@@ -1317,6 +1390,29 @@ function racketPose(i, p, ago = 0) {
 function drawSignature(P, near, H) {
   const L = P.look; if (!L) return;
   const { hx0, hy0, hw, hh, tx, turn, hair, hairD, hairL, skin, Rr, strands } = H, px = 1 / AS;
+  if (!L.style) {                                                             // the shared look features (src/players/looks.js)
+    const LK = lookOf(P), cap = P.cap || "#f2f2ef";
+    if (LK.long) {
+      if (near) { strands(hx0 - hw * 0.1, hy0 + hh * 0.3, hw * 1.2, hh * 0.95);
+        for (let k = 0; k < 6; k++) Rr(hx0 - hw * 0.1 + hw * 1.2 * k / 5 - px, hy0 + hh * 1.22, px * 3, hh * (0.08 + 0.08 * (k % 3)), k % 2 ? hairD : hair); }
+      else { strands(hx0 - hw * 0.18, hy0 + hh * 0.1, hw * 0.24, hh * 0.85); strands(hx0 + hw * 0.94, hy0 + hh * 0.1, hw * 0.24, hh * 0.85); }
+    }
+    if (LK.curly && !LK.cap) for (let k = 0; k < 6; k++)                      // curls bunching on top and at the sides
+      Rr(hx0 - hw * 0.08 + hw * 1.16 * k / 5 - px, hy0 - hh * (0.14 + 0.06 * (k % 2)), hw * 0.2, hh * 0.18, k % 2 ? hairL : hair);
+    // a backwards cap's brim and strap opening are drawn with the cap itself (drawPlayer, X3)
+    if (LK.band && !LK.cap) { Rr(hx0 - hw * 0.03, hy0 + hh * (near ? 0.2 : 0.08), hw * 1.06, hh * (LK.thick ? 0.18 : 0.11), LK.band);   // from the front: high on the forehead, well above the eyes   /* round the forehead, hair above it */ Rr(hx0 - hw * 0.03, hy0 + hh * ((near ? 0.2 : 0.08) + (LK.thick ? 0.18 : 0.11)), hw * 1.06, px, shade(LK.band, -0.25));
+      if (!near) { Rr(tx - hw * 0.2, hy0 + hh * 0.04, px, hh * 0.1, hairL); Rr(tx + hw * 0.12, hy0 + hh * 0.05, px, hh * 0.09, hairL); } }   // hair flops over the band
+    if (LK.tails && near) {                                                   // X4b: a knot at the back and two cloth tails flaring out
+      const bc = LK.band || "#f6f6f2", kx = tx + hw * 0.1, ky = hy0 + hh * 0.26;
+      Rr(kx - px, ky - px, px * 2, px * 2, shade(bc, -0.25));
+      for (const [d0, d1, len] of [[0.06, 0.22, 0.55], [0.02, 0.12, 0.7]])
+        for (let k = 0; k < 6; k++) { const u = k / 5, wd = u > 0.66 ? px : px * 2;
+          Rr(kx + hw * (d0 + (d1 - d0) * u), ky + hh * len * u, wd, hh * len / 5, k % 2 ? bc : shade(bc, -0.1)); }
+      Rr(hx0 - px * 2, hy0 + hh * 0.3, px * 3, hh * 0.45, hair); Rr(hx0 + hw - px, hy0 + hh * 0.3, px * 3, hh * 0.45, hair);   // long hair spilling out below
+    }
+    if (LK.beard && !near) Rr(hx0 + turn * hw * 0.22, hy0 + hh * 0.66, hw, hh * 0.34, hairD);
+    return;
+  }
   if (L.style === "cap-curls") {
     const cap = P.cap || "#f2f2ef";
     for (const sd of [-1, 1]) for (let k = 0; k < 4; k++) {                                  // curls flaring out under the cap, both sides
@@ -1359,7 +1455,7 @@ function drawPlayer(i, pos, swing) {
   if (pos.motion && pos.motion.world) return drawCapturedFigure(i, pos, pos.motion.world);
   const P = PLAYERS[i], near = P.side === "near", R = near ? 1 : -1, RH = R * handSign(P);   // RH: screen side of his racket arm
   const g = proj(pos.x, pos.y), s = g.s;
-  const h = Math.max(6, P.heightM * s), w = h * 0.30, skin = "#e1b48b", skinD = shade(skin, -0.18), skinL = shade(skin, 0.12);
+  const h = Math.max(6, visHeight(P) * s), w = h * 0.30 * buildWidth(P), skin = P.skin || "#e1b48b", skinD = shade(skin, -0.18), skinL = shade(skin, 0.12);
   const A = window.Anim ? Anim.frame(pos, BODY[i], near, P.id)
     : { bob: 0, lean: 0, crouch: 0.02, turn: 0, feet: [{ dx: -0.26, dy: 0, lift: 0 }, { dx: 0.26, dy: 0, lift: 0 }], knees: [{ dx: 0, dy: 0 }, { dx: 0, dy: 0 }], arms: [0, 0] };
   const turn = A.turn || 0, DEP = 0.42;                    // depth → screen height
@@ -1411,6 +1507,7 @@ function drawPlayer(i, pos, swing) {
     const hx = x + side * w * 0.2 * tw + lx * 0.3, fx = x + f.dx * w + lx * 0.1, fy = y - f.lift * h - (f.dy || 0) * h * DEP;
     const kx = (hx + fx) / 2 + side * w * 0.06 * tw + kn.dx * w, ky = (hipY + fy) / 2 - f.lift * h * 0.6 - kn.dy * h * DEP * 1.6;
     Lr(hx, hipY, kx, ky, skin, w * 0.29); Lr(kx, ky, fx, fy - h * 0.06, skin, w * 0.23);    // thigh and shin, round
+    if (P.capri) Lr(hx, hipY, kx + (fx - kx) * 0.15, ky + (fy - ky) * 0.15, P.shorts, w * 0.31);   // X8: knee-length "pirate" shorts (Nadal on clay)
     Ln(fx, fy - h * 0.085, fx, fy - h * 0.05, P.socks || "#f1f1ee", w * 0.21);              // sock
     Rr(fx - w * 0.19, fy - h * 0.058, w * 0.38, h * 0.045, P.shoes || "#f2f2f2");            // shoe upper
     Rr(fx - w * 0.2, fy - h * 0.016, w * 0.4, h * 0.016, shade(P.shoes || "#f2f2f2", -0.45)); // sole
@@ -1435,9 +1532,10 @@ function drawPlayer(i, pos, swing) {
   // ARMS: sleeve, upper arm, forearm, wristband, hand. Racket arm reaches the grip; the other swings (or joins a backhand).
   const arm = (sx, sy, hx2, hy2, out, sleeve) => {
     const ex = (sx + hx2) / 2 + out * w * 0.18, ey = (sy + hy2) / 2 + h * 0.02;
-    Lr(sx, sy, ex, ey, skin, w * 0.21); Lr(ex, ey, hx2, hy2, sleeve || skin, w * 0.18);         // forearm (or a compression sleeve over it)
-    Lr(sx, sy, sx + (ex - sx) * 0.45, sy + (ey - sy) * 0.45, shirt, w * 0.28);              // short sleeve
-    Ln(hx2 + (ex - hx2) * 0.22, hy2 + (ey - hy2) * 0.22, hx2 + (ex - hx2) * 0.08, hy2 + (ey - hy2) * 0.08, P.ui || "#f2f2f2", w * 0.2);  // wristband
+    Lr(sx, sy, ex, ey, P.armSleeves || skin, w * 0.21); Lr(ex, ey, hx2, hy2, P.armSleeves || sleeve || skin, w * 0.18);   // upper arm, forearm (or sleeves)
+    if (!P.sleeveless) Lr(sx, sy, sx + (ex - sx) * 0.45, sy + (ey - sy) * 0.45, shirt, w * 0.28);   // short sleeve (X5: none on a sleeveless top)
+    else Ln(sx - out * w * 0.06, sy - h * 0.01, sx - out * w * 0.06, sy + h * 0.04, skinD, 1 / AS);   // armhole edge
+    Ln(hx2 + (ex - hx2) * 0.22, hy2 + (ey - hy2) * 0.22, hx2 + (ex - hx2) * 0.08, hy2 + (ey - hy2) * 0.08, P.wrist || P.ui || "#f2f2f2", w * 0.2);  // wristband
     Rr(hx2 - w * 0.08, hy2 - w * 0.08, w * 0.16, w * 0.16, skinL);                           // hand
   };
   const rS = { x: tx + RH * w * 0.5 * tw, y: shY + h * 0.05 + tiltR }, lS = { x: tx - RH * w * 0.5 * tw, y: shY + h * 0.05 - tiltR };   // racket / free shoulder
@@ -1507,20 +1605,38 @@ function drawPlayer(i, pos, swing) {
   b.restore();
   drawArms(true);                                                                            // then the ones in front of it
   // HEAD: neck, ears, hair with strands (or cap with seams and the hair showing under it); face from the front
-  const hw = w * 0.56 * (1 - 0.15 * Math.abs(turn)), hh = h * 0.15, hx0 = tx - hw / 2 + tR * 0.6 + turn * w * 0.06, hy0 = shY - hh - h * 0.015 + Math.abs(tiltR) * 0.3;
-  const [hair, hairD, hairL] = HAIR[P.id] || [P.hair, shade(P.hair, -0.35), shade(P.hair, 0.25)];
+  const hw = w * 0.42 * (1 - 0.15 * Math.abs(turn)), hh = h * 0.115,   // smaller heads (Ryan, Nov 29)
+        hx0 = tx - hw / 2 + tR * 0.6 + turn * w * 0.06, hy0 = shY - hh - h * 0.015 + Math.abs(tiltR) * 0.3;
+  const [hair, hairD, hairL] = HAIR[P.id] || P.hairTone || [P.hair, shade(P.hair, -0.35), shade(P.hair, 0.25)];
   Rr(tx - w * 0.12, shY - h * 0.03, w * 0.24, h * 0.04, skinD);                              // neck
   Rr(hx0, hy0, hw, hh, skin);                                                                // head
   Rr(lit > 0 ? hx0 : hx0 + hw * 0.74, hy0 + hh * 0.08, hw * 0.26, hh * 0.86, skinD);         // round: the side away from the light in shade
   Rr(hx0 - 1 / AS, hy0 + hh * 0.4, 1 / AS, hh * 0.25, skinD); Rr(hx0 + hw, hy0 + hh * 0.4, 1 / AS, hh * 0.25, skinD);   // ears
-  const strands = (x0, y0, ww, hh2) => {                                                     // hair texture: base, shadow, highlights
+  /* HAIR TEXTURE by type (Ryan, Nov 29: "every single one of them has braids right now"). The old crossed sine pattern
+     drew diagonal ridges and the ragged nape drew vertical cords: braids on everyone. Now: short = flat with a soft
+     highlight on top; wavy = a few horizontal waves; curly / coily = round clusters; long straight = fine vertical fall. */
+  const hType = hairType(P);
+  // irregular, never a grid or parallel lines (those read as braids): a hash picks where clumps and highlights fall
+  const hsh = (a, c) => { const v = Math.sin(a * 127.1 + c * 311.7 + (P.id.length * 17.3)) * 43758.5453; return v - Math.floor(v); };
+  const strands = (x0, y0, ww, hh2) => {
     Rr(x0, y0, ww, hh2, hair);
     const step = 1 / AS;
-    for (let yy = 0; yy < hh2; yy += step) for (let xx = 0; xx < ww; xx += step) {
-      const v = (Math.sin((xx * 7.3 + yy * 3.1) * AS) + Math.sin((xx * 2.7 - yy * 5.9) * AS)) * 0.5;
-      if (v > 0.78) Rr(x0 + xx, y0 + yy, step, step, hairL); else if (v < -0.72) Rr(x0 + xx, y0 + yy, step, step, hairD);
-    }
+    if (hType === "curly" || hType === "coily") {                            // Appearance Scout review (Nov 29), X2
+      const r = hType === "coily" ? step * 1.5 : step * 2;
+      Rr(x0, y0, step * 2, step * 2, skin); Rr(x0 + ww - step * 2, y0, step * 2, step * 2, skin);   // a dome: round the top corners off
+      // few, big clumps (a net of small dots read as braids or a hairnet): 3 lit curls along the crown, 2 shadowed lower down
+      for (let k = 0; k < 3; k++) { const xx = ww * (0.14 + 0.3 * k) + (hsh(k, 1) - 0.5) * r; Rr(x0 + xx, y0 + step + hsh(k, 2) * r, r * 1.3, r, hairL); }
+      if (hh2 > r * 4) for (let k = 0; k < 2; k++) Rr(x0 + ww * (0.28 + 0.34 * k), y0 + hh2 * 0.5 + hsh(k, 4) * r, r * 1.3, r, hairD);
+      for (let k = 0; k < 3; k++) Rr(x0 + ww * (0.08 + 0.3 * k), y0 - hh2 * 0.08, ww * 0.26, hh2 * 0.09, hair);   // 3 low bumps on top
+      Rr(x0 - step * 0.5, y0 + hh2 * 0.3, ww * 0.1, hh2 * 0.6, hairD); Rr(x0 + ww * 0.9 + step * 0.5, y0 + hh2 * 0.3, ww * 0.1, hh2 * 0.6, hairD);   // faded sides
+    } else if (hType === "wavy") {
+      Rr(x0 + ww * 0.12, y0 + hh2 * 0.2, ww * 0.34, step, hairL); Rr(x0 + ww * 0.5, y0 + hh2 * 0.42, ww * 0.3, step, hairL);
+    } else if (hType === "long") {                                           // X6: three uneven tone bands, not a helmet
+      Rr(x0 + ww * 0.35, y0, ww * 0.25, hh2, hairD); Rr(x0 + ww * 0.6, y0 + hh2 * 0.05, ww * 0.4, hh2 * 0.8, hairL);
+      Rr(x0 + ww * 0.62, y0 + hh2 * 0.2, ww * 0.3, hh2 * 0.5, hair);
+    } else Rr(x0 + ww * 0.15, y0, ww * 0.55, Math.max(step, hh2 * 0.14), hairL);    // short: one soft highlight on the crown
   };
+
   if (near) {                                                                                // seen from behind
     if (P.cap) {
       strands(hx0 - 1 / AS, hy0 + hh * 0.42, hw + 2 / AS, hh * 0.5);                        // hair covers the whole back of the head under the cap
@@ -1531,12 +1647,15 @@ function drawPlayer(i, pos, swing) {
       Rr(hx0, hy0 - hh * 0.04, hw, hh * 0.55, P.cap);                                        // cap crown
       Rr(hx0, hy0 - hh * 0.04, hw * 0.2, hh * 0.55, shade(P.cap, -0.12));                    // crown shading
       Rr(tx - 0.5 / AS, hy0 - hh * 0.04, 1 / AS, hh * 0.55, shade(P.cap, -0.22));            // centre seam
-      Rr(tx - hw * 0.18, hy0 + hh * 0.42, hw * 0.36, hh * 0.1, hairD);                       // the strap opening, hair through it
-      Rr(tx - hw * 0.22, hy0 + hh * 0.36, hw * 0.44, hh * 0.05, shade(P.cap, -0.3));         // strap
+      if (lookOf(P).cap === "back") Rr(tx - hw * 0.25, hy0 + hh * 0.42, hw * 0.5, hh * 0.1, shade(P.cap, -0.2));   // X3: backwards: the brim at the nape
+      else { Rr(tx - hw * 0.18, hy0 + hh * 0.42, hw * 0.36, hh * 0.1, hairD);                // the strap opening, hair through it
+             Rr(tx - hw * 0.22, hy0 + hh * 0.36, hw * 0.44, hh * 0.05, shade(P.cap, -0.3)); }   // strap
     } else {                                                                                 // a full head of hair: crown, shadow at the edge, a ragged nape
       strands(hx0, hy0 - hh * 0.06, hw, hh * 0.98);
       Rr(hx0, hy0 - hh * 0.06, 1 / AS, hh * 0.82, hairD); Rr(hx0 + hw - 1 / AS, hy0 - hh * 0.06, 1 / AS, hh * 0.82, hairD);
-      for (let k = 0; k < 6; k++) Rr(hx0 + hw * k / 5 - 0.5 / AS, hy0 + hh * 0.86, 1.5 / AS, hh * (0.08 + 0.06 * (k % 3)), hairD);
+      if (hType === "long") for (let k = 0; k < 5; k++)                                     // X6: down to the jaw, ragged 1-2 px steps
+        Rr(hx0 + hw * k / 5, hy0 + hh * 0.9, hw / 5 + 0.5 / AS, hh * (0.08 + 0.07 * ((k * 3) % 3)), k % 2 ? hairD : hair);
+      else Rr(hx0 + 1 / AS, hy0 + hh * 0.84, hw - 2 / AS, 1 / AS, hairD);                                                            // a clean, slightly uneven neckline
     }
     if (Math.abs(turn) > 0.5) {
       const sd = Math.sign(turn);
@@ -1544,14 +1663,21 @@ function drawPlayer(i, pos, swing) {
       Rr(sd > 0 ? hx0 + hw : hx0 - 1 / AS, hy0 + hh * 0.56, 1 / AS, hh * 0.12, skin);        // nose tip
     }
   } else {                                                                                   // seen from the front: a face
-    if (P.cap) { Rr(hx0, hy0 - hh * 0.04, hw, hh * 0.4, P.cap); Rr(hx0 - hw * 0.1, hy0 + hh * 0.3, hw * 1.2, hh * 0.08, shade(P.cap, -0.25)); }   // cap + brim
+    const capBackF = P.cap && lookOf(P).cap === "back";
+    if (P.cap && capBackF) { Rr(hx0, hy0 - hh * 0.04, hw, hh * 0.36, P.cap);                // X3: backwards cap: no brim at the front
+      Rr(tx - hw * 0.18, hy0 + hh * 0.22, hw * 0.36, hh * 0.08, hairD); Rr(tx - hw * 0.15, hy0 + hh * 0.18, hw * 0.3, hh * 0.08, hair);   // strap opening, a tuft through it
+      Rr(tx - hw * 0.22, hy0 + hh * 0.17, hw * 0.44, 1 / AS, shade(P.cap, -0.3)); }
+    else if (P.cap) { Rr(hx0, hy0 - hh * 0.04, hw, hh * 0.4, P.cap); Rr(hx0 - hw * 0.1, hy0 + hh * 0.3, hw * 1.2, hh * 0.08, shade(P.cap, -0.25)); }   // cap + brim
     else { strands(hx0, hy0 - hh * 0.06, hw, hh * 0.38); Rr(hx0, hy0 + hh * 0.25, hw * 0.18, hh * 0.3, hair); Rr(hx0 + hw * 0.82, hy0 + hh * 0.25, hw * 0.18, hh * 0.3, hair); }
     const px = 1 / AS, eyeY = hy0 + hh * 0.5;
     const fo = turn * hw * 0.22; b.save(); b.translate(q(fo), 0);                        // turning: the face slides toward where they run
-    if (P.cap) Rr(hx0, hy0 + hh * 0.38, hw, hh * 0.08, skinD);                               // shadow under the brim
-    Rr(tx - hw * 0.34, eyeY - hh * 0.12, hw * 0.24, px, hairD); Rr(tx + hw * 0.1, eyeY - hh * 0.12, hw * 0.24, px, hairD);   // eyebrows
-    Rr(tx - hw * 0.32, eyeY, hw * 0.2, px * 2, "#f4f1ea"); Rr(tx + hw * 0.12, eyeY, hw * 0.2, px * 2, "#f4f1ea");           // whites of the eyes
-    Rr(tx - hw * 0.24, eyeY, px * 2, px * 2, "#1b1b1f"); Rr(tx + hw * 0.2, eyeY, px * 2, px * 2, "#1b1b1f");                 // pupils
+    if (P.cap && !capBackF) Rr(hx0, hy0 + hh * 0.38, hw, hh * 0.08, skinD);                  // shadow under the brim
+    if (!P.cap && (P.look || {}).fringe) { Rr(tx - hw * 0.4, hy0 + hh * 0.12, hw * 0.8, hh * 0.18, hair); Rr(tx - hw * 0.4, hy0 + hh * 0.3, hw * 0.8, 1 / AS, hairL); }   // X7: a fringe
+    // X1 (Appearance Scout): brows thin and lifted with a row of skin under them, small eyes: no "sunglasses" bar
+    const brow = (P.hairTone || HAIR[P.id] || [P.hair])[0], browC = parseInt(brow.slice(1, 3), 16) > 150 ? shade(skin, -0.3) : shade(brow, 0.15);
+    Rr(tx - hw * 0.32, eyeY - hh * 0.16, hw * 0.18, px, browC); Rr(tx + hw * 0.14, eyeY - hh * 0.16, hw * 0.18, px, browC);   // eyebrows
+    Rr(tx - hw * 0.3, eyeY, hw * 0.16, px, "#f4f1ea"); Rr(tx + hw * 0.14, eyeY, hw * 0.16, px, "#f4f1ea");                   // whites of the eyes
+    Rr(tx - hw * 0.22, eyeY, px, px, "#1b1b1f"); Rr(tx + hw * 0.22, eyeY, px, px, "#1b1b1f");                                 // pupils
     Rr(tx - px * 0.5, eyeY + hh * 0.08, px, hh * 0.16, skinD); Rr(tx - px * 0.5, eyeY + hh * 0.24, px * 2, px, skinD);     // nose
     Rr(tx - hw * 0.14, hy0 + hh * 0.8, hw * 0.28, px, "#a4574a");                             // mouth
     Rr(hx0 + px, hy0 + hh * 0.66, px * 2, px * 2, shade(skin, -0.08)); Rr(hx0 + hw - px * 3, hy0 + hh * 0.66, px * 2, px * 2, shade(skin, -0.08));   // cheeks
@@ -1838,16 +1964,61 @@ function motionAct(m, t) {
   for (const n in c) out[n] = (a[n] ?? c[n]) + (c[n] - (a[n] ?? c[n])) * u;
   return out;
 }
+/* BODY SCALE (Nov 29): a clip whose size was read on the wrong frames (just after a camera cut, or a tiny wide shot)
+   stored a body up to 1.4 times too big: Djokovic's shoulders near 2.4 m, contact at 3.8-4.0 m. The stabilizer fixes
+   each serve's bone lengths, so legs + spine against a clean reference (Sinner's capture, 0.872 body heights) give
+   the error; a serve more than 6% off is scaled back to his real size. */
+const SCALE_KEEP = { sinner: 1, alcaraz: 1 };          // hand-checked captures Ryan signed off: left exactly as they are
+function bodyScale(m) {
+  if (m._scale == null) {
+    const B = m.stabilized && m.stabilized.bonesBodyHeights;
+    const len = B ? (+B.thigh || 0) + (+B.shank || 0) + (+B.spine || 0) : 0;
+    const k = len > 0.3 ? 0.872 / len : 1;
+    m._scale = Math.abs(1 - k) > 0.06 ? k : 1;
+  }
+  return m._scale;
+}
+function groundLift(m) {
+  if (m._groundLift == null) {
+    const E = m.events || {}, a = E.start ?? 0, z = E.tossRelease ?? a; let lo = 9;
+    for (let k = 0; k <= 12; k++) { const ps = motionPose(m, a + (z - a) * k / 12);
+      lo = Math.min(lo, ps.leftAnkle ? ps.leftAnkle[1] : 9, ps.rightAnkle ? ps.rightAnkle[1] : 9); }
+    m._groundLift = lo < 0.035 && lo > -2 ? 0.035 - lo : 0;
+  }
+  return m._groundLift;
+}
 /* Body heights → court metres for a player standing at p (scaled by their real height). */
+/* HEIGHT CONTRAST (Ryan, Nov 29: "learner Tien isn't as tall as Zverev ... make it significant so that not every
+   character looks the same"). Drawn height = 1.88 m + 2 × (real height − 1.88 m): Zverev and Medvedev draw at 2.08 m,
+   Tien at 1.72 m, so the 18 cm gap reads as 36 cm on screen. GAME-DESIGN, drawing only: movement, reach and stamina
+   (bodyStats) keep the real height. BUILD: width follows weight for height (body-mass index), so lanky Medvedev is
+   narrower than Zverev and De Minaur is slight. */
+const HEIGHT_CONTRAST = 2.0;
+const visHeight = P => 1.88 + (P.heightM - 1.88) * HEIGHT_CONTRAST;
+const buildWidth = P => clamp(Math.pow((P.weightKg || 80) / (P.heightM * P.heightM) / 22.5, 0.8), 0.86, 1.12);
 function poseToWorld(i, p, pose, t) {
-  const h = PLAYERS[i].heightM, right = (PLAYERS[i].side === "near" ? 1 : -1) * (p.motion ? flipAt(i, p.motion, t ?? p.motion.t) : 1), w = {};
+  const h = visHeight(PLAYERS[i]), right = (PLAYERS[i].side === "near" ? 1 : -1) * (p.motion ? flipAt(i, p.motion, t ?? p.motion.t) : 1), w = {};
   // Measured depth is on for one staged serve (Alcaraz's poetry-in-motion first serve).
   // Every other motion still drops pose z and lets sideOn() supply the side-on depth.
   const depth = !!(p.motion && p.motion.m && p.motion.m.measuredDepth);
   const fwd = PLAYERS[i].side === "near" ? 1 : -1;
+  /* FEET ON THE COURT (Nov 29): a clip that lost the floor (Tien's slow motion, Kyrgios's tiny wide clip) put the ankles
+     up to 0.6 body heights under the court; clamped to the ground, the shins and thighs folded flat. Such a serve is
+     lifted whole, by one amount for the whole motion, so he stands on the court while his feet are planted (start to
+     toss release); the jump and the hitting height keep their own shape. */
+  const lift = p.motion && p.motion.m ? groundLift(p.motion.m) : 0, sc = p.motion && p.motion.m && !SCALE_KEEP[PLAYERS[i].id] ? bodyScale(p.motion.m) : 1;
   for (const n in pose) {
-    const into = depth ? (pose[n][2] || 0) : 0;
-    w[n] = { x: p.x + pose[n][0] * h * right, y: p.y + into * h * fwd, z: Math.max(0, pose[n][1] * h) };
+    const into = depth ? (pose[n][2] || 0) * sc : 0;
+    w[n] = { x: p.x + pose[n][0] * sc * h * right, y: p.y + into * h * fwd, z: Math.max(0, (pose[n][1] + lift) * sc * h) };
+  }
+  /* KNEES FORWARD (Ryan, Nov 29: "for cobolli, his leg bent is not shown"). Dropping the depth put every knee on the
+     line from hip to ankle, so a loading server looked straight-legged (knees 151-162 deg at the trophy). The pose's own
+     knee depth, relative to its hip and ankle, is kept and pointed toward the net (knees only bend forward; a few
+     stored clips have the depth axis reversed, so the size is used, not the sign). */
+  if (!depth) for (const sd of ["left", "right"]) {
+    const K = pose[sd + "Knee"], Hp = pose[sd + "Hip"], A = pose[sd + "Ankle"];
+    if (K && Hp && A && K.length > 2 && Hp.length > 2 && A.length > 2 && w[sd + "Knee"])
+      w[sd + "Knee"].y += Math.abs(K[2] - (Hp[2] + A[2]) / 2) * h * fwd;
   }
   return w;
 }
@@ -2016,19 +2187,125 @@ function applyTravel(i, W, m, t) {
   for (const n in W) { const v = W[n]; if (v && typeof v.z === "number") { v.z += tr.up; v.y += tr.fwd * dir; } }
   return tr;
 }
+/* SIDE PROFILE (Ryan, Nov 29: "make sure that ben is facing the side lines of his view as he serves ... so the entire
+   motion is a side profile"). Each frame the whole pose turns round the pelvis so the lead line (tossing shoulder and
+   hip) points at the net from the stance to the landing, keeping the arm action; the figure faces the sideline
+   (drawCapturedFigure). The clip's depth already holds his own turn, so the turn is measured per frame, not fixed. */
+const SERVE_PROFILE = { shelton: 1 };                    // 1 = hold the profile fully (0…1 blends with the clip's own turn)
+function profileTurn(i, W, m) {
+  const amt = SERVE_PROFILE[PLAYERS[i].id]; if (!amt) return;
+  const toss = m.hand === "L" ? "right" : "left", hit = m.hand === "L" ? "left" : "right";
+  const tS = W[toss + "Shoulder"], hS = W[hit + "Shoulder"], tH = W[toss + "Hip"], hH = W[hit + "Hip"]; if (!tS || !hS || !tH || !hH) return;
+  // the body's own lead line this frame (shoulders, plus the hips at half weight) and the line to the net
+  const vx = (tS.x - hS.x) + 0.5 * (tH.x - hH.x), vy = (tS.y - hS.y) + 0.5 * (tH.y - hH.y);
+  if (Math.hypot(vx, vy) < 1e-4) return;
+  let d = Math.atan2(-sideSign(i), 0) - Math.atan2(vy, vx);
+  d = Math.atan2(Math.sin(d), Math.cos(d)) * amt;
+  const ca = Math.cos(d), sa = Math.sin(d), cx = (tH.x + hH.x) / 2, cy = (tH.y + hH.y) / 2;
+  for (const n in W) { const v = W[n]; if (!v || n[0] === "_" || typeof v.x !== "number" || typeof v.y !== "number") continue;
+    const dx = v.x - cx, dy = v.y - cy; v.x = cx + dx * ca - dy * sa; v.y = cy + dx * sa + dy * ca; }
+  if (W._pelvis) { const { dx, dy } = W._pelvis; W._pelvis.dx = dx * ca - dy * sa; W._pelvis.dy = dx * sa + dy * ca; }
+  W._profile = m.hand === "L" ? -1 : 1;                   // the painter faces him toward the sideline (chest to his hitting side)
+}
+/* PRE-SERVE ROUTINE (Ryan, Nov 29: "make sure that we show the bounces of the ball before they serve"; Nadal's gestures).
+   Each pro bounces his own number of times, one bounce every BOUNCE_S, before the clip's motion starts; Nadal first
+   runs his ritual with the free hand. Counts are GAME-DESIGN placeholders from broadcast memory until Grokbot's research
+   (P.preServe, tools/grokbot) arrives; the researched count wins. 2nd serve: one bounce more. */
+const bounceS = () => (window.BOUNCE_ROUTINE && window.BOUNCE_ROUTINE.cycle) || 0.52;   // one bounce: the donor's real cycle
+const PRE_SERVE = { default: 3, djokovic: 8, nadal: 5, medvedev: 4, zverev: 4, kyrgios: 1, federer: 3, tsitsipas: 3, shelton: 2, fritz: 3, tiafoe: 3 };
+/* Nadal's ritual, in order (free hand): the shorts at the back, left shoulder, right shoulder, nose, hair behind the
+   left ear, nose, hair behind the right ear, fingers to the mouth, hand back through the hair. ~0.42 s a step. */
+const RITUALS = { nadal: ["shorts", "lShoulder", "rShoulder", "nose", "lEar", "nose", "rEar", "mouth", "hair"] };
+const RITUAL_STEP_S = 0.42;
+function preServeOf(i, no) {
+  const P = PLAYERS[i], R = P.preServe;
+  const rb = R && (no === 2 ? R.bouncesSecond : R.bouncesFirst);
+  const bounces = Array.isArray(rb) ? Math.round((rb[0] + rb[rb.length - 1]) / 2) : (PRE_SERVE[P.id] ?? PRE_SERVE.default) + (no === 2 ? 1 : 0);
+  const ritual = RITUALS[P.id] || [];
+  return { bounces: Math.max(1, bounces), ritual, ritualS: ritual.length * RITUAL_STEP_S };
+}
+function ritualTarget(i, W, step, toss) {
+  const fwd = -sideSign(i), H = visHeight(PLAYERS[i]), n = W.nose, L = W.leftEar || W.nose, Rr = W.rightEar || W.nose;
+  const P = (v, dy, dz, dx = 0) => v && { x: v.x + dx, y: v.y + dy * fwd, z: v.z + dz };
+  switch (step) {
+    case "shorts": return P(W[toss + "Hip"], -0.09 * H, -0.05 * H);
+    case "lShoulder": return P(W.leftShoulder, 0.04 * H, 0.03 * H);
+    case "rShoulder": return P(W.rightShoulder, 0.04 * H, 0.03 * H);
+    case "nose": return P(n, 0.05 * H, -0.01 * H);
+    case "lEar": return P(L, 0.0, 0.02 * H);
+    case "rEar": return P(Rr, 0.0, 0.02 * H);
+    case "mouth": return P(n, 0.045 * H, -0.035 * H);
+    case "hair": return P(n, -0.02 * H, 0.09 * H);
+  }
+  return null;
+}
+function reachTo(W, side, T, w) {                         // move one arm's hand toward T (weight w), elbow by two-bone IK
+  const S = W[side + "Shoulder"], E = W[side + "Elbow"], Wr = W[side + "Wrist"]; if (!S || !E || !Wr || !T) return;
+  const L1 = Math.hypot(E.x - S.x, E.y - S.y, E.z - S.z), L2 = Math.hypot(Wr.x - E.x, Wr.y - E.y, Wr.z - E.z);
+  const tgt = { x: Wr.x + (T.x - Wr.x) * w, y: Wr.y + (T.y - Wr.y) * w, z: Wr.z + (T.z - Wr.z) * w };
+  let dx = tgt.x - S.x, dy = tgt.y - S.y, dz = tgt.z - S.z, d = Math.hypot(dx, dy, dz) || 1e-6;
+  const D = Math.min(d, (L1 + L2) * 0.999); dx /= d; dy /= d; dz /= d;
+  const a = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+  let bx = 0, by = 0, bz = -1; const dot = bx * dx + by * dy + bz * dz; bx -= dot * dx; by -= dot * dy; bz -= dot * dz;   // elbow points down
+  const bl = Math.hypot(bx, by, bz) || 1; bx /= bl; by /= bl; bz /= bl;
+  Object.assign(E, { x: S.x + dx * a + bx * h, y: S.y + dy * a + by * h, z: S.z + dz * a + bz * h });
+  Object.assign(Wr, { x: S.x + dx * D, y: S.y + dy * D, z: S.z + dz * D });
+  const Hd = W[side + "Hand"]; if (Hd) Object.assign(Hd, { x: Wr.x + dx * 0.06, y: Wr.y + dy * 0.06, z: Wr.z + dz * 0.06 });
+}
+/* BORROWED BOUNCE (Ryan, Nov 29: "the players that don't have the process of bouncing the ball learn it from the
+   players that has bouncing" — Tiafoe bounced with his hands behind his back, because his clip starts after his
+   bouncing and the game froze its first frame). Every pro's upper body follows one real bounce cycle (BOUNCE_ROUTINE,
+   from Medvedev's clip; mirrored for left-handers), on his own legs and stance, eased in after the ritual and out into
+   his own first serve frame. Returns the blend weight. */
+function borrowBounce(i, W, m, mo, b0, bEnd, toss) {
+  const BR = window.BOUNCE_ROUTINE; if (!BR || !W.leftShoulder || !W.rightShoulder) return 0;
+  const w = clamp((mo.t - b0) / 0.3, 0, 1) * clamp((bEnd - mo.t) / 0.4, 0, 1); if (w <= 0) return 0;
+  const fr = BR.frames, cyc = BR.cycle, u = ((mo.t - b0) % cyc + cyc) % cyc;
+  let k = 1; while (k < fr.length - 1 && fr[k].t < u) k++;
+  const a = fr[k - 1], c = fr[k], v = clamp((u - a.t) / ((c.t - a.t) || 1), 0, 1);
+  const J = n => { const p0 = a.j[n], p1 = c.j[n] || p0; return p0 && [p0[0] + (p1[0] - p0[0]) * v, p0[1] + (p1[1] - p0[1]) * v]; };
+  const lefty = m.hand === "L", H = visHeight(PLAYERS[i]), fwdY = -sideSign(i);
+  // his own body frame: R = his shoulder line (toward his right), F = facing the net, up
+  let Rx = W.rightShoulder.x - W.leftShoulder.x, Ry = W.rightShoulder.y - W.leftShoulder.y; const rl = Math.hypot(Rx, Ry) || 1; Rx /= rl; Ry /= rl;
+  let Fx = -Ry, Fy = Rx; if (Fy * fwdY < 0) { Fx = -Fx; Fy = -Fy; }
+  for (const side of ["left", "right"]) {                      // donor arm (right-handed) → his arm (mirrored for a lefty)
+    const ds = lefty ? (side === "left" ? "right" : "left") : side, Sd = J(ds + "Shoulder"); if (!Sd) continue;
+    const S0 = W[side + "Shoulder"], isToss = side === toss, xs = lefty ? -1 : 1;
+    for (const part of ["Elbow", "Wrist"]) {
+      const Pd = J(ds + part), Wp = W[side + part]; if (!Pd || !Wp) continue;
+      const rx = (Pd[0] - Sd[0]) * xs, ry = Pd[1] - Sd[1];
+      const dep = isToss ? (part === "Wrist" ? 0.17 : 0.09) : (part === "Wrist" ? 0.05 : 0.02);
+      const T = { x: S0.x + (Rx * rx + Fx * dep) * H, y: S0.y + (Ry * rx + Fy * dep) * H, z: S0.z + ry * H };
+      Wp.x += (T.x - Wp.x) * w; Wp.y += (T.y - Wp.y) * w; Wp.z += (T.z - Wp.z) * w;
+    }
+  }
+  const tw = W[toss + "Wrist"], te = W[toss + "Elbow"];
+  if (tw && te) W[toss + "Hand"] = { x: tw.x + Fx * 0.05 * w, y: tw.y + Fy * 0.05 * w, z: tw.z - 0.04 * w };   // palm down over the ball
+  return w;
+}
 function stepMotion(i, dt) {
   const mo = pos[i].motion, m = mo.m, E = m.events, bouncesEnd = E.set ?? E.start;
+  const b0 = mo.b0 ?? mo.t0, nB = mo.nb ?? ROUTINE.bounces;     // bouncing starts after any ritual
   const toss = m.hand === "L" ? "right" : "left", hit = m.hand === "L" ? "left" : "right";   // lefties toss right, hit left
   mo.t += dt;
   const W = mo.world = poseToWorld(i, pos[i], motionPose(m, mo.t));
   applyTravel(i, W, m, mo.t);                             // the jump to the hitting point (and Sinner's step into the court)
   W._act = motionAct(m, mo.t);                            // how hard each muscle group works now (frames' "act", if any)
+  W._head = headAt(m, mo.t);                              // which way his head points, from the clip
   const sv = rally && rally.serve;
   sideOn(i, W, m, mo.t);
   anatomize(i, W);
-  if (sv && mo.t < bouncesEnd) {                         // BOUNCING: the tossing hand pushes the ball down and meets it coming back up
-    const H = PLAYERS[i].heightM, P = (bouncesEnd - mo.t0) / ROUTINE.bounces, f = ((mo.t - mo.t0) / P) % 1;
-    const wgt = Math.min(1, (bouncesEnd - mo.t) / 0.2) * Math.min(1, (mo.t - mo.t0) / 0.2);   // ease in and out of the routine
+  profileTurn(i, W, m);
+  if (sv && mo.t < b0 && mo.ritual && mo.ritual.length) {   // RITUAL: the free hand visits each target in turn
+    const k = (mo.t - mo.t0) / RITUAL_STEP_S, s0 = Math.floor(k), f = k - s0;
+    const a = ritualTarget(i, W, mo.ritual[Math.min(s0, mo.ritual.length - 1)], toss);
+    const w = Math.min(1, (mo.t - mo.t0) / 0.25) * Math.min(1, (b0 - mo.t) / 0.25) * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, f * 1.2)));
+    reachTo(W, toss, a, w);
+  }
+  if (sv && mo.t >= b0 && mo.t < bouncesEnd) {                         // BOUNCING: the tossing hand pushes the ball down and meets it coming back up
+    const H = PLAYERS[i].heightM, P = (bouncesEnd - b0) / nB, f = ((mo.t - b0) / P) % 1;
+    const wB = borrowBounce(i, W, m, mo, b0, bouncesEnd, toss);   // the borrowed real bounce (upper body), 0…1
+    const wgt = Math.min(1, (bouncesEnd - mo.t) / 0.2) * Math.min(1, (mo.t - b0) / 0.2) * (1 - 0.85 * wB);   // the made-up push only fills in
     const bump = (c, wd) => Math.exp(-((((f - c + 1.5) % 1) - 0.5) ** 2) / (2 * wd * wd));     // a soft pulse at phase c (wraps)
     const push = 0.16 * bump(0.06, 0.06) + 0.07 * bump(0.96, 0.04);   // push down to release, then give a little on the catch
     const lean = 0.045 * wgt;                                          // he bends forward over the ball while bouncing
@@ -2046,8 +2323,10 @@ function stepMotion(i, dt) {
   // length, joints stay in SOURCED limits). Guarded: only players with a skeleton (Alcaraz, Sinner), only once limits load.
   if (window.BodySkeleton) BodySkeleton.fitWorld(i, PLAYERS[i], pos[i], W, mo);
   if (sv) {
-    if (mo.t < bouncesEnd) {                             // ROUTINE: he bounces the ball ROUTINE.bounces times
-      const P = (bouncesEnd - mo.t0) / ROUTINE.bounces, f = ((mo.t - mo.t0) / P) % 1, h = W[toss + "Hand"] || W[toss + "Wrist"];
+    if (mo.t < b0) {                                     // during the ritual the ball waits in the racket hand
+      const h = W[hit + "Hand"] || W[hit + "Wrist"]; Object.assign(ball, { x: h.x, y: h.y + 0.04, z: h.z });
+    } else if (mo.t < bouncesEnd) {                      // ROUTINE: he bounces the ball nB times
+      const P = (bouncesEnd - b0) / nB, f = ((mo.t - b0) / P) % 1, h = W[toss + "Hand"] || W[toss + "Wrist"];
       Object.assign(ball, { x: h.x, y: h.y + 0.25, z: Math.max(0, h.z - 0.035) * (2 * f - 1) ** 2 });   // under the palm → ground → palm
     } else if (mo.t < E.tossRelease) {
       Object.assign(ball, W[toss + "Wrist"]);            // ball in the tossing hand
@@ -2421,9 +2700,11 @@ function startRally(no = 1) {                            // no = 1st or 2nd serv
   if (capturedServe(S.server)) {                           // the server plays his own serve motion (1st or 2nd)
     const i = S.server, m = motionFor(i, no);
     // the 1st-serve clip includes his real routine; the 2nd doesn't, so he holds his stance while the ball bounces
-    const t0 = m.events.routine != null ? m.events.routine : m.events.start - ROUTINE.seconds;
+    const ps = preServeOf(i, no), bEnd = m.events.set ?? m.events.start;
+    const own = m.events.routine != null && bEnd - m.events.routine > 0.8;   // a clip that carries his real bouncing (Sinner's 1st)
+    const t0 = own ? m.events.routine : bEnd - ps.ritualS - ps.bounces * bounceS();
     rally.serve.captured = true;
-    pos[i].motion = { t: t0, m, t0, flip: serveFlip(i, m) };
+    pos[i].motion = { t: t0, m, t0, flip: serveFlip(i, m), b0: own ? t0 : t0 + ps.ritualS, nb: own ? ROUTINE.bounces : ps.bounces, ritual: ps.ritual };
   }
   bug.classList.add("live");                     // scoreboard backing darkens while the point is live (text stays readable)
   renderScore();
@@ -2961,8 +3242,16 @@ resize(); resetPositions(); renderScore(); requestAnimationFrame(frame);
      alcaraz-poetry.js is the input; alcaraz-tracked.js (generated from it and Ryan's leg-overlay clip) loads last and
      writes SERVE_MOTIONS.alcaraz.first and .second. -->
 <script src="src/serve/motion/roster-serves.js?v=0.12.0"></script>
+<!-- Every pro's skin, hair, signature headwear and match kit (Ryan, Nov 29: "everyone looks the same") -->
+<script src="src/players/looks.js?v=0.3.0"></script>
+<!-- Grokbot's researched looks (tools/grokbot/import_appearance.py); replaces looks.js values once research is in -->
+<script src="src/players/looks.research.js?v=0.1.0"></script>
+<!-- Each pro's racket line from his contract (Ryan, Nov 29), painted in that line's colours -->
+<script src="src/players/rackets.js?v=0.1.0"></script>
 <!-- Steady serves (Ryan, Nov 19): every roster pro but Alcaraz, fixed bone lengths, smoothed, planted feet pinned; Sinner from his own clips. Generated by datasets/serves/tools/stabilize_serves.py. -->
-<script src="src/serve/motion/serves-stable.js?v=0.18.0"></script>
+<script src="src/serve/motion/serves-stable.js?v=0.25.0"></script>
+<!-- One real ball-bounce cycle every pro borrows for his pre-serve routine (export_bounce.py) -->
+<script src="src/serve/motion/bounce-routine.js?v=0.1.0"></script>
 <script src="src/serve/motion/alcaraz-poetry.js?v=0.13.0"></script>
 <script src="src/serve/motion/alcaraz-tracked.js?v=0.14.1"></script>
 <!-- Two-finger tap = pause on touch (Front-end Menus Builder, HQ-20261118-002.WF); capture-phase listeners on the court -->

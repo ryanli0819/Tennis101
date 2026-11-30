@@ -1,0 +1,14 @@
+# Serves checked against the clips; heights, hair and pre-serve routines
+- Landed: local (not pushed), Nov 29 2026, 23h
+- Source: Ryan, Nov 29 — realign every serve to its clip and measure accuracy; Grokbot research task; real heights, hair, Nadal's ritual, ball bounces
+- Change:
+  - Every serve is scored against its clip (ACCURACY.md); 8 serves that were drawn mirror-image are fixed; all but Shelton (side profile on purpose) grade A or B.
+  - Tall and short pros are clearly different on screen (height differences doubled, width follows weight).
+  - Hair is drawn by type (short, wavy, curly, coily, long) instead of braid-like stripes; Zverev's forehead band.
+  - Every pro bounces the ball his own number of times before serving; Nadal runs his ritual first.
+  - Grokbot task (tools/grokbot/) for the real look, build and routine of every pro.
+  - Every pro checked close up (from behind, from the front, serving) with the Appearance Scout: faces no longer read as sunglasses, curly hair has volume instead of a dotted net, backwards caps have no front brim, bands sit in the hair, Nadal's bandana has a knot and two tails, sleeveless tops have no sleeves, knee-length clay shorts for Nadal.
+  - Heads now turn, look up and tilt the way they do in each clip.
+  - Every pro plays his contracted racket line in its colours (src/players/rackets.js, sourced from the 2026 top-100 racket list); Kyrgios's line and each pro's exact paint go to Grokbot.
+  - Every pro bounces the ball with a real bounce motion (borrowed from Medvedev's clip, mirrored for left-handers), no more hands behind the back.
+  - Clips filmed at an angle (Tien from his right-back, Medvedev, Fritz, Auger-Aliassime, Mensik, Davidovich Fokina, high broadcast cameras) are corrected so the game shows each serve from straight behind.

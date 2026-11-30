@@ -179,7 +179,8 @@ PLAYERS["davidovich-fokina"] = {
 PLAYERS["nakashima"] = {"first": _spec("datasets/serves/nakashima/Nakashima-First.keypoints.json",
     {"start": 198, "tossRelease": 223, "trophy": 245, "contact": 263, "finish": 277}, "1st serve, Indian Wells practice, front-side view, real speed (Nakashima First.mov 4.27-6.2 s, one shot of an edited reel)", (192, 200), mirror=True, lead=192)}
 PLAYERS["tien"] = {"first": _spec("datasets/serves/tien/Tien-first-serve-back-view.keypoints.json",
-    {"start": 32, "tossRelease": 54, "trophy": 140, "contact": 178, "finish": 197}, "1st serve (left-handed), practice, from behind, slow motion (Tien first serve back view.mov 1.0-6.2 s)", (5, 30), real=False)}
+    {"start": 46, "tossRelease": 54, "trophy": 140, "contact": 178, "finish": 197}, "1st serve (left-handed), practice, from behind, slow motion (Tien first serve back view.mov 1.45-6.2 s; the tracker is on the line judge before frame 45)", (46, 54), real=False, lead=46,
+    known=["tossRelease", "trophy", "contact", "finish"])}
 
 def light_clean(d):
     """Raw joints with confidence >= 0.3; a joint that jumps away from both neighbours (and they agree) is a spike: dropped."""
@@ -224,7 +225,13 @@ def export(spec, player):
         c, s = f["clean"], f.get("scale", 1.0) or 1.0
         if "root" not in c: continue
         rx, ry = px(c["root"])
-        root_up = max(0.35, ROOT_UP0 + (root_y0 - ry) / (BODY * s) * 0.6)   # hips rise in the jump (approximate)
+        if spec.get("footGround", player != "sinner") and "leftAnkle" in c and "rightAnkle" in c:
+            # Nov 29: hips measured up from the lower foot, not from the frame. A broadcast camera tilts up with the toss
+            # (Tien, Djokovic, Tiafoe, Nadal, Kyrgios), which read as the body sinking up to 0.6 body heights under the
+            # court. The game adds the jump itself (serveJump), so the lower foot stays on the court here.
+            root_up = max(0.35, (max(px(c["leftAnkle"])[1], px(c["rightAnkle"])[1]) - ry) / (BODY * s) + 0.04)
+        else:
+            root_up = max(0.35, ROOT_UP0 + (root_y0 - ry) / (BODY * s) * 0.6)   # hips rise in the jump (approximate)
         rel = {}
         for j in JOINTS:
             if j in c:
@@ -253,7 +260,64 @@ def export(spec, player):
                 wgt = math.exp(-0.5 * (dt / SIG) ** 2)
                 wx += raw[c][n][0] * wgt; wy += raw[c][n][1] * wgt; ws += wgt
             fr["j"][n] = [round(wx / ws, 3), round(wy / ws, 3)]
+    # HEAD DIRECTION (Ryan, Nov 29: "track the head of the players and which way the head is facing"). Per frame, from
+    # the nose and ears (seen from behind, x + = his right):
+    #   yaw  (rad, + = face turned to his right): the nose's offset from the head centre (mid-ears, else the neck) over a
+    #        head radius of 0.06 body heights, blended with the ear-visibility cue (the ear on the far side of the turn
+    #        faces the camera: right ear clearer = turned to his left);
+    #   up   (0 level … 1 looking straight up): how far the nose sits above the ear line;
+    #   roll (rad, + = head tipped to his right): the slope of the ear line.
+    # Gaps are filled by interpolation and the track is smoothed like the joints (35 ms).
+    hd = []
+    for f in F:
+        if not (t0 <= f["t"] <= t_of[E["finish"]] + 0.15): continue
+        c, sc = f["clean"], (f.get("scale", 1.0) or 1.0) * BODY
+        raw = f.get("joints") or {}
+        L, R, Nz = c.get("leftEar"), c.get("rightEar"), c.get("nose")
+        cl = raw.get("leftEar", [0, 0, 0])[2] if "leftEar" in raw else 0.0
+        cr = raw.get("rightEar", [0, 0, 0])[2] if "rightEar" in raw else 0.0
+        # the body's own left→right axis in the picture (the game reads the same labels), so the sign means "toward his
+        # labelled right" whatever way the tracker named the sides
+        ax = (1.0, 0.0)
+        if c.get("leftShoulder") and c.get("rightShoulder"):
+            vx, vy = px(c["rightShoulder"])[0] - px(c["leftShoulder"])[0], px(c["rightShoulder"])[1] - px(c["leftShoulder"])[1]
+            n_ = math.hypot(vx, vy)
+            if n_ > 1e-6: ax = (vx / n_, vy / n_)
+        ctr = None
+        if L and R: ctr = ((px(L)[0] + px(R)[0]) / 2, (px(L)[1] + px(R)[1]) / 2)
+        elif (L or R) and c.get("neck"): ctr = (px(c["neck"])[0], px(L or R)[1])
+        elif c.get("neck"): ctr = (px(c["neck"])[0], px(c["neck"])[1] - 0.11 * sc)
+        yaw = up = roll = None
+        if Nz and ctr and (raw.get("nose", [0, 0, 0])[2] if "nose" in raw else 0) > 0.3:
+            dx = ((px(Nz)[0] - ctr[0]) * ax[0] + (px(Nz)[1] - ctr[1]) * ax[1]) / (0.06 * sc)
+            yaw = math.asin(max(-1.0, min(1.0, dx)))
+            up = max(0.0, min(1.0, (ctr[1] - px(Nz)[1]) / (0.06 * sc) + 0.1))
+        ear = -(cr - cl) * 0.9                 # his right ear clearer → turned to his left
+        yaw = ear if yaw is None else 0.6 * yaw + 0.4 * ear
+        if L and R and min(cl, cr) > 0.3:
+            a_ = math.atan2(px(R)[1] - px(L)[1], px(R)[0] - px(L)[0]) - math.atan2(ax[1], ax[0])
+            roll = max(-0.6, min(0.6, math.atan2(math.sin(a_), math.cos(a_))))
+        hd.append([round((f["t"] - t0) * k, 3), yaw, up, roll])
+    for col in (1, 2, 3):                       # fill gaps (None) by interpolation, then 0
+        idx = [a for a, r in enumerate(hd) if r[col] is not None]
+        for a, r in enumerate(hd):
+            if r[col] is None:
+                lo = max([b for b in idx if b < a], default=None); hi = min([b for b in idx if b > a], default=None)
+                if lo is None and hi is None: r[col] = 0.0
+                elif lo is None: r[col] = hd[hi][col]
+                elif hi is None: r[col] = hd[lo][col]
+                else: u = (a - lo) / (hi - lo); r[col] = hd[lo][col] * (1 - u) + hd[hi][col] * u
+    head = []
+    for a, r in enumerate(hd):
+        acc, ws = [0.0, 0.0, 0.0], 0.0
+        for b in range(max(0, a - 12), min(len(hd), a + 13)):
+            dt = hd[b][0] - r[0]
+            if abs(dt) > 3 * SIG: continue
+            w = math.exp(-0.5 * (dt / SIG) ** 2); ws += w
+            for c_ in range(3): acc[c_] += hd[b][c_ + 1] * w
+        head.append([r[0]] + [round(v / ws, 3) for v in acc])
     extra = {"knownEvents": spec["known"]} if spec.get("known") else {}
+    extra["head"] = head
     return {**extra, "player": player, "source": spec["src"] + " (clean)", "note": spec["note"], "timeScale": round(k, 3), "smoothed": f"gaussian {int(SIG*1000)} ms",
             "units": "body heights; x + = player's right, y = above the ground; seen from behind",
             "events": {n: round((t_of[v] - t0) * k, 3) for n, v in E.items()}, "frames": frames}

@@ -302,6 +302,73 @@ def phase_map(ev_from, ev_to, t, keys=EV):
     return np.interp(t, xs, ys) + np.where(t < xs[0], t - xs[0], 0) + np.where(t > xs[-1], t - xs[-1], 0)
 
 
+
+# CAMERA ANGLE OF A CLIP (Ryan, Nov 29: "take the angle of the shots into consideration ... Learner Tien's clip [is] shot
+# from his right back side ... in our game the camera angle is straight back, leveled, while the clip is tilted").
+# A clip is a 2D picture: across = right·X, up = up·X for the camera's right and up vectors. yaw = how far the camera
+# stands round to his right (+) or left (−) of straight behind; pitch = how far it looks down (+) from level.
+# fit_view tries yaw −80…80° and pitch −30…40° and keeps the camera under which the pro's own 3D roster serve looks most
+# like the clip (hip-centred, one scale), if clearly better than straight behind and level. sinner_from_clip then keeps
+# what the camera saw and fills in only the unseen direction from the roster serve, so the game (straight behind,
+# level) shows the body as it was, not the slanted picture.
+# Read off the stills of each clip (Nov 29). The automatic fit against the roster serve is NOT used to place the camera:
+# the roster's monocular depth is weak, so a side-on camera always "fits" best (most clips ran to ±80°). It only
+# reports. yaw + = the camera stands round to his right, − = to his left; pitch + = high, looking down.
+# Broadcast cameras from behind the baseline sit high (pitch ~20-25°); practice phone clips are near level.
+VIEW_OVERRIDE = {
+    # yaw side checked with the hip drift (a server travels toward the net, so between toss and landing his hips drift
+    # toward the net's side of the picture: drift > 0 = camera on his right); size from the stills (sin yaw ≈ drift / 0.4).
+    "tien.first": (35, 10), "tien.second": (35, 10),                 # Ryan: "shot from his right back side"; drift +0.21
+    "medvedev.first": (40, 10), "medvedev.second": (40, 10),         # practice court, behind on his right; drift +0.27
+    "fritz.second": (65, 5),                                         # side view from his right; drift +0.06 (a kick: little travel)
+    "lehecka.first": (10, 25), "lehecka.second": (0, 5),             # US Open stands, nearly behind; Indian Wells: drift ~0
+    "davidovich-fokina.first": (20, 5), "davidovich-fokina.second": (20, 5),   # AO practice, a little to his right
+    "auger-aliassime.first": (25, 20), "auger-aliassime.second": (25, 20),     # US Open stands, behind-right; drift +0.21
+    "mensik.second": (30, 25),                                       # high, behind-right; drift +0.34
+    "paul.first": (0, 25), "paul.second": (0, 25),                   # US Open practice, from the stands; drift ~0
+    "djokovic.first": (0, 22), "djokovic.second": (0, 22), "tiafoe.first": (0, 22), "tiafoe.second": (0, 22),
+    "nadal.first": (0, 25), "nadal.second": (0, 25), "mensik.first": (0, 25), "jodar.first": (0, 22),
+    "jodar.second": (0, 22), "kyrgios.first": (0, 25), "kyrgios.second": (0, 25), "federer.second": (0, 22),
+    "fils.first": (0, 20), "fils.second": (0, 20),
+}
+VIEW_JOINTS = ["nose", "leftShoulder", "rightShoulder", "leftElbow", "rightElbow", "leftWrist", "rightWrist",
+               "leftHip", "rightHip", "leftKnee", "rightKnee", "leftAnkle", "rightAnkle"]
+
+
+def cam_axes(yaw, pitch):
+    th, ph = math.radians(yaw), math.radians(pitch)
+    right = np.array([math.cos(th), 0.0, math.sin(th)])            # axes: x his right, y up, z into the court
+    fwd = np.array([-math.sin(th) * math.cos(ph), -math.sin(ph), math.cos(th) * math.cos(ph)])
+    up = np.cross(fwd, right)
+    return np.stack([right, up / np.linalg.norm(up)])
+
+
+def fit_view(clip, R, rp, cp, have, known):
+    ce = clip["events"]; ft = np.array([f["t"] for f in clip["frames"]])
+    sel = (ft >= ce.get("start", ft[0]) - 0.2) & (ft <= ce.get("contact", ft[-1]))
+    js = [n for n in VIEW_JOINTS if n in have]
+    C = np.stack([np.array([f["j"][n] for f in clip["frames"]]) for n in js], 1)[sel]           # frames × J × 2
+    C = C - np.stack([cp[sel]] * len(js), 1)
+    Rr = np.stack([R[:, IX[n]] for n in js], 1)[sel] - rp[sel][:, None, :]                       # frames × J × 3
+    def err(yaw, pitch):
+        A = cam_axes(yaw, pitch); P = Rr @ A.T
+        sc = float((C * P).sum() / max((P * P).sum(), 1e-9))
+        return float(np.linalg.norm(C - sc * P, axis=2).mean()), sc
+    e0, s0 = err(0, 0)
+    best = (e0, 0, 0, s0)
+    for yaw in range(-80, 81, 5):
+        for pitch in range(-30, 41, 5):
+            e, sc = err(yaw, pitch)
+            if e < best[0]: best = (e, yaw, pitch, sc)
+    key = getattr(fit_view, "key", "")
+    if key not in VIEW_OVERRIDE:
+        return {"angles": (0, 0), "scale": 1.0, "use": False, "fitErrPct": round(best[0] * 100, 1), "levelErrPct": round(e0 * 100, 1),
+                "autoFit": [best[1], best[2]]}
+    yaw, pitch = VIEW_OVERRIDE[key]; e, sc = err(yaw, pitch); em, _ = err(-yaw, pitch)
+    return {"angles": (yaw, pitch), "scale": sc, "use": True, "fitErrPct": round(e * 100, 1), "levelErrPct": round(e0 * 100, 1),
+            "mirrorYawErrPct": round(em * 100, 1), "autoFit": [best[1], best[2]]}
+
+
 def sinner_from_clip(clip, ref):
     """clip: an exported own-clip motion ({t, j:{name:[x,up]}}); ref: the pro's roster serve (rows).
     Returns t, J (frames × N × 3) and the events on the clip's clock.
@@ -317,12 +384,23 @@ def sinner_from_clip(clip, ref):
     have = clip["frames"][0]["j"].keys()
     rp = (R[:, IX["leftHip"]] + R[:, IX["rightHip"]]) / 2
     cp = np.array([[(f["j"]["leftHip"][0] + f["j"]["rightHip"][0]) / 2, (f["j"]["leftHip"][1] + f["j"]["rightHip"][1]) / 2] for f in clip["frames"]])
+    view = fit_view(clip, R, rp, cp, have, known)
+    A = cam_axes(*view["angles"]) if view["use"] else None
     for n in N:
         if n not in have:
             continue
         v = np.array([f["j"][n] for f in clip["frames"]])
-        J[:, IX[n], 0] = v[:, 0] - cp[:, 0] + rp[:, 0]
-        J[:, IX[n], 1] = v[:, 1]
+        if A is None:
+            J[:, IX[n], 0] = v[:, 0] - cp[:, 0] + rp[:, 0]
+            J[:, IX[n], 1] = v[:, 1]
+        else:   # seen at an angle: keep exactly what the camera saw, take the unseen direction from the roster serve
+            pc = np.stack([v[:, 0] - cp[:, 0], v[:, 1] - cp[:, 1]], 1)                    # clip, hip-relative
+            r = (R[:, IX[n]] - np.stack([rp[:, 0], rp[:, 1], rp[:, 2]], 1)) * view["scale"]   # roster, hip-relative
+            X = r + (pc - r @ A.T) @ A                                                   # closest body to the roster that the camera would see as the clip
+            J[:, IX[n], 0] = rp[:, 0] + X[:, 0]
+            J[:, IX[n], 1] = cp[:, 1] + X[:, 1]
+            J[:, IX[n], 2] = rp[:, 2] + X[:, 2]
+    sinner_from_clip.view = view
     for child, parent in (("leftEar", "nose"), ("rightEar", "nose"), ("leftIndex", "leftWrist"), ("rightIndex", "rightWrist"),
                           ("leftHeel", "leftAnkle"), ("rightHeel", "rightAnkle"), ("leftToe", "leftAnkle"), ("rightToe", "rightAnkle")):
         J[:, IX[child]] = J[:, IX[parent]] + (R[:, IX[child]] - R[:, IX[parent]])
@@ -540,12 +618,33 @@ def _resample(tq, S, warp):
     return grid, out
 
 
+# KNEE AT THE TROPHY (Ryan, Nov 29: "for cobolli, his leg bent is not shown"). A clip filmed from behind cannot see the
+# knees bend forward toward the net, so own-clip serves came out nearly straight-legged (151-162 deg at the trophy, Sinner
+# with his skeleton 104 deg). The hips are lowered at the trophy just enough for the knee to reach this angle (fixed
+# thigh and shin); a serve already bending deeper is left alone. GAME-DESIGN degrees, from Ryan's notes.
+KNEE_AT_TROPHY = {"cobolli": 100, "federer": 105}
+KNEE_DEFAULT = 125
+
+
+def knee_drop(tq, S, ev, L, target):
+    """Hip drop (body heights) that brings the more bent knee at the trophy to `target` degrees."""
+    fi = int(np.argmin(np.abs(tq - ev["trophy"])))
+    a, b = L["thigh"], L["shank"]
+    want = math.sqrt(a * a + b * b - 2 * a * b * math.cos(math.radians(target)))
+    d = min(np.linalg.norm(S[fi, IX[sd + "Hip"]] - S[fi, IX[sd + "Ankle"]]) for sd in ("left", "right"))
+    return max(0.0, float(d - want))
+
+
 def apply_style(pid, tq, S, ev, hand, L, own_clip=False):
-    st = STYLES.get(pid)
+    st = STYLES.get(pid) or {}
+    if own_clip:   # the pro's own clip already carries his lean, arm path, speed and jump: keep only what it can't show
+        st = {k: v for k, v in st.items() if k in ("seen", "hold", "headTilt", "fwd")}
+        drop = knee_drop(tq, S, ev, L, KNEE_AT_TROPHY.get(pid, KNEE_DEFAULT))
+        if os.environ.get("KNEE_DEBUG"): print("KNEE", pid, "drop", round(drop, 3), "thigh", round(L["thigh"], 3), "shank", round(L["shank"], 3))
+        if drop > 0.005:
+            st["hipDrop"] = round(drop, 4); st.setdefault("seen", "own clip"); st["kneeTarget"] = KNEE_AT_TROPHY.get(pid, KNEE_DEFAULT)
     if not st:
         return tq, S, ev, {}
-    if own_clip:   # the pro's own clip already carries his bend, lean, arm path, speed and jump: keep only what it can't show
-        st = {k: v for k, v in st.items() if k in ("seen", "hold", "headTilt", "fwd")}
     S = S.copy(); ev = dict(ev)
     face = 1.0 if hand == "R" else -1.0
     toss, hit = ("left", "right") if hand == "R" else ("right", "left")
@@ -645,7 +744,9 @@ def main():
             cl = clips.get(p["id"]) or {}
             clip = cl.get(role) or (cl.get("first") if role == "second" else None)   # Fritz (Nov 29): own 2nd serve only
             if clip:
+                fit_view.key = f"{p['id']}.{role}"
                 t0, J0, ev = sinner_from_clip(clip, sv)
+                view = sinner_from_clip.view
                 src = clip["source"] + " + depth from " + sv["id"] + ("" if not clip.get("knownEvents") else " (start filled from it)")
             before = (bone_spread(J0), jitter(t0, J0), foot_slide(t0, J0))
             tq, S, L, locks = stabilize(t0, J0, ev, hand)
@@ -654,7 +755,11 @@ def main():
             # serve (Nov 29: Jodar's 1st starts at the toss and came out mirrored)
             t_from = clip["frames"][0]["t"] if clip and "start" not in (clip.get("knownEvents") or EV) else -1e9
             side_votes = (round(seen_toss_side(tq, S, ev, hand, t_from), 3), round(seen_racket_side(tq, S, ev, hand, t_from), 3))
-            flipx = side_votes[0] + 2 * side_votes[1] < 0
+            # An own clip is filmed from behind (or mirrored to it by export_motion), with x + = his right and its labels
+            # checked (toss hand highest at the trophy): it is never turned round. Nov 29, serve_accuracy.py: the vote had
+            # mirrored 8 own-clip serves (Paul, Nakashima, Kyrgios, Djokovic's and Federer's and Davidovich Fokina's 2nd),
+            # 22-31 % of body height off their clips; the vote is for the roster's monocular serves only.
+            flipx = (side_votes[0] + 2 * side_votes[1] < 0) and not clip
             if flipx:  # the user would see the toss arm on the wrong side: turn x round (bones and pinned feet are unchanged)
                 S = S.copy(); S[:, :, 0] *= -1
             turned = "turned" if flipx and turned else "sideways" if flipx else "depth" if turned else None
@@ -673,6 +778,17 @@ def main():
                 "after": dict(zip(("boneSpreadPct", "jitterPct", "footSlidePct"), after)),
                 "rows": [[round(float(x), 4) for x in fr.reshape(-1)] for fr in S],
             }
+            if clip:
+                v_ = view
+                out[p["id"]][role]["view"] = {"yaw": v_["angles"][0], "pitch": v_["angles"][1], "used": v_["use"],
+                                              "fitErrPct": v_["fitErrPct"], "levelErrPct": v_["levelErrPct"]}
+                print(f"  view {p['id']:18s} {role:6s} yaw {v_['angles'][0]:+4d} pitch {v_['angles'][1]:+4d} "
+                      f"{'USED' if v_['use'] else 'level'}  fit {v_['fitErrPct']} % vs level {v_['levelErrPct']} %"
+                      f"  (other side {v_.get('mirrorYawErrPct', '-')} %)")
+            if clip and clip.get("head"):   # head direction from the clip (export_motion.py), on this serve's clock
+                hk = clip.get("knownEvents") or EV
+                ht = phase_map(clip["events"], ev, [h[0] for h in clip["head"]], hk)
+                out[p["id"]][role]["head"] = [[round(float(t_), 3)] + h[1:] for t_, h in zip(ht, clip["head"])]
             report.append(f"{p['id']:18s} {role:6s} {turned or 'kept'} contact {moved:+.2f}s bones ±{before[0]}% → ±{after[0]}%   jitter {before[1]} → {after[1]}   foot slide {before[2]} → {after[2]}   ({len(t0)} → {len(tq)} frames)")
             if not second:  # only one captured serve: the roster reuses it as the second serve, so reuse the steady one
                 out[p["id"]]["second"] = dict(out[p["id"]]["first"], reused=True)
@@ -692,7 +808,7 @@ def main():
       Object.assign(joints, { neck, pelvis, root: pelvis, chest: MID(neck, pelvis, 0.42), head: joints.nose });
       return { t: +(s.t0 + k / s.hz).toFixed(4), joints };
     });
-    slot[role] = Object.assign({}, base, { role, reused: !!s.reused, events: s.events, frames, travel: s.travel || undefined, stabilized: { source: s.source, turned: s.turned, facingVotes: s.facingVotes, bonesBodyHeights: s.bonesM, planted: s.planted, before: s.before, after: s.after } });
+    slot[role] = Object.assign({}, base, { role, reused: !!s.reused, events: s.events, frames, travel: s.travel || undefined, head: s.head || undefined, stabilized: { view: s.view, source: s.source, turned: s.turned, facingVotes: s.facingVotes, bonesBodyHeights: s.bonesM, planted: s.planted, before: s.before, after: s.after } });
     if (s.source !== base.source) slot[role].source = s.source;
     if (!slot[role].hand) slot[role].hand = "R";
   }
