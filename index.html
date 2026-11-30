@@ -569,13 +569,14 @@ function line(x1, y1, x2, y2, w = 0.05) {
   // Horizontal fills share the ball's q() grid, then snap to whole actor pixels so a PX-tall line stays crisp (centre within 1/(2·AS) of q).
   const p1 = proj(x1, y1), p2 = proj(x2, y2);
   b.strokeStyle = "#f4f6f8"; b.lineWidth = PX; b.fillStyle = "#f4f6f8";
-  const dx = p2.x - p1.x, dy = p2.y - p1.y;
-  if (Math.abs(dx) >= Math.abs(dy)) {                      // mostly horizontal: snap y onto q, then to whole actor pixels (crisp, no AA fringe)
+  // Choose by COURT geometry, not screen slope: a tapered sideline can have |dx| >= |dy| on screen (PR #61 bars).
+  if (y1 === y2) {                                         // horizontal on court (baselines, service lines): snap y onto q, then whole actor pixels
+    const dx = p2.x - p1.x;
     const y = q((p1.y + p2.y) / 2);
     // 3 actor rows cannot be centred on an integer actor coord; closest block is ≤ 1/(2·AS) from q.
     const yA = Math.round((y - PX / 2) * AS) / AS;
     b.fillRect(Math.min(p1.x, p2.x), yA, Math.abs(dx), PX);
-  } else {                                                 // mostly vertical: snap only x onto q (sidelines stay slanted)
+  } else {                                                 // sidelines, centre service line, centre marks: stroke, snap only x onto q (stay slanted)
     b.lineWidth = PX; b.beginPath();
     b.moveTo(q(p1.x), p1.y); b.lineTo(q(p2.x), p2.y); b.stroke();
   }
