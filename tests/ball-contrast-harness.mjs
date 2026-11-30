@@ -69,7 +69,7 @@ const browser = await chromium.launch({
 const results = [];
 try {
   for (const cell of cells) {
-    const r = await captureCell(browser, url, cell, args.headed);
+    const r = await withRetry(() => captureCell(browser, url, cell, args.headed), 3, log, cell);
     writePng(path.join(OUT, "frames", r.id + ".png"), r.png);
     writePng(path.join(OUT, "crops", r.id + "@8x.png"), r.crop);
     const rec = {
@@ -117,6 +117,19 @@ writeSummaryText(path.join(OUT, "summary.txt"), table);
 log(`wrote ${path.join(OUT, "table.json")}  grass below 3:1: ${table.summary.grassBelow3.join(",") || "(none)"}`);
 log("harness done");
 
+async function withRetry(fn, tries, log, cell) {
+  let last;
+  for (let i = 1; i <= tries; i++) {
+    try { return await fn(); }
+    catch (e) {
+      last = e;
+      log(`retry ${i}/${tries} ${cell.surface}-${cell.cam}-${cell.W}x${cell.H}-${cell.place}: ${e && e.message || e}`);
+      await sleep(1500);
+    }
+  }
+  throw last;
+}
+
 // ---------- capture ----------
 async function captureCell(browser, url, cell, headed) {
   const context = await browser.newContext({
@@ -126,7 +139,7 @@ async function captureCell(browser, url, cell, headed) {
   const page = await context.newPage();
   const errs = [];
   page.on("pageerror", e => errs.push(String(e.message || e)));
-  await page.goto(url, { waitUntil: "load", timeout: 60000 });
+  await page.goto(url, { waitUntil: "load", timeout: 90000 });
   await page.waitForFunction(() => typeof startMatch === "function" && window.StartFlow, { timeout: 20000 });
   const meta = await page.evaluate(async ({ cell, POSE }) => {
     if (window.StartFlow && window.StartFlow.close) window.StartFlow.close();
