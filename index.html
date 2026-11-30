@@ -226,6 +226,8 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 <script src="src/players/segment-paint.js?v=0.14.0"></script>
 <!-- Touch gestures: double-tap = split step, flick down = slide, flick sideways = slice (Controls Designer, HQ-20261118-002.GP.1) -->
 <script src="src/controls/gestures.js?v=0.14.0"></script>
+<!-- Shot routes (HQ-20261129-003.GP.2, Ball Physicist): pure routesFor / landing model; wrapped below planShot. -->
+<script src="src/ball/routes.js?v=0.14.0"></script>
 <script>
 /* =====================================================================
    PLAYERS — real measurements drive sprite height (and later, physics)
@@ -2206,7 +2208,9 @@ function resetBodies() {
 
 const rand = (a, c) => a + Math.random() * (c - a);
 /* q (0..1) = how well-set the hitter was: better footwork → faster, wider ball. out = the shot misses. */
-function planShot(hitter, isServe, q, out, sv = null, type = "drive") {
+/* aim (optional, HQ-20261129-003.GP.2): {x, y} landing chosen by shotToTarget; replaces only the random bx/by and the random
+   out-landing below. Every other line (speed, arc, curve, kick, end, t1, t2) is unchanged. The AI never passes aim. */
+function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null) {
   const slice = !isServe && type === "slice";            // SLICE / drop shot: short, low, dies after the bounce
   const recv = 1 - hitter, sign = sideSign(recv);
   // every serve now starts where the racket met the toss (captured or routine); rally shots where the ball was hit
@@ -2216,12 +2220,13 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive") {
     bx = sv.land.x; by = sv.land.y;                     // where the serve lands (planServe)
     if (sv.net) by = sideSign(hitter) * 0.3;            // into the net: drops on the server's side
   }
+  else if (aim) { bx = aim.x; by = aim.y; }               // a picked route: shotToTarget already rolled the miss and the scatter
   else {
     const away = -Math.sign(pos[recv].x || (Math.random() - 0.5));   // aim away from where the opponent stands
     bx = (Math.random() < 0.6 ? away : -away) * rand(0.3, 2.6 + 1.3 * q + BODY[hitter].aimBonus);   // Control: sharper angles
     by = slice ? sign * rand(2.0, 4.8) : sign * rand(6.5, 10.8);   // a slice lands short, near the service line or closer
   }
-  if (out && !isServe) {
+  if (out && !isServe && !aim) {
     if (Math.random() < 0.5) by = sign * rand(12.2, 13.4);
     else bx = Math.sign(bx || 1) * rand(4.25, 5.0);
   }
@@ -2257,6 +2262,53 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive") {
            t1: dist / speed, t2: (0.42 - 0.08 * q) / SURF().pace * (slice ? 1.5 : 1), t: 0, out, bounced: false, prevD: Infinity, prevV: Infinity };
 }
 
+/* SHOT ROUTES (HQ-20261129-003.GP.2, Ball Physicist; design.md r2 + manager STEER). routesFor(ctx) → 2–4 routes the hitter
+   can actually hit; shotToTarget(route, q, err) → planShot's own rally.shot, landing near route.target (the miss and the
+   scatter are rolled inside; the OUT call is still sh.out, scoring unchanged). Pure logic: src/ball/routes.js.
+   Controls Designer wires the input and the cue. Until then the ONLY caller is the test hook ROUTES_HOOK (?routes=1,
+   default OFF), so default gameplay is unchanged. The AI stays random. The physics ball is not used here. */
+const ROUTES_HOOK = { on: typeof location !== "undefined" && /[?&]routes=1(&|$)/.test(location.search), routes: null, side: null, choose: null, lastPicked: null, recomputes: 0 };
+function routeEnv(i) {
+  const P = PLAYERS[i], BS = window.BodySkeleton;
+  let id = P.id, sk = BS && BS.skeletonFor(id);
+  if (!sk && BS) {                                       // no skeleton: nearest-height rostered skeleton, flagged (design L11)
+    id = Object.keys(BS.SKELETONS).reduce((b, k) => Math.abs(BS.SKELETONS[k].heightM - P.heightM) < Math.abs(BS.SKELETONS[b].heightM - P.heightM) ? k : b);
+    sk = BS.skeletonFor(id);
+  }
+  const L = sk && sk.L;                                  // MEASURED ratio × ESTIMATED k × SOURCED height (skeleton.js labels)
+  return { F: -sideSign(i), reach: BODY[i].reach, kneeH: L ? L.shank : null, shoulderH: L ? L.shank + L.thigh + L.trunk : null,
+           heightsFrom: id, camSign: PLAYERS[0].side === "near" ? 1 : -1 };
+}
+/* ctx for hitter i from the shot coming at him (window open, or an fh/bh flip). The contact is a PREDICTION. Step 0
+   (evidence/proto/step0.md) measured that the raw "sh.end vs where he stands now" offset misses the real contact by
+   SD 2.8 m, so the prediction assumes he reaches the ball at the measured per-side contact (O0, LAT0) if he can
+   (distance ≤ top speed × time left, true for 97.6% of contacts in step 0). Any shortfall is a late contact while running. */
+function routeCtx(i, sh) {
+  const p = pos[i], B = BODY[i], P = PLAYERS[i], R = window.ShotRoutes, F = -sideSign(i), Rs = F * handSign(P), e = sh.end;
+  const side = (e.x - p.x) * Rs >= 0 ? "fh" : "bh";
+  const T = Math.max(0, sh.t1 + 0.85 * sh.t2 - sh.t);   // time left to contact: the racket's own ttc estimate (~1297)
+  const short = Math.max(0, Math.hypot(e.x - p.x, e.y - p.y) - B.top * T);
+  const n = Math.hypot(e.x - sh.bounce.x, e.y - sh.bounce.y) || 1;
+  const sk = window.getSkills ? getSkills(P.id) : null;
+  return { hitter: i, side, contactH: e.z, contactOffset: R.O0[side] - short, contactLat: R.LAT0[side], balance: short > 0 ? 0 : 1,
+           handed: handed(P) ? "L" : "R", skill: sk && sk.control != null ? sk.control : 10, from: { x: e.x, y: e.y },
+           inDir: { x: (e.x - sh.bounce.x) / n, y: (e.y - sh.bounce.y) / n }, slice: i === 0 && !!(input.keys.has("e") || input.slice) };
+}
+function routesFor(ctx) { return ShotRoutes.routesFor(ctx, routeEnv(ctx.hitter)); }
+function shotToTarget(route, q, err) {
+  const land = ShotRoutes.sampleLanding(route, q, err);   // rolls the miss (err × RISK_OUT[risk]) and the scatter
+  return planShot(route.hitter ?? 0, false, q, land.out, null, route.type, { x: land.x, y: land.y });
+}
+function routeWindowOpen() {                             // test hook only: routes at window open
+  const sh = rally && rally.shot; if (!sh || sh.recv !== 0) return;
+  const ctx = routeCtx(0, sh); ROUTES_HOOK.side = ctx.side; ROUTES_HOOK.routes = routesFor(ctx); ROUTES_HOOK.recomputes = 0;
+}
+function routeWindowTick(sh) {                           // test hook only: recompute when fh/bh flips, never every frame
+  const Rs = -sideSign(0) * handSign(PLAYERS[0]), side = (sh.end.x - pos[0].x) * Rs >= 0 ? "fh" : "bh";
+  if (side !== ROUTES_HOOK.side) { routeWindowOpen(); ROUTES_HOOK.recomputes++; }
+}
+window.routesFor = routesFor; window.shotToTarget = shotToTarget; window.ROUTES_HOOK = ROUTES_HOOK;
+
 /* Player i strikes the ball. Placeholder hitting (step 4 adds timing + contact point). */
 function hitBall(i, isServe, volley = false) {
   const p = pos[i], B = BODY[i];
@@ -2282,12 +2334,17 @@ function hitBall(i, isServe, volley = false) {
     rally.shot = planShot(i, true, 1, sv.fault, sv);
     rally.serveClock = clock;
     if (i === 0 && ACE_CHANCE.chance > 0) say(0, `${ACE_CHANCE.perfect ? "PERFECT SPOT · " : ""}ACE CHANCE ${Math.round(ACE_CHANCE.chance * 100)}%`);
+  } else if (i === 0 && ROUTES_HOOK.on && ROUTES_HOOK.routes) {   // test hook (default OFF): the player's shot follows a route
+    const r = (ROUTES_HOOK.choose || ShotRoutes.defaultRoute)(ROUTES_HOOK.routes);
+    ROUTES_HOOK.lastPicked = r.id; ROUTES_HOOK.routes = null;
+    rally.shot = shotToTarget(r, q, err);
   } else rally.shot = planShot(i, isServe, q, Math.random() < err, null, type);
   const o = 1 - i, op = pos[o];
   op.contactT = clock; op.contactId++;
   if (o === 1) op.planSlice = !isServe && Math.random() < 0.15;    // the computer picks a slice early, so you can read its windup
   gradeSplit(o);
   if (o === 0) {
+    if (ROUTES_HOOK.on) routeWindowOpen();
     if (Math.abs(op.vx) > 1.6 && op.vx * (rally.shot.end.x - op.x) < 0) say(0, "WRONG-FOOTED");
     ai.target = { x: 0, y: 12.2 }; ai.at = 0;         // AI recovers to the middle
   } else {
@@ -2299,6 +2356,7 @@ function hitBall(i, isServe, volley = false) {
 
 function startRally(no = 1) {                            // no = 1st or 2nd serve
   if (S.over || rally) return;
+  ROUTES_HOOK.routes = null;
   const sp = pos[S.server];
   Object.assign(sp, { vx: 0, vy: 0, slide: 0 });
   ball = { x: sp.x + 0.35, y: sp.y, z: 1.0 };
@@ -2331,6 +2389,7 @@ function stepRally(dt) {
   const ui = userInput(), ain = aiInput();
   moveBody(0, ui[0], ui[1], dt);
   moveBody(1, ain[0], ain[1], dt);
+  if (ROUTES_HOOK.on && ROUTES_HOOK.routes && sh.recv === 0) routeWindowTick(sh);
   swing = swing.map(v => Math.max(0, v - dt * 4));
 
   if (sh.t < sh.t1) {
