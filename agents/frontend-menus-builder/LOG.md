@@ -3,6 +3,15 @@
 Owner: `frontend-menus-builder` (World & Front-end, WF). Newest entry first.
 (This file is new on main. Earlier entries are on held branches: `agent/frontend-menus-builder` @ 0dd26bd (004) and `agent/frontend-menus-builder-007` @ 700f26a (007). They are not imported here.)
 
+## 2026-11-29 · HQ-20261118-002 follow-up · scoreboard readable during a rally
+Base: origin/main 7d73783 (#59 merged). Kyle: at `.live` opacity 0.34 the strip was hard to read over the crowd.
+
+**Done**
+- `.scorebug.live` no longer fades the strip. Text stays at full opacity; the backing darkens from `rgb(14 23 41 / .86)` to `rgb(10 17 32 / .94)`. The transition is now on `background-color` (.35 s) and is still `none` with `prefers-reduced-motion`.
+- Why not keep a see-through strip: it never covers play. #59's overlap check measured 0 px² board vs near player, far player and ball at every size and state (closest: the serve toss at 667×375, 3.6 px below the strip).
+- Strip size (12 px + 1 px rule), font sizes (10 / 12 px) and `pointer-events: none` are unchanged. CLAUDE.md's scoreboard rule now describes the darker backing.
+- Contrast was measured on real rally screenshots, against the worst background pixel inside each text run. At 7d73783 the worst run was 1.0–1.7:1 (FAIL at every size). At this branch it is 6.34–6.86:1 at 8 sizes × DPR 1 and 2 (PASS).
+
 ## 2026-11-18 · HQ-20261118-002.WF · HUD cleanup for phones
 Base: origin/main 7808d2c. Built on 2e7ac5b, then rebased after #56 (true-size ball) and #57 (GP touch gestures) merged.
 
