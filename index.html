@@ -225,7 +225,9 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 <!-- Per-segment paint order + near-tie hysteresis (player-artist, HQ-20261117-002.PM.1). HOOK, pinned: SegmentPaint.API === 1 (window.SegmentPaint, v0.14.0-paint.1); drawCapturedFigure uses it only for players with a skeleton and falls back to the old figure without it. -->
 <script src="src/players/segment-paint.js?v=0.14.0"></script>
 <!-- Touch gestures: double-tap = split step, flick down = slide, flick sideways = slice (Controls Designer, HQ-20261118-002.GP.1) -->
-<script src="src/controls/gestures.js?v=0.14.0"></script>
+<script src="src/controls/gestures.js?v=0.15.0"></script>
+<!-- Shot-route pick state (Controls Designer, HQ-20261129-003.GP.1): window, default, cycle; the input and cue are wired below -->
+<script src="src/controls/route-pick.js?v=0.15.0"></script>
 <!-- Shot routes (HQ-20261129-003.GP.2, Ball Physicist): pure routesFor / landing model; wrapped below planShot. -->
 <script src="src/ball/routes.js?v=0.14.0"></script>
 <script>
@@ -2265,9 +2267,8 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null
 /* SHOT ROUTES (HQ-20261129-003.GP.2, Ball Physicist; design.md r2 + manager STEER). routesFor(ctx) → 2–4 routes the hitter
    can actually hit; shotToTarget(route, q, err) → planShot's own rally.shot, landing near route.target (the miss and the
    scatter are rolled inside; the OUT call is still sh.out, scoring unchanged). Pure logic: src/ball/routes.js.
-   Controls Designer wires the input and the cue. Until then the ONLY caller is the test hook ROUTES_HOOK (?routes=1,
-   default OFF), so default gameplay is unchanged. The AI stays random. The physics ball is not used here. */
-const ROUTES_HOOK = { on: typeof location !== "undefined" && /[?&]routes=1(&|$)/.test(location.search), routes: null, side: null, ctx: null, choose: null, lastPicked: null, recomputes: 0, sideChanged: 0 };
+   Controls Designer wires the input and the cue (the pick window below replaced the ?routes=1 test hook): only YOUR
+   shots inside a pick window use it. The AI and every serve keep planShot exactly as before. The physics ball is not used. */
 function routeEnv(i) {
   const P = PLAYERS[i], J = ShotRoutes.jointHeights(P.id, P.heightM);   // R3 joint heights (routes.js cites player_anatomy.json @ 026796f)
   return { F: -sideSign(i), reach: BODY[i].reach, kneeH: J.kneeH, shoulderH: J.shoulderH, heightsLabel: J.label,
@@ -2311,16 +2312,52 @@ function shotToTarget(route, q, err) {
   const land = ShotRoutes.sampleLanding(route, q, err);   // rolls the miss (err × RISK_OUT[risk]) and the scatter
   return planShot(route.hitter ?? 0, false, q, land.out, null, route.type, { x: land.x, y: land.y });
 }
-function routeWindowOpen() {                             // test hook only: routes at window open (recomputes / sideChanged count flips)
+window.routesFor = routesFor; window.shotToTarget = shotToTarget;
+
+/* SHOT ROUTES — PICK WINDOW (Controls Designer, HQ-20261129-003.GP.1). While a ball comes to you, 2–4 routes are drawn and
+   you pick one (flick up-left / up / up-right, or ← ↑ →; ↓ clears); your contact sends the ball there. Nothing picked = the
+   center route (GAME-DESIGN, Kyle). Routes: routesFor(routeCtx(0, shot)) above (Ball Physicist), at the opponent's contact,
+   and again only when your forehand/backhand side flips or slice is armed / E pressed. Never recomputed at contact: if the
+   shot type at contact differs from the set, the window's set is used (STEER 6). */
+const routePick = RoutePick.create();
+/* Forehand or backhand: routeCtx's own rule, the side of you the planned contact (sh.end) is on. ROUTE_TUNE.sideHyst is a
+   dead band (m) that holds the side until the contact is that far over to the other side. OFF (0) by measurement: with
+   0.3 m the set's side matched your stroke at contact on 77.4% of shots instead of 93.7%, for 0.307 instead of 0.472
+   side recomputes per window, and picks held as well without it (HQ-20261129-003.GP.1 r2 HANDIN). Kept for re-measuring. */
+const ROUTE_TUNE = { sideHyst: 0 };
+const routeStats = { opens: 0, sideRecomputes: 0, sliceRecomputes: 0, contacts: 0, sideMatched: 0, typeMismatch: 0, driveAsSlice: 0 };
+let routeKey = "", routeSide = null;
+const routeLat = sh => (sh.end.x - pos[0].x) * -sideSign(0) * handSign(PLAYERS[0]);   // + = your forehand side (routeCtx's rule)
+function sideOf(lat, prev) {
+  const h = ROUTE_TUNE.sideHyst;
+  return (prev === "fh" && lat > -h) ? "fh" : (prev === "bh" && lat < h) ? "bh" : lat >= 0 ? "fh" : "bh";
+}
+function pickCtx(sh) {                                    // Ball's predicted ctx; only the side can be held by the dead band
+  const c = routeCtx(0, sh), side = sideOf(routeLat(sh), routeSide);
+  if (side !== c.side) {                                  // same fields routeCtx sets per side (O0, LAT0), same shortfall
+    const R = window.ShotRoutes, short = R.O0[c.side] - c.contactOffset;
+    c.side = side; c.contactLat = R.LAT0[side]; c.contactOffset = R.O0[side] - short;
+  }
+  return c;
+}
+function openRoutes() {
   const sh = rally && rally.shot; if (!sh || sh.recv !== 0) return;
-  const ctx = routeCtx(0, sh); ROUTES_HOOK.side = ctx.side; ROUTES_HOOK.ctx = ctx; ROUTES_HOOK.routes = routesFor(ctx);
+  routeSide = null;
+  const c = pickCtx(sh);
+  routeKey = c.side + c.slice; routeSide = c.side; routeStats.opens++;
+  routePick.open(routesFor(c));
 }
-function routeWindowTick(sh) {                           // test hook only: recompute when fh/bh flips, never every frame
-  const Rs = -sideSign(0) * handSign(PLAYERS[0]), side = (sh.end.x - pos[0].x) * Rs >= 0 ? "fh" : "bh";
-  if (side !== ROUTES_HOOK.side) { const before = ROUTES_HOOK.routes.map(r => r.id).join(); routeWindowOpen(); ROUTES_HOOK.recomputes++;
-    if (ROUTES_HOOK.routes.map(r => r.id).join() !== before) ROUTES_HOOK.sideChanged++; }
+function syncRoutes() {
+  if (!routePick.isOpen()) return;
+  if (!rally || rally.serve || !rally.shot || rally.shot.recv !== 0) { routePick.close(); return; }   // point over, retake, or the ball went the other way
+  const sh = rally.shot, side = sideOf(routeLat(sh), routeSide), slice = !!(input.keys.has("e") || input.slice);
+  const key = side + slice; if (key === routeKey) return;
+  if (side !== routeSide) routeStats.sideRecomputes++; else routeStats.sliceRecomputes++;
+  const c = pickCtx(sh); routeKey = c.side + c.slice; routeSide = c.side;
+  routePick.update(routesFor(c));
 }
-window.routesFor = routesFor; window.shotToTarget = shotToTarget; window.ROUTES_HOOK = ROUTES_HOOK;
+const pickRoute = dir => { if (!paused && routePick.isOpen()) routePick.choose(dir); };
+window.routePick = routePick; window.ROUTE_TUNE = ROUTE_TUNE; window.routeStats = routeStats;
 
 /* Player i strikes the ball. Placeholder hitting (step 4 adds timing + contact point). */
 function hitBall(i, isServe, volley = false) {
@@ -2347,17 +2384,19 @@ function hitBall(i, isServe, volley = false) {
     rally.shot = planShot(i, true, 1, sv.fault, sv);
     rally.serveClock = clock;
     if (i === 0 && ACE_CHANCE.chance > 0) say(0, `${ACE_CHANCE.perfect ? "PERFECT SPOT · " : ""}ACE CHANCE ${Math.round(ACE_CHANCE.chance * 100)}%`);
-  } else if (i === 0 && ROUTES_HOOK.on && ROUTES_HOOK.routes) {   // test hook (default OFF): the player's shot follows a route
-    const r = (ROUTES_HOOK.choose || ShotRoutes.defaultRoute)(ROUTES_HOOK.routes);
-    ROUTES_HOOK.lastPicked = r.id; ROUTES_HOOK.routes = null;
-    rally.shot = shotToTarget(r, q, err);
+  } else if (i === 0 && routePick.isOpen()) {             // SHOT ROUTES: your picked route (or the default) sets where it lands
+    const r = routePick.resolve();                       // the window's set as it stands: no recompute at contact (STEER 6)
+    routeStats.contacts++; if (routeSide === (p.strokeSide > 0 ? "fh" : "bh")) routeStats.sideMatched++;   // the set's side vs the stroke side hitBall just set
+    if (r.type !== type) { routeStats.typeMismatch++; if (type === "slice") routeStats.driveAsSlice++; }
+    rally.shot = shotToTarget(r, q, err);                // rolls its own miss (not Math.random() < err); type = the route's
   } else rally.shot = planShot(i, isServe, q, Math.random() < err, null, type);
+  if (i === 0) routePick.close();                        // locked at contact: a later pick is ignored
   const o = 1 - i, op = pos[o];
   op.contactT = clock; op.contactId++;
   if (o === 1) op.planSlice = !isServe && Math.random() < 0.15;    // the computer picks a slice early, so you can read its windup
   gradeSplit(o);
   if (o === 0) {
-    if (ROUTES_HOOK.on) { ROUTES_HOOK.recomputes = 0; ROUTES_HOOK.sideChanged = 0; routeWindowOpen(); }
+    openRoutes();                                        // SHOT ROUTES: the pick window opens at the opponent's contact
     if (Math.abs(op.vx) > 1.6 && op.vx * (rally.shot.end.x - op.x) < 0) say(0, "WRONG-FOOTED");
     ai.target = { x: 0, y: 12.2 }; ai.at = 0;         // AI recovers to the middle
   } else {
@@ -2369,7 +2408,7 @@ function hitBall(i, isServe, volley = false) {
 
 function startRally(no = 1) {                            // no = 1st or 2nd serve
   if (S.over || rally) return;
-  ROUTES_HOOK.routes = null;
+  routePick.close();
   const sp = pos[S.server];
   Object.assign(sp, { vx: 0, vy: 0, slide: 0 });
   ball = { x: sp.x + 0.35, y: sp.y, z: 1.0 };
@@ -2402,7 +2441,7 @@ function stepRally(dt) {
   const ui = userInput(), ain = aiInput();
   moveBody(0, ui[0], ui[1], dt);
   moveBody(1, ain[0], ain[1], dt);
-  if (ROUTES_HOOK.on && ROUTES_HOOK.routes && sh.recv === 0) routeWindowTick(sh);
+  syncRoutes();                                          // SHOT ROUTES: recompute on a forehand/backhand or slice flip
   swing = swing.map(v => Math.max(0, v - dt * 4));
 
   if (sh.t < sh.t1) {
@@ -2450,6 +2489,7 @@ function gamesPlayed() {
 }
 
 function endPoint(winner, call) {
+  routePick.close();
   const before = rally;
   rally = null;
   awardPoint(winner);
@@ -2476,6 +2516,7 @@ function afterPoint() {
 }
 /* A fault or a let: no point is played; serve again (2nd serve after a fault, the same serve after a let). */
 function retakeServe(no, call) {
+  routePick.close();
   rally = null;
   toast(call);
   after(0.4, () => { resetPositions(); renderScore(); });
@@ -2552,7 +2593,10 @@ function frame(now) {
   const items = [
     { y: pos[1].y, draw: () => drawPlayer(1, pos[1], swing[1]) },
     { y: 0, draw: drawNet },
-    { y: -99, draw: drawAim }
+    { y: -99, draw: drawAim },
+    { y: 0.3, draw: drawRoutes },                         // SHOT ROUTES: paths just past the net, under the net and both players
+    { y: -0.05, draw: drawRouteMarkers },                 // SHOT ROUTES: markers in front of the net band, under your player
+    { y: -100, draw: drawCompass }                        // SHOT ROUTES: on top
   ];
   if (!firstPerson) items.push({ y: pos[0].y + 0.001, draw: drawReach }, { y: pos[0].y, draw: () => drawPlayer(0, pos[0], swing[0]) });
   if (ball) items.push({ y: ball.y - 0.01, draw: () => drawBall(ball) });
@@ -2652,6 +2696,73 @@ function drawReach() {
   const armed = input.slice;                           // slice armed (touch): a steady, brighter white ring, no text, no animation
   b.strokeStyle = armed ? "rgba(238,243,251,0.75)" : "rgba(216,238,76,0.28)"; b.lineWidth = armed ? 2 * PX : PX;
   b.beginPath(); b.ellipse(Math.round(c.x), Math.round(c.y), rx, Math.max(PX, ry), 0, 0, Math.PI * 2); b.stroke();
+}
+
+/* SHOT ROUTES CUE (GAME-DESIGN, HQ-20261129-003.GP.1). No DOM, no text, no animation (reduced-motion safe as is).
+   drawRoutes: each route's ground path from just past the net to its landing, with a marker whose SHAPE is its direction
+   (◄ left, ▲ center, ► right; a flat ◆ for a short ball). State is line style + fill, colour only repeats it:
+   default (nothing picked) = long dashes, half-filled; others = dots, hollow (dimmer once you pick); picked = solid white.
+   Paths sit in the depth sort just past the net (the net and both players draw over them); markers just in front of
+   the net (only the players draw over them).
+   drawCompass: the same three chevrons by your player at a fixed size, so "which one is on" reads on every camera. */
+const CUE = { ink: "rgba(8,12,22,0.85)", yel: "216,238,76", wht: "238,243,251" };
+function cueShape(x, y, s, dir, short) {
+  const d = dir === "left" ? -1 : dir === "right" ? 1 : 0;
+  b.beginPath();
+  if (short) { b.moveTo(x - s, y); b.lineTo(x, y - s * 0.6); b.lineTo(x + s, y); b.lineTo(x, y + s * 0.6); }
+  else if (d) { b.moveTo(x - d * s * 0.2, y - s); b.lineTo(x + d * s, y); b.lineTo(x - d * s * 0.2, y + s * 0.6); b.lineTo(x + d * s * 0.15, y); }
+  else { b.moveTo(x - s * 0.8, y + s * 0.4); b.lineTo(x, y - s); b.lineTo(x + s * 0.8, y + s * 0.4); b.lineTo(x, y); }
+  b.closePath();
+}
+function cueStroke(paint, w, col, fill) {
+  b.lineWidth = w + 2 * PX / 3; b.strokeStyle = CUE.ink; paint(); b.stroke();          // dark outline: reads on grass, clay and hard
+  if (fill) { b.fillStyle = fill; paint(); b.fill(); }
+  b.lineWidth = w; b.strokeStyle = col; paint(); b.stroke();
+}
+function drawRoutes() {
+  if (!routePick.isOpen() || !rally || !rally.shot) return;
+  const st = routePick.state(), C = rally.shot.end, picked = !!st.selId;
+  st.routes.forEach(r => {
+    const chosen = r.id === st.selId, on = !picked && r.id === st.defId;
+    const col = chosen ? CUE.wht : CUE.yel, a = chosen ? 1 : on ? 0.9 : picked ? 0.35 : 0.55;
+    const u0 = Math.max(0, (0.3 - C.y) / (r.target.y - C.y)), pts = [];
+    for (let u = u0; u <= 1.0001; u += 0.04) pts.push(proj(C.x + (r.target.x - C.x) * u, C.y + (r.target.y - C.y) * u, 0));
+    const path = () => { b.beginPath(); pts.forEach((q, i) => (i ? b.lineTo(q.x, q.y) : b.moveTo(q.x, q.y))); };
+    b.setLineDash(chosen ? [] : on ? [4 * PX, 2 * PX] : [PX, 2 * PX]);
+    cueStroke(path, (chosen ? 2 : 1) * PX, `rgba(${col},${a})`);
+    b.setLineDash([]);
+  });
+}
+/* Markers go in the depth sort just in front of the net, so the net band never hides one (a short ball lands right
+   behind it on the broadcast camera), while your own player still draws over them. */
+function drawRouteMarkers() {
+  if (!routePick.isOpen() || !rally || !rally.shot) return;
+  const st = routePick.state(), picked = !!st.selId;
+  st.routes.forEach(r => {
+    const chosen = r.id === st.selId, on = !picked && r.id === st.defId, short = r.id.endsWith("short");
+    const col = chosen ? CUE.wht : CUE.yel, a = chosen ? 1 : on ? 0.9 : picked ? 0.35 : 0.55;
+    const t = proj(r.target.x, r.target.y, 0), s = Math.max((chosen ? 7 : short ? 6 : 5) * PX, t.s * (chosen ? 0.75 : 0.55));
+    cueStroke(() => cueShape(t.x, t.y, s, r.dir, short), PX, `rgba(${col},${a})`, chosen ? `rgba(${CUE.wht},1)` : on ? `rgba(${CUE.yel},0.35)` : null);
+  });
+}
+function drawCompass() {
+  if (!routePick.isOpen()) return;
+  const st = routePick.state(), p = pos[0], H = PLAYERS[0].heightM, close = camMode !== "broadcast";
+  const sel = st.routes.find(r => r.id === st.selId), def = st.routes.find(r => r.id === st.defId);
+  // broadcast: over your head; serve / net cams (you're big and your head is up at the net band): beside you, off the racket side
+  const top = close ? proj(p.x - handSign(PLAYERS[0]) * 0.85, p.y, H * 0.75) : proj(p.x, p.y, H * 1.18), g = 4 * PX, gap = 10 * PX;
+  RoutePick.DIRS.forEach((dir, k) => {
+    const n = st.routes.filter(r => r.dir === dir).length; if (!n) return;   // no route that way: no chevron
+    const cx = Math.round(top.x + (k - 1) * gap), cy = Math.round(top.y - 3 * PX);
+    const chosen = sel && sel.dir === dir, on = !sel && def && def.dir === dir;
+    cueStroke(() => cueShape(cx, cy, g, dir, false), PX, chosen ? `rgb(${CUE.wht})` : `rgba(${CUE.yel},${on ? 0.95 : 0.6})`,
+              chosen ? `rgb(${CUE.wht})` : on ? `rgba(${CUE.yel},0.45)` : null);
+    if (n > 1) {                                          // two routes share this direction: one dot each; the picked one is white
+      const same = st.routes.filter(r => r.dir === dir);
+      same.forEach((r, j) => { b.fillStyle = CUE.ink; b.fillRect(cx - (n - 1) * 1.5 * PX + j * 3 * PX - PX, cy + g + PX, 3 * PX, 3 * PX);
+        b.fillStyle = r.id === st.selId ? `rgb(${CUE.wht})` : `rgba(${CUE.yel},0.85)`; b.fillRect(cx - (n - 1) * 1.5 * PX + j * 3 * PX - PX / 2, cy + g + PX * 1.5, 2 * PX, 2 * PX); });
+    }
+  });
 }
 
 const hudEls = [0, 1].map(i => ({ st: document.getElementById("st" + i), cap: document.getElementById("cap" + i) }));
@@ -2757,6 +2868,7 @@ document.getElementById("againBtn").onclick = () => openSetup(1);
    (src/hud/pause-tap.js). Only the pause overlay, game-over screen and start flow have buttons. */
 const MOVE_KEYS = ["w", "a", "s", "d", "e", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];   // WASD moves, arrows aim, E held = slice
 const keyOf = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key);   // W and w (Shift held) are the same key
+const ROUTE_KEYS = { ArrowLeft: () => pickRoute("left"), ArrowUp: () => pickRoute("center"), ArrowRight: () => pickRoute("right"), ArrowDown: () => routePick.clear() };
 addEventListener("keyup", e => input.keys.delete(keyOf(e)));
 addEventListener("blur", () => input.keys.clear());
 addEventListener("keydown", e => {
@@ -2767,6 +2879,9 @@ addEventListener("keydown", e => {
     return;
   }
   if (paused) return;
+  if (routePick.isOpen() && ROUTE_KEYS[keyOf(e)]) {      // SHOT ROUTES: arrows pick only while a ball comes to you, one pick per press
+    e.preventDefault(); if (!e.repeat) ROUTE_KEYS[keyOf(e)](); return;
+  }
   if (MOVE_KEYS.includes(keyOf(e))) { e.preventDefault(); input.keys.add(keyOf(e)); return; }
   if (e.key === "Shift") { if (!e.repeat) splitStep(0); return; }
   if (e.target.closest && e.target.closest("button") && e.code === "Space") return;
@@ -2798,7 +2913,8 @@ function aimAt(cx, cy) {
 /* Touch gestures (src/controls/gestures.js): any finger the stick or aiming isn't using, or a quick tap/flick of the
    stick finger itself. They call the same moves as the keys: splitStep(0) (Shift), slide(0) (Space), toggleSlice (Slice). */
 const gestures = window.TouchGestures ? TouchGestures.create() : null;
-const gestureMoves = { split: () => splitStep(0), slide: () => slide(0), slice: toggleSlice };
+const gestureMoves = { split: () => splitStep(0), slide: () => slide(0), slice: toggleSlice,
+  pickL: () => pickRoute("left"), pickC: () => pickRoute("center"), pickR: () => pickRoute("right") };   // picks do nothing outside the window
 const gestureOn = e => gestures && e.pointerType === "touch" && e.pointerId !== aimDrag;
 canvas.addEventListener("pointerdown", e => {
   if (gestureOn(e) && !aimingNow()) gestures.down(e.pointerId, e.clientX, e.clientY, e.timeStamp);
