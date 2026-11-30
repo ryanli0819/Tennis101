@@ -79,6 +79,14 @@ function mirrorChain(players) {
     grab(/function poseToWorld\(i, p, pose, t\) \{[\s\S]*?\n\}/),
     grab(/function serveFlip\(i, m\) \{[\s\S]*?\n\}/),
     grab(/function flipAt\(i, mo, t\) \{[\s\S]*?\n\}/),
+    // 62e7a72: poseToWorld() now scales by the drawn height and the clip's body scale and lifts a clip that lost the floor.
+    // None of these can change the side of a joint (all positive factors on x), but the chain cannot run without them.
+    grab(/function motionPose\(m, t\) \{[\s\S]*?\n\}/),
+    grab(/const SCALE_KEEP = [^\n]*/),
+    grab(/function bodyScale\(m\) \{[\s\S]*?\n\}/),
+    grab(/function groundLift\(m\) \{[\s\S]*?\n\}/),
+    grab(/const HEIGHT_CONTRAST = [^\n]*/),
+    grab(/const visHeight = P => [^\n]*/),
   ].join("\n");
   const { H } = loadTable();
   const ctx = { HANDEDNESS: H, PLAYERS: players, console, Math };
@@ -95,7 +103,8 @@ test("racket hand: every pro, near and far, with his own clip or a mirrored one,
     const hit = clipHand === "L" ? "left" : "right", toss = clipHand === "L" ? "right" : "left";
     // Probe pose in the clips' units: x + = the player's own right. The racket wrist sits on the hitting side.
     const pose = { [hit + "Wrist"]: [clipHand === "L" ? -0.3 : 0.3, 1.1, 0], [toss + "Wrist"]: [clipHand === "L" ? 0.3 : -0.3, 1.1, 0] };
-    const m = { hand: clipHand, events: { trophy: 0.5, contact: 0.9 } };
+    // Two frames of the probe pose itself: groundLift() reads the clip's frames (no ankles here, so it lifts by 0).
+    const m = { hand: clipHand, events: { trophy: 0.5, contact: 0.9 }, frames: [{ t: 0, j: pose }, { t: 1.2, j: pose }] };
     const p = { x: 0, y: side === "near" ? -12 : 12, motion: null };
     p.motion = { m, t: 0, flip: api.serveFlip(0, m) };
     const own = side === "near" ? 1 : -1;                   // court-x sign of the player's own right
