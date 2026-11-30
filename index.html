@@ -420,7 +420,7 @@ const AS = 3;
    The 30-FPS tier drops to the 1× buffer to cut fill rate. px is CSS pixels per buffer pixel (basePx / PX). */
 let PX = 1, px = 3, fpsTier = 120, dpr = 1, cssW = 0, cssH = 0;
 const abuf = document.createElement("canvas"), actx = abuf.getContext("2d");
-const q = v => Math.round(v * AS) / AS;                  // snap to the actor layer's finer pixel grid
+const q = v => Math.round(v * AS) / AS;                  // snap to the actor layer's finer pixel grid (ball, trail, shadows, court lines)
 let BW = 320, BH = 200, F = 150, HZ = 60;
 const COURT = { L: 11.885, DBL: 5.485, SGL: 4.115, SVC: 6.40 };
 /* Camera. BROADCAST = high behind the baseline. When you cross the NET_LINE toward the net, the camera
@@ -568,11 +568,24 @@ function poly(pts, color) {
 }
 function line(x1, y1, x2, y2, w = 0.05) {
   const a = proj(x1 - w, y1), c = proj(x2 + w, y2), a2 = proj(x1 + w, y1), c2 = proj(x2 - w, y2);
-  // draw as thin quad so far lines stay ~1px
+  // Horizontal fills share the ball's q() grid, then snap to whole actor pixels so a PX-tall line stays crisp (centre within 1/(2·AS) of q).
   const p1 = proj(x1, y1), p2 = proj(x2, y2);
-  b.strokeStyle = "#f4f6f8"; b.lineWidth = PX; b.beginPath();
-  const snap = PX % 2 ? 0.5 : 0;                           // odd widths center on a pixel; even widths on the grid (avoids AA fringe at 2×)
-  b.moveTo(Math.round(p1.x) + snap, Math.round(p1.y) + snap); b.lineTo(Math.round(p2.x) + snap, Math.round(p2.y) + snap); b.stroke();
+  b.strokeStyle = "#f4f6f8"; b.lineWidth = PX; b.fillStyle = "#f4f6f8";
+  const dx = p2.x - p1.x, dy = p2.y - p1.y;
+  if (Math.abs(dx) >= Math.abs(dy)) {                      // mostly horizontal: snap y onto q, then to whole actor pixels (crisp, no AA fringe)
+    const y = q((p1.y + p2.y) / 2);
+    // 3 actor rows cannot be centred on an integer actor coord; closest block is ≤ 1/(2·AS) from q.
+    const yA = Math.round((y - PX / 2) * AS) / AS;
+    b.fillRect(Math.min(p1.x, p2.x), yA, Math.abs(dx), PX);
+  } else {                                                 // mostly vertical: snap only x onto q (sidelines stay slanted)
+    b.lineWidth = PX; b.beginPath();
+    b.moveTo(q(p1.x), p1.y); b.lineTo(q(p2.x), p2.y); b.stroke();
+  }
+}
+function drawCourtLines() {                               // on the actor layer (AS=3), so q() centres are actual pixels, not 1×-buffer fringes
+  const { L, DBL, SGL, SVC } = COURT;
+  [[-DBL, -L, DBL, -L], [-DBL, L, DBL, L], [-DBL, -L, -DBL, L], [DBL, -L, DBL, L], [-SGL, -L, -SGL, L], [SGL, -L, SGL, L],
+   [-SGL, -SVC, SGL, -SVC], [-SGL, SVC, SGL, SVC], [0, -SVC, 0, SVC], [0, -L, 0, -L + 0.2], [0, L, 0, L - 0.2]].forEach(l => line(...l));
 }
 
 /* Court surfaces. Colours here; pace (ball speed after the bounce) and bounce height used by the point flow.
@@ -598,9 +611,6 @@ function drawCourt() {
     }
     for (const sy of [-1, 1]) poly([proj(-2.6, sy * 10.9), proj(2.6, sy * 10.9), proj(2.2, sy * 13.2), proj(-2.2, sy * 13.2)], su.worn);
   }
-  const { L, DBL, SGL, SVC } = COURT;
-  [[-DBL, -L, DBL, -L], [-DBL, L, DBL, L], [-DBL, -L, -DBL, L], [DBL, -L, DBL, L], [-SGL, -L, -SGL, L], [SGL, -L, SGL, L],
-   [-SGL, -SVC, SGL, -SVC], [-SGL, SVC, SGL, SVC], [0, -SVC, 0, SVC], [0, -L, 0, -L + 0.2], [0, L, 0, L - 0.2]].forEach(l => line(...l));
   const st = LIGHT().stand;
   if (st) {                                               // the stands' shadow over part of the court, with a soft edge
     const y0 = Math.max(st.y0, -CAM_BACK + 0.5), y1 = Math.max(y0 + 0.1, st.y1);
@@ -2487,6 +2497,7 @@ function frame(now) {
   actx.setTransform(1, 0, 0, 1, 0, 0); actx.clearRect(0, 0, abuf.width, abuf.height);
   actx.setTransform(AS, 0, 0, AS, 0, 0); actx.imageSmoothingEnabled = false;
   b = actx;                                              // actors go on the finer layer, far to near
+  drawCourtLines();                                      // lines on the 1/AS grid, under shadows (same stack as when they lived on buf)
   drawShadows();                                         // cast shadows first: everything stands on top of them
   items.sort((a, c) => c.y - a.y).forEach(it => it.draw());
   b = bMain;
