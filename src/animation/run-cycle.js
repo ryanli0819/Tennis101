@@ -156,7 +156,7 @@
   // FLUENT TRANSITIONS. Inside a cycle the 20 frames are already tweened. When the movement changes kind
   // (ready → shuffle → side run → plant → run …) the new pose is cross-faded from the last pose drawn over
   // BLEND seconds, so feet, knees and arms travel to their new place instead of jumping. Turn and lean ease too.
-  const BLEND = 0.2;
+  const BLEND = 0.1;   // Nov 30: 0.2 s made a direction change look late (Ryan: "too lagged")
   function frame(p, B, near, id) {
     const fr = pick(p, B, near, id), now = performance.now() / 1000;
     const s = p._animSmooth || (p._animSmooth = { turn: 0, lean: 0, kind: fr.kind, from: null, t: 9, last: null, at: now });

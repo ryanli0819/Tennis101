@@ -27,53 +27,43 @@ html, body { height: 100%; margin: 0; }
 body { background: var(--night); color: var(--ink); font-family: var(--f-name); overflow: hidden; }
 #court { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 
-/* ---------- Scoreboard: one thin strip across the top (Ryan, Nov 18, HQ-20261118-002) ----------
-   13 css px tall (12 + 1 px rule) so it ends above everything else on top: stamina bars (top 14), cam tag (top 14),
-   serve-cam inset frame (top 13). pointer-events none: it never takes a tap or a drag. */
+/* ---------- Scoreboard: a compact board in the top-left corner (Ryan, Nov 30, replaces the Nov 18 top strip) ----------
+   Sized from the screen (--sb: about 1/70 of the width, 9–14 px text) so it stays the same share of a phone and a monitor,
+   sits over the stands in the corner (never over the court, the players or the ball) and takes no taps. Two rows, one per
+   player: serve dot, colour stripe, surname, finished sets, current games, current points. A small header line on top
+   (SET n / TIEBREAK, best of, and on larger screens the umpire call). */
 .scorebug {
+  --sb: clamp(9px, 0.9vw + 0.35vh, 14px);
   position: fixed; z-index: 5;
-  top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 12px;
-  padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
-  display: flex; align-items: center; justify-content: center; justify-content: safe center; gap: 10px;
-  background: rgb(14 23 41 / .92); border-bottom: 1px solid var(--line);   /* .92: worst case over a white crowd pixel 5.22:1 for --muted */
-  font-family: var(--f-num); font-size: 10px; line-height: 12px; color: var(--muted);
-  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden;
-  pointer-events: none; opacity: 1; transition: background-color .35s ease;
+  top: calc(env(safe-area-inset-top, 0px) + 6px); left: calc(env(safe-area-inset-left, 0px) + 6px);
+  display: grid; gap: calc(var(--sb) * .18); padding: calc(var(--sb) * .35) calc(var(--sb) * .5);
+  max-width: min(46vw, 340px);
+  background: rgb(14 23 41 / .82); border-radius: calc(var(--sb) * .35);
+  font-family: var(--f-num); font-size: var(--sb); line-height: 1.25; color: var(--muted);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  pointer-events: none; transition: background-color .35s ease;
 }
-/* During a point (.live) the strip darkens to a near-solid backing instead of fading out (Kyle, Nov 29: at opacity .34 it was
-   unreadable over the crowd). Nothing in play ever goes under the strip (0 px² player/ball overlap at every size), so it does
-   not need to be see-through; at .94 the dimmest text (--muted, 10 px) is 5.93:1 even over a white crowd pixel. */
-.scorebug.live { background: rgb(10 17 32 / .94); }
+.scorebug.live { background: rgb(10 17 32 / .9); }
+.sb-head { display: flex; gap: .6em; font-size: .78em; letter-spacing: .06em; overflow: hidden; }
 .sb-tag { color: var(--ink); }
 .sb-tag.tag-tb { color: var(--ball); }
-.sb-p { display: flex; align-items: center; gap: 4px; }   /* never narrower than its contents: score cells can't be overlapped */
-.sb-serve { width: 6px; height: 6px; flex: none; }
-.sb-serve i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--ball); }
-.sb-p .stripe { width: 3px; height: 9px; border-radius: 1px; flex: none; }
-.sb-p b { font-family: var(--f-name); font-size: 12px; line-height: 12px; font-weight: 700; letter-spacing: .02em; color: var(--ink); max-width: 10em; overflow: hidden; text-overflow: ellipsis; }
-.sb-p small { font-size: 10px; letter-spacing: .04em; }
-.sb-set { min-width: 7px; text-align: center; }
-.sb-set, .sb-cur, .sb-pts, .sb-serve, .sb-tag, .stripe { flex-shrink: 0; }   /* score cells never shrink; names and the call give way */
+.sb-call { color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+.sb-p { display: flex; align-items: center; gap: .35em; }
+.sb-serve { width: .5em; height: .5em; flex: none; }
+.sb-serve i { display: block; width: .5em; height: .5em; border-radius: 50%; background: var(--ball); }
+.sb-p .stripe { width: .22em; height: .9em; border-radius: 1px; flex: none; }
+.sb-p b { font-family: var(--f-name); font-size: 1.15em; line-height: 1; font-weight: 700; letter-spacing: .02em; color: var(--ink);
+  min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.sb-set { min-width: .8em; text-align: center; flex: none; }
 .sb-set.won { color: var(--ink); font-weight: 600; }
-.sb-set sup { font-size: 10px; line-height: 10px; vertical-align: 0; position: relative; top: -2px; margin-left: 1px; margin-right: 2px; }
-.sb-cur { padding: 0 2px; background: var(--panel-2); color: var(--ink); font-weight: 600; }
-.sb-pts { min-width: 14px; padding: 0 2px; text-align: center; background: var(--ink); color: var(--chip-ink); font-weight: 600; }
+.sb-set sup { font-size: .7em; vertical-align: 0; position: relative; top: -.35em; margin-left: 1px; }
+.sb-cur { padding: 0 .25em; background: var(--panel-2); color: var(--ink); font-weight: 600; flex: none; min-width: .8em; text-align: center; }
+.sb-pts { min-width: 1.5em; padding: 0 .2em; text-align: center; background: var(--ink); color: var(--chip-ink); font-weight: 600; flex: none; }
 .sb-pts.adv { background: var(--ball); }
-.sb-call, .sb-to { min-width: 0; flex-shrink: 4; overflow: hidden; text-overflow: ellipsis; }   /* when space runs out these shrink first, then the names */
-.sb-call { color: var(--ink); }
-/* Too wide (fitScore adds the next level until it fits): t1 drops the call, "TO SERVE" and country codes; t2 drops BEST OF
-   and cuts names to ~6 letters; t3 to ~3. Every score cell always stays; the full score is in the aria-label. */
-.scorebug.t1 .sb-call, .scorebug.t1 .sb-to, .scorebug.t1 .sb-p small { display: none; }
-.scorebug.t2 .sb-bo { display: none; }
-.scorebug.t2 .sb-p b { max-width: 5em; }
-.scorebug.t3 .sb-p b { max-width: 2.6em; }
 .sb-short { display: none; }
-/* Narrow: same items, shorter words (BEST OF 3 → BO3, TIEBREAK · FIRST TO 7 → TB 7); country codes and "<NAME> TO SERVE"
-   leave the strip (the yellow serve dot shows the server; both stay in the scoreboard's aria-label for screen readers). */
-@media (max-width: 480px) {
-  .scorebug { gap: 6px; }
-  .sb-p { gap: 3px; }
-  .sb-long, .sb-p small, .sb-to { display: none; }
+/* Phones and small screens: shorter words, no umpire call (the board stays a small corner block). */
+@media (max-width: 900px), (pointer: coarse) {
+  .sb-long, .sb-call { display: none; }
   .sb-short { display: inline; }
 }
 @media (prefers-reduced-motion: reduce) { .scorebug { transition: none; } }
@@ -145,8 +135,8 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 .result-line { font-family: var(--f-num); font-size: 18px; margin: 0; }
 
 /* ---------- Body HUD (top-right): stamina, speed, split-step feedback ---------- */
-.stamina { position: fixed; z-index: 5; top: calc(14px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px));
-  width: 120px; display: grid; gap: 4px; pointer-events: none; }
+.stamina { position: fixed; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 12px + 4.4 * clamp(9px, 0.9vw + 0.35vh, 14px));
+  left: calc(env(safe-area-inset-left, 0px) + 6px); width: clamp(80px, 12vw, 140px); display: grid; gap: 3px; pointer-events: none; }
 .bar { position: relative; height: 5px; background: rgb(14 23 41 / .65); border-radius: 2px; overflow: hidden; }
 .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; }
 .bar .cap { position: absolute; top: 0; bottom: 0; width: 2px; background: rgb(238 243 251 / .7); }
@@ -174,6 +164,8 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 /* Key hints in the GET SET line are keyboard-only too. */
 .ready .kb-hint { display: inline; margin: 0; font-size: inherit; }
 @media (pointer: coarse) { .ready .kb-hint { display: none; } }
+/* Phones: no small subtitles (Ryan, Nov 30): pop-up messages, the split-step / shot callouts and the line under READY go. */
+@media (pointer: coarse), (max-width: 760px) { .toast, .callout, .ready span { display: none !important; } }
 </style>
 
 <canvas id="court" aria-label="Pixel tennis court: Jannik Sinner near side, Carlos Alcaraz far side"></canvas>
@@ -219,7 +211,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 
 <!-- Skill points (Skills Coach) and Sinner's real serve, captured from video (Serve Analyst) -->
 <script src="src/skills/skills.js?v=0.11.0"></script>
-<script src="src/animation/run-cycle.js?v=0.11.0"></script>
+<script src="src/animation/run-cycle.js?v=0.12.0"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
 <script src="src/players/handedness.js?v=0.14.0"></script>
 <!-- Fixed-length 3D skeleton (body-motion-engineer, HQ-20261117-002): limits from datasets/anatomy/joints.json. Off for players without a skeleton. -->
@@ -265,8 +257,11 @@ function bodyStats(P) {
   const h = P.heightM / 1.85, w = P.weightKg / 75;
   return {
     top: 6.6 * Math.sqrt(h) / Math.pow(w, 0.25),   // m/s: longer stride raises top speed, mass lowers it (raised from 5.3: Ryan wanted faster)
-    accel: 8.6 / w / Math.sqrt(h),                 // m/s²: lighter and shorter = quicker first step (was 7.0)
-    brake: 11.0 / w,                               // m/s²: stopping or changing direction fights your own mass (was 9.0)
+    // RESPONSE (Ryan, Nov 30: "the player's actions are too lagged, and is hard to control"): at 8.6 / 11 m/s² a player
+    // took 0.72 s to reach speed, 0.55 s (2.4 m) to stop and 1.2 s to turn round, like running on ice. Now about 0.25 s,
+    // 0.2 s and 0.45 s; the trade-offs between bodies are kept (same ratios: lighter and shorter = quicker).
+    accel: 23 / w / Math.sqrt(h),                  // m/s²: lighter and shorter = quicker first step (was 8.6)
+    brake: 30 / w,                                 // m/s²: stopping or changing direction fights your own mass (was 11)
     reach: 0.44 * P.heightM + 0.69,                // m: arm + racket from body centre
     drain: w                                       // heavier body spends more stamina per effort
   };
@@ -370,7 +365,7 @@ function umpireCall() {
    SCOREBOARD RENDER
    ===================================================================== */
 const bug = document.getElementById("scorebug");
-function renderScore() {                                  // one thin strip across the top (HQ-20261118-002)
+function renderScore() {                                  // compact board, top-left corner (Ryan, Nov 30)
   const setNo = S.sets.length + 1;
   const pts = pointLabels();
   const tag = S.over ? `<span class="sb-tag">FINAL</span>`
@@ -388,23 +383,16 @@ function renderScore() {                                  // one thin strip acro
     const live = S.over ? "" :
       `<span class="sb-cur">${S.games[i]}</span>` +
       `<span class="sb-pts${pts[i] === "AD" ? " adv" : ""}">${pts[i] || "&nbsp;"}</span>`;
-    return `<span class="sb-p"><span class="sb-serve">${serving ? '<i title="Serving"></i>' : ""}</span><span class="stripe" style="background:${P.ui || P.shirt}"></span><b>${P.last}</b><small>${P.code}</small>${setCells}${live}</span>`;
+    return `<div class="sb-p"><span class="sb-serve">${serving ? '<i title="Serving"></i>' : ""}</span><span class="stripe" style="background:${P.ui || P.shirt}"></span><b>${P.last}</b>${setCells}${live}</div>`;
   }).join("");
   const serverName = PLAYERS[S.server].first + " " + PLAYERS[S.server].last.charAt(0) + PLAYERS[S.server].last.slice(1).toLowerCase();
-  const callRight = S.over ? `${PLAYERS[S.winner].last} WINS` : `${PLAYERS[S.server].last} TO SERVE`;
-  bug.innerHTML = `${tag}${bo}${players}<span class="sb-call">${umpireCall()}</span><span class="sb-to">${callRight}</span>`;
-  bug.setAttribute("aria-label", `Scoreboard. ${umpireCall()}. ${serverName} serving.`);
-  // The play bar's Undo / Point buttons are gone (HQ-20261118-002); keep this null-safe in case a sibling PR adds them back.
+  const call = S.over ? `${PLAYERS[S.winner].last} WINS` : umpireCall();
+  bug.innerHTML = `<div class="sb-head">${tag}${bo}<span class="sb-call">${call}</span></div>${players}`;
+  bug.setAttribute("aria-label", `Scoreboard. ${umpireCall()}. ${S.over ? PLAYERS[S.winner].last + " wins." : serverName + " serving."}`);
   const undoBtn = document.getElementById("undoBtn"); if (undoBtn) undoBtn.disabled = history.length === 0;
   ["ptA", "ptB"].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = S.over || rally !== null; });
-  fitScore();
 }
-function fitScore() {                                     // drop the least-needed words until the strip fits (see .t1 / .t2)
-  bug.classList.remove("t1", "t2", "t3");
-  const squeezed = el => el.offsetParent && el.clientWidth < Math.min(el.scrollWidth, 30);   // a call cut to a stub says nothing
-  const fits = () => bug.scrollWidth <= bug.clientWidth + 1 && ![...bug.querySelectorAll(".sb-call, .sb-to")].some(squeezed);
-  for (const t of ["t1", "t2", "t3"]) { if (fits()) break; bug.classList.add(t); }
-}
+function fitScore() {}                                    // the corner board sizes itself (CSS); kept for old callers
 addEventListener("resize", fitScore);
 if (document.fonts) document.fonts.ready.then(fitScore);
 
@@ -412,6 +400,9 @@ if (document.fonts) document.fonts.ready.then(fitScore);
    COURT + CAMERA (broadcast view from behind Sinner; pixel buffer)
    Court units are metres. x: left/right, y: along court (near baseline -11.885, far +11.885), z: height.
    ===================================================================== */
+/* PHONE: a touch screen or a narrow window. Ryan, Nov 30: "remove the small subtitles and lines from the phone version":
+   no pop-up captions, no subtitle under READY, no serve-cam caption, no shot-route path lines (the target markers stay). */
+const PHONE = matchMedia("(pointer: coarse), (max-width: 760px)");
 const canvas = document.getElementById("court");
 const ctx = canvas.getContext("2d");
 const buf = document.createElement("canvas");
@@ -2938,9 +2929,10 @@ function drawServeInset() {
   const W = cssW, H = cssH, ih = Math.round(Math.min(H * 0.36, W * 0.42)), iw = Math.round(ih * IW / IH);
   const x0 = W - iw - 16, y0 = 16;
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = "rgba(8,12,24,0.85)"; ctx.fillRect(x0 - 3, y0 - 3, iw + 6, ih + 26);
+  ctx.fillStyle = "rgba(8,12,24,0.85)"; ctx.fillRect(x0 - 3, y0 - 3, iw + 6, ih + (PHONE.matches ? 6 : 26));
   ctx.drawImage(inset, x0, y0, iw, ih);
   ctx.strokeStyle = "#d8ee4c"; ctx.lineWidth = 2; ctx.strokeRect(x0 - 1, y0 - 1, iw + 2, ih + 2);
+  if (PHONE.matches) return;                               // phones: no caption under the inset (Ryan, Nov 30)
   ctx.fillStyle = "#d8ee4c"; ctx.font = "600 12px ui-monospace, Menlo, monospace"; ctx.textBaseline = "middle";
   ctx.fillText(`${PLAYERS[i].last} · ${rally.serveNo === 2 ? "2ND" : "1ST"} SERVE`, x0 + 4, y0 + ih + 12);
 }
@@ -3004,7 +2996,7 @@ function cueStroke(paint, w, col, fill) {
   b.lineWidth = w; b.strokeStyle = col; paint(); b.stroke();
 }
 function drawRoutes() {
-  if (!routePick.isOpen() || !rally || !rally.shot) return;
+  if (!routePick.isOpen() || !rally || !rally.shot || PHONE.matches) return;   // phones: no route lines, only the target markers
   const st = routePick.state(), C = rally.shot.end, picked = !!st.selId;
   st.routes.forEach(r => {
     const chosen = r.id === st.selId, on = !picked && r.id === st.defId;
@@ -3130,6 +3122,7 @@ function startMatch({ bestOf, tbTo, surface, playerId, firstServer }) {
 window.startMatch = startMatch;
 let toastTimer;
 function toast(msg) {
+  if (PHONE.matches) return;                              // phones: no pop-up subtitles (Ryan, Nov 30)
   const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 2200);
 }
@@ -3219,8 +3212,10 @@ canvas.addEventListener("pointermove", e => {
   if (gestureOn(e)) gestures.move(e.pointerId, e.clientX, e.clientY);
   if (aimDrag === e.pointerId) { aimAt(e.clientX, e.clientY); return; }
   if (!stickOrigin || e.pointerId !== stickOrigin.id) return;
-  let dx = (e.clientX - stickOrigin.x) / 40, dy = (e.clientY - stickOrigin.y) / 40;
-  const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+  // full speed at a 28 px drag (was 40), a 4 px dead zone so a resting thumb doesn't creep (Ryan, Nov 30: hard to control)
+  const rx = e.clientX - stickOrigin.x, ry = e.clientY - stickOrigin.y, rl = Math.hypot(rx, ry);
+  const mag = rl < 4 ? 0 : Math.min(1, (rl - 4) / 24);
+  let dx = rl ? rx / rl * mag : 0, dy = rl ? ry / rl * mag : 0;
   input.stick = { x: dx, y: -dy };
   knob.style.transform = `translate(${dx * 30}px, ${dy * 30}px)`;
 });
