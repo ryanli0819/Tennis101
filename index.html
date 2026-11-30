@@ -610,11 +610,15 @@ function drawCourt() {
     }
     for (const sy of [-1, 1]) poly([proj(-2.6, sy * 10.9), proj(2.6, sy * 10.9), proj(2.2, sy * 13.2), proj(-2.2, sy * 13.2)], su.worn);
   }
+  drawStandShade();
+}
+function drawStandShade(lim) {                           // lim: clamp to a court-metre box (the lines pass: only fill where lines can be)
   const st = LIGHT().stand;
   if (st) {                                               // the stands' shadow over part of the court, with a soft edge
     const y0 = Math.max(st.y0, -CAM_BACK + 0.5), y1 = Math.max(y0 + 0.1, st.y1);
     for (let k = 0; k < 3; k++) {
       const g = k * 0.6, e = { x0: st.x0 === -14 ? st.x0 : st.x0 + g, x1: st.x1 === 14 ? st.x1 : st.x1 - g, y0: st.y0 === -20 ? y0 : y0 + g, y1 };
+      if (lim) { e.x0 = Math.max(e.x0, -lim.x); e.x1 = Math.min(e.x1, lim.x); e.y0 = Math.max(e.y0, -lim.y); e.y1 = Math.min(e.y1, lim.y); if (e.x0 >= e.x1 || e.y0 >= e.y1) continue; }
       poly([proj(e.x0, e.y0), proj(e.x1, e.y0), proj(e.x1, e.y1), proj(e.x0, e.y1)], `rgba(10,14,30,${(st.a / 3).toFixed(3)})`);
     }
   }
@@ -2908,6 +2912,7 @@ function frame(now) {
   actx.setTransform(AS, 0, 0, AS, 0, 0); actx.imageSmoothingEnabled = false;
   b = actx;                                              // actors go on the finer layer, far to near
   drawCourtLines();                                      // lines on the 1/AS grid, under shadows (same stack as when they lived on buf)
+  b.globalCompositeOperation = "source-atop"; drawStandShade({ x: COURT.DBL + 0.3, y: 99 }); b.globalCompositeOperation = "source-over"; // stands' shade falls on the lines too (abuf holds only lines here; x clamp to the doubles lines + 0.3 m keeps the fill small)
   drawShadows();                                         // cast shadows first: everything stands on top of them
   items.sort((a, c) => c.y - a.y).forEach(it => it.draw());
   b = bMain;
