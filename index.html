@@ -612,6 +612,7 @@ function drawCourt() {
   }
   drawStandShade();
 }
+const LINE_SHADE_BOX = { x: COURT.DBL + 0.3, y: 99 };     // the lines pass of drawStandShade: doubles lines + 0.3 m (built once, not per frame)
 function drawStandShade(lim) {                           // lim: clamp to a court-metre box (the lines pass: only fill where lines can be)
   const st = LIGHT().stand;
   if (st) {                                               // the stands' shadow over part of the court, with a soft edge
@@ -2912,7 +2913,7 @@ function frame(now) {
   actx.setTransform(AS, 0, 0, AS, 0, 0); actx.imageSmoothingEnabled = false;
   b = actx;                                              // actors go on the finer layer, far to near
   drawCourtLines();                                      // lines on the 1/AS grid, under shadows (same stack as when they lived on buf)
-  b.globalCompositeOperation = "source-atop"; drawStandShade({ x: COURT.DBL + 0.3, y: 99 }); b.globalCompositeOperation = "source-over"; // stands' shade falls on the lines too (abuf holds only lines here; x clamp to the doubles lines + 0.3 m keeps the fill small)
+  b.globalCompositeOperation = "source-atop"; drawStandShade(LINE_SHADE_BOX); b.globalCompositeOperation = "source-over"; // stands' shade falls on the lines too (abuf holds only lines here; x clamp to the doubles lines + 0.3 m keeps the fill small)
   drawShadows();                                         // cast shadows first: everything stands on top of them
   items.sort((a, c) => c.y - a.y).forEach(it => it.draw());
   b = bMain;
