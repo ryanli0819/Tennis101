@@ -334,3 +334,11 @@ These keyframes were re-selected from the same tracks. Normalisation is per take
 - Nov 11, 2026, ~10:00–10:20 PM ET: after parent visual QA:
   - rejected tiafoe_fh_2, tiafoe_fh_5 and fils_fh_3 (parent-confirmed);
   - contact zooms on tien_fh_1/4/5 led to rejecting tien_fh_1 (a backhand) and fixing the tien_fh_4 and tien_fh_5 contacts.
+
+## recheck42: 42-take owner re-check (HQ-20261111-008.RD.1; REVIEW-PASS records/2026-11-11/HQ-20261111-008.md event #32, Nov 30, 2026)
+
+Contact rule (written, one read per take): contact = ball at or within one ball width of the strings, OR the racket face at the contact point mid-forward-swing; takeback or finish = not contact; otherwise unclear. Contacts are MEASURED from raw video stills (single reader). Corrected files were re-exported by the unchanged export_strokes.py from generated inputs; nothing hand-edited.
+
+Changed takes: 39 of the 42 (the 3 keeps are byte-identical). Files of 12 players change: auger-aliassime, de-minaur, djokovic, federer, fils, fritz, jodar, kyrgios, medvedev, shelton, sinner, zverev; the other 10 are byte-identical.
+Moving a contact re-runs the ~20-keyframe phase resampling, so every exported moved take has a new keyframe set (20 takes; 18–21 real frames each, none interpolated). Per-take rows in the tables above (r1/r2/r3) are superseded for these takes; the files are the source of truth.
+Rejected takes stay in each file's `rejected` with the reason (relabel family, unusable, or QA fail after the move). Family counts and gaps: see GAPS.md § recheck42.1. Usable motions: 94 (was 113).

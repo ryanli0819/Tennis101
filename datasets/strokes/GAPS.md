@@ -174,3 +174,55 @@ The VrwWzeLm2Eg and PoF1iCUIGtc slow-motion front clips hold the take-back for a
 - `timeScale`, depth, speedKmh and spinRpm stay **null until MEASURED**. No tempo was invented.
 - Every front take is lowConfidence and must **not** become a match default. That covers the front-only Paul, Mensik, Tiafoe, Tien and Fils FH, and fritz_fh_5.
 - Coverage is thin: 90 of 300 r2 slots, 56 of them lowConfidence. Tiafoe, Fils and Tien FH are now 3 front takes each. Cobolli, Nakashima, Nadal and Lehečka remain complete gaps, and nothing was invented. The missing Alcaraz FH/BH clip is still not on disk and was not invented.
+
+---
+# recheck42: 42-take owner re-check (HQ-20261111-008.RD.1; REVIEW-PASS records/2026-11-11/HQ-20261111-008.md event #32, Nov 30, 2026)
+
+Contact rule (written, one read per take): contact = ball at or within one ball width of the strings, OR the racket face at the contact point mid-forward-swing; takeback or finish = not contact; otherwise unclear. Contacts are MEASURED from raw video stills (single reader). Corrected files were re-exported by the unchanged export_strokes.py from generated inputs; nothing hand-edited.
+
+## recheck42.1 Counts vs 5 per family (all 22 players, after recheck42)
+
+| Player | FH | BH | Slice | recheck42 |
+|---|---|---|---|---|
+| alcaraz | 5 | 5 | 3 (gap 2) |  |
+| auger-aliassime | 5 | 4 (gap 1) | GAP 5 |  |
+| cobolli | GAP 5 | GAP 5 | GAP 5 |  |
+| davidovich-fokina | 1 (gap 4) | GAP 5 | GAP 5 |  |
+| de-minaur | GAP 5 | GAP 5 | 1 (gap 4) | changed |
+| djokovic | GAP 5 | GAP 5 | 2 (gap 3) | changed |
+| federer | GAP 5 | GAP 5 | 5 |  |
+| fils | 3 (gap 2) | 2 (gap 3) | 1 (gap 4) | changed |
+| fritz | 4 (gap 1) | GAP 5 | GAP 5 | changed |
+| jodar | 3 (gap 2) | GAP 5 | GAP 5 | changed |
+| kyrgios | GAP 5 | GAP 5 | 2 (gap 3) | changed |
+| lehecka | GAP 5 | GAP 5 | GAP 5 |  |
+| medvedev | 3 (gap 2) | 3 (gap 2) | GAP 5 | changed |
+| mensik | 5 | GAP 5 | GAP 5 |  |
+| nadal | GAP 5 | GAP 5 | GAP 5 |  |
+| nakashima | GAP 5 | GAP 5 | GAP 5 |  |
+| paul | 5 | GAP 5 | GAP 5 |  |
+| shelton | 4 (gap 1) | 3 (gap 2) | GAP 5 | changed |
+| sinner | 5 | 4 (gap 1) | GAP 5 | changed |
+| tiafoe | 3 (gap 2) | GAP 5 | GAP 5 |  |
+| tien | 3 (gap 2) | GAP 5 | GAP 5 |  |
+| zverev | 5 | 5 | GAP 5 |  |
+
+Usable motions after recheck42: FH 54, BH 26, slice 14 = 94 (was 113). Every family: takes + documented gap = 5 (verify).
+
+## recheck42.2 Verdicts (42)
+
+keep 3 · move contactFrame 22 · relabel family 5 · mark unusable 12.
+
+- **keep**: federer_sl_1, federer_sl_5, fils_sl_1
+- **move contactFrame** (old→new pose frame): medvedev_fh_3 575→595 (medvedev_HI0bvG0pw4w_363-460@9.917s, 59.987 fps, high); medvedev_fh_1 279→285 (medvedev_HI0bvG0pw4w_363-460@4.750s, 59.987 fps, high); medvedev_fh_4 736→747 (medvedev_HI0bvG0pw4w_363-460@12.450s, 59.987 fps, high); zverev_fh_2 545→562 (zverev_qkQmT4fXKD8_177-228@9.367s, 59.987 fps, high); zverev_fh_3 1212→1225 (zverev_HI0bvG0pw4w_763-849@20.417s, 59.987 fps, high); zverev_fh_4 1356→1375 (zverev_HI0bvG0pw4w_763-849@22.917s, 59.987 fps, high); zverev_fh_5 1500→1519 (zverev_HI0bvG0pw4w_763-849@25.317s, 59.987 fps, high); de-minaur_sl_1 285→279 (de-minaur_AlmahjLVguM_0-33@4.650s, 59.988 fps, medium); djokovic_sl_1 68→72 (djokovic_HmwlTzu9GN4_0-55@2.880s, 25.0 fps, medium); djokovic_sl_3 206→199 (djokovic_HmwlTzu9GN4_0-55@7.960s, 25.0 fps, high); djokovic_sl_4 574→578 (djokovic_HmwlTzu9GN4_0-55@23.120s, 25.0 fps, medium); federer_sl_2 566→568 (federer__YE-k1QwZfg_0-197@22.720s, 24.999 fps, medium); federer_sl_3 1179→1182 (federer__YE-k1QwZfg_0-197@47.280s, 24.999 fps, medium); fils_fh_1 413→440 (fils_VrwWzeLm2Eg_330-396@7.333s, 59.987 fps, high); auger-aliassime_fh_3 1416→1435 (auger-aliassime_u6lybamSAQ0_243-303@23.917s, 59.987 fps, medium); auger-aliassime_bh_1 211→204 (auger-aliassime_zIr116qDPus_317-371@3.400s, 59.987 fps, high); auger-aliassime_bh_3 1096→1118 (auger-aliassime_zIr116qDPus_317-371@18.633s, 59.987 fps, medium); jodar_fh_3 664→688 (jodar_JsMbxPL6Wpw_0-86@22.933s, 30.002 fps, medium); kyrgios_sl_3 6072→6069 (kyrgios_J0n8o5JEdhE_25-470@202.300s, 60.008 fps, medium); shelton_fh_4 707→727 (shelton_HI0bvG0pw4w_460-514@12.117s, 59.987 fps, medium); shelton_bh_2 1025→1061 (shelton_zIr116qDPus_213-264@17.683s, 59.987 fps, high); sinner_bh_6 1722→1751 (sinner_zIr116qDPus_22-63@29.183s, 59.988 fps, medium)
+- **relabel family** (kept in `rejected`, not re-used: each catalog range is approved for its old family only; Scout cataloguing routed by the RD manager): medvedev_fh_2 forehand→backhand (contact 434); de-minaur_sl_2 slice→forehand (contact 469); fils_sl_2 slice→forehand (contact 313); shelton_fh_1 forehand→backhand (contact 271); sinner_bh_3 backhand→forehand (contact 350)
+- **mark unusable** (kept in `rejected`, contact null): medvedev_fh_5: low self-feed / not a groundstroke; de-minaur_fh_1: no stroke in window; de-minaur_fh_2: low scoop near ground, unclear stroke type; de-minaur_fh_3: unreadable: racket in R hand on player's L side at 735, forward swing L->R (backhand-side), ball not separable; de-minaur_fh_4: unreadable: same pattern (f874 big still: racket extended on player's L at hip, one hand); family unclear; de-minaur_fh_5: unreadable: low wide reach, racket on player's L side, ball not resolvable; fils_bh_2: window 747-822 has no stroke (player static, racket held up behind head the whole time); a separate backhand c; fils_bh_3: window 1450-1552 has no stroke (racket held back, ball still far); the next contact is ~1639, which is the str; fritz_fh_4: no ball visible in any frame of the window and the swing cannot be read (racket blurred/occluded); wide strip ; jodar_fh_1: labelled frame is not contact; nearest ball-on-strings frame 1233 lies before the labelled stroke window (star; kyrgios_sl_1: racket travels low left→right but ball meets strings only at 5722 beside the right foot with racket head down ; shelton_bh_4: player stands in ready position through the whole labelled window (2554–2690); the motion after it is an overh
+- **moved but failing per-take QA after the move** (kept in `rejected`): djokovic_sl_3 (contact 199 has no tracked pose), jodar_fh_3 (rule start/unitTurn after the visual backswing).
+
+## recheck42.3 Phase labels recomputed (ESTIMATED by the export rule)
+
+A visual phase label that fell out of order with the new contact was dropped and recomputed by the export rule (label says ESTIMATED): finish on sinner_bh_6, shelton_fh_4, fils_fh_1, de-minaur_sl_2 (rejected), fils_sl_2 (rejected), auger-aliassime_fh_3; forward on djokovic_sl_3 (rejected). A second reader for the medium-confidence verdicts and these labels is pending (RD manager / Kyle).
+
+## recheck42.4 Open (not changed here)
+
+- de-minaur AlmahjLVguM takes are tagged view `behind` but look front-on; djokovic HmwlTzu9GN4 has `front` and `behind` takes in one clip; fils_bh_4 contact label likely early. Single reader; 2-D only; depth, speed, spin, timeScale stay null.
