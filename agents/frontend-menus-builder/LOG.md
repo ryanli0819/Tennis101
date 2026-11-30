@@ -24,7 +24,8 @@ Base: origin/main 7808d2c. Built on 2e7ac5b, then rebased after #56 (true-size b
   - Keys 12/12.
   - Touch 16/16, and GP's harness 17/17 ×2 (its 3 button cases are skipped; those buttons are gone).
   - Every *.test.mjs matches the 7808d2c baseline (serve-motion 5/2 as before).
-- **How to play** is the separate last commit (HQ-20261118-004 hook): an entry on the welcome page and the pause overlay that calls `Tennis101Rules.open()`. It is hidden until `src/rules/rules.js` exists.
+- **How to play** (HQ-20261118-004 hook) is not on this branch. It is commit 7c86bfc on `agent/frontend-menus-builder-20261118-004-howto` (on top of this branch's 27272ab) and goes with the 004 PR, so 002 loads no `rules.js` (review r1, fix 2).
+- **r2 correction (review r1, item 7):** before this change (7808d2c) the near player overlapped the old board in 26 of 28 cells, up to 13983 px² (1280×800 serve-far), and the ball in 12 of 28, up to 694 px² (375×667 rally). The r1 hand-in's "3838" was only the 375×667 maximum, and "2038" came from a pre-#56 run that can't be sourced. Source: hand-in evidence/overlap/overlap-before.md.
 
 **Decisions**
 - The pause gesture lives in its own file, not in index.html's pointer handlers, so it never conflicts with GP's code.
@@ -33,7 +34,6 @@ Base: origin/main 7808d2c. Built on 2e7ac5b, then rebased after #56 (true-size b
 **Open problems**
 - Real devices (iOS Safari / Android Chrome) are not tested; only headless Chrome touch emulation was used.
 - The strip can sit under a notch only if `env(safe-area-inset-top)` is wrong. The canvas inset doesn't follow the safe area (camera-owned).
-- `rules.js` 404s until HQ-20261118-004 lands (console error only, no page error).
-- `agents/guide-writer/PROMPT.md:10` asks for a "?" button on the match screen, which conflicts with Ryan's no-buttons rule; it needs a decision.
+- `agents/guide-writer/PROMPT.md:10` asks for a "?" button on the match screen, which conflicts with Ryan's no-buttons rule; left to its owner (not edited here).
 
 Next step: manager review → HANDIN → Kyle merges.
