@@ -206,6 +206,18 @@ function poseAt(m, time) {
 const HELD_LABEL = "held pose (ESTIMATED), not measured";
 const HELD_GREY = "#9ca3af";
 const SHOULDER_NOTE = "Shoulder flag (ESTIMATED): the 0.04 BH axis cutoff was tuned on one frame (Shelton 2nd serve f64); frames just below it, and frames next to a flagged run, are drawn as measured, and some flags (Tien f76-79, Zverev f17-18) are not clearly flips.";
+/* The held-pose label: bottom-left of the canvas (clear of the HTML phase chip top-left and the red box top-right), on a dark pill with a thin dashed
+   grey border, near-white 13 px bold text. Its place depends only on the canvas size, never on where the figure is. Neutral colours only. */
+const HELD_LABEL_BOX = { x: 12, fromBottom: 30, h: 24, pad: 10 };
+function heldLabel(w, h) {
+  const B = HELD_LABEL_BOX;
+  g.font = "700 13px ui-monospace, Menlo, monospace";
+  const bw = g.measureText(HELD_LABEL).width + 2 * B.pad, by = h - B.fromBottom;
+  g.fillStyle = "rgba(10,17,32,0.92)"; g.strokeStyle = HELD_GREY; g.lineWidth = 1; g.setLineDash([4, 3]);
+  g.beginPath(); if (g.roundRect) g.roundRect(B.x, by, bw, B.h, 6); else g.rect(B.x, by, bw, B.h); g.fill(); g.stroke();
+  g.setLineDash([]);
+  g.fillStyle = "#f3f4f6"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(HELD_LABEL, B.x + B.pad, by + B.h / 2 + 0.5);
+}
 function trunkLost(P) {
   const m = P.miss;
   return !!(m.leftShoulder || m.rightShoulder || m.leftHip || m.rightHip || Object.keys(m).length >= 18);
@@ -330,7 +342,6 @@ function draw() {
   for (const [n, txt, col] of [[hit + "Wrist", "HIT", COLORS.hitArm], [(hit === "left" ? "right" : "left") + "Wrist", "TOSS", COLORS.tossArm]]) {
     if (proj[n] && !HP) pill(txt, proj[n].x, proj[n].y - 17, col);   // a held pose is not HIT / TOSS data
   }
-  if (HP && HP.k >= 0) { g.font = "600 12px ui-monospace, Menlo, monospace"; g.fillStyle = "#c3c9d4"; g.textAlign = "left"; g.textBaseline = "top"; g.fillText(HELD_LABEL, 12, 12); }
   // the court is +z: arrow on the ground from the feet
   const fa = J.pelvis || J.root;
   if (fa) {
@@ -341,6 +352,7 @@ function draw() {
     g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(e.x - 8 * Math.cos(ang - 0.45), e.y - 8 * Math.sin(ang - 0.45)); g.lineTo(e.x - 8 * Math.cos(ang + 0.45), e.y - 8 * Math.sin(ang + 0.45)); g.closePath(); g.fill();
     g.font = "11px ui-monospace, Menlo, monospace"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText("court", e.x + 8, e.y);
   }
+  if (HP && HP.k >= 0) heldLabel(w, h);   // drawn last, on top of everything on the canvas
   // missing joints: say so
   const names = Object.keys(P.miss);
   const box = ui("miss");

@@ -14,19 +14,21 @@ const inline = html.match(/<script>\n([\s\S]*)<\/script>/)[1];
 function load(search = "") {
   const calls = [];
   const els = {};
+  const rafs = []; let nowMs = 0;
   const el = (id) => els[id] || (els[id] = { id, value: "", textContent: "", innerHTML: "", hidden: false, style: {}, options: [], children: [], appendChild(c) { this.children.push(c); this.options = this.children; }, addEventListener() {}, setPointerCapture() {}, clientWidth: 960, clientHeight: 560, width: 960, height: 560, getContext: () => ctx2d });
+  el("speed").options = [{ value: "0.5" }, { value: "1" }, { value: "0.25" }]; el("speed").value = "1";   // as in viewer.html: 1x is the selected default
   const ctx2d = new Proxy({ measureText: () => ({ width: 30 }) }, { get(t, k) { if (k in t) return t[k]; return (...a) => { calls.push([k, ...a]); }; }, set(t, k, v) { t[k] = v; calls.push(["set", k, v]); return true; } });
   const win = { devicePixelRatio: 1, innerWidth: 960, location: { search }, addEventListener() {} };
   const c = {
     window: win, document: { getElementById: el, createElement: () => ({ ...el("_o" + Math.random()), set innerHTML(v) {}, get innerHTML() { return ""; } }) },
-    performance: { now: () => 0 }, requestAnimationFrame() {}, matchMedia: () => ({ matches: false }), addEventListener() {}, URLSearchParams, location: { search }, console, Math, Object, Set, isFinite, Number, String, Array,
+    performance: { now: () => nowMs }, requestAnimationFrame(f) { rafs.push(f); }, matchMedia: () => ({ matches: false }), addEventListener() {}, URLSearchParams, location: { search }, console, Math, Object, Set, isFinite, Number, String, Array,
   };
   win.window = win; Object.assign(win, c);
   vm.createContext(c);
   for (const s of scripts) vm.runInContext(readFileSync(new URL(s, root), "utf8"), c, { filename: s });
-  vm.runInContext(inline + "\n;this.__api = { get player() { return player; }, get entries() { return entries; }, get bad() { return bad; }, set bad(v) { bad = v; fitBounds(); strip(); }, heldFor, HELD_LABEL, SHOULDER_NOTE, COLORS, get motion() { return motion; }, pick, draw, setView, fillServes, poseAt, cam, set t(v) { t = v; } };", c);
+  vm.runInContext(inline + "\n;this.__api = { get player() { return player; }, get playing() { return playing; }, get tNow() { return t; }, frame, get entries() { return entries; }, get bad() { return bad; }, set bad(v) { bad = v; fitBounds(); strip(); }, heldFor, HELD_LABEL, SHOULDER_NOTE, COLORS, get motion() { return motion; }, pick, draw, setView, fillServes, poseAt, cam, set t(v) { t = v; } };", c);
   // innerHTML on <select> clears children
-  return { c, calls, api: c.__api, els };
+  return { c, calls, api: c.__api, els, rafs, tick(ms) { nowMs += ms; const f = rafs.pop(); f(nowMs); } };
 }
 
 test("the viewer loads the same scripts as the game plus serve-qa.js, in the game's order", () => {
@@ -232,4 +234,70 @@ test("viewer text: the shoulder-flag note says the cutoff was tuned and is ESTIM
   const h1 = load("?player=shelton&paused=1"); h1.api.pick(h1.api.entries.findIndex((e) => e.key === "shelton|slot-first"));
   drawAt(h1, h1.api.motion.frames[54].t);
   assert.ok(!/Shoulder flag/.test(h1.els.miss.innerHTML), "no shoulder note where only the wrist is flagged");
+});
+
+test("held pose label: bottom-left, 13px bold, near-white on a dark pill with a dashed grey border; position does not depend on the figure", () => {
+  const h = shelton2(); const { api } = h;
+  const seen = [];
+  for (const [view, k] of [["behind", 64], ["side", 68], ["oblique", 71]]) {
+    api.setView(view);
+    const calls = drawAt(h, api.motion.frames[k].t);
+    const i = calls.findIndex((x) => x[0] === "fillText" && x[1] === api.HELD_LABEL);
+    assert.ok(i >= 0, "label drawn");
+    const [, , x, y] = calls[i];
+    seen.push([x, y]);
+    assert.ok(x >= 12 && x <= 40, "x is at the left edge: " + x);
+    assert.ok(y >= 560 - 30 && y <= 560 - 4, "y is at the bottom of the canvas (h = 560): " + y);   // not (12,12) under the phase chip, not top-right
+    const before = calls.slice(0, i);
+    const last = (key) => [...before].reverse().find((z) => z[0] === "set" && z[1] === key);
+    assert.equal(last("font")[2], "700 13px ui-monospace, Menlo, monospace");
+    // the text colour set just before fillText is near-white, the pill behind it is dark, its border is the neutral grey and dashed
+    assert.equal(last("fillStyle")[2], "#f3f4f6");
+    assert.ok(before.some((z) => z[0] === "set" && z[1] === "fillStyle" && z[2] === "rgba(10,17,32,0.92)"), "dark pill");
+    assert.ok(before.some((z) => z[0] === "setLineDash" && z[1].length === 2), "dashed border");
+    assert.ok(before.some((z) => z[0] === "roundRect" || z[0] === "rect"), "pill shape");
+    // the label is the last thing drawn on the canvas for this frame (nothing paints over it)
+    const painted = calls.slice(i + 1).filter((z) => ["fill", "stroke", "fillText", "arc"].includes(z[0]));
+    assert.equal(painted.length, 0, "nothing painted after the label");
+    assert.deepEqual(heldViolations(calls, api.COLORS), []);
+  }
+  assert.ok(seen.every(([x, y]) => x === seen[0][0] && y === seen[0][1]), "same place in every view and frame: " + JSON.stringify(seen));
+  // it follows the canvas height, not the figure
+  h.els.cv.clientHeight = 400;
+  const calls = drawAt(h, api.motion.frames[66].t);
+  const t = calls.find((x) => x[0] === "fillText" && x[1] === api.HELD_LABEL);
+  assert.ok(t[3] >= 400 - 30 && t[3] <= 400 - 4, "y follows the canvas height: " + t[3]);
+});
+
+test("held pose label: negative control - the old place (12,12) or a faint colour is rejected by the same checks", () => {
+  const ok = (x, y, fill) => x >= 12 && x <= 40 && y >= 530 && y <= 556 && fill === "#f3f4f6";
+  assert.equal(ok(22, 530 + 12.5, "#f3f4f6"), true);
+  assert.equal(ok(12, 12, "#f3f4f6"), false, "label under the phase chip must fail");
+  assert.equal(ok(22, 542, "#c3c9d4"), false, "the faint round-3 grey must fail");
+});
+
+test("deep link without paused=1: speed, play state and time are set by the URL and nothing resets them (item: speed selector showed 1x)", () => {
+  const h = load("?player=shelton&serve=2&speed=0.25&t=1.20");
+  const { api, els } = h;
+  assert.equal(els.speed.value, "0.25");
+  assert.equal(api.playing, true);
+  assert.ok(Math.abs(api.tNow - 1.2) < 1e-9);
+  assert.equal(els.play.textContent, "Pause");
+  // 10 animation frames of 16 ms: the clip advances at 1/4 speed
+  for (let i = 0; i < 10; i++) h.tick(16);
+  assert.ok(Math.abs(api.tNow - (1.2 + 10 * 0.016 * 0.25)) < 1e-9, "t after 10 frames at 1/4x: " + api.tNow);
+  assert.equal(els.speed.value, "0.25");
+  // changing view, serve entry, or drawing does not touch the speed selector or the play state
+  api.setView("side"); api.pick(0); api.pick(2);
+  assert.equal(els.speed.value, "0.25"); assert.equal(api.playing, true);
+  // paused=1: same speed, not playing, time fixed
+  const hp = load("?player=shelton&serve=2&speed=0.25&t=1.20&paused=1");
+  assert.equal(hp.els.speed.value, "0.25"); assert.equal(hp.api.playing, false);
+  hp.tick(16); hp.tick(16);
+  assert.ok(Math.abs(hp.api.tNow - 1.2) < 1e-9);
+  // at 1/4x from t=1.20 the 1.42 s clip wraps to 0 after about 0.9 s of wall time; at 1x after about 0.2 s
+  const hw = load("?player=shelton&serve=2&speed=0.25&t=1.20");
+  let wall = 0, wrapped = null;
+  for (let i = 0; i < 200 && wrapped == null; i++) { hw.tick(16); wall += 0.016; if (hw.api.tNow < 1.0) wrapped = wall; }
+  assert.ok(wrapped > 0.8 && wrapped < 1.0, "wraps after about 0.9 s at 1/4x: " + wrapped);
 });
