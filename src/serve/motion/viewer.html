@@ -7,14 +7,15 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--night); color: var(--ink); font: 15px/1.45 "IBM Plex Mono", ui-monospace, Menlo, monospace; }
 main { max-width: 1080px; margin: 0 auto; padding: 16px 16px 40px; display: grid; gap: 12px; }
+main > * { min-width: 0; }   /* a grid item may shrink below its content: a long option text must not widen the page */
 h1 { margin: 0; font: 600 28px/1.1 "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: .02em; }
 h1 small { display: block; font: 10px ui-monospace, monospace; letter-spacing: .12em; color: var(--ball); margin-bottom: 6px; }
 p { margin: 0; }
 a { color: var(--ball); }
 .muted { color: var(--muted); }
 .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-label { display: grid; gap: 4px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-select, button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 7px 10px; }
+label { display: grid; gap: 4px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); min-width: 0; max-width: 100%; }
+select, button { max-width: 100%; min-width: 0; text-overflow: ellipsis; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 7px 10px; }
 button { cursor: pointer; }
 button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--ball); outline-offset: 2px; }
 input[type=range] { flex: 1; min-width: 120px; accent-color: var(--ball); }
@@ -35,6 +36,12 @@ canvas { width: 100%; height: min(58vh, 560px); background: var(--panel); border
 @media (max-width: 640px) {
   h1 { font-size: 24px; }
   canvas { height: 68vw; min-height: 280px; }
+}
+/* Narrow screens: nothing is laid over the canvas. The phase chip sits above it; the red "Not measured here" box is a compact block under it. */
+@media (max-width: 700px) {
+  .stage { display: flex; flex-direction: column; }
+  .phase { position: static; order: -1; align-self: flex-start; max-width: 100%; margin: 0 0 6px; font-size: 11px; letter-spacing: .04em; overflow-wrap: anywhere; }
+  .missing { position: static; order: 1; width: 100%; max-width: none; margin-top: 8px; padding: 5px 8px; font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto; }
@@ -203,20 +210,23 @@ function poseAt(m, time) {
    the frames it stands in for still count as not measured (red strip, counts, serve-qa.js are unchanged).
    Frames where only limb joints are flagged (wrist, hand, ankle...) are not held: their measured joints are drawn as measured and the
    flagged joints stay blank. If no earlier trusted frame exists (a flagged run starting at frame 0), nothing is drawn. */
-const HELD_LABEL = "held pose (ESTIMATED), not measured";
+const HELD_LABEL = "held pose (ESTIMATED), not measured";           // whole frame flagged: nothing is measured, the full pose is a copy
+const TRUNK_LABEL = "trunk: ESTIMATED, not measured";               // shoulders / hips flagged: the limbs that were not flagged are measured
+const DERIVED = ["neck", "pelvis", "chest", "root", "head"];
+const TRUNK = new Set(["leftShoulder", "rightShoulder", "leftHip", "rightHip", "neck", "pelvis", "chest", "root", "head", "nose", "leftEar", "rightEar"]);
 const HELD_GREY = "#9ca3af";
 const SHOULDER_NOTE = "Shoulder flag (ESTIMATED): the 0.04 BH axis cutoff was tuned on one frame (Shelton 2nd serve f64); frames just below it, and frames next to a flagged run, are drawn as measured, and some flags (Tien f76-79, Zverev f17-18) are not clearly flips.";
 /* The held-pose label: bottom-left of the canvas (clear of the HTML phase chip top-left and the red box top-right), on a dark pill with a thin dashed
    grey border, near-white 13 px bold text. Its place depends only on the canvas size, never on where the figure is. Neutral colours only. */
 const HELD_LABEL_BOX = { x: 12, fromBottom: 30, h: 24, pad: 10 };
-function heldLabel(w, h) {
+function heldLabel(w, h, text) {
   const B = HELD_LABEL_BOX;
   g.font = "700 13px ui-monospace, Menlo, monospace";
-  const bw = g.measureText(HELD_LABEL).width + 2 * B.pad, by = h - B.fromBottom;
+  const bw = g.measureText(text).width + 2 * B.pad, by = h - B.fromBottom;
   g.fillStyle = "rgba(10,17,32,0.92)"; g.strokeStyle = HELD_GREY; g.lineWidth = 1; g.setLineDash([4, 3]);
   g.beginPath(); if (g.roundRect) g.roundRect(B.x, by, bw, B.h, 6); else g.rect(B.x, by, bw, B.h); g.fill(); g.stroke();
   g.setLineDash([]);
-  g.fillStyle = "#f3f4f6"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(HELD_LABEL, B.x + B.pad, by + B.h / 2 + 0.5);
+  g.fillStyle = "#f3f4f6"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(text, B.x + B.pad, by + B.h / 2 + 0.5);
 }
 function trunkLost(P) {
   const m = P.miss;
@@ -228,7 +238,23 @@ function heldFor(P) {   // -> null (not held) or { k: index of the copied frame,
   const first = flagged.length ? Math.min(...flagged) : Math.min(...P.frames);
   let k = first - 1;
   while (k >= 0 && bad[k]) k--;
-  return { k, first };
+  return { k, first, whole: Object.keys(P.miss).length >= 18 };
+}
+/* What a held frame draws. Pure: no blending anywhere, every coordinate is an exact value of one frame.
+   whole frame flagged  -> the full pose is an exact copy of the held source frame (all grey);
+   shoulders / hips flagged -> the joints that were NOT flagged and are not trunk are the measured ones (exactly what a measured frame draws);
+                            the trunk (shoulders, hips, neck, pelvis, chest, root, head, nose, ears) is an exact copy of the held source frame.
+   No earlier trusted frame (k = -1): no trunk at all (also not a measured one), the unflagged limbs are still drawn as measured. */
+function composeHeld(P, HP) {
+  if (!HP) return { J: P.J, held: null };
+  if (HP.whole) return { J: HP.k >= 0 ? motion.frames[HP.k].joints : {}, held: "all" };
+  const J = {}, held = new Set();
+  for (const n in P.J) if (!TRUNK.has(n)) J[n] = P.J[n];
+  if (HP.k >= 0) {
+    const src = motion.frames[HP.k].joints;
+    for (const n of TRUNK) if (src[n]) { J[n] = src[n]; held.add(n); }
+  }
+  return { J, held };
 }
 function rot(p) {
   const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
@@ -302,7 +328,8 @@ function draw() {
     g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
   }
   const P = poseAt(motion, t), HP = heldFor(P);
-  const J = HP ? (HP.k >= 0 ? motion.frames[HP.k].joints : {}) : P.J;   // held: an exact copy of one trusted frame
+  const CH = composeHeld(P, HP), J = CH.J;
+  const isHeld = (n) => CH.held === "all" || (CH.held !== null && CH.held.has(n));   // drawn from the held source frame: grey
   const hand = motion.hand || player.hand;
   const hit = hand === "L" ? "left" : "right";
   const proj = {};
@@ -311,16 +338,17 @@ function draw() {
   const segs = [];
   for (const [a, b, grp] of BONES) {
     if (!proj[a] || !proj[b]) continue;
-    segs.push({ A: proj[a], B: proj[b], z: (proj[a].z2 + proj[b].z2) / 2, grp });
+    segs.push({ A: proj[a], B: proj[b], z: (proj[a].z2 + proj[b].z2) / 2, grp, held: isHeld(a) || isHeld(b) });
   }
   segs.sort((p, q) => q.z - p.z);
   g.lineCap = "round";
   for (const sgm of segs) {
-    if (HP) {   // held pose: grey, thin, dashed; no outline, no limb colours
+    if (sgm.held) {   // any bone with a held (grey) end: grey, thin, dashed; no outline, never a limb colour
       g.strokeStyle = HELD_GREY; g.lineWidth = 2.5; g.setLineDash([6, 4]);
       g.beginPath(); g.moveTo(sgm.A.x, sgm.A.y); g.lineTo(sgm.B.x, sgm.B.y); g.stroke();
       continue;
     }
+    g.setLineDash([]);   // a measured bone is solid
     const c = colorOf(sgm.grp, hit);
     const limb = sgm.grp.endsWith("arm") || sgm.grp.endsWith("leg");
     g.strokeStyle = "#0a1120"; g.lineWidth = limb ? 8 : 6;   // dark outline: separates crossing limbs
@@ -328,19 +356,19 @@ function draw() {
     g.strokeStyle = c; g.lineWidth = limb ? 4.5 : 3;
     g.beginPath(); g.moveTo(sgm.A.x, sgm.A.y); g.lineTo(sgm.B.x, sgm.B.y); g.stroke();
   }
-  if (HP) g.setLineDash([]);
+  g.setLineDash([]);
   const order = Object.keys(proj).filter((n) => !["neck", "pelvis", "chest", "root", "head"].includes(n)).sort((a, b) => proj[b].z2 - proj[a].z2);
   for (const n of order) {
     const p = proj[n];
     const grp = n.endsWith("Ear") || n === "nose" ? "head" : /Shoulder|Elbow|Wrist|Index/.test(n) ? (n.startsWith(hit) ? "hitArm" : "tossArm") : /Hip|Knee|Ankle|Heel|Toe/.test(n) ? (n.startsWith(hit) ? "hitLeg" : "tossLeg") : "trunk";
-    if (HP) { g.fillStyle = HELD_GREY; g.beginPath(); g.arc(p.x, p.y, BIG.has(n) ? 3.5 : 2.5, 0, Math.PI * 2); g.fill(); continue; }
+    if (isHeld(n)) { g.fillStyle = HELD_GREY; g.beginPath(); g.arc(p.x, p.y, BIG.has(n) ? 3.5 : 2.5, 0, Math.PI * 2); g.fill(); continue; }
     g.fillStyle = COLORS[grp];
     g.strokeStyle = "#0a1120"; g.lineWidth = 2;
     g.beginPath(); g.arc(p.x, p.y, n === "nose" ? 6 : BIG.has(n) ? 5 : 3, 0, Math.PI * 2); g.fill(); g.stroke();
   }
   // toss side and hit side labelled at the wrists
   for (const [n, txt, col] of [[hit + "Wrist", "HIT", COLORS.hitArm], [(hit === "left" ? "right" : "left") + "Wrist", "TOSS", COLORS.tossArm]]) {
-    if (proj[n] && !HP) pill(txt, proj[n].x, proj[n].y - 17, col);   // a held pose is not HIT / TOSS data
+    if (proj[n] && !isHeld(n)) pill(txt, proj[n].x, proj[n].y - 17, col);   // HIT / TOSS only on measured joints that are drawn, never on a held copy
   }
   // the court is +z: arrow on the ground from the feet
   const fa = J.pelvis || J.root;
@@ -352,7 +380,7 @@ function draw() {
     g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(e.x - 8 * Math.cos(ang - 0.45), e.y - 8 * Math.sin(ang - 0.45)); g.lineTo(e.x - 8 * Math.cos(ang + 0.45), e.y - 8 * Math.sin(ang + 0.45)); g.closePath(); g.fill();
     g.font = "11px ui-monospace, Menlo, monospace"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText("court", e.x + 8, e.y);
   }
-  if (HP && HP.k >= 0) heldLabel(w, h);   // drawn last, on top of everything on the canvas
+  if (HP && HP.k >= 0) heldLabel(w, h, HP.whole ? HELD_LABEL : TRUNK_LABEL);   // drawn last, on top of everything on the canvas
   // missing joints: say so
   const names = Object.keys(P.miss);
   const box = ui("miss");
@@ -360,9 +388,17 @@ function draw() {
     const all = names.length >= 18;
     const why = P.frames.map((k) => bad[k] ? "frame " + k + ": " + bad[k].why : null).filter(Boolean).join(" · ");
     box.hidden = false;
-    const heldTxt = !HP ? "" : HP.k >= 0
-      ? "<br><b>Drawn in grey: " + HELD_LABEL + "</b>, an exact copy of frame " + HP.k + " (the last earlier frame with nothing flagged). Frames drawn as a held pose still count as not measured; the measured joints of this frame are not drawn while it is shown."
-      : "<br><b>No earlier trusted frame (the flagged run starts at frame 0): nothing is drawn.</b>";
+    const nm = (list) => [...new Set(list.filter((n) => !DERIVED.includes(n)).map((n) => NAMES[n] || n))].join(", ") || "none";
+    const drawnMeasured = nm(Object.keys(J).filter((n) => !isHeld(n)));
+    const drawnHeld = nm(Object.keys(J).filter((n) => isHeld(n)));
+    const flaggedLimb = nm(names.filter((n) => !TRUNK.has(n)));
+    const heldTxt = !HP ? "" : HP.whole
+      ? (HP.k >= 0
+        ? "<br><b>Drawn in grey: " + HELD_LABEL + "</b>: every joint is the held copy of frame " + HP.k + " (the last earlier frame with nothing flagged); none is measured. Frames drawn as a held pose still count as not measured."
+        : "<br><b>No earlier trusted frame (the flagged run starts at frame 0): nothing to hold, nothing is drawn.</b>")
+      : (HP.k >= 0
+        ? "<br><b>Drawn as measured (colour):</b> " + drawnMeasured + ".<br><b>Drawn as held copy of frame " + HP.k + " (grey dashed, ESTIMATED, not measured):</b> " + drawnHeld + " (the last earlier frame with nothing flagged).<br><b>Flagged limb joints, not drawn:</b> " + flaggedLimb + ". Frames drawn as a held pose still count as not measured."
+        : "<br><b>No earlier trusted frame (the flagged run starts at frame 0): nothing to hold, so no trunk is drawn.</b><br><b>Drawn as measured (colour):</b> " + drawnMeasured + ".<br><b>Flagged limb joints, not drawn:</b> " + flaggedLimb + ". Frames like this still count as not measured.");
     const shNote = (P.miss.leftShoulder || P.miss.rightShoulder) ? "<br><span style=\"opacity:.8\">" + SHOULDER_NOTE + "</span>" : "";
     box.innerHTML = (all ? "<b>NO MEASUREMENT for this frame</b>" : "<b>Not measured here:</b> " + [...new Set(names.filter((n) => !["neck", "pelvis", "chest", "root", "head"].includes(n)).map((n) => NAMES[n] || n))].join(", ")) + "<br><span style=\"opacity:.8\">" + why + "</span>" + heldTxt + shNote;
   } else box.hidden = true;
@@ -370,7 +406,7 @@ function draw() {
   ui("scrub").value = String(Math.round(t / d * 1000));
   ui("clock").textContent = t.toFixed(2) + " / " + d.toFixed(2) + " s";
   const nowK = P.frames.length === 1 ? P.frames[0] : (t - motion.frames[P.frames[0]].t < motion.frames[P.frames[1]].t - t ? P.frames[0] : P.frames[1]);
-  ui("phase").textContent = (phaseName(motion, t) || "—") + " · frame " + nowK + "/" + (motion.frames.length - 1) + " · " + (entry.inGame ? "game data" : "raw clip") + (HP ? " · held pose" : "");
+  ui("phase").textContent = (phaseName(motion, t) || "—") + " · frame " + nowK + "/" + (motion.frames.length - 1) + " · " + (entry.inGame ? "game data" : "raw clip") + (HP ? (HP.whole ? " · held pose" : " · held trunk") : "");
 }
 function strip() {
   const d = dur(), fr = motion.frames, parts = [];
@@ -382,7 +418,7 @@ function strip() {
   });
   ui("strip").style.background = parts.length ? "linear-gradient(90deg, " + parts.join(", ") + ")" : "";
   const total = fr.length;
-  ui("stripNote").textContent = QA == null ? "Frame check data (serve-qa.js) did not load: nothing is marked." : ks.length ? "Red = " + ks.length + " of " + total + " frames with a joint the scan could not trust (joint left out and labelled, not smoothed over). Where the shoulders or the whole frame are flagged a grey held pose (ESTIMATED) is drawn; frames drawn as a held pose still count as not measured." + (ks.some((k) => bad[k].joints.includes("leftShoulder") || bad[k].joints.includes("rightShoulder")) ? " " + SHOULDER_NOTE : "") : "No frame of this serve was flagged by the scan (" + total + " frames).";
+  ui("stripNote").textContent = QA == null ? "Frame check data (serve-qa.js) did not load: nothing is marked." : ks.length ? "Red = " + ks.length + " of " + total + " frames with a joint the scan could not trust (joint left out and labelled, not smoothed over). Where the shoulders or hips are flagged the trunk is a grey dashed copy of the last unflagged frame (ESTIMATED) and the unflagged limbs are drawn as measured; where the whole frame is flagged the full pose is a grey copy; frames drawn as a held pose still count as not measured." + (ks.some((k) => bad[k].joints.includes("leftShoulder") || bad[k].joints.includes("rightShoulder")) ? " " + SHOULDER_NOTE : "") : "No frame of this serve was flagged by the scan (" + total + " frames).";
 }
 function legend() {
   const hand = motion ? (motion.hand || player.hand) : "R";
