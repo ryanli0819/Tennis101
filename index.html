@@ -1819,7 +1819,8 @@ function moveBody(i, ix, iy, dt) {
     p.air -= dt;
     if (p.air <= 0) { p.landT = clock; gradeSplit(i); }
   } else {
-    const dx = ix * B.top * tire - p.vx, dy = iy * B.top * tire - p.vy, dl = Math.hypot(dx, dy);
+    const prec = i === 0 && p.precise != null ? p.precise : 1;   // close to the ball: a capped top speed (nearBallSlow)
+    const dx = ix * B.top * tire * prec - p.vx, dy = iy * B.top * tire * prec - p.vy, dl = Math.hypot(dx, dy);
     if (dl > 1e-4) {
       const braking = dx * p.vx + dy * p.vy < 0;      // fighting your own momentum
       if (braking && Math.hypot(p.vx, p.vy) > 2.4 && dl > B.top * 0.9) p.plant = 0.16;   // a hard change of direction: plant (animation)
@@ -2701,12 +2702,27 @@ function startRally(no = 1) {                            // no = 1st or 2nd serv
   renderScore();
 }
 
+/* CLOSE TO THE BALL, SLOW DOWN (Ryan, Nov 30: "decrease my moving speed when the player is close to the ball so that the
+   player don't miss the ball"). While a ball comes to you: how far you still are from a comfortable hitting spot (the
+   planned contact sh.end, held at ~0.55 of your reach) sets a cap on your top speed, easing from full speed 2 m out down to
+   35 % when you are there, so you settle instead of running past it. The cap never makes you late: it always leaves at
+   least 1.25 × the speed you need to get there in the time left. It only caps your speed; it never moves you. */
+const NEAR_BALL = { minK: 0.35, span: 2.0, spot: 0.55 };   // GAME-DESIGN
+function nearBallSlow(sh) {
+  if (!sh || sh.recv !== 0) return 1;
+  const p = pos[0], B = BODY[0], reach = B.reach * (sh.isServe ? 1.15 : 1);
+  const gap = Math.max(0, Math.hypot(sh.end.x - p.x, sh.end.y - p.y) - NEAR_BALL.spot * reach);
+  const T = Math.max(0.05, sh.t1 + 0.85 * sh.t2 - sh.t);              // time left until contact (same estimate as the racket)
+  const need = 1.25 * gap / T / B.top;                                  // share of top speed still needed to make it
+  const k = NEAR_BALL.minK + (1 - NEAR_BALL.minK) * gap / NEAR_BALL.span;
+  return clamp(Math.max(k, need), NEAR_BALL.minK, 1);
+}
 function stepRally(dt) {
   pos.forEach((p, i) => { if (p.motion) stepMotion(i, dt); });
   if (!rally) return;
   if (rally.serve) {                                    // routine and windup: the server's feet are planted
     if (S.server === 0) steerAim(dt);                    // you can aim until contact
-    else { const u = userInput(); moveBody(0, u[0], u[1], dt); }   // receiving: you can still move
+    else { const u = userInput(); pos[0].precise = 1; moveBody(0, u[0], u[1], dt); }   // receiving: you can still move
     if (rally.serve && !rally.serve.captured) stepRoutineServe(dt);
     return;
   }
@@ -2714,6 +2730,7 @@ function stepRally(dt) {
   sh.t += dt;
   if (ai.at && clock >= ai.at) { ai.target = { x: sh.end.x, y: sh.end.y }; ai.at = 0; }
   const ui = userInput(), ain = aiInput();
+  pos[0].precise = nearBallSlow(sh);
   moveBody(0, ui[0], ui[1], dt);
   moveBody(1, ain[0], ain[1], dt);
   syncRoutes();                                          // SHOT ROUTES: recompute on a forehand/backhand or slice flip
@@ -2765,6 +2782,7 @@ function gamesPlayed() {
 
 function endPoint(winner, call) {
   routePick.close();
+  pos[0].precise = 1;                                    // between points you walk at full speed again
   const before = rally;
   rally = null;
   awardPoint(winner);
