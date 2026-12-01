@@ -15,7 +15,7 @@ function load(search = "") {
   const calls = [];
   const els = {};
   const el = (id) => els[id] || (els[id] = { id, value: "", textContent: "", innerHTML: "", hidden: false, style: {}, options: [], children: [], appendChild(c) { this.children.push(c); this.options = this.children; }, addEventListener() {}, setPointerCapture() {}, clientWidth: 960, clientHeight: 560, width: 960, height: 560, getContext: () => ctx2d });
-  const ctx2d = new Proxy({ measureText: () => ({ width: 30 }) }, { get(t, k) { if (k in t) return t[k]; return (...a) => { calls.push([k, ...a]); }; }, set(t, k, v) { t[k] = v; return true; } });
+  const ctx2d = new Proxy({ measureText: () => ({ width: 30 }) }, { get(t, k) { if (k in t) return t[k]; return (...a) => { calls.push([k, ...a]); }; }, set(t, k, v) { t[k] = v; calls.push(["set", k, v]); return true; } });
   const win = { devicePixelRatio: 1, innerWidth: 960, location: { search }, addEventListener() {} };
   const c = {
     window: win, document: { getElementById: el, createElement: () => ({ ...el("_o" + Math.random()), set innerHTML(v) {}, get innerHTML() { return ""; } }) },
@@ -24,7 +24,7 @@ function load(search = "") {
   win.window = win; Object.assign(win, c);
   vm.createContext(c);
   for (const s of scripts) vm.runInContext(readFileSync(new URL(s, root), "utf8"), c, { filename: s });
-  vm.runInContext(inline + "\n;this.__api = { get player() { return player; }, get entries() { return entries; }, get bad() { return bad; }, get motion() { return motion; }, pick, draw, setView, fillServes, poseAt, cam, set t(v) { t = v; } };", c);
+  vm.runInContext(inline + "\n;this.__api = { get player() { return player; }, get entries() { return entries; }, get bad() { return bad; }, set bad(v) { bad = v; fitBounds(); strip(); }, heldFor, HELD_LABEL, SHOULDER_NOTE, COLORS, get motion() { return motion; }, pick, draw, setView, fillServes, poseAt, cam, set t(v) { t = v; } };", c);
   // innerHTML on <select> clears children
   return { c, calls, api: c.__api, els };
 }
@@ -111,4 +111,125 @@ test("raw frames 5 and 6 of Shelton's raw clip are whole-frame missing (yaw flip
   const qa = c.window.SERVE_QA["shelton_YwBC3QeCnvc_0324-0421_serve05|first"];
   assert.ok(qa["5"] && qa["6"] && qa["13"], "serve05 frames 5, 6, 13 are in the QA file");
   assert.equal(qa["5"].joints.length, 21);
+});
+
+// ---- round 3: held pose (viewer only) -------------------------------------------------------------------------------------------
+const pillBg = "rgba(10,17,32,.86)", outline = "#0a1120";
+/* what a held frame must not contain: a measured limb colour, the dark outline of a measured bone/joint, the HIT/TOSS pills */
+function heldViolations(calls, COLORS) {
+  const forbidden = new Set([...Object.values(COLORS), pillBg, outline]);
+  const v = [];
+  for (const x of calls) {
+    if (x[0] === "set" && (x[1] === "strokeStyle" || x[1] === "fillStyle") && forbidden.has(x[2])) v.push("colour " + x[2]);
+    if (x[0] === "fillText" && (x[1] === "HIT" || x[1] === "TOSS")) v.push("tag " + x[1]);
+  }
+  return v;
+}
+function shelton2(search = "?player=shelton&paused=1") {
+  const h = load(search);
+  const i = h.api.entries.findIndex((e) => e.key === "shelton|slot-second");
+  h.api.pick(i);
+  return h;
+}
+function drawAt(h, time) { h.calls.length = 0; h.api.t = time; h.api.draw(); return h.calls.slice(); }
+
+test("held pose: Shelton 2nd serve frames 64-71 draw grey, labelled, never in measured colours; the label is exact", () => {
+  const h = shelton2(); const { api, c } = h;
+  for (const k of [64, 66, 68, 71]) {
+    const calls = drawAt(h, api.motion.frames[k].t);
+    assert.deepEqual(heldViolations(calls, api.COLORS), [], "frame " + k);
+    assert.ok(calls.some((x) => x[0] === "fillText" && x[1] === "held pose (ESTIMATED), not measured"), "label at frame " + k);
+    assert.equal(api.HELD_LABEL, "held pose (ESTIMATED), not measured");
+    assert.ok(calls.some((x) => x[0] === "set" && x[1] === "strokeStyle" && x[2] === "#9ca3af"), "grey is used");
+    const box = h.els.miss;
+    assert.equal(box.hidden, false);                                // the red 'Not measured here' box stays
+    assert.match(box.innerHTML, /Not measured here/);
+    assert.match(box.innerHTML, /frames drawn as a held pose still count as not measured/i);
+    assert.match(box.innerHTML, /exact copy of frame 63/);        // last earlier frame with nothing flagged: f63 is not flagged
+  }
+});
+
+test("held pose: the copy is exact (same joints as the trusted frame, no blend) and a joint-only flag is not held", () => {
+  const h = shelton2(); const { api } = h;
+  const P = api.poseAt(api.motion, api.motion.frames[67].t);
+  const HP = api.heldFor(P);
+  assert.equal(HP.k, 63);
+  assert.ok(!api.bad[63], "frame 63 has no flagged joint, so it is the held source");
+  assert.deepEqual(Object.keys(api.bad).map(Number).filter((k) => k < 64), [], "no flagged frame before 64 in this serve");
+  // first-serve toss elbow frames flag wrist + hand only: not held, measured joints stay in measured colours
+  const h1 = load("?player=shelton&paused=1"); const i1 = h1.api.entries.findIndex((e) => e.key === "shelton|slot-first"); h1.api.pick(i1);
+  const P1 = h1.api.poseAt(h1.api.motion, h1.api.motion.frames[54].t);
+  assert.equal(h1.api.heldFor(P1), null);
+  const calls = drawAt(h1, h1.api.motion.frames[54].t);
+  assert.ok(calls.some((x) => x[0] === "set" && x[1] === "fillStyle" && (x[2] === h1.api.COLORS.hitArm || x[2] === h1.api.COLORS.tossArm)));
+  assert.ok(!calls.some((x) => x[0] === "fillText" && x[1] === "held pose (ESTIMATED), not measured"));
+});
+
+test("held pose: negative control - the checker fails when a measured colour or a HIT tag is planted, and on an ordinary measured frame", () => {
+  const h = shelton2(); const { api } = h;
+  const calls = drawAt(h, api.motion.frames[68].t);
+  assert.deepEqual(heldViolations(calls, api.COLORS), []);
+  assert.ok(heldViolations([...calls, ["set", "strokeStyle", "#ffd23f"]], api.COLORS).length > 0, "planted hit-arm colour must be caught");
+  assert.ok(heldViolations([...calls, ["set", "fillStyle", pillBg]], api.COLORS).length > 0, "planted pill must be caught");
+  assert.ok(heldViolations([...calls, ["fillText", "HIT", 1, 1]], api.COLORS).length > 0, "planted HIT tag must be caught");
+  const measured = drawAt(h, api.motion.frames[40].t);   // not flagged: drawn as measured, so the checker must object
+  assert.ok(heldViolations(measured, api.COLORS).length > 0);
+});
+
+test("held pose never changes the flagged-frame count, serve-qa.js, or the red strip", () => {
+  const { api, c, els } = load("");
+  const qaBefore = JSON.stringify(c.window.SERVE_QA);
+  let heldFrames = 0, nFlagged = 0;
+  for (const p of c.window.SERVE_CATALOG) {
+    vm.runInContext("player = window.SERVE_CATALOG.find(p => p.id === '" + p.id + "');", c);
+    api.fillServes();
+    for (let i = 0; i < api.entries.length; i++) {
+      api.pick(i);
+      const flagged = Object.keys(api.bad).length, note0 = els.stripNote.textContent;
+      nFlagged += flagged;
+      for (const k of Object.keys(api.bad).map(Number)) {
+        api.t = api.motion.frames[k].t; api.draw();
+        if (api.heldFor(api.poseAt(api.motion, api.motion.frames[k].t))) heldFrames++;
+      }
+      assert.equal(Object.keys(api.bad).length, flagged);
+      assert.equal(els.stripNote.textContent, note0);
+      if (flagged) assert.match(note0, new RegExp("Red = " + flagged + " of " + api.motion.frames.length + " frames"));
+      if (flagged) assert.match(note0, /frames drawn as a held pose still count as not measured/);
+    }
+  }
+  assert.equal(JSON.stringify(c.window.SERVE_QA), qaBefore);
+  assert.ok(heldFrames > 0 && nFlagged >= heldFrames, "some flagged frames are held, none are added");
+  assert.equal(nFlagged, 295);
+});
+
+test("held pose: a flagged run starting at frame 0 has no earlier trusted frame, so nothing is drawn and the viewer says so", () => {
+  const h = shelton2(); const { api } = h;
+  const all = Object.keys(api.motion.frames[0].joints);
+  const planted = {}; for (const k of [0, 1, 2]) planted[k] = { joints: all.filter((n) => !["neck", "pelvis", "chest", "root", "head"].includes(n)), why: "planted for the test" };
+  api.bad = planted;
+  const calls = drawAt(h, api.motion.frames[1].t);
+  assert.equal(calls.filter((x) => x[0] === "arc").length, 0, "no joint is drawn");
+  assert.ok(!calls.some((x) => x[0] === "fillText" && x[1] === "held pose (ESTIMATED), not measured"));
+  assert.match(h.els.miss.innerHTML, /No earlier trusted frame/);
+  assert.equal(api.heldFor(api.poseAt(api.motion, api.motion.frames[1].t)).k, -1);
+  // one frame later the run is over: frame 3 is trusted, so frame 4 interval is measured
+  api.bad = { 0: planted[0], 1: planted[1] };
+  const P3 = api.poseAt(api.motion, api.motion.frames[3].t);
+  assert.equal(api.heldFor(P3), null);
+  // a run that starts later copies the last trusted frame before it
+  api.bad = { 5: planted[0], 6: planted[1] };
+  assert.equal(api.heldFor(api.poseAt(api.motion, api.motion.frames[6].t)).k, 4);
+});
+
+test("viewer text: the shoulder-flag note says the cutoff was tuned and is ESTIMATED; it is shown where shoulders are flagged", () => {
+  const h = shelton2(); const { api } = h;
+  drawAt(h, api.motion.frames[66].t);
+  assert.match(h.els.miss.innerHTML, /Shoulder flag \(ESTIMATED\)/);
+  assert.match(h.els.miss.innerHTML, /0\.04 BH/);
+  assert.match(h.els.miss.innerHTML, /next to a flagged run/);
+  assert.match(h.els.miss.innerHTML, /Tien f76-79, Zverev f17-18/);
+  assert.match(h.els.stripNote.textContent, /Shoulder flag \(ESTIMATED\)/);
+  const h1 = load("?player=shelton&paused=1"); h1.api.pick(h1.api.entries.findIndex((e) => e.key === "shelton|slot-first"));
+  drawAt(h1, h1.api.motion.frames[54].t);
+  assert.ok(!/Shoulder flag/.test(h1.els.miss.innerHTML), "no shoulder note where only the wrist is flagged");
 });

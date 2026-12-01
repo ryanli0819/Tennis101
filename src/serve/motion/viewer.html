@@ -197,6 +197,27 @@ function poseAt(m, time) {
   }
   return { J: out, miss, frames: ia === ic ? [ia] : [ia, ic] };
 }
+/* Held pose (viewer only, round 3). Where the whole frame, or the shoulders / hips (the trunk), are not measured, the figure would be a
+   head with floating limbs. Then the viewer draws the LAST TRUSTED pose instead: an exact copy of the last frame BEFORE the first flagged
+   frame of this interval that has no flagged joint at all in this serve (no blending), in grey, labelled. It is an estimate, not data:
+   the frames it stands in for still count as not measured (red strip, counts, serve-qa.js are unchanged).
+   Frames where only limb joints are flagged (wrist, hand, ankle...) are not held: their measured joints are drawn as measured and the
+   flagged joints stay blank. If no earlier trusted frame exists (a flagged run starting at frame 0), nothing is drawn. */
+const HELD_LABEL = "held pose (ESTIMATED), not measured";
+const HELD_GREY = "#9ca3af";
+const SHOULDER_NOTE = "Shoulder flag (ESTIMATED): the 0.04 BH axis cutoff was tuned on one frame (Shelton 2nd serve f64); frames just below it, and frames next to a flagged run, are drawn as measured, and some flags (Tien f76-79, Zverev f17-18) are not clearly flips.";
+function trunkLost(P) {
+  const m = P.miss;
+  return !!(m.leftShoulder || m.rightShoulder || m.leftHip || m.rightHip || Object.keys(m).length >= 18);
+}
+function heldFor(P) {   // -> null (not held) or { k: index of the copied frame, or -1 when there is no earlier trusted frame, first: first flagged frame }
+  if (!trunkLost(P)) return null;
+  const flagged = P.frames.filter((k) => bad[k]);
+  const first = flagged.length ? Math.min(...flagged) : Math.min(...P.frames);
+  let k = first - 1;
+  while (k >= 0 && bad[k]) k--;
+  return { k, first };
+}
 function rot(p) {
   const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
   const x = p.x, y = p.y - 0.95, z = p.z;
@@ -268,7 +289,8 @@ function draw() {
     const a = project({ x: -1.2, y: 0, z: i * 0.4 }, w, h, V), b = project({ x: 1.2, y: 0, z: i * 0.4 }, w, h, V);
     g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
   }
-  const P = poseAt(motion, t), J = P.J;
+  const P = poseAt(motion, t), HP = heldFor(P);
+  const J = HP ? (HP.k >= 0 ? motion.frames[HP.k].joints : {}) : P.J;   // held: an exact copy of one trusted frame
   const hand = motion.hand || player.hand;
   const hit = hand === "L" ? "left" : "right";
   const proj = {};
@@ -282,6 +304,11 @@ function draw() {
   segs.sort((p, q) => q.z - p.z);
   g.lineCap = "round";
   for (const sgm of segs) {
+    if (HP) {   // held pose: grey, thin, dashed; no outline, no limb colours
+      g.strokeStyle = HELD_GREY; g.lineWidth = 2.5; g.setLineDash([6, 4]);
+      g.beginPath(); g.moveTo(sgm.A.x, sgm.A.y); g.lineTo(sgm.B.x, sgm.B.y); g.stroke();
+      continue;
+    }
     const c = colorOf(sgm.grp, hit);
     const limb = sgm.grp.endsWith("arm") || sgm.grp.endsWith("leg");
     g.strokeStyle = "#0a1120"; g.lineWidth = limb ? 8 : 6;   // dark outline: separates crossing limbs
@@ -289,18 +316,21 @@ function draw() {
     g.strokeStyle = c; g.lineWidth = limb ? 4.5 : 3;
     g.beginPath(); g.moveTo(sgm.A.x, sgm.A.y); g.lineTo(sgm.B.x, sgm.B.y); g.stroke();
   }
+  if (HP) g.setLineDash([]);
   const order = Object.keys(proj).filter((n) => !["neck", "pelvis", "chest", "root", "head"].includes(n)).sort((a, b) => proj[b].z2 - proj[a].z2);
   for (const n of order) {
     const p = proj[n];
     const grp = n.endsWith("Ear") || n === "nose" ? "head" : /Shoulder|Elbow|Wrist|Index/.test(n) ? (n.startsWith(hit) ? "hitArm" : "tossArm") : /Hip|Knee|Ankle|Heel|Toe/.test(n) ? (n.startsWith(hit) ? "hitLeg" : "tossLeg") : "trunk";
+    if (HP) { g.fillStyle = HELD_GREY; g.beginPath(); g.arc(p.x, p.y, BIG.has(n) ? 3.5 : 2.5, 0, Math.PI * 2); g.fill(); continue; }
     g.fillStyle = COLORS[grp];
     g.strokeStyle = "#0a1120"; g.lineWidth = 2;
     g.beginPath(); g.arc(p.x, p.y, n === "nose" ? 6 : BIG.has(n) ? 5 : 3, 0, Math.PI * 2); g.fill(); g.stroke();
   }
   // toss side and hit side labelled at the wrists
   for (const [n, txt, col] of [[hit + "Wrist", "HIT", COLORS.hitArm], [(hit === "left" ? "right" : "left") + "Wrist", "TOSS", COLORS.tossArm]]) {
-    if (proj[n]) pill(txt, proj[n].x, proj[n].y - 17, col);
+    if (proj[n] && !HP) pill(txt, proj[n].x, proj[n].y - 17, col);   // a held pose is not HIT / TOSS data
   }
+  if (HP && HP.k >= 0) { g.font = "600 12px ui-monospace, Menlo, monospace"; g.fillStyle = "#c3c9d4"; g.textAlign = "left"; g.textBaseline = "top"; g.fillText(HELD_LABEL, 12, 12); }
   // the court is +z: arrow on the ground from the feet
   const fa = J.pelvis || J.root;
   if (fa) {
@@ -318,13 +348,17 @@ function draw() {
     const all = names.length >= 18;
     const why = P.frames.map((k) => bad[k] ? "frame " + k + ": " + bad[k].why : null).filter(Boolean).join(" · ");
     box.hidden = false;
-    box.innerHTML = (all ? "<b>NO MEASUREMENT for this frame</b>" : "<b>Not measured here:</b> " + [...new Set(names.filter((n) => !["neck", "pelvis", "chest", "root", "head"].includes(n)).map((n) => NAMES[n] || n))].join(", ")) + "<br><span style=\"opacity:.8\">" + why + "</span>";
+    const heldTxt = !HP ? "" : HP.k >= 0
+      ? "<br><b>Drawn in grey: " + HELD_LABEL + "</b>, an exact copy of frame " + HP.k + " (the last earlier frame with nothing flagged). Frames drawn as a held pose still count as not measured; the measured joints of this frame are not drawn while it is shown."
+      : "<br><b>No earlier trusted frame (the flagged run starts at frame 0): nothing is drawn.</b>";
+    const shNote = (P.miss.leftShoulder || P.miss.rightShoulder) ? "<br><span style=\"opacity:.8\">" + SHOULDER_NOTE + "</span>" : "";
+    box.innerHTML = (all ? "<b>NO MEASUREMENT for this frame</b>" : "<b>Not measured here:</b> " + [...new Set(names.filter((n) => !["neck", "pelvis", "chest", "root", "head"].includes(n)).map((n) => NAMES[n] || n))].join(", ")) + "<br><span style=\"opacity:.8\">" + why + "</span>" + heldTxt + shNote;
   } else box.hidden = true;
   const d = dur();
   ui("scrub").value = String(Math.round(t / d * 1000));
   ui("clock").textContent = t.toFixed(2) + " / " + d.toFixed(2) + " s";
   const nowK = P.frames.length === 1 ? P.frames[0] : (t - motion.frames[P.frames[0]].t < motion.frames[P.frames[1]].t - t ? P.frames[0] : P.frames[1]);
-  ui("phase").textContent = (phaseName(motion, t) || "—") + " · frame " + nowK + "/" + (motion.frames.length - 1) + " · " + (entry.inGame ? "game data" : "raw clip");
+  ui("phase").textContent = (phaseName(motion, t) || "—") + " · frame " + nowK + "/" + (motion.frames.length - 1) + " · " + (entry.inGame ? "game data" : "raw clip") + (HP ? " · held pose" : "");
 }
 function strip() {
   const d = dur(), fr = motion.frames, parts = [];
@@ -336,7 +370,7 @@ function strip() {
   });
   ui("strip").style.background = parts.length ? "linear-gradient(90deg, " + parts.join(", ") + ")" : "";
   const total = fr.length;
-  ui("stripNote").textContent = QA == null ? "Frame check data (serve-qa.js) did not load: nothing is marked." : ks.length ? "Red = " + ks.length + " of " + total + " frames with a joint the scan could not trust (joint left out and labelled, not smoothed over)." : "No frame of this serve was flagged by the scan (" + total + " frames).";
+  ui("stripNote").textContent = QA == null ? "Frame check data (serve-qa.js) did not load: nothing is marked." : ks.length ? "Red = " + ks.length + " of " + total + " frames with a joint the scan could not trust (joint left out and labelled, not smoothed over). Where the shoulders or the whole frame are flagged a grey held pose (ESTIMATED) is drawn; frames drawn as a held pose still count as not measured." + (ks.some((k) => bad[k].joints.includes("leftShoulder") || bad[k].joints.includes("rightShoulder")) ? " " + SHOULDER_NOTE : "") : "No frame of this serve was flagged by the scan (" + total + " frames).";
 }
 function legend() {
   const hand = motion ? (motion.hand || player.hand) : "R";
