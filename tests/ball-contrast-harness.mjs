@@ -39,6 +39,19 @@ const POSE = {
   opponentX: -3.2,
   label: "GAME-DESIGN test pose",
 };
+// Worn-tan cells (GAME-DESIGN). The official 12 grass cells stay on mown court
+// (POSE above). Worn fill is the baseline trapezoid |y| 10.9–13.2 m, x ±2.2–2.6.
+// A 0.4 m inset with z = 0.80 still projects the airborne ball onto mown grass
+// (WF review MEASURED). A low z at the same 0.4 m inset keeps the disc and the
+// 2–6 device-px annulus on tan (100% of annulus pixels at 1280×800). z = 0.12
+// leaves a small shadow offset so the shadow is not under the ball.
+const WORN_POSE = {
+  x: 2.0,
+  insetFromBaselineM: 0.4,
+  z: 0.12,
+  opponentX: -3.2,
+  label: "GAME-DESIGN worn-patch pose",
+};
 const SIZES = [[400, 800], [667, 375], [1280, 800]];
 const SURFACES = ["grass", "clay", "hard"];
 const CAMS = ["broadcast", "serve"];
@@ -106,6 +119,7 @@ const table = {
   measuredAtET: nowET(),
   sourced: { contrast: WCAG, ballR: "ITF Rules of Tennis 2026 Appendix I, 6.54–6.86 cm diameter; game BALL_R = 0.0335 m" },
   pose: POSE,
+  wornPose: WORN_POSE,
   primaryRatio: "medianLuminance (core vs 2–6 px court annulus). Also mean, and worst core-pixel vs annulus median.",
   units: "Annulus and on-screen radius are device (canvas) pixels at DPR 1. design radius is ballRadiusPx in buffer pixels.",
   core: "Pixels inside 0.65 of the projected disc, or the whole disc when device radius < 3 px (tiny far balls).",
@@ -141,7 +155,7 @@ async function captureCell(browser, url, cell, headed) {
   page.on("pageerror", e => errs.push(String(e.message || e)));
   await page.goto(url, { waitUntil: "load", timeout: 90000 });
   await page.waitForFunction(() => typeof startMatch === "function" && window.StartFlow, { timeout: 20000 });
-  const meta = await page.evaluate(async ({ cell, POSE }) => {
+  const meta = await page.evaluate(async ({ cell, POSE, WORN_POSE }) => {
     if (window.StartFlow && window.StartFlow.close) window.StartFlow.close();
     window.adaptFps = function () {};
     fpsTier = 60;
@@ -155,8 +169,11 @@ async function captureCell(browser, url, cell, headed) {
     }
     pos[0].x = 0; pos[0].y = -COURT.L; pos[0].moving = false;
     pos[1].x = POSE.opponentX; pos[1].y = COURT.L; pos[1].moving = false;
-    const y = cell.place === "near" ? -COURT.L + POSE.insetFromBaselineM : COURT.L - POSE.insetFromBaselineM;
-    ball = { x: POSE.x, y, z: POSE.z, vx: 0, vy: 0, vz: 0, _trail: [] };
+    const worn = String(cell.place).startsWith("worn");
+    const P = worn ? WORN_POSE : POSE;
+    const end = cell.place.endsWith("far") || cell.place === "far";
+    const y = end ? COURT.L - P.insetFromBaselineM : -COURT.L + P.insetFromBaselineM;
+    ball = { x: P.x, y, z: P.z, vx: 0, vy: 0, vz: 0, _trail: [] };
     clock = 0; gameT = 0;
     camMode = cell.cam;
     const t = CAMS[cell.cam]();
@@ -199,7 +216,7 @@ async function captureCell(browser, url, cell, headed) {
       court: { L: COURT.L, SGL: COURT.SGL, DBL: COURT.DBL },
       stand: LIGHT().stand || null,
     };
-  }, { cell, POSE });
+  }, { cell, POSE, WORN_POSE });
   await context.close();
   const png = PNG.sync.read(Buffer.from(meta.url.split(",")[1], "base64"));
   const noLines = PNG.sync.read(Buffer.from(meta.noLines.split(",")[1], "base64"));
@@ -425,6 +442,9 @@ function planCells(only) {
   const all = [];
   for (const surface of SURFACES) for (const cam of CAMS) for (const [W, H] of SIZES) for (const place of PLACES)
     all.push({ surface, cam, W, H, place });
+  // Worn-tan cells: grass only. Both ends have a worn trapezoid behind/on the baseline.
+  for (const cam of CAMS) for (const [W, H] of SIZES) for (const place of ["worn-near", "worn-far"])
+    all.push({ surface: "grass", cam, W, H, place });
   if (!only) return all;
   const want = only.split(",").map(s => s.trim()).filter(Boolean);
   return all.filter(c => {
