@@ -147,9 +147,11 @@
   }
 
   /* Error model (design §4). rng is injectable for seeded tests. Returns the landing and whether it is out. */
-  function sampleLanding(route, q, err, rng = Math.random) {
+  function sampleLanding(route, q, err, rng = Math.random, pOutGiven = null) {
     const risk = route.risk | 0, tx = route.target.x, ty = route.target.y, Y = Math.sign(ty) || 1;
-    const pOut = Math.min(0.9, err * RISK_OUT[risk]);
+    // pOutGiven: the game's own out chance (index.html shotOutChance, Ryan Nov 30: ~85% in to the corners for every pro);
+    // without it, the original err × RISK_OUT[risk]. err still sets the scatter.
+    const pOut = pOutGiven != null ? pOutGiven : Math.min(0.9, err * RISK_OUT[risk]);
     const sdLat = (0.30 + 2.0 * err + 0.40 * (1 - q)) * RISK_SD[risk];
     const sdDepth = (0.40 + 2.5 * err + 0.50 * (1 - q)) * RISK_SD[risk];
     const N = () => { const u = Math.max(1e-12, rng()), v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };

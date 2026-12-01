@@ -224,7 +224,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 <!-- Shot-route pick state (Controls Designer, HQ-20261129-003.GP.1): window, default, cycle; the input and cue are wired below -->
 <script src="src/controls/route-pick.js?v=0.15.0"></script>
 <!-- Shot routes (HQ-20261129-003.GP.2, Ball Physicist): pure routesFor / landing model; wrapped below planShot. -->
-<script src="src/ball/routes.js?v=0.14.0"></script>
+<script src="src/ball/routes.js?v=0.15.0"></script>
 <script>
 /* =====================================================================
    PLAYERS — real measurements drive sprite height (and later, physics)
@@ -2535,9 +2535,10 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null
   const cx = Math.max(-6.5, Math.min(6.5, from.x + (bx - from.x) * k));
   const dist = Math.hypot(bx - from.x, by - from.y);
   // Strength / Serve skills add a constant m/s per point (shared with the Ball Physicist)
-  const speed = isServe ? (sv.no === 2 ? 32 : 40) + BODY[hitter].serveBonus
+  const legs = 0.88 + 0.12 * clamp((pos[hitter].stam ?? 100) / 100, 0, 1);   // tired: up to 12 % slower shots and serves
+  const speed = legs * (isServe ? (sv.no === 2 ? 32 : 40) + BODY[hitter].serveBonus
               : slice ? 10.5 + 2.5 * q + rand(0, 1.5) + BODY[hitter].shotBonus * 0.3   // a slice is clearly slower than a drive: it floats
-              : 19 + 6 * q + rand(0, 3) + BODY[hitter].shotBonus;               // 2nd serves are slower, safer
+              : 19 + 6 * q + rand(0, 3) + BODY[hitter].shotBonus);              // 2nd serves are slower, safer
   /* CURVE. arc = how much the ball rises above a straight line (net clearance); curve = sideways bend in flight.
      1st serve: flat-slice — low over the net, bending toward the sideline it's aimed at, skidding low.
      2nd serve: kick — a high, safe arc over the net, bending the other way and jumping up after the bounce.
@@ -2605,8 +2606,19 @@ function routeCtx(i, sh) {
            inDir: { x: (e.x - sh.bounce.x) / n, y: (e.y - sh.bounce.y) / n }, slice: i === 0 && !!(input.keys.has("e") || input.slice) };
 }
 function routesFor(ctx) { return ShotRoutes.routesFor(ctx, routeEnv(ctx.hitter)); }
+/* SHOT ACCURACY (Ryan, Nov 30 / Dec 1: "all the top 20 players should have ... at least 90 percent rate, and depending on
+   how tired one is the speed and etc will be affected"). One table for every pro: out chance per shot = a corner (risk 2)
+   7 %, a mid route 5 %, the centre 3.5 %; well set ×0.8, at full stretch up to ×1.4, Control a small ±. Fresh, a corner
+   lands in 90–94 % for everyone. TIREDNESS: ×(1 + 1.2 × fatigue), fatigue = 1 − stamina/100, so at half stamina a corner is
+   ~85–89 % in and near empty ~80–86 %; tired legs also run slower (moveBody) and hit softer (planShot). GAME-DESIGN numbers. */
+const OUT_BASE = [0.035, 0.05, 0.07];
+function shotOutChance(i, q, risk) {
+  const B = BODY[i], p = pos[i], fatigue = 1 - clamp((p.stam ?? 100) / 100, 0, 1);
+  const k = (0.8 + 0.6 * (1 - q)) * (1 + 1.2 * fatigue) * (0.88 + 0.12 * (B.errMul || 1));
+  return clamp(OUT_BASE[clamp(risk | 0, 0, 2)] * k, 0.02, 0.3);
+}
 function shotToTarget(route, q, err) {
-  const land = ShotRoutes.sampleLanding(route, q, err);   // rolls the miss (err × RISK_OUT[risk]) and the scatter
+  const land = ShotRoutes.sampleLanding(route, q, err, Math.random, shotOutChance(route.hitter ?? 0, q, route.risk));   // rolls the miss and the scatter
   return planShot(route.hitter ?? 0, false, q, land.out, null, route.type, { x: land.x, y: land.y });
 }
 window.routesFor = routesFor; window.shotToTarget = shotToTarget;
@@ -2686,7 +2698,7 @@ function hitBall(i, isServe, volley = false) {
     routeStats.contacts++; if (routeSide === (p.strokeSide > 0 ? "fh" : "bh")) routeStats.sideMatched++;   // the set's side vs the stroke side hitBall just set
     if (r.type !== type) { routeStats.typeMismatch++; if (type === "slice") routeStats.driveAsSlice++; }
     rally.shot = shotToTarget(r, q, err);                // rolls its own miss (not Math.random() < err); type = the route's
-  } else rally.shot = planShot(i, isServe, q, Math.random() < err, null, type);
+  } else rally.shot = planShot(i, isServe, q, Math.random() < shotOutChance(i, q, type === "slice" ? 2 : 1), null, type);   // same table as yours
   if (i === 0) routePick.close();                        // locked at contact: a later pick is ignored
   const o = 1 - i, op = pos[o];
   op.contactT = clock; op.contactId++;
