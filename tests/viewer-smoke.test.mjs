@@ -76,6 +76,34 @@ test("a joint listed in serve-qa.js is not drawn in its frame; the neighbours ar
   assert.ok(good in P.J);
 });
 
+test("every key in serve-qa.js is reachable from the serve list (no dead QA data)", () => {
+  const { api, c } = load("");
+  const reach = new Set();
+  for (const p of c.window.SERVE_CATALOG) {
+    vm.runInContext("player = window.SERVE_CATALOG.find(p => p.id === '" + p.id + "');", c);
+    api.fillServes();
+    for (const e of api.entries) reach.add(e.key);
+  }
+  const dead = Object.keys(c.window.SERVE_QA).filter((k) => !reach.has(k));
+  assert.deepEqual(dead, []);
+  // the raw serve05 clip, where the glitch frames are, is now selectable
+  assert.ok(reach.has("shelton_YwBC3QeCnvc_0324-0421_serve05|first"));
+});
+
+test("Shelton 2nd serve: the shoulders are not drawn at game frames 64-71 (shoulder-vs-hip flip), the elbows are", () => {
+  const { api } = load("?player=shelton&paused=1");
+  const i = api.entries.findIndex((e) => e.key === "shelton|slot-second");
+  assert.ok(i >= 0);
+  api.pick(i);
+  for (let k = 64; k <= 71; k++) {
+    const P = api.poseAt(api.motion, api.motion.frames[k].t);
+    assert.ok(!("leftShoulder" in P.J) && !("rightShoulder" in P.J), "shoulders drawn at frame " + k);
+    assert.ok("leftElbow" in P.J && "rightElbow" in P.J);
+  }
+  const P60 = api.poseAt(api.motion, api.motion.frames[60].t);
+  assert.ok("leftShoulder" in P60.J && "rightShoulder" in P60.J);
+});
+
 test("raw frames 5 and 6 of Shelton's raw clip are whole-frame missing (yaw flip), not smoothed", () => {
   const { api, c } = load("?player=shelton&paused=1");
   const raw = c.window.SERVE_CATALOG.find((p) => p.id === "shelton").serves.findIndex((m) => m.id.endsWith("serve03"));

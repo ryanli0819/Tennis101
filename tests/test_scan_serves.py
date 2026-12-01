@@ -69,6 +69,31 @@ def test_negative_control_whole_body_yaw_flip_is_flagged():
     assert not any(c == "yaw_outlier" for _, c in checks(clean_variant()))
 
 
+def swap(v, k, a, b):
+    fa, fb = list(v["frames"][k][1 + 3 * I[a]: 4 + 3 * I[a]]), list(v["frames"][k][1 + 3 * I[b]: 4 + 3 * I[b]])
+    set_joint(v, k, a, fb); set_joint(v, k, b, fa)
+
+
+def test_planted_shoulder_flip_is_flagged_at_the_planted_frames_and_rejects_the_shoulders():
+    # round 2: the shoulder pair flips for frames 20-24 while the hips do not (Shelton 2nd serve, game frames 64-71)
+    v = clean_variant(30)
+    for k in range(20, 25):
+        swap(v, k, "leftShoulder", "rightShoulder")
+    c = checks(v, "lr_axis_disagree:shoulders_vs_hips")
+    assert {f for f, _ in c} == {20, 21, 22, 23, 24}
+    hits, _ = S.scan_variant(NAMES, v)
+    rows = [{"variant": "p", **h} for h in hits]
+    m = S.reject_map(rows)["p"]
+    assert {int(k) for k in m} >= {20, 21, 22, 23, 24}
+    assert m["22"]["joints"] == ["leftShoulder", "rightShoulder"] or set(m["22"]["joints"]) >= {"leftShoulder", "rightShoulder"}
+    # clean control: no flip, no flag; and a short (edge-on, < 0.04 BH) shoulder axis is not judged
+    assert not checks(clean_variant(30), "lr_axis_disagree")
+    v2 = clean_variant(30)
+    for k in range(10, 14):
+        set_joint(v2, k, "leftShoulder", (0.005, 0.82, 0)); set_joint(v2, k, "rightShoulder", (-0.005, 0.82, 0))
+    assert not checks(v2, "lr_axis_disagree:shoulders_vs_hips")
+
+
 def test_nan_frame_is_flagged_not_crashing():
     v = clean_variant(); set_joint(v, 3, "nose", (float("nan"), 0, 0))
     assert (3, "nan_or_missing") in checks(v)
@@ -92,6 +117,15 @@ def test_real_shelton_serve05_isolated_wrist_spikes():
     c = checks(v, "spike:")
     yaw = checks(v, "yaw_outlier")
     assert {5, 6, 13} <= {f for f, _ in yaw} and not any(f in (4, 7, 12, 14) for f, _ in yaw)
+    # round 2: Shelton's smoothed 2nd serve (game slot) frames 64-71 are flagged as a shoulder-vs-hip flip
+    dg = os.path.join(os.path.dirname(__file__), "..", ".scan_tmp_game.json")
+    S.dump(os.path.join(os.path.dirname(__file__), ".."), S.LOADS["game(roster+stable+alcaraz)"], dg)
+    try:
+        g = json.load(open(dg))
+    finally:
+        os.remove(dg)
+    vs = next(v for p in g["players"] if p["id"] == "shelton" for v in p["variants"] if v["key"] == "shelton|slot-second")
+    assert {f for f, _ in checks(vs, "lr_axis_disagree:shoulders_vs_hips")} == set(range(64, 72))
     assert (4, "spike:rightWrist") in c and (12, "spike:rightWrist") in c and (13, "spike:leftAnkle") in c
     # the real toss (frames 17-23) is a smooth rise, not an isolated spike
     assert not any(16 <= f <= 22 and "Wrist" in ch for f, ch in c)

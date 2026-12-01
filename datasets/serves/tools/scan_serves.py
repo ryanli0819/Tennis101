@@ -17,6 +17,7 @@ Checks (per frame; thresholds are ESTIMATED = mine, not measured; see THRESH):
   knee_reverse           : knee bends toward the back of the foot (hinge goes the wrong way): bend direction vs toe-heel.
   hinge_flip             : hinge-plane normal of elbow / knee reverses between consecutive frames while both are bent.
   angle_jump             : elbow / knee flexion changes faster than a limit between consecutive frames.
+  lr_axis_disagree:shoulders_vs_hips : hard (round 2): the SHOULDER joints of that frame are not measured (viewer leaves them out).
   yaw_outlier            : the shoulder axis and the hip axis both point >60 deg away (horizontal plane) from the median of the 6 nearest
                            frames: a whole-body yaw / depth-sign flip for one or two frames (Shelton serve05 frames 5, 6, 13). Whole frame unmeasured.
   spike                  : isolated outlier frame: a joint is far from the mean of its two neighbours while the neighbours agree with each other.
@@ -40,6 +41,8 @@ THRESH = {  # all ESTIMATED (mine); change here only
     "jump_deg_per_s": 1500.0,  # angle change rate, and also at least 25 deg in one step
     "jump_min_deg": 25.0,
     "axis_min_len": 0.06,      # BH; a left->right axis shorter than this (either frame) is edge-on, its direction is not tested
+    "disagree_min_len": 0.04,  # BH; shoulder-vs-hip (and knee-vs-hip) disagreement is tested when both axes are at least this long. 0.04 (below axis_min_len)
+                               # so Shelton 2nd serve frame 64 (shoulder axis 0.045 BH, 132 deg off the hips) is tested; ESTIMATED, tuned on that frame (RD round 1)
     "yaw_dev_deg": 60.0,       # whole-body yaw outlier: shoulder AND hip axis angle differ from the median of the 6 nearest frames by more than this (60 chosen so Shelton frame 13, hips 66 deg, is caught)
     "spike_dev": 0.25,         # BH; joint farther than this from the mean of its two neighbours ...
     "spike_nb_agree": 0.5,     # ... while those two neighbours agree (their distance < this x the deviation) = isolated outlier frame
@@ -114,12 +117,14 @@ def scan_variant(names, v, th=THRESH):
         turn = np.where((hl[1:] >= th["axis_min_len"]) & (hl[:-1] >= th["axis_min_len"]), turn, 0)
         for k in np.where(turn > th["lr_swap_deg"])[0]:
             add(k + 1, "lr_swap:" + n, turn[k], f">{th['lr_swap_deg']} deg per frame", f"axis turned {turn[k]:.0f} deg from frame {k}")
+    hl_ = np.linalg.norm(ax["hips"][:, [0, 2]], axis=1)
     for n in ("knees",):
         d = horiz_angle_between(ax[n], ax["hips"])
+        d = np.where((np.linalg.norm(ax[n][:, [0, 2]], axis=1) >= th["disagree_min_len"]) & (hl_ >= th["disagree_min_len"]), d, 0)
         for k in np.where(d > th["lr_disagree_deg"])[0]:
             add(k, "lr_axis_disagree:" + n + "_vs_hips", d[k], f">{th['lr_disagree_deg']} deg")
     d = horiz_angle_between(ax["shoulders"], ax["hips"])
-    d = np.where((np.linalg.norm(ax["shoulders"][:, [0, 2]], axis=1) >= th["axis_min_len"]) & (np.linalg.norm(ax["hips"][:, [0, 2]], axis=1) >= th["axis_min_len"]), d, 0)
+    d = np.where((np.linalg.norm(ax["shoulders"][:, [0, 2]], axis=1) >= th["disagree_min_len"]) & (hl_ >= th["disagree_min_len"]), d, 0)
     for k in np.where(d > th["lr_disagree_deg"])[0]:
         add(k, "lr_axis_disagree:shoulders_vs_hips", d[k], f">{th['lr_disagree_deg']} deg")
     # whole-body yaw outliers (shoulder and hip axes both flip away from their neighbours)
@@ -198,8 +203,8 @@ def run(dump_path, label, only=None):
                 continue
             hits, meta = scan_variant(d["names"], v)
             for h in hits:
-                rows.append({"load": label, "player": p["id"], "variant": v["key"], "kind": v["kind"], "role": v.get("role"), "quality": v.get("quality"), **h})
-            summ.append({"load": label, "player": p["id"], "variant": v["key"], "kind": v["kind"], "role": v.get("role"), "quality": v.get("quality"), "hits": len(hits), "frames_with_hits": len({h["frame"] for h in hits}), **meta})
+                rows.append({"load": label, "player": p["id"], "variant": v["key"], "kind": v["kind"], "role": v.get("role"), "quality": v.get("quality"), "reused": bool(v.get("reused")), **h})
+            summ.append({"load": label, "player": p["id"], "variant": v["key"], "kind": v["kind"], "role": v.get("role"), "quality": v.get("quality"), "reused": bool(v.get("reused")), "hits": len(hits), "frames_with_hits": len({h["frame"] for h in hits}), **meta})
     return rows, summ
 
 
@@ -212,6 +217,8 @@ def reject_map(rows):
         joints = None
         if base == "yaw_outlier":
             joints = list(NAMES)
+        elif chk == "lr_axis_disagree:shoulders_vs_hips":
+            joints = ["leftShoulder", "rightShoulder"]   # which pair is wrong is not known; the shoulder pair is the one that flips
         elif base == REJECT_SPIKE:
             joints = [arg]
         elif base in REJECT_DISTAL:
@@ -229,6 +236,7 @@ def write_qa_js(path, qa, thresholds):
     hdr = ("/* Generated by datasets/serves/tools/scan_serves.py --write-qa. Do not edit by hand.\n"
            "   Frames the scan could not trust, per variant: {variantKey: {frameIndex: {joints:[...], why}}}.\n"
            "   Only src/serve/motion/viewer.html reads this (the game does not load it). A listed joint is shown as not measured in that frame.\n"
+           "   Keys: <player>|slot-first|slot-second = what the game plays; <clipId>|<role> = a raw package clip (listed in the viewer as 'raw package clip').\n"
            "   Rules (thresholds ESTIMATED, mine): " + json.dumps({k: thresholds[k] for k in ("yaw_dev_deg", "spike_dev", "spike_nb_agree", "elbow_max_flex", "knee_max_flex")}) + " */\n")
     open(path, "w").write(hdr + "window.SERVE_QA = " + json.dumps(qa, separators=(",", ":"), sort_keys=True) + ";\n")
 
@@ -237,11 +245,11 @@ def write_outputs(rows, summ, out_prefix, first="shelton"):
     order = lambda r: (r["player"] != first, r["player"], r["load"], r["variant"], r["frame"], r["check"])
     rows = sorted(rows, key=order)
     summ = sorted(summ, key=lambda r: (r["player"] != first, r["player"], r["load"], r["variant"]))
-    cols = ["load", "player", "variant", "kind", "role", "quality", "frame", "t", "check", "value", "threshold", "note"]
+    cols = ["load", "player", "variant", "kind", "role", "quality", "reused", "frame", "t", "check", "value", "threshold", "note"]
     with open(out_prefix + "_hits.csv", "w", newline="") as f:
         w = csv.DictWriter(f, cols); w.writeheader(); [w.writerow({c: r.get(c) for c in cols}) for r in rows]
     with open(out_prefix + "_summary.csv", "w", newline="") as f:
-        sc = ["load", "player", "variant", "kind", "role", "quality", "frames", "duration_s", "dt_mean_ms", "hits", "frames_with_hits"]
+        sc = ["load", "player", "variant", "kind", "role", "quality", "reused", "frames", "duration_s", "dt_mean_ms", "hits", "frames_with_hits"]
         w = csv.DictWriter(f, sc); w.writeheader(); [w.writerow({c: r.get(c) for c in sc}) for r in summ]
     return rows, summ
 
@@ -299,9 +307,10 @@ def main():
     cr, cs = conf_scan(a.repo, os.path.join(a.out, "conf.csv"))
     print(len(rows), "hits;", len(summ), "variants;", len(cr), "low-confidence 2D frames in", len(cs), "files")
     if a.write_qa:
-        # the viewer shows the game's data (slots) and, for extra clips, the raw roster data: take the hits that match what it shows
+                # (round 2) the viewer lists, per first/second serve, the game's slot AND the raw package clip (except a reused copy), and every extra clip,
+        # so every raw catalog variant that is not a reused copy is reachable: nothing here is dead data.
         qa = reject_map([r for r in rows if r["load"].startswith("game") and r["kind"] == "slot"] +
-                        [r for r in rows if r["load"].startswith("viewer") and r["kind"] == "catalog"])
+                        [r for r in rows if r["load"].startswith("viewer") and r["kind"] == "catalog" and not r["reused"]])
         path = os.path.join(a.repo, "src/serve/motion/serve-qa.js")
         write_qa_js(path, qa, THRESH)
         print("wrote", path, sum(len(v) for v in qa.values()), "frames in", len(qa), "variants")

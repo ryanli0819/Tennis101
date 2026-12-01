@@ -118,12 +118,14 @@ ui("play").textContent = playing ? "Pause" : "Play";
    The catalog entries are the raw package rows; they are shown only for the extra clips. */
 function entriesFor(p) {
   const slot = (window.SERVE_MOTIONS || {})[p.id] || {};
-  const list = p.serves.map((s) => {
+  const list = [];
+  p.serves.forEach((s) => {
     const inGame = (s.role === "first" || s.role === "second") && slot[s.role];
-    const m = inGame ? slot[s.role] : s;
-    return { m, raw: s, inGame: !!inGame, key: inGame ? p.id + "|slot-" + s.role : s.id + "|" + s.role };
+    if (inGame) list.push({ m: slot[s.role], raw: s, inGame: true, key: p.id + "|slot-" + s.role });
+    // the raw package clip behind a game serve stays reachable (it is where the flagged glitch frames are); a reused copy is not listed twice
+    if (!inGame || !s.reused) list.push({ m: s, raw: s, inGame: false, key: s.id + "|" + s.role, rawOfGame: !!inGame });
   });
-  if (slot.first && !list.some((e) => e.raw.role === "first")) list.unshift({ m: slot.first, raw: slot.first, inGame: true, key: p.id + "|slot-first" });
+  if (slot.first && !list.some((e) => e.raw.role === "first" && e.inGame)) list.unshift({ m: slot.first, raw: slot.first, inGame: true, key: p.id + "|slot-first" });
   return list;
 }
 function fillPlayers() {
@@ -144,7 +146,7 @@ function fillServes(want) {
   entries.forEach((e, i) => {
     const s = e.m, o = document.createElement("option");
     o.value = String(i);
-    const tag = s.role === "first" ? "1st in game" : s.role === "second" ? (s.reused ? "2nd · reused" : "2nd in game") : "extra clip (raw)";
+    const tag = e.inGame ? (s.role === "first" ? "1st in game" : s.reused ? "2nd · reused" : "2nd in game") : (e.rawOfGame ? (s.role === "first" ? "1st · raw package clip (not in game)" : "2nd · raw package clip (not in game)") : "extra clip (raw)");
     o.textContent = tag + " · " + (s.eventYear || "year n/a") + " · " + (s.quality || "");
     sel.appendChild(o);
   });
