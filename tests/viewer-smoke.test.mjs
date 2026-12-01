@@ -26,7 +26,7 @@ function load(search = "") {
   win.window = win; Object.assign(win, c);
   vm.createContext(c);
   for (const s of scripts) vm.runInContext(readFileSync(new URL(s, root), "utf8"), c, { filename: s });
-  vm.runInContext(inline + "\n;this.__api = { get player() { return player; }, get playing() { return playing; }, composeHeld, TRUNK_LABEL, TRUNK, project, view, get tNow() { return t; }, frame, get entries() { return entries; }, get bad() { return bad; }, set bad(v) { bad = v; fitBounds(); strip(); }, heldFor, HELD_LABEL, SHOULDER_NOTE, COLORS, get motion() { return motion; }, pick, draw, setView, fillServes, poseAt, cam, set t(v) { t = v; } };", c);
+  vm.runInContext(inline + "\n;this.__api = { get player() { return player; }, get playing() { return playing; }, composeHeld, project, view, get tNow() { return t; }, frame, get entries() { return entries; }, get bad() { return bad; }, set bad(v) { bad = v; fitBounds(); strip(); }, heldFor, HELD_LABEL, SHOULDER_NOTE, COLORS, get motion() { return motion; }, pick, draw, setView, fillServes, poseAt, cam, set t(v) { t = v; } };", c);
   // innerHTML on <select> clears children
   return { c, calls, api: c.__api, els, rafs, tick(ms) { nowMs += ms; const f = rafs.pop(); f(nowMs); } };
 }
@@ -135,9 +135,10 @@ function shelton2(search = "?player=shelton&paused=1") {
 }
 function drawAt(h, time) { h.calls.length = 0; h.api.t = time; h.api.draw(); return h.calls.slice(); }
 
-// ---- round 4: shoulders/hips flagged -> measured limbs + grey dashed trunk copy; whole frame flagged -> full grey copy ----------------
+// ---- round 5: a held frame draws the WHOLE figure as an exact copy of the last unflagged frame (grey, dashed) ------------------------
 const LIMB = /Elbow|Wrist|Index|Knee|Ankle|Heel|Toe/;
 const DERIVED = ["neck", "pelvis", "chest", "root", "head"];
+const GREY = "#9ca3af";
 function parseDraw(calls) {
   const arcs = [], bones = []; let fill = null, stroke = null, lw = null, dash = [], seg = null;
   for (const x of calls) {
@@ -151,134 +152,149 @@ function parseDraw(calls) {
   return { arcs, bones };
 }
 const key2 = (x, y) => x.toFixed(3) + "," + y.toFixed(3);
-function expectedPartial(h, k) {
-  const { api } = h; const m = api.motion, t0 = m.frames[k].t;
+const limbColors = (api) => new Set([api.COLORS.hitArm, api.COLORS.tossArm, api.COLORS.hitLeg, api.COLORS.tossLeg]);
+/* the projected coordinates the held figure must have: every non-derived joint of the source frame k, and (for the checks of "not measured")
+   the measured joints of the frame being drawn */
+function expectedHeld(h, frame) {
+  const { api } = h; const m = api.motion, t0 = m.frames[frame].t;
   const P = api.poseAt(m, t0), HP = api.heldFor(P);
   const V = api.view(960, 560), pr = (q) => { const o = api.project(q, 960, 560, V); return key2(o.x, o.y); };
-  const hit = (m.hand || api.player.hand) === "L" ? "left" : "right";
-  const limbs = {}, trunk = {};
-  for (const n in P.J) if (LIMB.test(n)) {
-    const grp = /Elbow|Wrist|Index/.test(n) ? (n.startsWith(hit) ? "hitArm" : "tossArm") : (n.startsWith(hit) ? "hitLeg" : "tossLeg");
-    limbs[pr(P.J[n])] = { n, color: api.COLORS[grp] };
-  }
-  const heldPts = new Set();
-  if (HP.k >= 0) for (const n of api.TRUNK) if (m.frames[HP.k].joints[n]) { heldPts.add(pr(m.frames[HP.k].joints[n])); if (!DERIVED.includes(n)) trunk[pr(m.frames[HP.k].joints[n])] = n; }
-  return { P, HP, limbs, trunk, heldPts, pr, t0 };
+  const src = new Set(), srcOf = {};
+  if (HP && HP.k >= 0) for (const n in m.frames[HP.k].joints) if (!DERIVED.includes(n)) { const kk = pr(m.frames[HP.k].joints[n]); src.add(kk); srcOf[kk] = n; }
+  const measured = {};
+  for (const n in P.J) if (!DERIVED.includes(n)) measured[pr(P.J[n])] = n;
+  return { P, HP, src, srcOf, measured, pr, t0 };
 }
-const limbColors = (api) => new Set([api.COLORS.hitArm, api.COLORS.tossArm, api.COLORS.hitLeg, api.COLORS.tossLeg]);
-
-test("round 4 (a): shoulders flagged (Shelton 2nd f66): unflagged limb joints drawn at their measured coordinates in limb colours; trunk = exact copy of the held source in grey dashed; any bone touching a grey joint is grey dashed; label says trunk is ESTIMATED", () => {
-  const h = shelton2(); const { api } = h;
-  const E = expectedPartial(h, 66);
-  assert.equal(E.HP.whole, false); assert.equal(E.HP.k, 63);
-  const calls = drawAt(h, E.t0); const D = parseDraw(calls);
-  // joints: every drawn disc is exactly an expected measured limb joint (limb colour) or an expected held trunk joint (grey); nothing else
-  assert.ok(Object.keys(E.limbs).length >= 8 && Object.keys(E.trunk).length >= 6);
+/* the checker: -> list of violations of "this frame draws only the exact held copy, in grey, dashed" */
+function wholeHeldViolations(calls, E, api) {
+  const v = [], D = parseDraw(calls);
+  const drawn = new Set(D.arcs.map((a) => key2(a.x, a.y)));
   for (const a of D.arcs) {
     const kk = key2(a.x, a.y);
-    if (E.limbs[kk]) assert.equal(a.fill, E.limbs[kk].color, E.limbs[kk].n + " must be in its limb colour");
-    else if (E.trunk[kk]) assert.equal(a.fill, "#9ca3af", E.trunk[kk] + " must be grey");
-    else assert.fail("a joint is drawn at a place that is neither a measured limb joint nor the held trunk copy: " + kk);
+    if (!E.src.has(kk)) v.push("a joint at " + kk + " is not a coordinate of source frame " + E.HP.k + (E.measured[kk] ? " (it is the measured " + E.measured[kk] + ")" : ""));
+    if (a.fill !== GREY) v.push("a joint at " + kk + " is not grey: " + a.fill);
   }
-  assert.equal(D.arcs.length, Object.keys(E.limbs).length + Object.keys(E.trunk).length, "every expected joint is drawn once");
-  // the held trunk is a copy, not a blend: it must differ from where the measured (unflagged) hips are now, or the check would be vacuous
-  const src = api.motion.frames[E.HP.k].joints, now = E.P.J.leftHip;
-  assert.ok(Math.abs(src.leftHip.x - now.x) + Math.abs(src.leftHip.y - now.y) + Math.abs(src.leftHip.z - now.z) > 1e-4, "hips moved between f63 and f66");
-  assert.ok(!(E.pr(now) in E.trunk) && E.pr(src.leftHip) in E.trunk, "the hip is drawn at the held-source coordinate, not the measured one");
-  // bones: grey dashed if either end is a held joint; measured limb colour, solid, if neither is
-  const heldAt = (pt) => E.heldPts.has(key2(pt[0], pt[1]));
-  let grey = 0, meas = 0;
-  for (const b of D.bones) {
-    if (!["#9ca3af", ...limbColors(api), api.COLORS.trunk, api.COLORS.head].includes(b.stroke)) continue;   // not a figure bone (ground, arrow, outline)
-    if (heldAt(b.a) || heldAt(b.b)) { grey++; assert.equal(b.stroke, "#9ca3af"); assert.equal(JSON.stringify(b.dash), "[6,4]"); }
-    else { meas++; assert.ok(limbColors(api).has(b.stroke), "a measured bone has a limb colour"); assert.equal(JSON.stringify(b.dash), "[]"); }
+  for (const kk of E.src) if (!drawn.has(kk)) v.push("source joint " + E.srcOf[kk] + " is not drawn");
+  for (const b of D.bones) if ([GREY, ...limbColors(api), api.COLORS.trunk, api.COLORS.head].includes(b.stroke)) {
+    if (b.stroke !== GREY) v.push("a bone is drawn in " + b.stroke);
+    if (JSON.stringify(b.dash) !== "[6,4]") v.push("a figure bone is not dashed [6,4]: " + JSON.stringify(b.dash));
   }
-  assert.ok(grey >= 5 && meas >= 5, `both kinds of bone drawn: ${grey} grey, ${meas} measured`);
-  // label
-  assert.ok(calls.some((x) => x[0] === "fillText" && x[1] === "trunk: ESTIMATED, not measured"));
-  assert.ok(!calls.some((x) => x[0] === "fillText" && x[1] === api.HELD_LABEL), "the whole-frame label is not used on a partial frame");
-  // HIT / TOSS pills only on measured wrists
-  assert.ok(calls.filter((x) => x[0] === "fillText" && (x[1] === "HIT" || x[1] === "TOSS")).length === 2);
-  // box
-  const box = h.els.miss.innerHTML;
-  assert.match(box, /held copy of frame 63 \(grey dashed, ESTIMATED, not measured\):<\/b> [^<]*left shoulder[^<]*right shoulder/);   // what is grey, named
-  assert.match(box, /Drawn as measured \(colour\):<\/b> [^<]*left elbow[^<]*left wrist/);                                          // what is measured, named
-  assert.match(box, /Flagged limb joints, not drawn:<\/b> none/);                                                                    // the shoulders are replaced by the copy, no limb joint is flagged
-  assert.ok(!/Drawn as measured \(colour\):<\/b> [^<]*shoulder/.test(box), "no shoulder is listed as measured");
-  assert.match(box, /Not measured here/); assert.match(box, /still count as not measured/);
-  assert.ok(!/measured joints of this frame are not drawn/.test(box));
-});
+  v.push(...heldViolations(calls, api.COLORS));
+  return v;
+}
 
-test("round 4 (a): a flagged limb joint in the same frame (wrist + hand) is not drawn and stays in the red box list", () => {
+test("round 5: shoulders flagged (Shelton 2nd f66): the WHOLE figure is an exact copy of frame 63 - every joint at the source coordinate, grey, no measured joint, no HIT/TOSS, bones grey dashed, label", () => {
   const h = shelton2(); const { api } = h;
-  const bad0 = JSON.parse(JSON.stringify(api.bad));
-  api.bad = { ...bad0, 66: { joints: [...bad0[66].joints, "rightWrist", "rightIndex"], why: "planted wrist flag" } };
-  const E = expectedPartial(h, 66);
-  const calls = drawAt(h, E.t0); const D = parseDraw(calls);
-  const raw = api.motion.frames[66].joints.rightWrist, o = api.project(raw, 960, 560, api.view(960, 560));
-  assert.ok(!D.arcs.some((a) => key2(a.x, a.y) === key2(o.x, o.y)), "the flagged wrist is not drawn at its raw coordinate");
-  assert.ok(!("rightWrist" in E.P.J) && !("rightIndex" in E.P.J));
-  assert.equal(D.arcs.length, Object.keys(E.limbs).length + Object.keys(E.trunk).length);
-  assert.match(h.els.miss.innerHTML, /right wrist/); assert.match(h.els.miss.innerHTML, /right hand/);
-  assert.match(h.els.miss.innerHTML, /Flagged limb joints, not drawn:<\/b> right wrist, right hand/);
-  assert.ok(!/Drawn as measured \(colour\):<\/b> [^<]*right wrist/.test(h.els.miss.innerHTML));
+  const E = expectedHeld(h, 66);
+  assert.equal(E.HP.k, 63);
+  assert.ok("leftElbow" in E.P.J && "rightWrist" in E.P.J, "the elbows and wrists ARE measured in this frame: they still must not be drawn");
+  const calls = drawAt(h, E.t0), D = parseDraw(calls);
+  assert.deepEqual(wholeHeldViolations(calls, E, api), []);
+  assert.equal(D.arcs.length, E.src.size); assert.ok(E.src.size >= 17, "all figure joints are drawn: " + E.src.size);
+  // the measured limb joints of f66 are at other coordinates than the source's, or the check would be vacuous
+  const movedLimbs = Object.entries(E.measured).filter(([kk, n]) => LIMB.test(n) && !E.src.has(kk));
+  assert.ok(movedLimbs.length >= 6, "limb joints moved between f63 and f66: " + movedLimbs.length);
+  for (const [kk] of movedLimbs) assert.ok(!D.arcs.some((a) => key2(a.x, a.y) === kk), "a measured limb joint is drawn at " + kk);
+  assert.ok(D.bones.filter((b) => b.stroke === GREY).length >= 12, "the skeleton bones are grey");
+  assert.equal(calls.filter((x) => x[0] === "fillText" && (x[1] === "HIT" || x[1] === "TOSS")).length, 0);
+  assert.ok(calls.some((x) => x[0] === "fillText" && x[1] === api.HELD_LABEL));
+  assert.ok(!calls.some((x) => x[0] === "fillText" && /^trunk:/.test(x[1])), "there is no separate trunk label any more");
 });
 
-test("round 4 (b): the held trunk is an exact copy - a blended trunk (mean of source and measured) is caught by the drawn coordinates", () => {
-  // the same check the test above makes, run against a deliberately blended trunk: it must report a mismatch
+test("round 5: negative control - the whole-figure check catches a blended joint, a measured joint, a coloured bone, a solid bone, a missing joint", () => {
   const h = shelton2(); const { api } = h;
-  const E = expectedPartial(h, 66);
-  const src = api.motion.frames[E.HP.k].joints, now = E.P.J;
-  const blended = { x: (src.leftHip.x + now.leftHip.x) / 2, y: (src.leftHip.y + now.leftHip.y) / 2, z: (src.leftHip.z + now.leftHip.z) / 2 };
-  const o = api.project(blended, 960, 560, api.view(960, 560));
-  assert.ok(!(key2(o.x, o.y) in E.trunk) && !(key2(o.x, o.y) in E.limbs), "a blended hip would be at neither expected coordinate");
+  const E = expectedHeld(h, 66);
+  const calls = drawAt(h, E.t0); assert.deepEqual(wholeHeldViolations(calls, E, api), []);
+  const iArc = calls.findIndex((x) => x[0] === "arc");
+  const mut = (f) => { const c = calls.map((x) => x.slice()); f(c); return wholeHeldViolations(c, E, api); };
+  // blended: a joint half way between the source and the measured coordinate of the same joint
+  const srcJ = api.motion.frames[E.HP.k].joints.leftElbow, nowJ = E.P.J.leftElbow, V = api.view(960, 560);
+  const o1 = api.project(srcJ, 960, 560, V), o2 = api.project(nowJ, 960, 560, V);
+  assert.ok(Math.hypot(o1.x - o2.x, o1.y - o2.y) > 2, "the elbow moved between f63 and f66");
+  const iE = calls.findIndex((x) => x[0] === "arc" && key2(x[1], x[2]) === key2(o1.x, o1.y));
+  assert.ok(iE >= 0);
+  assert.ok(mut((c) => { c[iE][1] = (o1.x + o2.x) / 2; c[iE][2] = (o1.y + o2.y) / 2; }).length > 0, "blend");
+  assert.ok(mut((c) => { c[iE][1] = o2.x; c[iE][2] = o2.y; }).some((m) => /measured leftElbow/.test(m)), "measured joint");
+  assert.ok(mut((c) => { c[iArc][1] += 0.5; }).length > 0, "a half-pixel shift");
+  assert.ok(mut((c) => { const j = c.findIndex((x) => x[0] === "set" && x[1] === "strokeStyle" && x[2] === GREY); c[j][2] = api.COLORS.hitArm; }).length > 0, "coloured bone");
+  assert.ok(mut((c) => { const j = c.findIndex((x) => x[0] === "setLineDash" && x[1].length === 2 && x[1][0] === 6); c[j][1] = []; }).length > 0, "solid bone");
+  assert.ok(mut((c) => { c.splice(iArc, 1); }).some((m) => /not drawn/.test(m)), "missing joint");
+  assert.ok(mut((c) => { c.push(["fillText", "HIT", 1, 1]); }).length > 0, "HIT tag");
 });
 
-test("round 4 (whole frame): raw serve05 f5 (every joint flagged) keeps the full grey hold: all grey, no limb colour, no HIT/TOSS, label held pose (ESTIMATED), not measured", () => {
+test("round 5: whole frame flagged (raw serve05 f5) is the same whole-figure hold: copy of frame 3, grey dashed, label, box text from the drawn list", () => {
   const h = load("?player=shelton&paused=1"); const { api } = h;
   const i = api.entries.findIndex((e) => e.key === "shelton_YwBC3QeCnvc_0324-0421_serve05|first"); assert.ok(i >= 0); api.pick(i);
-  const t5 = api.motion.frames[5].t, P = api.poseAt(api.motion, t5), HP = api.heldFor(P);
-  assert.equal(HP.whole, true); assert.equal(HP.k, 3);
-  const calls = drawAt(h, t5), D = parseDraw(calls);
-  assert.deepEqual(heldViolations(calls, api.COLORS), []);
-  const V = api.view(960, 560), src = api.motion.frames[HP.k].joints, want = new Set();
-  for (const n in src) if (!DERIVED.includes(n)) { const o = api.project(src[n], 960, 560, V); want.add(key2(o.x, o.y)); }
-  assert.equal(D.arcs.length, want.size);
-  for (const a of D.arcs) { assert.equal(a.fill, "#9ca3af"); assert.ok(want.has(key2(a.x, a.y))); }
-  for (const b of D.bones) if (["#9ca3af", ...limbColors(api)].includes(b.stroke)) { assert.equal(b.stroke, "#9ca3af"); assert.equal(JSON.stringify(b.dash), "[6,4]"); }
+  const E = expectedHeld(h, 5);
+  assert.equal(E.HP.k, 3);
+  const calls = drawAt(h, E.t0), D = parseDraw(calls);
+  assert.deepEqual(wholeHeldViolations(calls, E, api), []);
+  assert.equal(D.arcs.length, E.src.size);
   assert.ok(calls.some((x) => x[0] === "fillText" && x[1] === "held pose (ESTIMATED), not measured"));
-  assert.match(h.els.miss.innerHTML, /NO MEASUREMENT for this frame/); assert.match(h.els.miss.innerHTML, /every joint is the held copy of frame 3/); assert.match(h.els.miss.innerHTML, /none is measured/);
+  assert.match(h.els.miss.innerHTML, /NO MEASUREMENT for this frame/);
+  assert.match(h.els.miss.innerHTML, new RegExp("The whole figure \\(" + D.arcs.length + " joints\\) is an exact copy of frame 3"));
+  assert.match(h.els.miss.innerHTML, /none of this frame's joints is measured/);
 });
 
-test("round 4 (b): a shoulder-only flagged run starting at frame 0 (no earlier trusted frame) draws NO measured trunk; unflagged limbs are drawn as measured and the box says there is nothing to hold", () => {
+test("round 5: box text is generated from the drawn joint list: the joint count equals the discs drawn, the frame is the copy source, the flagged joints are the QA's", () => {
+  const h = shelton2(); const { api } = h;
+  for (const k of [64, 66, 71]) {
+    const E = expectedHeld(h, k);
+    const calls = drawAt(h, E.t0), D = parseDraw(calls), box = h.els.miss.innerHTML;
+    assert.match(box, /Drawn in grey dashed: held pose \(ESTIMATED\), not measured\./);
+    assert.match(box, new RegExp("The whole figure \\(" + D.arcs.length + " joints\\) is an exact copy of frame " + E.HP.k + " "));
+    assert.match(box, /none of this frame's joints is measured/);
+    assert.match(box, /Flagged in this frame: [^<]*left shoulder[^<]*right shoulder/);
+    assert.match(box, /Not measured here/); assert.match(box, /still count as not measured/);
+    assert.ok(!/Drawn as measured|Flagged limb joints|held trunk|trunk: ESTIMATED/.test(box), "no partial-hold wording");
+    assert.match(h.els.phase.textContent, /held pose/);
+  }
+  // planted: if the copy had 5 joints fewer drawn, the count in the box must follow the drawn list (it is not a constant)
+  api.bad = { ...JSON.parse(JSON.stringify(api.bad)) };
+  const J63 = api.motion.frames[63].joints, saved = J63.leftToe; delete J63.leftToe;
+  const E = expectedHeld(h, 66), calls = drawAt(h, E.t0);
+  assert.match(h.els.miss.innerHTML, new RegExp("The whole figure \\(" + parseDraw(calls).arcs.length + " joints\\)"));
+  J63.leftToe = saved;
+});
+
+test("round 5: a shoulder-only flagged run starting at frame 0 (no earlier trusted frame) draws NOTHING (no measured limbs either) and the box says there is nothing to hold", () => {
   const h = shelton2(); const { api } = h;
   api.bad = { 0: { joints: ["leftShoulder", "rightShoulder"], why: "planted" }, 1: { joints: ["leftShoulder", "rightShoulder"], why: "planted" }, 2: { joints: ["leftShoulder", "rightShoulder"], why: "planted" } };
   const t1 = api.motion.frames[1].t, P = api.poseAt(api.motion, t1), HP = api.heldFor(P);
-  assert.equal(HP.k, -1); assert.equal(HP.whole, false);
-  assert.ok("leftHip" in P.J && "nose" in P.J, "the hips and head ARE measured in this frame: they still must not be drawn as a trunk");
-  const calls = drawAt(h, t1), D = parseDraw(calls);
-  const V = api.view(960, 560), pr = (q) => { const o = api.project(q, 960, 560, V); return key2(o.x, o.y); };
-  const trunkMeasured = new Set(); for (const n of api.TRUNK) if (P.J[n] && !DERIVED.includes(n)) trunkMeasured.add(pr(P.J[n]));
-  assert.ok(trunkMeasured.size >= 4);
-  for (const a of D.arcs) assert.ok(!trunkMeasured.has(key2(a.x, a.y)), "a measured trunk joint was drawn");
-  const limbs = Object.keys(P.J).filter((n) => LIMB.test(n)).length;
-  assert.equal(D.arcs.length, limbs, "only the unflagged limbs are drawn");
-  assert.ok(D.arcs.every((a) => a.fill !== "#9ca3af"), "no grey held trunk exists");
-  assert.ok(!calls.some((x) => x[0] === "fillText" && (x[1] === api.HELD_LABEL || x[1] === "trunk: ESTIMATED, not measured")), "no held label: nothing is held");
-  assert.match(h.els.miss.innerHTML, /No earlier trusted frame/); assert.match(h.els.miss.innerHTML, /nothing to hold/);
-  assert.match(h.els.miss.innerHTML, /drawn as measured/);
+  assert.equal(HP.k, -1);
+  assert.ok("leftHip" in P.J && "leftElbow" in P.J, "the hips and elbows ARE measured in this frame: they still must not be drawn");
+  const calls = drawAt(h, t1);
+  assert.equal(parseDraw(calls).arcs.length, 0, "no joint drawn");
+  assert.ok(!calls.some((x) => x[0] === "fillText" && (x[1] === api.HELD_LABEL || x[1] === "HIT" || x[1] === "TOSS")), "no held label: nothing is held");
+  assert.match(h.els.miss.innerHTML, /No earlier trusted frame/); assert.match(h.els.miss.innerHTML, /nothing to hold, nothing is drawn/);
 });
 
-test("round 4 (b): dashes - grey bones are dashed [6,4], measured bones are solid, on a partial held frame and on a measured frame", () => {
+test("round 5: a flagged HIP alone (planted at Shelton 2nd f40) is a held frame too: whole figure copy of frame 39; a flagged ankle alone is not", () => {
   const h = shelton2(); const { api } = h;
-  const E = expectedPartial(h, 66); const D = parseDraw(drawAt(h, E.t0));
-  const greyBones = D.bones.filter((b) => b.stroke === "#9ca3af"), measBones = D.bones.filter((b) => limbColors(api).has(b.stroke) && b.lw !== 8);
-  assert.ok(greyBones.length >= 5 && measBones.length >= 5);
+  api.bad = { 40: { joints: ["leftHip"], why: "planted hip flag" } };
+  const E = expectedHeld(h, 40);
+  assert.ok(E.HP && E.HP.k === 39, "held, source = the frame before");
+  const calls = drawAt(h, E.t0);
+  assert.deepEqual(wholeHeldViolations(calls, E, api), []);
+  assert.ok(calls.some((x) => x[0] === "fillText" && x[1] === api.HELD_LABEL));
+  api.bad = { 40: { joints: ["leftAnkle"], why: "planted ankle flag" } };
+  assert.equal(api.heldFor(api.poseAt(api.motion, api.motion.frames[40].t)), null);
+});
+
+test("round 5: dashes - every figure bone of a held frame is dashed [6,4], every bone of a measured frame is solid", () => {
+  const h = shelton2(); const { api } = h;
+  const D = parseDraw(drawAt(h, api.motion.frames[66].t));
+  const greyBones = D.bones.filter((b) => b.stroke === GREY);
+  assert.ok(greyBones.length >= 12);
   for (const b of greyBones) assert.equal(JSON.stringify(b.dash), "[6,4]");
-  for (const b of measBones) assert.equal(JSON.stringify(b.dash), "[]");
+  assert.equal(D.bones.filter((b) => limbColors(api).has(b.stroke) && b.lw !== 8).length, 0, "no measured bone on a held frame");
+  const arrow = D.bones.filter((b) => b.stroke === "#5d7099");
+  assert.ok(arrow.length >= 1); for (const b of arrow) assert.equal(JSON.stringify(b.dash), "[]", "the court arrow drawn after a held figure is solid: the dash does not leak");
   const M = parseDraw(drawAt(h, api.motion.frames[40].t));   // a measured frame
-  assert.equal(M.bones.filter((b) => b.stroke === "#9ca3af").length, 0);
-  for (const b of M.bones.filter((x) => limbColors(api).has(x.stroke))) assert.equal(JSON.stringify(b.dash), "[]");
+  assert.equal(M.bones.filter((b) => b.stroke === GREY).length, 0);
+  const meas = M.bones.filter((x) => limbColors(api).has(x.stroke) && x.lw !== 8);
+  assert.ok(meas.length >= 5);
+  for (const b of meas) assert.equal(JSON.stringify(b.dash), "[]");
 });
 
 test("a limb-only flag (first serve f54: right wrist + hand) is not held: measured colours, no held label", () => {
@@ -287,7 +303,7 @@ test("a limb-only flag (first serve f54: right wrist + hand) is not held: measur
   assert.equal(h1.api.heldFor(P1), null);
   const calls = drawAt(h1, h1.api.motion.frames[54].t);
   assert.ok(calls.some((x) => x[0] === "set" && x[1] === "fillStyle" && (x[2] === h1.api.COLORS.hitArm || x[2] === h1.api.COLORS.tossArm)));
-  assert.ok(!calls.some((x) => x[0] === "fillText" && (x[1] === "held pose (ESTIMATED), not measured" || x[1] === "trunk: ESTIMATED, not measured")));
+  assert.ok(!calls.some((x) => x[0] === "fillText" && (x[1] === "held pose (ESTIMATED), not measured")));
 });
 
 test("held pose: negative control - the checker fails when a measured colour or a HIT tag is planted, and on an ordinary measured frame", () => {
@@ -366,7 +382,7 @@ test("held pose label: bottom-left, 13px bold, near-white on a dark pill with a 
   for (const [view, k] of [["behind", 64], ["side", 68], ["oblique", 71]]) {
     api.setView(view);
     const calls = drawAt(h, api.motion.frames[k].t);
-    const i = calls.findIndex((x) => x[0] === "fillText" && x[1] === api.TRUNK_LABEL);
+    const i = calls.findIndex((x) => x[0] === "fillText" && x[1] === api.HELD_LABEL);
     assert.ok(i >= 0, "label drawn");
     const [, , x, y] = calls[i];
     seen.push([x, y]);
@@ -388,7 +404,7 @@ test("held pose label: bottom-left, 13px bold, near-white on a dark pill with a 
   // it follows the canvas height, not the figure
   h.els.cv.clientHeight = 400;
   const calls = drawAt(h, api.motion.frames[66].t);
-  const t = calls.find((x) => x[0] === "fillText" && x[1] === api.TRUNK_LABEL);
+  const t = calls.find((x) => x[0] === "fillText" && x[1] === api.HELD_LABEL);
   assert.ok(t[3] >= 400 - 30 && t[3] <= 400 - 4, "y follows the canvas height: " + t[3]);
   // the whole-frame label (raw serve05 f5) sits in the same bottom-left place
   h.els.cv.clientHeight = 560;
@@ -477,13 +493,28 @@ test("narrow screens B: at max-width 700px the red box is a static block under t
   assert.ok(html.indexOf('id="cv"') < html.indexOf('id="phase"') && html.indexOf('id="phase"') < html.indexOf('id="miss"'));
 });
 
-test("box text says what is drawn: measured (colour), held copy (grey dashed, from frame N), flagged limb joints not drawn; whole frame = all held", () => {
-  const h = shelton2(); const { api } = h;
-  drawAt(h, api.motion.frames[66].t);
-  const box = h.els.miss.innerHTML;
-  assert.match(box, /Drawn as measured \(colour\)/); assert.match(box, /Drawn as held copy of frame 63/); assert.match(box, /Flagged limb joints, not drawn/);
-  const w = load("?player=shelton&paused=1"); w.api.pick(w.api.entries.findIndex((e) => e.key === "shelton_YwBC3QeCnvc_0324-0421_serve05|first"));
-  drawAt(w, w.api.motion.frames[5].t);
-  assert.match(w.els.miss.innerHTML, /every joint is the held copy of frame 3/);
-  assert.ok(!/Drawn as measured \(colour\)/.test(w.els.miss.innerHTML));
+// ---- round 5: legend entry for the held pose -------------------------------------------------------------------------------------
+// Choice: the entry is ALWAYS shown (every serve, held frames or not): the legend does not change length from serve to serve, and a viewer who opens a
+// serve with no held frame still learns what grey dashed means. The white "trunk and head" entry stays: it describes measured frames.
+test("round 5 legend: grey dashed = held pose (ESTIMATED), not measured is always shown, with a dashed grey key; trunk and head (measured) stays", () => {
+  for (const q of ["?player=shelton&serve=2&paused=1", "?player=shelton&serve=0&paused=1", "?player=sinner&serve=0&paused=1", "?player=alcaraz&serve=0&paused=1"]) {
+    const h = load(q), L = h.els.legend.innerHTML;
+    assert.match(L, /grey dashed = held pose \(ESTIMATED\), not measured/, q);
+    assert.match(L, /<i class="held"><\/i>grey dashed/, q + ": the key swatch is the dashed one");
+    assert.match(L, /trunk and head/, q);
+    assert.ok(L.indexOf("trunk and head") < L.indexOf("grey dashed") && L.indexOf("grey dashed") < L.indexOf("+x player"), "order: measured colours, held pose, axes");
+  }
+  assert.match(declOf(rule(cssRules(), ".legend i.held"), "border-top"), /dashed #9ca3af/);
+});
+
+test("round 5 legend at 400 / 360 px: legend entries may shrink and wrap (no px width on them); the held-pose entry is the longest and is bounded by the page", () => {
+  const R = cssRules();
+  const sp = rule(R, ".legend span");
+  assert.ok(sp.length >= 1, "a .legend span rule exists");
+  assert.equal(declOf(sp, "min-width"), "0"); assert.equal(declOf(sp, "max-width"), "100%"); assert.equal(declOf(sp, "overflow-wrap"), "anywhere");
+  for (const r of R.filter((x) => /legend/.test(x.sel))) for (const [k, v] of Object.entries(r.decl)) if (/width/.test(k) && !/max-width|min-width/.test(k)) assert.ok(r.sel === ".legend i" && v === "18px", r.sel + " " + k + ": " + v);   // only the 18 px swatch has a fixed width
+  assert.equal(declOf(rule(R, ".legend i"), "flex"), "none");   // the swatch does not shrink to nothing next to the wrapped text
+  // why it matters: 49 glyphs at about 8 px (13 px monospace) are wider than a 360 px phone's 328 px content box only if the entry could not wrap
+  const text = "grey dashed = held pose (ESTIMATED), not measured";
+  assert.ok(text.length * 8 + 28 > 328, "unwrapped the entry would not fit 328 px: " + (text.length * 8 + 28));
 });
