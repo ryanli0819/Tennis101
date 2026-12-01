@@ -592,7 +592,14 @@ function drawCourtLines() {                               // on the actor layer 
 const SURFACES = {
   hard:  { runoff: "#3f74a8", court: "#2b5c90", pace: 1.0,  bounce: 1.0 },
   clay:  { runoff: "#b5583a", court: "#c2603d", pace: 0.88, bounce: 1.2 },
-  grass: { runoff: "#7d9f4e", court: "#8fae5a", stripe: "#6f9446", worn: "#b9a36a", pace: 1.12, bounce: 0.78 },
+  // GAME-DESIGN (HQ-20261129-006): darker / slightly desaturated greens so the optic-yellow
+  // ball reaches WCAG 2.1 SC 1.4.11 contrast of 3:1 against the court (SOURCED). The previous
+  // court #8fae5a (raw L 0.37, on-screen ~0.26–0.37) only gave ~1.8–2.4:1; target on-screen
+  // court L is about 0.20 against a ball L of ~0.70. Hue is unchanged, saturation trimmed a
+  // little so the darker fill still reads as grass, not a neon or a brown. Worn patches stay
+  // tan but were darkened again (#b9a36a → #947f4a → #877443) so the ball also meets 3:1
+  // against that in-play fill (WF review MEASURED #947f4a at 2.67–2.71:1 on-screen).
+  grass: { runoff: "#586e39", court: "#60753d", stripe: "#4e6734", worn: "#877443", pace: 1.12, bounce: 0.78 },
 };
 const SURF = () => SURFACES[cfg.surface] || SURFACES.hard;
 function drawCourt() {
