@@ -144,10 +144,11 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
   font-family: var(--f-pix); font-size: 10px; letter-spacing: .08em; color: var(--ball); text-shadow: 0 2px 0 rgb(0 0 0 / .55);
   pointer-events: none; white-space: nowrap; }
 .stick {
-  position: fixed; z-index: 7; width: 96px; height: 96px; margin: -48px 0 0 -48px;
+  --stick: 96px; position: fixed; z-index: 7; width: var(--stick); height: var(--stick); margin: calc(var(--stick) / -2) 0 0 calc(var(--stick) / -2);
   border-radius: 50%; border: 1px solid rgb(238 243 251 / .35); pointer-events: none;
 }
-.stick i { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: rgb(238 243 251 / .3); }
+.stick i { position: absolute; left: 50%; top: 50%; width: 38%; height: 38%; margin: -19% 0 0 -19%; border-radius: 50%; background: rgb(238 243 251 / .3); }
+.stick i.dash { background: var(--ball); }   /* a dash fired (no text on phones) */
 #court { touch-action: none; }
 
 @media (max-width: 480px) {
@@ -220,7 +221,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 <!-- Per-segment paint order + near-tie hysteresis (player-artist, HQ-20261117-002.PM.1). HOOK, pinned: SegmentPaint.API === 1 (window.SegmentPaint, v0.14.0-paint.1); drawCapturedFigure uses it only for players with a skeleton and falls back to the old figure without it. -->
 <script src="src/players/segment-paint.js?v=0.14.0"></script>
 <!-- Touch gestures: double-tap = split step, flick down = slide, flick sideways = slice (Controls Designer, HQ-20261118-002.GP.1) -->
-<script src="src/controls/gestures.js?v=0.15.0"></script>
+<script src="src/controls/gestures.js?v=0.16.0"></script>
 <!-- Shot-route pick state (Controls Designer, HQ-20261129-003.GP.1): window, default, cycle; the input and cue are wired below -->
 <script src="src/controls/route-pick.js?v=0.15.0"></script>
 <!-- Shot routes (HQ-20261129-003.GP.2, Ball Physicist): pure routesFor / landing model; wrapped below planShot. -->
@@ -1836,6 +1837,8 @@ function moveBody(i, ix, iy, dt) {
   const tire = 0.62 + 0.38 * p.stam / 100;          // tired legs: slower and less explosive
   const m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; }
   let used = 0;
+  p.dash = Math.max(0, (p.dash || 0) - dt); p.dashCD = Math.max(0, (p.dashCD || 0) - dt);
+  const dk = p.dash > 0 ? DASH.top : 1, da = p.dash > 0 ? DASH.accel : 1;   // a dash: higher ceiling, sharper first step
   p.slideCD = Math.max(0, p.slideCD - dt); p.slideRec = Math.max(0, p.slideRec - dt); p.plant = Math.max(0, (p.plant || 0) - dt);
   if (p.slide > 0) {                                  // sliding: the body glides and slows down; no new push-off
     p.slide = Math.max(0, p.slide - dt);
@@ -1847,11 +1850,11 @@ function moveBody(i, ix, iy, dt) {
     if (p.air <= 0) { p.landT = clock; gradeSplit(i); }
   } else {
     const prec = i === 0 && p.precise != null ? p.precise : 1;   // close to the ball: a capped top speed (nearBallSlow)
-    const dx = ix * B.top * tire * prec - p.vx, dy = iy * B.top * tire * prec - p.vy, dl = Math.hypot(dx, dy);
+    const dx = ix * B.top * dk * tire * prec - p.vx, dy = iy * B.top * dk * tire * prec - p.vy, dl = Math.hypot(dx, dy);
     if (dl > 1e-4) {
       const braking = dx * p.vx + dy * p.vy < 0;      // fighting your own momentum
       if (braking && Math.hypot(p.vx, p.vy) > 2.4 && dl > B.top * 0.9) p.plant = 0.16;   // a hard change of direction: plant (animation)
-      const rate = (braking ? B.brake : B.accel * (p.boost > 0 ? p.boostMul : 1)) * tire * (p.slideRec > 0 ? 0.4 : 1);
+      const rate = (braking ? B.brake : B.accel * da * (p.boost > 0 ? p.boostMul : 1)) * tire * (p.slideRec > 0 ? 0.4 : 1);
       const dv = Math.min(dl, rate * dt);
       p.vx += dx / dl * dv; p.vy += dy / dl * dv;
       used = dv / dt;
@@ -1886,13 +1889,27 @@ function slide(i) {
   p.slide = SLIDE.dur; p.slideCD = SLIDE.cooldown;
   p.stam = Math.max(0, p.stam - SLIDE.stamina * B.drain);
   say(i, "SLIDE");
+  if (i === 0) buzz(25);
 }
 
 /* Split-step: a small hop timed to land as the opponent strikes the ball. */
-function splitStep(i) {
+function splitStep(i, since = 0) {                     // since: seconds since the finger touched (phone taps fire on lift)
   const p = pos[i];
   if (!rally || p.air > 0) return;
-  p.air = SPLIT_AIR;
+  p.air = SPLIT_AIR - Math.min(since, SPLIT_AIR * 0.6);  // land as if the hop began at the touch (never shorter than 40 %)
+}
+/* DASH (Ryan, Dec 2: phone players need a dash): a short burst in the stick's direction. For ~0.35 s your top speed is
+   allowed above your body's limit and your first step is sharper, then you pay: stamina, and a cooldown. The burst scales
+   with the same body numbers (top, accel), so a light, quick pro still dashes quicker than a tall, heavy one.
+   GAME-DESIGN numbers, tune by feel. Phone: fling the stick thumb; keyboard: Q. */
+const DASH = { dur: 0.35, top: 1.18, accel: 1.7, stamina: 4, cooldown: 1.1 };
+function dash(i) {
+  const p = pos[i];
+  if (!rally || rally.serve || p.air > 0 || p.slide > 0 || (p.dash || 0) > 0 || (p.dashCD || 0) > 0) return false;
+  p.dash = DASH.dur; p.dashCD = DASH.cooldown;
+  p.stam = Math.max(0, p.stam - DASH.stamina * BODY[i].drain);
+  if (i === 0) buzz(18);
+  return true;
 }
 function gradeSplit(i) {
   const p = pos[i];
@@ -1901,8 +1918,8 @@ function gradeSplit(i) {
   if (Math.abs(d) > 0.3) return;                      // hop unrelated to this shot
   p.gradedFor = p.contactId;
   const a = Math.abs(d);
-  if (a <= BODY[i].splitPerfect) { p.boost = 0.5; p.boostMul = 1.8; say(i, "PERFECT SPLIT"); }   // windows widen with Reflexes
-  else if (a <= BODY[i].splitGood) { p.boost = 0.4; p.boostMul = 1.45; say(i, "GOOD SPLIT"); }
+  if (a <= BODY[i].splitPerfect) { p.boost = 0.5; p.boostMul = 1.8; say(i, "PERFECT SPLIT"); if (i === 0) buzz([12, 40, 12]); }   // windows widen with Reflexes
+  else if (a <= BODY[i].splitGood) { p.boost = 0.4; p.boostMul = 1.45; say(i, "GOOD SPLIT"); if (i === 0) buzz(12); }
   else say(i, d < 0 ? "EARLY SPLIT" : "LATE SPLIT");
 }
 
@@ -1930,6 +1947,9 @@ function aimInput() {
   return [(k.has("ArrowRight") ? 1 : 0) - (k.has("ArrowLeft") ? 1 : 0), (k.has("ArrowUp") ? 1 : 0) - (k.has("ArrowDown") ? 1 : 0)];
 }
 
+/* HAPTICS: phones show no callout text during play (Ryan, Nov 30), so a short buzz says "it worked" (split graded,
+   dash, slide, slice armed). Android Chrome only (iOS Safari has no vibrate); off with prefers-reduced-motion. */
+const buzz = ms => { if (PHONE.matches && navigator.vibrate && !matchMedia("(prefers-reduced-motion: reduce)").matches) navigator.vibrate(ms); };
 let msgTimer;
 function say(i, text) {
   if (i !== 0) return;                                // only the user's body talks to the HUD
@@ -3195,7 +3215,7 @@ function setSliceArmed(on) {
   const btn = document.getElementById("sliceBtn");
   if (btn) { btn.setAttribute("aria-pressed", String(input.slice)); btn.classList.toggle("primary", input.slice); }
 }
-const toggleSlice = () => setSliceArmed(!input.slice);
+const toggleSlice = () => { setSliceArmed(!input.slice); if (input.slice) buzz(10); };
 const sliceBtn = document.getElementById("sliceBtn");
 if (sliceBtn) sliceBtn.onclick = toggleSlice;
 document.getElementById("againBtn").onclick = () => openSetup(1);
@@ -3220,6 +3240,7 @@ addEventListener("keydown", e => {
   }
   if (MOVE_KEYS.includes(keyOf(e))) { e.preventDefault(); input.keys.add(keyOf(e)); return; }
   if (e.key === "Shift") { if (!e.repeat) splitStep(0); return; }
+  if (e.key === "q" || e.key === "Q") { if (!e.repeat) dash(0); return; }   // Q = dash the way you're moving
   if (e.target.closest && e.target.closest("button") && e.code === "Space") return;
   if (e.code === "Space") { e.preventDefault(); if (!e.repeat) slide(0); }   // Space = slide (points now serve by themselves)
   else if (e.key === "v" || e.key === "V") { firstPersonServe = !firstPersonServe; toast(firstPersonServe ? "FIRST-PERSON SERVE ON" : "SERVE CAM ON"); }
@@ -3249,7 +3270,7 @@ function aimAt(cx, cy) {
 /* Touch gestures (src/controls/gestures.js): any finger the stick or aiming isn't using, or a quick tap/flick of the
    stick finger itself. They call the same moves as the keys: splitStep(0) (Shift), slide(0) (Space), toggleSlice (Slice). */
 const gestures = window.TouchGestures ? TouchGestures.create() : null;
-const gestureMoves = { split: () => splitStep(0), slide: () => slide(0), slice: toggleSlice,
+const gestureMoves = { split: () => splitStep(0, Math.max(0, (performance.now() - gestures.downTime()) / 1000)), slide: () => slide(0), slice: toggleSlice,
   pickL: () => pickRoute("left"), pickC: () => pickRoute("center"), pickR: () => pickRoute("right") };   // picks do nothing outside the window
 const gestureOn = e => gestures && e.pointerType === "touch" && e.pointerId !== aimDrag;
 canvas.addEventListener("pointerdown", e => {
@@ -3262,21 +3283,48 @@ canvas.addEventListener("pointerdown", e => {
     const c = screenToCourt(e.clientX, e.clientY);
     if (c && Math.sign(c.y) === serviceBox(0).sy) { aimDrag = e.pointerId; canvas.setPointerCapture(e.pointerId); aimAt(e.clientX, e.clientY); return; }
   }
-  stickOrigin = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  if (innerWidth !== fitW || innerHeight !== fitH) fitStick();   // a rotation or resize the event missed
+  stickOrigin = { x: e.clientX, y: e.clientY, id: e.pointerId, t0: e.timeStamp, flung: false };
   canvas.setPointerCapture(e.pointerId);
   stick.style.left = e.clientX + "px"; stick.style.top = e.clientY + "px"; stick.hidden = false;
   knob.style.transform = "";
 });
+/* STICK FEEL (Ryan, Dec 2: "parameters due to pixels and difference in the length and width in screen, the agility and
+   relative movement according to ratio of pixel movements"). All distances are in CSS px for the reference phone (short
+   side 390) and scale with the screen (TouchGestures.scaleFor): bigger glass, longer throws.
+   · Oval stick: the thumb travels further across the long side of the screen, so full speed takes a little more drag
+     that way (radius × √(long/short), capped at STICK.oval) and the same drag feels the same across and along.
+   · Response curve: speed = drag^STICK.curve, so the first third of the drag is fine footwork (a step or two to line
+     up the ball) and the rim is a full sprint. Your pro's own body then decides how fast "full" is.
+   · Fling = DASH: the thumb thrown past STICK.fling × the radius within STICK.flingMs of starting (from the centre),
+     and still down STICK.holdMs later (a flick that lifts at once stays a slide/slice/route flick). */
+const STICK = { dead: 4, full: 28, curve: 1.35, oval: 1.2, fling: 2.2, flingMs: 150, holdMs: 60 };
+let stickK = 1, stickRX = STICK.full, stickRY = STICK.full, fitW = 0, fitH = 0;
+function fitStick() {
+  fitW = innerWidth; fitH = innerHeight;
+  stickK = gestures ? gestures.setScreen(innerWidth, innerHeight) : 1;
+  const w = innerWidth, h = innerHeight, o = Math.min(STICK.oval, Math.sqrt(Math.max(w, h) / Math.min(w, h)));
+  stickRX = STICK.full * stickK * (w >= h ? o : 1); stickRY = STICK.full * stickK * (h > w ? o : 1);
+  stick.style.setProperty("--stick", Math.round(96 * stickK) + "px");
+}
+addEventListener("resize", fitStick); fitStick();
 canvas.addEventListener("pointermove", e => {
   if (gestureOn(e)) gestures.move(e.pointerId, e.clientX, e.clientY);
   if (aimDrag === e.pointerId) { aimAt(e.clientX, e.clientY); return; }
   if (!stickOrigin || e.pointerId !== stickOrigin.id) return;
-  // full speed at a 28 px drag (was 40), a 4 px dead zone so a resting thumb doesn't creep (Ryan, Nov 30: hard to control)
-  const rx = e.clientX - stickOrigin.x, ry = e.clientY - stickOrigin.y, rl = Math.hypot(rx, ry);
-  const mag = rl < 4 ? 0 : Math.min(1, (rl - 4) / 24);
-  let dx = rl ? rx / rl * mag : 0, dy = rl ? ry / rl * mag : 0;
+  const rx = e.clientX - stickOrigin.x, ry = e.clientY - stickOrigin.y;
+  const ex = rx / stickRX, ey = ry / stickRY, el = Math.hypot(ex, ey);            // drag in stick radii (oval)
+  const dead = STICK.dead * stickK / Math.min(stickRX, stickRY);
+  if (el < dead) stickOrigin.t0 = e.timeStamp;                                    // back in the centre: a new fling may start
+  const mag = el < dead ? 0 : Math.pow(Math.min(1, (el - dead) / (1 - dead)), STICK.curve);
+  const dx = el ? ex / el * mag : 0, dy = el ? ey / el * mag : 0;
   input.stick = { x: dx, y: -dy };
-  knob.style.transform = `translate(${dx * 30}px, ${dy * 30}px)`;
+  knob.style.transform = `translate(${dx * 30 * stickK}px, ${dy * 30 * stickK}px)`;
+  if (el >= STICK.fling && !stickOrigin.flung && e.timeStamp - stickOrigin.t0 <= STICK.flingMs) {
+    stickOrigin.flung = true;                                                     // one dash per throw
+    const id = e.pointerId;
+    setTimeout(() => { if (stickOrigin && stickOrigin.id === id && !paused) { if (dash(0)) { knob.classList.add("dash"); setTimeout(() => knob.classList.remove("dash"), 250); } if (gestures) gestures.consume(id); } }, STICK.holdMs);
+  }
 });
 const endStick = () => { stickOrigin = null; aimDrag = null; input.stick = { x: 0, y: 0 }; stick.hidden = true; };
 const ownsStick = e => (stickOrigin && e.pointerId === stickOrigin.id) || e.pointerId === aimDrag || (!stickOrigin && aimDrag == null);

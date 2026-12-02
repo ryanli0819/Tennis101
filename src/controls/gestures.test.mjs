@@ -51,7 +51,8 @@ test("two-finger tap (pause) and its second finger never count", () => {
 test("free finger works while the stick finger is held", () => {
   const g = create();
   g.down(1, 80, 600, 0); g.move(1, 120, 600);              // stick held since t=0
-  assert.equal(tap(g, 2, 300, 500, 1000), null);
+  assert.equal(tap(g, 2, 300, 500, 1000), "split", "one tap of a free finger while the stick is held = split at once");
+  assert.equal(g.downTime(), 1000, "timed from the touch, not the lift");
   assert.equal(tap(g, 3, 300, 500, 1200), "split");
   assert.equal(swipe(g, 4, 300, 400, 0, 80, 2000), "slide");
   assert.equal(swipe(g, 5, 300, 400, 80, 0, 3000), "slice");
@@ -88,4 +89,20 @@ test("route picks need a real flick: short, slow or two-finger up moves do nothi
   g.down(1, 300, 400, 0); assert.equal(g.up(1, 300, 330, 400), null, "slower than FLICK_MS (a held stick drag up)");
   g.down(2, 100, 400, 1000); g.down(3, 300, 400, 1050);           // two fingers together (pause family): never a pick
   assert.equal(g.up(3, 300, 320, 1150), null); assert.equal(g.up(2, 100, 400, 1160), null);
+});
+
+// Dec 2 (Ryan: phone controls by screen size): distances scale with the short side of the screen.
+test("screen scale: reference phone 1, small phone ≥ 0.85, tablet ≤ 1.6, and the flick distance follows it", () => {
+  const { scaleFor } = createRequire(import.meta.url)("./gestures.js");
+  assert.equal(scaleFor(390, 844), 1); assert.equal(scaleFor(844, 390), 1, "landscape: same short side");
+  assert.equal(scaleFor(320, 568), 0.85); assert.equal(scaleFor(1024, 1366), 1.6);
+  const g = create(); g.setScreen(1024, 1366);
+  assert.equal(swipe(g, 1, 300, 400, 0, 50, 0), null, "50 px is not a flick on a tablet (needs 64)");
+  assert.equal(swipe(g, 2, 300, 400, 0, 70, 1000), "slide");
+});
+test("a finger the game consumed (a dash) still holds the stick, and its lift is no gesture", () => {
+  const g = create();
+  g.down(1, 80, 600, 0); g.consume(1);
+  assert.equal(tap(g, 2, 300, 500, 1000), "split");
+  assert.equal(g.up(1, 80, 700, 1100), null);
 });
