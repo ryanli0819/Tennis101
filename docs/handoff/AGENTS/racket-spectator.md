@@ -4,7 +4,7 @@
 - **Department:** Research & Data (RD) (independent reviewer; not in agents.json)
 - **Reports to:** research-data-manager
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Gemini (visual review of stills and renders). Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - No repo paths. Work dir /workspace/racket-spectator-alcaraz-r1 (on Kyle's box); notes agents/racket-spectator/gallery-look-20261203.md (not started)
@@ -20,6 +20,9 @@ The text is written to the agent ("you"). Times are ET.
 **PRIORITIES**
 1. Deliver the pending racket verdict if not yet delivered.
 2. Review the Racket Coach's gallery rest-grip table and 3-yaw renders (Dec 3).
+
+## Updates after ORDERS-002.md was written
+- Dec 1, about 11:55 PM ET: Alcaraz racket verdict sent. Gallery racket look (Sinner right-hand, Shelton left-hand) due Dec 3 after the Racket Coach hand-in, not started as of Dec 2, about 5 AM.
 
 ## Branches, commits and shas
 None. The Alcaraz racket verdict (report /workspace/racket-spectator-alcaraz-r1/RACKET-REPORT.md) was sent to the PM manager (copy RD) about Dec 1, 11:55 PM ET. PR #46 untouched.

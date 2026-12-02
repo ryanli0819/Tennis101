@@ -4,7 +4,7 @@
 - **Department:** Players & Motion (PM)
 - **Reports to:** players-motion-manager
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Claude (src/racket code and tests); Gemini for the visual rest-grip table. Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - `src/racket/`
@@ -24,6 +24,9 @@ The text is written to the agent ("you"). Times are ET.
 2. Rest grip + racket pose for the gallery (hand, face orientation, racket tip) — Dec 3.
 3. Stroke paths per the whole-body order (unchanged dates).
 
+## Updates after ORDERS-002.md was written
+- Dec 2, 9:36 AM ET (PM Event 82): re-check the grip table and anything depending on arm or racket-to-hand geometry at the 0.87 anchor (bones shrink about 3.3-3.6 %), for Sinner, Alcaraz and the 20 gallery pros; due Dec 3 9 AM so the Engineer can stack it; if nothing needs to change say so with evidence. Pose id list stays arms_crossed_shrug only; the 32/32 tests must still pass.
+
 ## Branches, commits and shas
 agent/racket-coach-20261129-007, commit fe9a406: inventory tally corrected (bh2h 7 DATA / 14 GAP / 1 N/A; bhStyleTally 21 two-handed, 1 one-handed, 0 null); nine "second serves" marked not independent (shelton, medvedev, de-minaur, auger-aliassime, paul, nakashima, tien, nadal, kyrgios; Zverev's own window unverified). Last tests 32/32 (racket-serve + clip-hand) before the Dec 1 12:00-12:50 PM ET hold; not re-run after.
 
@@ -32,7 +35,7 @@ The dated PRIORITIES above are the next steps. The full numbered script with acc
 
 ## Files and logs
 - Own log: unknown (no agents/racket-coach/LOG.md in the HQ copy)
-- HQ work folders that contain a subfolder for this agent (on Kyle's box under the HQ source folder `work/`, may not persist): `HQ-20261111-005.PM.3`, `HQ-20261118-001.PM.1`, `HQ-20261129-007.PM`
+- HQ work folders that contain a subfolder for this agent (on Kyle's box under the HQ source folder `work/`, may not persist): `HQ-20261111-005.PM.3`, `HQ-20261118-001.PM.1`, `HQ-20261129-007.PM`, `HQ-20261201-002.PM.F`
 - HQ prompt: `prompts/racket-coach.md` in the HQ source folder (on Kyle's box).
 
 ## Known gaps

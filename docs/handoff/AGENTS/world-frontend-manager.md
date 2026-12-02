@@ -5,7 +5,7 @@
 - **Reports to:** kyle-executive
 - **Leads:** `court-venue-designer`, `frontend-menus-builder`, `guide-writer`, `rules-guide`
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Claude (menus/gallery/walk-on code and integration). Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - `agents/_departments/wf/BRIEF.md` (department brief)
@@ -29,6 +29,9 @@ The text is written to the agent ("you"). Times are ET.
 - Walk-on integration reviews (Dec 1, late): Builder tip 33b043a on 62ed4ed PASSED WF review (walkon 52/52, venue 18/18, shipped 8/8; walkS 5.005 s for the filmed 6.78 m segment; camera peak 2.128 m/s). WF assigned PM re-pin + easing (0.10 m max gap proposed) and asked the Builder to drop LOG.md for the final PR.
 - Bench rule: Builder tip a296eec (own-half bench) built and passed tests but WF found the rule had no real input (tunnelExit.y is the same for every player). WF asked Kyle for (a) near-end player always, (b) match setup gains a per-player end, or (c) keep tunnel-end behaviour; record walk-on Event 218 says the RETURN round 1 of 3 told the Builder to read the half from PLAYERS[i].side (near -> -y, far -> +y, no fallback). Kyle's final wording: unknown here.
 - Walk-on still cannot play: route.previous, photoSpot.x, rampTime (held for Ryan), crowd shape, the -y bench and benchSide are open (WF report, Dec 1).
+- Gallery rounds (Builder branch agent/frontend-menus-builder-20261201-002b): prototype eb04b94 PASS as baseline (WF-ev6); round 3 PASS at ad30ef9 (tree 49d208d, 8 commits on c81abbf); Kyle's test of ad30ef9 found one defect, panel TOP/ACCEL skipped applySkills; fix tip 957d39d (tree a99d2fe, 9 commits on c81abbf) verified by WF (panel TOP/ACCEL/REACH equal BODY for all 22; suites logic 21/21, browser 60/60 (82/82 with pose module), flow 44/44; G1 400x800 median +0.40 vs control +0.20). Kyle's retest PASS (117/114/3, p95 -0.30 ms). Merge HELD until the pose modules land Dec 3. Evidence: work/HQ-20261201-002.WF/world-frontend-manager/verify-957d39d/.
+- WF-ev26 / WF-ev27 (Dec 2, 9:35-9:36 AM): Job A for the Builder: DUPLICATE_PICK allow, accent white text with colour on fills, RESELECT stay, tests and GALLERY-INTERFACES.md, G1 gate, new commit on 957d39d. Job B: KYL-21 step 1 inventory only (file:line, trigger, text of every transient in-match text) from a fresh worktree on c81abbf; WF verifies independently, then forwards to Kyle; step 2 (deletion) only on WF's go after Kyle answers what the game cannot be played without.
+- First-serve revert (WF-ev12) implemented as a row on the pick screen (52 px at 800x400); the full flow decision is scheduled for Dec 4.
 
 ## Branches, commits and shas
 Walk-on integration builds on kyle/walkon-int @ 62ed4ed; Builder local branches agent/frontend-menus-builder-20261129-001-walkspeed (tip 33b043a) and the a296eec tip (tree 4214d3d4, mbox sha 900909bd). All local, nothing pushed.

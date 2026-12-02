@@ -4,7 +4,7 @@
 - **Department:** Players & Motion (PM)
 - **Reports to:** players-motion-manager
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Claude (painter extraction, portrait panel, gallery data import); Gemini supplies reference stills and colour evidence. Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - `src/players/` (except bodies.js, which is the Anatomy Lab's generated file)
@@ -23,6 +23,10 @@ The text is written to the agent ("you"). Times are ET.
 3. Portrait panel (head-and-shoulders, pixelised) renderable at any yaw — Dec 3.
 4. `tools/grokbot/import_gallery.py` + `src/players/gallery-data.js` (generated) — Dec 4.
 5. Outfit dressing per court + accent colour application with the contrast gate — Dec 5.
+
+## Updates after ORDERS-002.md was written
+- Branch agent/player-artist-20261201-002b: tip d0b605c on ace544c on 8c48d4b; HQ-patch-p2p3-full.mbox (sha256 a00a85cb...dd4062f2) applies on 8c48d4b and was proven to give a pixel diff of 0 against main over 924 frames (792 captured serve, 132 idle). Tests 105 / 102 / 3. Reviews PASS (priorities 2 and 3: HeadPaint extraction, paintHead adapter, Portrait). The Sinner brim fix is portrait-only (opts.brimBehind). Perf phone serve +1.21 ms once under load, -0.14 clean; Kyle's G1 is authoritative.
+- Weak looks, all LEFT FOR RYAN: Nadal's bandana tails over his face in the first third of the near serve in the match (Nadal is the only pro with tails; 12 of 792 frames), Zverev's headband across the eyes in a front view, Kyrgios's cap reads as a fringe. Not started: priority 4 import_gallery.py, 5 outfits, 6 accent colours (accent rule now decided: white text with colour on fills).
 
 ## Branches, commits and shas
 Walk-on paint (HQ-20261129-001.PM.1) is in kyle/walkon-int (walkon-paint.js). The paint test pins the data sha 0390b988 while the landed walkon.json is f0d65dc6 so walkon-paint.test.mjs fails and 29 data tests skip; the fix is a re-pin (expected 31/32, 1 todo, as on the integration branch). Player anatomy (HQ-20261129-002.PM.1): HANDIN Event 22, manager return Event 23, question Event 25. 002 branch to be named agent/player-artist-20261201-002<letter>.

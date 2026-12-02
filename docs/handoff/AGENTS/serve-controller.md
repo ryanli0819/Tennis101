@@ -4,7 +4,7 @@
 - **Department:** Gameplay & Physics (GP)
 - **Reports to:** gameplay-physics-manager
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Claude. Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - `src/serve/control/`
@@ -20,6 +20,9 @@ The text is written to the agent ("you"). Times are ET.
 **PRIORITIES**
 1. Serve-aim per-seat audit (which lines assume the human is the server) — Dec 2 evening.
 2. Serve flow when seat 1 is human (who aims, who gets the pick window) — Dec 3.
+
+## Updates after ORDERS-002.md was written
+- Due Dec 2 evening: per-seat serve audit (GP manager B4).
 
 ## Branches, commits and shas
 r2 audit handed in (playback adds no backward lean: it is already in the stored packages, 40 of 44 at contact; Alcaraz's live default is not Ryan's Video 1 take). Nothing pushed.

@@ -1,19 +1,19 @@
 # Tennis101 HQ handoff pack
 
-Written Dec 1-2, 2026 (Eastern time, ET) for the two AI assistants that will **continue the work**, Claude and Gemini, when Ryan's credits for the current HQ agents run out. Ryan (the CEO, GitHub `ryanli0819`) asked for three things: split the open work between the continuing assistants, keep that split documented on GitHub, and put every agent's information here so nothing is lost.
+Written Dec 1-2, 2026 and refreshed on Dec 2, 2026 (Eastern time, ET) for the two AI assistants that will **continue the work**, Claude and Gemini, when Ryan's credits for the current HQ agents run out. Ryan (the CEO, GitHub `ryanli0819`) asked for three things: split the open work between the continuing assistants, keep that split documented on GitHub, and put every agent's information here so nothing is lost.
 
-**State of this pack:** built from the HQ working files on Kyle's box (Kyle is the HQ executive; the box may not persist) and from `origin/main` at `8c48d4b`. Nothing here changes game code. Every fact carries its source; anything not in a real file is written `unknown`. The Claude / Gemini split is a **proposal**: Ryan or Kyle can change it.
+**State of this pack:** built from the HQ working files on Kyle's box (Kyle is the HQ executive; the box may not persist) and from `origin/main` at `c81abbf` (round 1 of this pack was merged as PR #69; this is refresh r2, information as of **Dec 2, 2026, about 9:50 AM ET**). **The pack is refreshed every time Ryan decides something or a branch merges** (WORKFLOW.md section 9, Ryan's instruction t207u): if the time above is old, treat the pack as stale and check `git log origin/main` first. Nothing here changes game code. Every fact carries its source; anything not in a real file is written `unknown`. The Claude / Gemini split is a **proposal**: Ryan or Kyle can change it.
 
 ## Read in this order
 1. [STANDING-RULES.md](STANDING-RULES.md): Ryan's rules. They override everything else in this folder.
-2. [WORKFLOW.md](WORKFLOW.md): how to test, how to hand code over without GitHub credentials (`git format-patch`), the performance gate, backups.
-3. [TASKS-OPEN.md](TASKS-OPEN.md): every open request from Ryan with its status and the decisions that only Ryan can make.
+2. [WORKFLOW.md](WORKFLOW.md): how to test, how to hand code over without GitHub credentials (`git format-patch`), the performance gate, the refresh rule.
+3. [TASKS-OPEN.md](TASKS-OPEN.md): every open request from Ryan with its status and the decisions that only Ryan can make. [DECISIONS-LOG.md](DECISIONS-LOG.md): what Ryan has already decided (newest first), including what overrides the Dec 1 orders.
 4. Your task list: [CLAUDE-TASKS.md](CLAUDE-TASKS.md) or [GEMINI-TASKS.md](GEMINI-TASKS.md). Each item has an id, a branch or sha, the next step, a due time (ET) and acceptance criteria.
 5. The agent you are taking over: [AGENTS/](AGENTS/) has one file per agent (27 files: Kyle, 5 managers, 21 specialists). Start with the agent whose task you hold.
 6. Full scripts: [ORDERS-002.md](ORDERS-002.md) (the Dec 1 order set: step-by-step script, acceptance criteria and prompt wording for 26 agents) and [PVP-PLAN.md](PVP-PLAN.md) (online PvP plan).
 
 ## How to continue (short form)
-1. `git fetch origin` and check `git ls-remote origin main`. Base all work on the current `main` tip (it was `8c48d4b` at writing).
+1. `git fetch origin` and check `git ls-remote origin main`. Base all work on the current `main` tip (it was `c81abbf` at the Dec 2 refresh).
 2. Run `node --test` first and write down the counts (baseline in WORKFLOW.md section 2).
 3. Pick a task id from your list, read the agent file(s) it names, then read the matching section of ORDERS-002.md.
 4. Put a PRIORITIES list (at most 5 lines, ordered, each with a due time in ET and a file) at the top of your own notes. Re-sort it when anything changes.
@@ -53,7 +53,7 @@ The racket-spectator, match-film-analyst and rules-guide agents exist (they have
 | (nothing) | No HQ org chart, protocol, per-agent file, open-task list or Claude/Gemini split existed before this pack. | This folder is new. |
 
 ## Files in this folder
-`README.md`, `STANDING-RULES.md`, `WORKFLOW.md`, `TASKS-OPEN.md`, `CLAUDE-TASKS.md`, `GEMINI-TASKS.md`, `ORDERS-002.md`, `PVP-PLAN.md`, `AGENTS/*.md`, and `reference/` (the performance harness source and the backup/restore notes, kept as plain text so no test runner picks them up).
+`README.md`, `STANDING-RULES.md`, `WORKFLOW.md`, `TASKS-OPEN.md`, `DECISIONS-LOG.md`, `CLAUDE-TASKS.md`, `GEMINI-TASKS.md`, `ORDERS-002.md`, `PVP-PLAN.md`, `AGENTS/*.md`, and `reference/` (the performance harness source and the speed baseline, kept as plain text so no test runner picks them up).
 
 ## Redactions
 No credentials, tokens, emails, phone numbers, personal data or cloud-agent links are in this folder. Internal bot ids were removed from the copy of the orders. Paths that start with `/workspace` or `/cursor` are on Kyle's box and may not persist.

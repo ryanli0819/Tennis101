@@ -4,7 +4,7 @@
 - **Department:** World & Front-end (WF) (not in agents.json)
 - **Reports to:** world-frontend-manager
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Claude. Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - Rules screen text (exact files: unknown; HQ-20261118-004). Work in work/HQ-20261118-004.WF/rules-guide/

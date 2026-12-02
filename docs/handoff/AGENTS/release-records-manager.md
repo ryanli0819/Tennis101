@@ -5,7 +5,7 @@
 - **Reports to:** kyle-executive
 - **Leads:** `records-release-keeper`, `integration-qa-tester`
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Claude (QA harness, branch ledger, release checklist). Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - `agents/_departments/rr/BRIEF.md` (department brief)
@@ -27,6 +27,7 @@ The text is written to the agent ("you"). Times are ET.
 ## Updates after ORDERS-002.md was written
 - Dec 1, 11:51 PM ET: opened records/2026-12-01/HQ-20261201-002-ORDER-pvp-gallery-pace.md (workstream table 002.A-E); origin/main = 8c48d4b and origin/records/log = 193d6c4 MEASURED; sent ACK to Kyle, ASSIGN RR.1 to the Keeper and RR.2 to QA. Box load 3.74, MemAvailable about 7.7 GiB at that time.
 - Flagged: HQ-20261129-001 Event 36 is stamped about 15 minutes ahead of the clock; the Nov 17 timestamp audit and the racket-hand QA check are not in this order and were not added without Kyle's word.
+- Dec 2: Keeper extends the 002 record with the section index and open decisions; QA baselines before noon Dec 2, harness that evening, release readiness checklist Dec 3 (RR LOG). KYL-21 has a record file started by Kyle (HQ-20261202-001, proposed id): see DECISIONS-LOG.md.
 
 ## Branches, commits and shas
 None. Own log: agents/release-records-manager/LOG.md (HQ copy).

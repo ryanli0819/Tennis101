@@ -4,7 +4,7 @@
 - **Department:** Research & Data (RD)
 - **Reports to:** research-data-manager
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Gemini (film watching, still logging). Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - work/ outputs only (no repo paths recorded): watching plan, per-shot log, route tables, clip-list-007.csv, volley and lefty packages (not in agents.json; created Nov 29, 2026, 9:27 PM ET on Ryan's order t135u, HQ-20261129-005)

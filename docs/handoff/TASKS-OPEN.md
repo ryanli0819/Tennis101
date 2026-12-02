@@ -1,6 +1,6 @@
 # Open requests from Ryan: status, owners, next step
 
-Information as of Dec 1, 2026, about 11:59 PM ET. Sources: HQ records, the Dec 1 order set ([ORDERS-002.md](ORDERS-002.md)), `origin` at `8c48d4b`, and messages relayed to Kyle. **Status words are what the files say; where a file is silent the entry says `unknown`.**
+Information as of Dec 2, 2026, about 9:50 AM ET (refresh r2; r1 of this pack was merged as PR #69). Sources: HQ records, the Dec 1 order set ([ORDERS-002.md](ORDERS-002.md)), `origin/main` at `c81abbf`, and messages relayed to Kyle. Ryan's decisions with dates are in [DECISIONS-LOG.md](DECISIONS-LOG.md). **Status words are what the files say; where a file is silent the entry says `unknown`.**
 
 **About the `KYL-n` labels:** these are Kyle's own task labels. Their mapping to HQ task ids below is the pack author's reading of the HQ records; where the mapping is a guess it says so. The HQ task ids (HQ-YYYYMMDD-nnn) are exact.
 
@@ -9,7 +9,9 @@ Nothing listed here is pushed except what is stated as merged. Only the executiv
 | Label | HQ task id | Request (short) | Status |
 |---|---|---|---|
 | KYL-17 | HQ-20261129-001 | Interactive first-person walk-on | Integrated locally, cannot play yet (data open) |
-| KYL-19 | HQ-20261201-002 (A-E) | Slower players with agility kept; rotating locker-room gallery; PvP | Orders sent Dec 1; first builds due Dec 2-4; decisions pending from Ryan |
+| KYL-19 | HQ-20261201-002 (A-E) | Slower players with agility kept; rotating locker-room gallery; PvP | Gallery tip `957d39d` passed Kyle's retest, held unmerged until pose modules land Dec 3; anchor 0.87 to be applied first (due Dec 3 noon); pace and PvP decisions pending from Ryan |
+| KYL-21 | HQ-20261202-001 (proposed id; no HQ id appears in the files) | Remove all transient in-match text on the match screen | Ordered Dec 2, 9:35 AM ET; step 1 inventory running; nothing deleted yet |
+| KYL-15 | unknown | Viewer clarity (Shelton frames) | Merged as PR #68 |
 | KYL-13 | HQ-20261129-007 | YOLOv11 body chain; whole-body swing | Research in progress; engine work waits on data |
 | KYL-10 | HQ-20261129-005 | Match watching, routes and shot log | Watching plan and first batches delivered; volley/lefty work continues |
 | KYL-11 | HQ-20261129-006 | Wimbledon ball visibility and behind-player cue (mapping is a guess) | Palette merged (#67); ball-cue arms were being rebased; final state unknown |
@@ -37,6 +39,14 @@ Ryan's words (t190u, summarised): both players get full control in PvP; slow all
 | 002.D | Per-court outfits and accent colours (`gallery.json` x 22) | RD manager; Player Scout | First five (Shelton, Tien, Nadal, Sinner, Alcaraz) Dec 3, 6 PM ET; the rest Dec 4-5; clay film Dec 5 |
 | 002.E | PvP: seats and controllers, local hotseat first, online later | GP manager; Controls Designer | Seat-control proposal Dec 2-3; Phase 0 plan Dec 4; **blocked on Ryan's decisions** |
 
+### Status on Dec 2, 2026, about 9:50 AM ET
+- **Anchor 0.87 H (Ryan, Dec 2, 9:34 AM ET): applies to every pro, ships FIRST.** The engine scales every skeleton so that nose-to-ankle = 0.90 H (ESTIMATED, `export_motion.py:76`, constant `NOSE_TO_ANKLE_H` in `src/body/skeleton.js`). The Anatomy Lab and RD found film and Winter (Drillis and Contini) say about 0.87 (ESTIMATED, range 0.86-0.87; Medium confidence on direction, Low on per-pro size; only 4 pros have 3 stills, Tien has 0, 10 of 21 stills are suspect-skew). Effect: every bone length shrinks 3.3-3.6 %, k = k_old x 0.96667, ratios and heights unchanged (Sinner k 0.9374 to 0.9041, Alcaraz 0.9448 to 0.9112, Shelton 0.9004 to 0.8684, Tien 0.9878 to 0.9527, Nadal 0.9789 to 0.9441; full 22-pro table: RD `anchor087/override_table_087.md` on Kyle's box). One overrides step; Engineer's patch (registry stack on `c81abbf` plus a final droppable "anchor 0.87" commit) due Dec 3 noon ET; Racket Coach grip re-check Dec 3 9 AM ET; RD reviews against its table. Task: CLAUDE-TASKS.md C-16.
+- **Gallery (002.B):** Builder branch tip `957d39d1001b01c96c9de6a18777bcd4d85af8b2` (tree `a99d2fe`, 9 commits on `c81abbf`). Panel TOP/ACCEL must use `applySkills` (the same function path as the game); ad30ef9 skipped it (Sinner panel 6.7/22.0 vs in-game 7.33/24.8) and 957d39d fixes it (panel equals BODY for all 22 pros). Kyle's own retest PASS: 0 mismatches, 117 / 114 / 3 tests, p95 -0.30 ms; formula values are kept for pros without ratings. **Held unmerged until the pose modules land Dec 3.** First-serve choice is back on the pick screen (Kyle's ruling; flow decision Dec 4). Decisions Ryan made Dec 2 are being built by the Builder as a new commit on 957d39d: `DUPLICATE_PICK="allow"`, accent = white text with colour on fills, `RESELECT="stay"` (a pro already turned around just stays turned around: no replay, hold or restart). Task: CLAUDE-TASKS.md C-05.
+- **Pose figures (002.C):** the registry for all 22 pros is built (Engineer HEAD `189cd2c`, tests 122/121/0/1). Fils fails one joint-limit test after the neck swap (7 of 601 frames over the 30 degree shoulder limit, peak 30.66 degrees), so Fils shows "No pose data yet" for now (PM ruling). Only one pose id exists (`arms_crossed_shrug`). **Awaiting Ryan: the Fils pose options** (the Engineer's three options plus a second neutral pose; the lettered list (a)-(d) is in Kyle's report to Ryan and is not in the HQ files: unknown here).
+- **Look defects awaiting Ryan** (Player Artist, all left unchanged): Nadal's bandana tails over his face in the match (12 of 792 frames; main's behaviour); Zverev's headband across the eyes in the front view; Kyrgios's cap reads as a fringe.
+- **Outfits and accents (002.D):** Scout's first five `gallery.json` exist as local drafts (Medium confidence); hand-in due Dec 3, 6 PM ET; other 17 Dec 4-5; clay film Dec 5.
+- **Pace (002.A):** Skills Coach due Dec 2, 6 PM ET; builds Dec 3 noon (GP needs them by 8 AM). Sprint benchmark: real ATP match peak about 5.92 +/- 0.19 m/s; game top speeds 6.38-7.63 m/s, so at k 0.90 / 0.85 / 0.80 the range is 5.74-6.87 / 5.42-6.48 / 5.10-6.10 m/s. The pick of k is Ryan's.
+
 Support items: Anatomy Lab joint ranges Dec 2 noon, sprint-speed benchmark Dec 2 6 PM, 17 bone tables Dec 4; QA baselines on main Dec 2 before noon and harness Dec 2 evening; Records Keeper opens the order record Dec 2 AM.
 
 Ryan's own recent tuning on `main` (direct commits from his account with Claude as co-author, outside the HQ records): `4d4d686` (Nov 30: snappier movement, accel 23, brake 30), `6e37cfa` (Nov 30: top speed eases to 35 % at the hitting spot), `c378fa5` (Dec 1: shot accuracy at least 90 % when fresh; tiredness also costs running speed). The pace work must keep that feel (time-to-speed unchanged).
@@ -44,23 +54,30 @@ Ryan's own recent tuning on `main` (direct commits from his account with Claude 
 Facts the work stands on (MEASURED by Kyle's executor in headless Chrome on main `8c48d4b`): all speed numbers come from `bodyStats(P)` (index.html:256-267) and `applySkills`; baseline top speeds Sinner 7.33, Alcaraz 7.64, Federer 6.40 m/s (at k = 0.85: about 6.23, 6.49, 5.44, computed not re-run); only Sinner and Alcaraz have speed/agility ratings (the other 20 are 10/10); the playable roster is 22 pros; the old picker is `src/lockerroom/lockerroom.js` plus start-flow step 3 (`sfLockerdoor`); no three.js/WebGL in the project, the gallery is planned as canvas 2D with the existing software-projected skeleton; no real pro sprint-speed benchmark and no sourced "favourite colour" exists in the repo.
 
 ### Decisions pending from Ryan (agents may not decide these)
-1. **Slowdown factor** `MOVE_PACE`: default 0.85 (GAME-DESIGN); Ryan compares 0.90 / 0.85 / 0.80 builds. Slide distance scales too (recommended yes).
-2. **Gallery roster and duplicates:** all 22 playable pros now (28 researched); may both players pick the same pro? Recommended: 22 now, block duplicates in v1.
-3. **Speed/agility ratings for the 20 pros at default 10/10:** approve the Skills Coach's table after reading its evidence (keep at least today's spread, top x1.19, accel x1.53).
-4. **Pose per player:** default arms-crossed + shrug for all, variants only with a film still or source line, or Ryan names a pose per pro.
-5. **Accent colour policy:** no source names any pro's favourite colour, so the gallery uses a clip garment colour; dark kits (Djokovic, Fritz, Tien, Paul and others) fail legibility. Fills and underline in the kit colour with white text (recommended), or a lightened tint for text only if Ryan says yes.
+Decided by Ryan on Dec 2 (moved to DECISIONS-LOG.md): body-proportion anchor 0.87 H; duplicate picks allowed; accent = white text with colour on fills; RESELECT stay; old locker room deleted with no back-compat; KYL-21.
+1. **Slowdown factor** `MOVE_PACE`: default 0.85 (GAME-DESIGN); Ryan compares 0.90 / 0.85 / 0.80 builds (Dec 3 noon). Slide distance scales too (recommended yes). Use the sprint benchmark above.
+2. **Speed/agility ratings for the 20 pros at default 10/10:** approve the Skills Coach's table after reading its evidence (keep at least today's spread, top x1.19, accel x1.53). Kyle's retest kept the formula values for unrated pros.
+3. **Pose per player:** default arms-crossed + shrug for all, variants only with a film still or source line, or Ryan names a pose per pro.
+4. **Fils pose** (options (a)-(d) in Kyle's report to Ryan; the HQ files show: delete the neck override, scale the targets by arm length, show "No pose data yet", or add a second neutral pose).
+5. **Look defects:** Nadal's tails over his face in the match, Zverev's headband in the front view, Kyrgios's cap.
 6. **Clay outfits:** 15 pros' clay outfit is a copy of hard. Accept "same outfit" where no clay clip exists, or spend film time (about a day, ESTIMATED): five most-played pros first.
 7. **PvP:** (a) static WebRTC ($0, roughly one pair in five cannot connect without a TURN server, ESTIMATED from 2015-17 data) versus a small Cloudflare Worker; (b) online rules: host-authoritative, no pause, no host migration, no AI takeover of a dropped player; (c) what "full control" means: both humans get today's controls (move, split step, slide, slice, serve aim, route pick; hits stay automatic) or a new manual swing button; (d) local hotseat first and the P2 key set.
 8. **3D approach:** canvas 2D with the existing projected skeleton and pixelised portrait, no three.js/WebGL (recommended yes).
-9. **Delete the old locker room** and the `locker-room-designer` entries, no back-compat (Ryan already said so).
+9. **Flow decision** (Dec 4): the start flow after the first-serve revert.
+Not Ryan's: Federer and Fritz hair/headband is sourced data (Kyle: no Ryan decision); the Mensik `top20.json` patch and PM item A (registry versus wiring into `skeleton.js`) are Kyle's.
 Also held for Ryan: walk-on lighting fade time and bench rule (above).
+
+## KYL-21 Remove all transient in-match text (new, Ryan t206u, Dec 2, 2026, 9:35 AM ET)
+Ryan: remove ALL transient text that pops up on the match screen; keep the persistent scoreboard HUD. Kyle's order (WF-ev26), two steps, separate commit on current `main` (`c81abbf`), independent of the gallery:
+1. **Inventory** to Kyle: every transient in-match text with file:line, trigger and text. Running: WF-ev27 gave it to the Menus Builder (fresh worktree of `c81abbf`); WF verifies independently, then forwards to Kyle. Result: unknown (not in the files yet).
+2. **Delete** everything except the persistent scoreboard HUD and anything the game cannot be played without. Ask Kyle for that boundary; do not decide silently. No fallbacks, no dead code. Tests, G1 against main (p95 within +1 ms), zero new per-frame allocations. Starts only on WF's go after Kyle answers. Task: CLAUDE-TASKS.md C-17. Record: the HQ order record for this task is `records/2026-12-02/HQ-20261202-001-ORDER-remove-transient-text.md` on Kyle's box (may not persist).
 
 ## KYL-13 YOLO full-body / whole-body swing (HQ-20261129-007; Ryan t144u)
 Ryan: use the YOLOv11 pose model like the serve clips to read players' movement and swings, and learn whole-body coordination, not only hands; do not add pull-backs that make the game lag.
 - **RD side** (`records/2026-11-29/HQ-20261129-007-ORDER-yolo-body-chain.md`, 106+ events): Phase 0 gate run used yolo11m-pose at imgsz 960. Blind 20-point check (delivered Dec 1, 11:28 PM ET): against the Lab's frozen hand picks MediaPipe was closer in 12 of 16 scorable joints (median 4.6 px vs YOLO 7.9 px; p about 0.08 two-sided, suggestive only; the Lab's own uncertainty 4-7 px; 3 clips, 20 frames, one reader). It does not show YOLO is worse overall. A second reader was delivered (Event 102; numbers not in this pack: unknown). The Lab's two film checks (alcaraz_fh_1, shelton_fh_4) were delivered and passed (Events 104-106).
 - **PM side** (`records/2026-11-29/HQ-20261129-007-ORDER-whole-body-swing.md`): Body Motion Engineer head `9dbf8bd` (milestones 3-4 accepted Dec 1, 10:55 AM ET); feet-integration plan is paper only and waits for RD's serve set and the blind check; Racket Coach on branch `agent/racket-coach-20261129-007` @ `fe9a406`.
 - **Stroke data** (HQ-20261111-008.RD.1): Stroke Motion Analyst local commit `e57b2b8` on `57a4429`, takes 94 -> 95 (rejected 29 -> 28); Kyle ruled fils_bh_4 contact 1612 -> 1621 yes and the half-pose rounding rule adopted; fixups pending; PR #50 open and unpushed.
-- **Next:** SMA fixups Dec 2 AM; lefties package Dec 2, 6 PM; volley batch 1 rows ~noon Dec 2 for the SMA 8 PM milestone; Body Motion Engineer resumes feet integration only after the data lands.
+- **Next:** SMA fixups Dec 2 AM (status unknown); lefties package Dec 2, 6 PM; volley batch 1 rows ~noon Dec 2 for the SMA 8 PM milestone; Body Motion Engineer resumes feet integration only after the data lands.
 
 ## KYL-10 Match watching (HQ-20261129-005; Ryan t135u)
 Ryan: watch real matches on YouTube, find each pro's most recent games, make a watching plan covering all players, learn how bodies move and which routes they hit, record all routes and possibilities. Match Film Analyst created for it. Delivered: watching plan hand-in r1 (Nov 29, 9:57 PM ET), later amendments (most recent film for Federer/Nadal/Kyrgios with the year labelled; match_year column). Continuing: volley batch 1 (Tien, Shelton, Nadal; 5 real volleys each) Dec 2 noon; lefties package and hand-in 2 Dec 2, 6 PM ET; idle-pose stills for the gallery; route tables with n < 20 cells marked "not enough film". Record: `records/2026-11-29/HQ-20261129-005-ORDER-match-film.md`.
@@ -74,7 +91,7 @@ Ryan: on computers keep only the scoreboard for both players, no buttons; add th
 ## Test-clamp fix (waiting for Ryan)
 Since `c378fa5`, `planShot` uses a `clamp` helper that the test sandbox in `tests/shot-routes.test.mjs` does not define, so test 69 fails on main (96/93/3). The patch adds the helper to the sandbox (2 insertions, 1 deletion, one file). Verified: 96/94/2 with the patch. Patch in the store `push/test-clamp-fix/test-clamp-fix.patch` (sha256 `9fecec978f91c43f22c02fce122537e8d4313e6f473a8899cafb960baa488d0b`) and shown in CLAUDE-TASKS.md C-01.
 
-## Open pull requests (public API listing, Dec 1-2, 2026): 20 open
+## Open pull requests (public API listing, Dec 1-2, 2026: 20 open; #68 and #69 merged since, count not re-checked)
 - **#43 (`agent/hq-buildings`) and #44 (`agent/pixel-characters`): never merge.**
 - #65 (`agent/world-frontend-manager-003-r5.1`, draft, WF-reviewed, awaiting Kyle) and #61 (`agent/court-venue-designer-20261118-003-line-snap`, draft) are line-snap work; a later r5.3 was merged as #66, so these two are probably superseded (unverified).
 - #50 stroke motions (data only); the rest (#4, #16, #19-#21, #23-#31, #42) are early Nov PRs from the old nightly team, most never run in a browser; Kyle's Nov 11 plan assigned QA a health table (HQ-20261111-002). Do not merge any without a QA run and Ryan's word.

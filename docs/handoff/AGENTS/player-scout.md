@@ -4,7 +4,7 @@
 - **Department:** Research & Data (RD)
 - **Reports to:** research-data-manager
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Gemini (film and still reading, colour and outfit research, gallery.json). Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - `datasets/footage/`
@@ -29,6 +29,10 @@ The text is written to the agent ("you"). Times are ET.
 3. `gallery.json` for the other 17 — Dec 4–5.
 4. r5 re-issue — Dec 4, 10:00 AM (unchanged).
 
+## Updates after ORDERS-002.md was written
+- Dec 2, 3:13 AM ET (Event 65, reviewed PASS 3:40): mislabelled clips checked (Kyrgios and Nakashima confirmed mislabelled; Fils cannot tell). Local DRAFT of the first five gallery.json (shelton, tien, nadal, sinner, alcaraz) written and parsed, confidence Medium; contrast checks of accent colours against the card background (only Alcaraz passes 4.5; with Ryan's rule of white text and colour on fills this no longer blocks); a desktop capture list in GAPS.md (hand and bag side for Shelton, Tien, Nadal; clay shirts). Due Dec 3 6 PM for the five, Dec 4-5 for the other 17.
+- Open for the Scout: the PM's request (Event 83) for sourced Federer and Fritz hair/headband descriptions (URL per pro, or null with a reason): whether the Scout is on it is unknown in the files. Wimbledon film-look notes due Dec 3 noon; walk-on batch A1 Dec 3 8 PM.
+
 ## Branches, commits and shas
 No git branch recorded. Local work products: work/HQ-20261201-002.RD.1/player-scout/gallery/<id>/gallery.json (to be written); work/HQ-20261129-001.RD.1/player-scout/venue-values/us-open.r5.json (draft built, 810 checks pass; diff vs r4.1 only the intended leaves); Wimbledon film-look notes work/HQ-20261129-001.RD.1/player-scout/evidence/wimbledon-film-look.md (v2 drafted).
 
@@ -37,7 +41,7 @@ The dated PRIORITIES above are the next steps. The full numbered script with acc
 
 ## Files and logs
 - Own log: agents/player-scout/LOG.md
-- HQ work folders that contain a subfolder for this agent (on Kyle's box under the HQ source folder `work/`, may not persist): `HQ-20261111-003.RD.1`, `HQ-20261111-003.RD.3`, `HQ-20261111-003.RD.4`, `HQ-20261111-011.RD.1`, `HQ-20261118-001.RD.1`, `HQ-20261129-001.RD.1`, `HQ-20261129-001.RD.2`, `HQ-20261129-007.RD.6`, `HQ-20261201-002.RD.1`
+- HQ work folders that contain a subfolder for this agent (on Kyle's box under the HQ source folder `work/`, may not persist): `HQ-20261111-003.RD.1`, `HQ-20261111-003.RD.3`, `HQ-20261111-003.RD.4`, `HQ-20261111-011.RD.1`, `HQ-20261118-001.RD.1`, `HQ-20261129-001.RD.1`, `HQ-20261129-001.RD.2`, `HQ-20261129-007.RD.6`, `HQ-20261201-002.RD.1`, `HQ-20261201-002.RD.2`
 - HQ prompt: `prompts/player-scout.md` in the HQ source folder (on Kyle's box).
 
 ## Known gaps

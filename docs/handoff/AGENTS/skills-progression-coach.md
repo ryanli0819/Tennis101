@@ -4,7 +4,7 @@
 - **Department:** Gameplay & Physics (GP)
 - **Reports to:** gameplay-physics-manager
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Claude. Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - `src/skills/`
@@ -23,6 +23,9 @@ The text is written to the agent ("you"). Times are ET.
 1. `MOVE_PACE` change + ratio test + before/after table — Dec 2, 6:00 PM ET.
 2. Speed/agility ratings for all 22 pros (proposal with evidence, GAME-DESIGN) — Dec 3, noon ET.
 3. Three comparison builds k = 0.90 / 0.85 / 0.80 for Ryan — Dec 3.
+
+## Updates after ORDERS-002.md was written
+- MOVE_PACE (002.A) and the ratio test are due Dec 2, 6 PM ET; the three builds k 0.90 / 0.85 / 0.80 are due to the GP manager by 8 AM Dec 3 (GP LOG). The pace k and the ratings table are open for Ryan. No hand-in found as of Dec 2, about 9:50 AM: unknown.
 
 ## Branches, commits and shas
 None active. 002.A branch to be named agent/skills-progression-coach-20261201-002a from main 8c48d4b. Facts it builds on (MEASURED by Kyle's executor): bodyStats at index.html:256-267, applySkills at src/skills/skills.js:46-62, only Sinner and Alcaraz have PLAYER_SKILLS.
