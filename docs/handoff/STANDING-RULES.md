@@ -38,8 +38,11 @@ The only left-handers are **Shelton, Tien and Nadal** (`src/players/handedness.j
 ## 8. Work visibly
 Anything that is looked at (films, stills, renders, the browser) is done visibly on a desktop: one browser at a time, close what you open, box load at most 8 and MemAvailable at least 3 GiB before heavy work, honour any quiet window the managers announce, never kill a process you did not start. Never leave a browser, server or render running when you stop.
 
-## 9. Backups of every version
-Before every push, make a restorable bundle of `origin` (WORKFLOW.md section 5). Never force-push `main`; roll back with a new commit and a PR.
+## 9. A restorable copy of every version
+Before every push, Kyle keeps a restorable copy of `origin` (his own procedure; not documented here). Never force-push `main`; roll back with a new commit and a PR.
 
 ## 10. Open decisions are Ryan's
-Ryan's decisions that are still open are listed in TASKS-OPEN.md ("Decisions pending from Ryan"). Agents and assistants implement them as single named constants and may not decide them.
+Ryan's decisions that are still open are listed in TASKS-OPEN.md ("Decisions pending from Ryan"); the ones he has made are in DECISIONS-LOG.md. Agents and assistants implement open ones as single named constants and may not decide them.
+
+## 11. Keep the hand-off pack current
+The pack in `docs/handoff/` is refreshed every time a decision or merge lands (WORKFLOW.md section 9). Ryan's words (t207u): keep updating the hand-off script for the other AI assistants constantly.

@@ -5,7 +5,7 @@
 - **Reports to:** kyle-executive
 - **Leads:** `body-motion-engineer`, `racket-coach`, `player-artist`
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Claude (code review of src/body, src/racket, src/players; pose and portrait integration). Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - `agents/_departments/pm/BRIEF.md` (department brief)
@@ -28,6 +28,9 @@ The text is written to the agent ("you"). Times are ET.
 ## Updates after ORDERS-002.md was written
 - Dec 1, 11:52 PM ET (record 002 Events 6-7): sent the Body Motion Engineer and the Racket Coach their notes (pose ids, joint names; answers on the RD dates: bone tables Dec 4, first five gallery.json Dec 3 6 PM, the others Dec 4-5, clay film Dec 5, Lab shrug/arms-crossed ranges Dec 2 noon, all ESTIMATED). Artist ACK received.
 - WF asked this manager (via the Player Artist) to re-pin the walk-on paint test to the landed walkon.json (f0d65dc6); PM assigned re-pin and proposed a 0.10 m maximum figure/camera gap with easing in the walk-on motion file (WF Dec 1 message to Kyle).
+- Dec 2, 9:36 AM ET (Events 80-82): ACK of the 0.87 anchor ship-first. One patch on c81abbf: the registry stack (9 commits, tip 189cd2c) plus ONE final commit "anchor 0.87" that can be dropped; due Dec 3 noon. PM recomputes k for all 22 after the weak-key swaps; Fils stays "No pose data yet". Racket Coach re-checks the grip table at the new scale, due Dec 3 9 AM. The same pro may be picked by both players (no registry change). Source: record 002 Events 80-83.
+- Fils ruling (Events 55, 59): option 3 "No pose data yet", a test marked todo, no rescale of targets, no deletion of the neck override. The Engineer's options: (1) delete the neck override line, (2) scale crossed-wrist targets by arm length, (3) show "No pose data yet"; the Engineer leans to a second neutral pose. The lettered options (a)-(d) that Ryan was shown are in Kyle's report to Ryan and are not in the HQ files: unknown here.
+- Reviews passed on Dec 2: Engineer's items A, B, C plus foot-skate (run-cycle fix RETURN 1: no typeof/default; wait for MOVE_PACE); registry for 22 pros HEAD 189cd2c; Artist P2+P3 (ace544c) and its delta (d0b605c). Federer / Fritz hair and headband: PM asked the RD manager (Event 83) whether the Scout is on it; sourced data, no Ryan decision (Kyle).
 
 ## Branches, commits and shas
 No branch of its own. Reviews hand-ins of the Body Motion Engineer (whole-body swing head 9dbf8bd; walk-on motion), the Racket Coach (agent/racket-coach-20261129-007 fe9a406) and the Player Artist.

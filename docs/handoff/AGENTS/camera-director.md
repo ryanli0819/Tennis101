@@ -4,7 +4,7 @@
 - **Department:** Gameplay & Physics (GP)
 - **Reports to:** gameplay-physics-manager
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Claude. Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - `src/camera/`
@@ -23,6 +23,9 @@ The text is written to the agent ("you"). Times are ET.
 3. Gallery carousel camera parameters (turn timing, snap easing, depth scale) — Dec 3.
 4. Per-seat view spec (guest sees itself near; 180° court rotation at the network edge) — Dec 4.
 
+## Updates after ORDERS-002.md was written
+- Dec 2 (Events 40, 43, 74): gallery camera numbers delivered (critically damped spring snap with velocity carry-over, turn starts at 60 % of the snap, TURN_S 0.9 s, FLOOR_RISE 0.10, no camera height or look-at). Re-select ruling: B (hold about 0.23 s then continue) is now SUPERSEDED by Ryan's RESELECT="stay". Walk-on reduced-motion TUNNEL/PHOTO cuts kept as they are. The follow camera at the slower pace waits for the Skills Coach's MOVE_PACE branch (Dec 2, 6 PM); per-seat view Dec 4.
+
 ## Branches, commits and shas
 r4 local tip rebased on b1997f3; only 5 files differ from main; the full suite on the rebased branch had not run (waits for box load < 6; a 30-minute retry routine existed). Branch name: unknown. Push waits for Kyle's check and Ryan's approval.
 
@@ -31,7 +34,7 @@ The dated PRIORITIES above are the next steps. The full numbered script with acc
 
 ## Files and logs
 - Own log: unknown
-- HQ work folders that contain a subfolder for this agent (on Kyle's box under the HQ source folder `work/`, may not persist): `HQ-20261111-011.GP.2`, `HQ-20261118-003.GP.2`, `HQ-20261129-001.GP.1`
+- HQ work folders that contain a subfolder for this agent (on Kyle's box under the HQ source folder `work/`, may not persist): `HQ-20261111-011.GP.2`, `HQ-20261118-003.GP.2`, `HQ-20261129-001.GP.1`, `HQ-20261201-002.GP`
 - HQ prompt: `prompts/camera-director.md` in the HQ source folder (on Kyle's box).
 
 ## Known gaps

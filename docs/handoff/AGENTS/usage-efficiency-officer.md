@@ -4,7 +4,7 @@
 - **Department:** Release & Records (proposed; no bot found)
 - **Reports to:** unknown (ORDERS-002 puts it under Kyle)
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Claude (scripts for the sweep) or Gemini (log review). Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - Nothing in the repo. Read-only box hygiene reports.

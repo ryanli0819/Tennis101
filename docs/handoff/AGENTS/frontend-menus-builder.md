@@ -4,7 +4,7 @@
 - **Department:** World & Front-end (WF)
 - **Reports to:** world-frontend-manager
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Claude. Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - `src/start/`
@@ -27,6 +27,8 @@ The text is written to the agent ("you"). Times are ET.
 
 ## Updates after ORDERS-002.md was written
 - Dec 1, 11:58 PM ET ACK (record 002 Event 2): priorities: (1) gallery prototype Dec 3 noon in src/lockerroom/gallery.js; (2) interface sign-off Dec 3; (3) flow rewrite Dec 4 (src/start/flow.js, index.html); (4) real figures Dec 5-6; (5) walk-on a296eec RETURN first, then park. Duplicate-pick rule and tint stay single constants for Ryan to decide.
+- Branch agent/frontend-menus-builder-20261201-002b: tip 957d39d1001b01c96c9de6a18777bcd4d85af8b2, tree a99d2fe, 9 commits on c81abbf (round 3 tip ad30ef9 plus the applySkills panel fix). Patch files in work/HQ-20261201-002.WF/frontend-menus-builder/gallery-prototype/ (mbox sha256 e7adac48...c1b0, patch sha256 b19caae6...ac51 as logged). node --test: 91 tests, 88 pass, 3 fail (the same 3 as main). Not merged; held until the pose modules land Dec 3.
+- Current assignments (WF-ev27, Dec 2, 9:36 AM): Job A constants and tests (DUPLICATE_PICK="allow", accent white text, RESELECT="stay": a pro already turned around stays turned around, no replay/hold/restart; update OPEN_DECISIONS, tests and GALLERY-INTERFACES.md). Job B KYL-21 step 1 inventory on a fresh worktree of c81abbf. Flow rewrite (step 3 and lockerroom.js deleted, gallery mounted in step 4) is Dec 4; Dec 5-6 real figures wired in.
 
 ## Branches, commits and shas
 Walk-on: agent/frontend-menus-builder-20261129-001-walkspeed, tip 33b043a on 62ed4ed (13 files; mbox sha 27ae7b89, tree b4fb5b4c), PASSED WF review. Own-half bench tip a296eec (tree 4214d3d4, mbox sha 900909bd) is being reworked (RETURN round 1 of 3). Gallery: agent/frontend-menus-builder-20261201-002b to be created from main 8c48d4b (checked with git ls-remote on Dec 1); not started at 11:58 PM ET Dec 1.
@@ -36,7 +38,7 @@ The dated PRIORITIES above are the next steps. The full numbered script with acc
 
 ## Files and logs
 - Own log: agents/frontend-menus-builder/LOG.md (also in the GitHub repo)
-- HQ work folders that contain a subfolder for this agent (on Kyle's box under the HQ source folder `work/`, may not persist): `HQ-20261111-007.WF.1`, `HQ-20261118-001.WF`, `HQ-20261118-002.WF`, `HQ-20261118-004.WF`, `HQ-20261129-001.WF`
+- HQ work folders that contain a subfolder for this agent (on Kyle's box under the HQ source folder `work/`, may not persist): `HQ-20261111-007.WF.1`, `HQ-20261118-001.WF`, `HQ-20261118-002.WF`, `HQ-20261118-004.WF`, `HQ-20261129-001.WF`, `HQ-20261201-002.WF`
 - HQ prompt: `prompts/frontend-menus-builder.md` in the HQ source folder (on Kyle's box).
 
 ## Known gaps

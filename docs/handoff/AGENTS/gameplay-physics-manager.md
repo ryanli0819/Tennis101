@@ -5,7 +5,7 @@
 - **Reports to:** kyle-executive
 - **Leads:** `ball-physicist`, `serve-controller`, `skills-progression-coach`, `controls-designer`, `camera-director`
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Claude (gameplay code, tests, perf gate). Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - `agents/_departments/gp/BRIEF.md` (department brief)
@@ -27,6 +27,8 @@ The text is written to the agent ("you"). Times are ET.
 
 ## Updates after ORDERS-002.md was written
 - Record work folder: work/HQ-20261201-002.GP/gp-manager (order 002 acknowledgement and assignments). Contents not summarised here: unknown.
+- Dec 2, about 4:50 AM ET: sent the five assignments B1 Skills, B2 Ball, B3 Controls, B4 Serve, B5 Camera (files in work/HQ-20261201-002.GP/gp-manager/dm/). Standing due dates: Skills MOVE_PACE + ratio test Dec 2 6 PM; Ball reach before/after Dec 2 evening; Controls seat proposal and Serve per-seat audit Dec 2 evening; three builds k 0.90/0.85/0.80 by 8 AM Dec 3 for Kyle at noon; Camera per-seat view Dec 4; PvP Phase 0 plan Dec 4 (plan only until Ryan answers 7a-7d). No Skills Coach hand-in was found in the files as of Dec 2, about 9:50 AM: unknown.
+- Dec 2, 12:50 AM ET relay (record 002): Camera Director's gallery numbers sent to WF; GP manager reproduced the spring constants (zeta 1, omega 14.583 rad/s, 2 % left at 0.40 s). The body-motion run-cycle foot-skate fix (6c09ca9, parked) waits for MOVE_PACE.
 
 ## Branches, commits and shas
 No branch of its own; reviews the five GP agents. Open reviews at the time of ORDERS-002: Ball r3 non-timing arms (rebased on ef76300), Controls r3 hand-in, Camera r4 (rebased on b1997f3, full suite pending), Serve Controller r2 audit, Skills Coach readiness note.

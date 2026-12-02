@@ -4,7 +4,7 @@
 - **Department:** Gameplay & Physics (GP)
 - **Reports to:** gameplay-physics-manager
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Claude. Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - `src/ball/`
@@ -22,6 +22,9 @@ The text is written to the agent ("you"). Times are ET.
 1. Close ball-visibility r3 (timing window, hand-in) — as scheduled.
 2. 002.A reach/rally measurement before/after — Dec 2 evening (needs B1's branch).
 3. 002.E `SHOT` event design (what the host sends per contact) — Dec 4.
+
+## Updates after ORDERS-002.md was written
+- Due Dec 2 evening: reach before/after on the Skills Coach's branch (GP manager B2). No hand-in found as of Dec 2, about 9:50 AM: unknown.
 
 ## Branches, commits and shas
 Ball-visibility order HQ-20261129-006.GP.1: r3 non-timing arms rebased on ef76300 (after PR #67 merged by Ryan Dec 1, 1:47 PM ET). Branch name: unknown.

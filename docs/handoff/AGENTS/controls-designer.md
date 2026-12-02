@@ -4,7 +4,7 @@
 - **Department:** Gameplay & Physics (GP)
 - **Reports to:** gameplay-physics-manager
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Claude. Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - `src/controls/`
@@ -21,6 +21,9 @@ The text is written to the agent ("you"). Times are ET.
 1. Hand in r3 (re-check done) — Dec 2 AM.
 2. Seat-control proposal (keys, ghosting test, touch policy) — Dec 2 evening.
 3. Stick feel check at the slower pace — Dec 3.
+
+## Updates after ORDERS-002.md was written
+- Due Dec 2 evening: seat-control proposal for PvP (GP manager B3). PvP stays plan-only until Ryan answers 7a-7d.
 
 ## Branches, commits and shas
 r3 hand-in (touch gestures for slide, split step, slice; shot-route compatibility) queued behind a browser re-check. Earlier patches: store push/ctl-002/, push/shot-routes/ (already on main via kyle/shot-routes). Branch name for r3: unknown.

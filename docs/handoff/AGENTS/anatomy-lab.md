@@ -4,7 +4,7 @@
 - **Department:** Research & Data (RD)
 - **Reports to:** research-data-manager
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Gemini (sourced research, measurements from film). Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - `datasets/anatomy/`
@@ -30,6 +30,8 @@ The text is written to the agent ("you"). Times are ET.
 ## Updates after ORDERS-002.md was written
 - Dec 1, 11:58 PM ET ACK (record 002 Event 8): criteria restated: joint ranges Dec 2 noon (shrug, crossed-arm shoulder adduction and internal rotation, elbow flexion, forearm pronation, each with the engine joints.json value and a verdict); sprint benchmark Dec 2, 6 PM (one page, URL, number, conditions, SOURCED, any factor GAME-DESIGN, or "not found" with searches); 17 bone tables Dec 4 (SKELETONS schema, ratios MEASURED where a frontal or side view exists else ESTIMATED with the method named, head-to-ankle within 3 %, unit test, head-to-body ratio and neck length for the Player Artist).
 - Delivered and passed: the two film checks for HQ-20261129-007.PM.checks (alcaraz_fh_1 elbow/wrist; shelton_fh_4 shoulders/hips by the player's own left/right) - HANDIN Event 104, REVIEW-PASS Event 106. The 20 blind joint picks were scored by RD (MediaPipe closer in 12 of 16; b14 was an assignment error: handedness was not given for the left-handed Shelton).
+- Dec 2: anchor check r3 handed in (Events 77-79). Result: nose-to-ankle anchor below 0.90 H, best like-for-like 0.87 H (range 0.86-0.87); Ryan chose 0.87, so the Lab STOOD DOWN the Dec 3 browser pass (Tien has no stills). The Lab withdrew its "other players, not Fils" claim: clip aiXpEnsGYOA follows one player, identified as Fils from the title only. Evidence: work/HQ-20261201-002.RD.2/anatomy-lab/anchor_check/ (measurements_v3.json sha256 88559675...672ce6).
+- Stage A and stage B bone tables delivered (see research-data-manager.md); the Lab's tables are the input of the 0.87 overrides step.
 
 ## Branches, commits and shas
 No git branch recorded. The 17 bone tables go to datasets/players/<id>/body.json via the existing tools in datasets/players/tools/.

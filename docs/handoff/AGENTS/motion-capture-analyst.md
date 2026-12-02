@@ -4,7 +4,7 @@
 - **Department:** Research & Data (RD)
 - **Reports to:** research-data-manager
 - **Continuation owner (PROPOSAL, Ryan/Kyle may change):** Gemini for film checks and turn reference; Claude for viewer code. Proposal only.
-- **Information as of:** Dec 1, 2026, about 11:59 PM ET (HQ files and the Dec 1 messages relayed to Kyle). Anything newer is not in this pack.
+- **Information as of:** Dec 2, 2026, about 9:50 AM ET (HQ files and the messages relayed to Kyle; refreshed every time a decision or merge lands, see ../WORKFLOW.md section 9). Anything newer is not in this pack.
 
 ## What it owns
 - `src/serve/motion/`
@@ -24,6 +24,9 @@ The text is written to the agent ("you"). Times are ET.
 1. Respond to Kyle's r5 test (return or accept).
 2. Turn-around reference check for the gallery: does MediaPipe/YOLO 3D give a trustworthy yaw about the vertical axis for a standing person turning? (ESTIMATED value of the check: decides whether any film can validate the turn animation) — Dec 3.
 
+## Updates after ORDERS-002.md was written
+- Dec 2: RD.2 handed in (retired the 25 Nakashima records from nakashima_dpHVCmdQzL4 and the Kyrgios key rKhZQVPkM5w; both clips were mislabelled). RD.3 turn-around check handed in and reviewed PASS: verdict CANNOT MEASURE (only 1 clean turn, at most 4 under the loosest reading; at least 5 needed; yaw jitter p95 about 11-15 deg), so the turn duration stays GAME-DESIGN 0.8-1.0 s. Source: work/HQ-20261201-002.RD.3/motion-capture-analyst/RESULT.md. Viewer-clarity r5 was merged (PR #68).
+
 ## Branches, commits and shas
 Viewer clarity rounds (HQ-20261201-001, Ryan: make the visualisation clearer, Shelton frames glitching): r5 commit 9e43627 on c378fa5 (6 commits; viewer.html modified; new tools dump_runtime.js, scan_serves.py, serve-qa.js; tests viewer-smoke 26/26, pytest 9). Kyle tested PASS (Dec 1, about 7:55 PM ET) and the patches went to main as PR #68 (main 8c48d4b). Patches: store push/viewer-r5/ with SHA256.txt.
 
@@ -32,7 +35,7 @@ The dated PRIORITIES above are the next steps. The full numbered script with acc
 
 ## Files and logs
 - Own log: agents/motion-capture-analyst/LOG.md
-- HQ work folders that contain a subfolder for this agent (on Kyle's box under the HQ source folder `work/`, may not persist): `HQ-20261111-003.RD.2`, `HQ-20261111-003.RD.3`, `HQ-20261111-003.RD.5`, `HQ-20261111-010.RD.1`, `HQ-20261118-001.RD.2`, `HQ-20261129-007.RD.2`, `HQ-20261129-007.RD.5`, `HQ-20261201-001.RD.1`, `HQ-20261201-001.RD.2`, `HQ-20261201-001.RD.3`, `HQ-20261201-001.RD.4`
+- HQ work folders that contain a subfolder for this agent (on Kyle's box under the HQ source folder `work/`, may not persist): `HQ-20261111-003.RD.2`, `HQ-20261111-003.RD.3`, `HQ-20261111-003.RD.5`, `HQ-20261111-010.RD.1`, `HQ-20261118-001.RD.2`, `HQ-20261129-007.RD.2`, `HQ-20261129-007.RD.5`, `HQ-20261201-001.RD.1`, `HQ-20261201-001.RD.2`, `HQ-20261201-001.RD.3`, `HQ-20261201-001.RD.4`, `HQ-20261201-002.RD.2`, `HQ-20261201-002.RD.3`
 - HQ prompt: `prompts/motion-capture-analyst.md` in the HQ source folder (on Kyle's box).
 
 ## Known gaps
