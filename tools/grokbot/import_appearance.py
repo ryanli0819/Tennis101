@@ -46,16 +46,19 @@ def convert(d, pid):
     if not hexok(hw.get("hex")): errs.append("headwear.hex")
     if errs: return None, errs
     keep = pid in KEEP_LOOK
+    low = d.get("confidence") == "low"   # low confidence: hair and headwear are reported, never drawn over the hand-made look
     if d.get("skinHex"): out["skin"] = d["skinHex"]
-    if h.get("hex") and not keep: out["hair"] = [h["hex"], h["hex"], h.get("highlightHex") or h["hex"]]
-    if not keep:
+    if h.get("hex") and not keep and not low: out["hair"] = [h["hex"], h["hex"], h.get("highlightHex") or h["hex"]]
+    if not keep and not low:
         out["hairStyle"] = {"texture": h["texture"], "braids": bool(h.get("braids")), "top": h.get("lengthTop") or "short",
                             "sides": h.get("lengthSides") or "short", "volume": h.get("volume") or "some"}
         hk = HEAD[hw["kind"]]
         look = {"cap": None, "band": None, "tails": False, "bandThick": False}   # the researched headwear replaces the old one
         if hk:
             if "cap" in hk: look["cap"] = hk["cap"]
-            if hk.get("band"): look["band"] = hw.get("hex") or "#f4f4f0"   # band colour unknown: drawn white, said in the report
+            if hk.get("band"):
+                if hw.get("hex"): look["band"] = hw["hex"]
+                else: del look["band"]   # colour unknown: keep the hand-made band (no default colour)
             if hk.get("tails"): look["tails"] = True
             if hk.get("thick"): look["bandThick"] = True
         look["long"] = h.get("lengthTop") in ("long", "shoulder") or h.get("lengthSides") in ("long", "shoulder")

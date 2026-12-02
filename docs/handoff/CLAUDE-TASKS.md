@@ -8,7 +8,8 @@ Each task: **[ ] id**, the HQ agent(s) whose file to read, current branch/sha, n
 
 ## A. Land first
 
-**[ ] C-01 Test-clamp fix.** Agent file: [integration-qa-tester](AGENTS/integration-qa-tester.md).
+**[x] C-01 Test-clamp fix.** Agent file: [integration-qa-tester](AGENTS/integration-qa-tester.md).
+- **Done locally (Claude, Dec 2):** commit `cf5248b` on branch `claude/handoff-c01-c16` (from `main` `b2b3162`), exactly the diff above. NOT RUN: `node --test` (Node is not installed on Ryan's Mac); Kyle to run it. Not pushed.
 - Branch/sha: new branch from `main`; patch in the store `push/test-clamp-fix/test-clamp-fix.patch` (sha256 `9fecec978f91c43f22c02fce122537e8d4313e6f473a8899cafb960baa488d0b`). Waiting for Ryan's approval.
 - Next step: after Ryan's yes, apply and run `node --test`. The change adds `clamp` to the sandbox in `tests/shot-routes.test.mjs`:
 ```diff
@@ -19,13 +20,15 @@ Each task: **[ ] id**, the HQ agent(s) whose file to read, current branch/sha, n
 - Due: when Ryan approves.
 - Acceptance: only `tests/shot-routes.test.mjs` changes (2 insertions, 1 deletion); `node --test` gives 96 / 94 / 2 (the two serve-motion failures remain); tell Kyle the new expected counts (96 / 94 / 2).
 
-**[ ] C-16 Body-proportion anchor 0.87 H on all 22 pros (Ryan, Dec 2, 9:34 AM ET; ships FIRST).** Agent files: [body-motion-engineer](AGENTS/body-motion-engineer.md), [players-motion-manager](AGENTS/players-motion-manager.md), [research-data-manager](AGENTS/research-data-manager.md), [anatomy-lab](AGENTS/anatomy-lab.md), [racket-coach](AGENTS/racket-coach.md).
+**[~] C-16 Body-proportion anchor 0.87 H on all 22 pros (Ryan, Dec 2, 9:34 AM ET; ships FIRST).** Agent files: [body-motion-engineer](AGENTS/body-motion-engineer.md), [players-motion-manager](AGENTS/players-motion-manager.md), [research-data-manager](AGENTS/research-data-manager.md), [anatomy-lab](AGENTS/anatomy-lab.md), [racket-coach](AGENTS/racket-coach.md).
+- **Done for main's two tables (Claude, Dec 2):** commit `4f7dfd8` on `claude/handoff-c01-c16`: `NOSE_TO_ANKLE_H` 0.87 with the ESTIMATED label, skeleton test asserts 0.87, cache tag `skeleton.js?v=0.14.3`. MEASURED in the browser: Sinner k 0.9062 (was 0.9374), Alcaraz k 0.9133 (was 0.9448); lowest foot point over ~38k serve frames: Sinner 0.038 m (0.90: 0.019), Alcaraz -0.034 m (0.90: -0.036, a pre-existing dip). **Discrepancy:** DECISIONS-LOG gives Sinner 0.9041 / Alcaraz 0.9112, but 0.9374 x 0.96667 = 0.9062 and 0.9448 x 0.96667 = 0.9133; the log's numbers likely use the Engineer's swapped ratios. The other 20 tables and `gallery-skeletons.js` live only on the Engineer's branch (not on GitHub). Not run: `node --test`, perf gate, before/after screenshots (pane hidden). Not pushed.
 - Branch/sha: Engineer's `agent/body-motion-engineer-20261201-002c`, registry HEAD `189cd2c` (9 commits on `c81abbf`); the anchor goes in as ONE extra final commit "anchor 0.87" that can be dropped, so Kyle can take either the registry or the anchor alone.
 - Next step: set `NOSE_TO_ANKLE_H` in `src/body/skeleton.js` from 0.90 to 0.87 (comment: ESTIMATED, range 0.86-0.87, cite the Lab's 21 stills and Winter Fig 4.1) and apply it to main's Sinner and Alcaraz tables and to the stage A/B tables of the other 20 pros in ONE overrides step; regenerate `gallery-skeletons.js`; pin new shas; recompute k from the final ratios after the weak-key swaps (k_new = k_old x 0.96667; Fils after the neck swap 0.9545, not the raw 1.0033). Check every dependent with a number: `fitWorld`, foot contact with the ground (all 22 at idle and mid-stride), racket reach and contact height (Sinner, Alcaraz, Shelton, Tien), serve and stroke poses, walk-on figure-to-camera gap at most 0.10 m, and the Fils shoulder check (7 of 601 frames over 30 degrees today). If main's SKELETONS changes match pixels, show before/after Sinner and Alcaraz (serve, forehand, idle) at 400x800 DPR 2; the golden hash is expected to change.
 - Due: Dec 3, noon ET (Racket Coach grip re-check Dec 3 9 AM; Lab and RD review against `override_table_087`). Ryan will test it himself.
 - Acceptance: the anchor constant is 0.87 and is the only scale change; every bone length and k equals RD's table within 0.0005 m / 0.0002; heights, ratios (outside the weak-key swaps), pelvis and angles byte-identical to the pinned stage A/B files; labels say ESTIMATED with the range; no missing-key fallback; gallery panel and in-game values both read the new k; perf p95 within +1 ms of main (ABBA, at least 4 passes, with a main-vs-main control) and no new per-frame allocation. Fils stays "No pose data yet".
 
-**[ ] C-17 KYL-21 remove all transient in-match text (Ryan, Dec 2, 9:35 AM ET).** Agent file: [world-frontend-manager](AGENTS/world-frontend-manager.md), [frontend-menus-builder](AGENTS/frontend-menus-builder.md).
+**[~] C-17 KYL-21 remove all transient in-match text (Ryan, Dec 2, 9:35 AM ET).** Agent file: [world-frontend-manager](AGENTS/world-frontend-manager.md), [frontend-menus-builder](AGENTS/frontend-menus-builder.md).
+- **Step 1 done (Claude, Dec 2):** inventory of 15 transient texts with file:line, trigger and exact text in [reports/C-17-transient-text-inventory.md](reports/C-17-transient-text-inventory.md), with a proposal for the boundary. Step 2 waits for Ryan or Kyle.
 - Branch: a new branch from the current `main` (name unknown), ONE separate commit, independent of the gallery.
 - Next step: (1) inventory every transient text on the match screen (file:line, trigger, exact text) and give it to Kyle; the Builder is running it (WF-ev27), result unknown; (2) after Kyle says what the game cannot be played without, delete everything else except the persistent scoreboard HUD. Do not decide the boundary silently.
 - Due: step 1 as soon as possible; step 2 on Kyle's answer.
@@ -39,7 +42,8 @@ Each task: **[ ] id**, the HQ agent(s) whose file to read, current branch/sha, n
 
 ## B. Pace, gallery, poses (KYL-19)
 
-**[ ] C-03 002.A `MOVE_PACE` slowdown.** Agent files: [skills-progression-coach](AGENTS/skills-progression-coach.md), [gameplay-physics-manager](AGENTS/gameplay-physics-manager.md), [ball-physicist](AGENTS/ball-physicist.md), [camera-director](AGENTS/camera-director.md).
+**[~] C-03 002.A `MOVE_PACE` slowdown.** Agent files: [skills-progression-coach](AGENTS/skills-progression-coach.md), [gameplay-physics-manager](AGENTS/gameplay-physics-manager.md), [ball-physicist](AGENTS/ball-physicist.md), [camera-director](AGENTS/camera-director.md).
+- **Change done (Claude, Dec 2):** commit `53fa6ff` on `claude/handoff-c01-c16`, the four lines only, `MOVE_PACE = 0.85` (GAME-DESIGN). MEASURED in the browser for all 22: top/accel/brake = 0.85 x BASELINE-speeds.json within its rounding (worst relative 2.6e-4), top/accel ratio unchanged (so t90 unchanged), reach unchanged. Not done: `tests/pace-ratios.test.mjs` (no Node here), the 0.90/0.80 builds, rally stats, perf gate. Separate commit so it can be dropped.
 - Branch: `agent/skills-progression-coach-20261201-002a` from the current `main` (not started).
 - Next step: add `const MOVE_PACE = 0.85;` above `bodyStats` (index.html near line 254) and multiply `top`, `accel`, `brake` and the slide distance (index.html near line 1879) by it; nothing else changes (ORDERS-002.md section 0.2). Build 0.90 / 0.85 / 0.80 for Ryan to compare.
 - Due: change and ratio test Dec 2, 6:00 PM; three builds Dec 3, noon.
@@ -82,6 +86,11 @@ Each task: **[ ] id**, the HQ agent(s) whose file to read, current branch/sha, n
 **[ ] C-15 Push gate (every push; executive only).** Verify tree hashes, run tests and the perf gate, keep the restorable copy Ryan requires (Kyle's own procedure), then push. Never force-push main.
 
 **[ ] C-18 Housekeeping.** Triage the 20 open PRs with Kyle (TASKS-OPEN.md); never merge #43 and #44; keep `records/log` fast-forward only; keep `agents/README.md` honest (it still describes the old nightly team: ask Ryan before editing, files under Kyle's ownership need Ryan's OK).
+
+## E. Grokbot appearance research (picked up by Claude, Dec 2)
+- Grokbot (outside agent, `agents/grokbot/`) was assigned on Nov 29 and never delivered: no `appearance.grok.json` existed and `looks.research.js` was empty.
+- Claude took over the research on Dec 2 (four research batches, web sources only; colour hexes stay `null` unless a source states them, per STANDING-RULES 1). Answers: `datasets/players/<id>/appearance.grok.json`.
+- Importer fixed (commit `83f2fc8`): research is merged over `looks.js` (a null keeps the hand-made value); Sinner's and Alcaraz's looks stay Ryan's calls.
 
 ## Working agreement with Gemini
 - Gemini writes data and research files (`gallery.json`, bone tables, clip lists, stills notes). Claude imports them through generators that fail on a missing file; Claude never invents a value to fill a gap.
