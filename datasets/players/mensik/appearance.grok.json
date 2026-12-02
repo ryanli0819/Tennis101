@@ -1,0 +1,123 @@
+{
+ "id": "mensik",
+ "name": "Jakub Mensik",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2025-26",
+  "why": "Active player; Miami 2025 champion, RG 2026 semi-finalist, US Open 2026 mixed doubles champion."
+ },
+ "heightM": 1.96,
+ "weightKg": null,
+ "heightSource": "https://en.wikipedia.org/wiki/Jakub_Menšík lists 1.96 m (roster says 1.93 m: contradiction, ATP profile did not render for the fetcher to settle it); weight not listed",
+ "build": {
+  "frame": "athletic",
+  "shoulders": "broad",
+  "limbs": "long",
+  "notes": "Tall; if 1.96 m he matches Fritz. 'Broad' per Ryan's brief; no source measures it (low confidence)."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "straight",
+  "braids": false,
+  "lengthTop": "short",
+  "lengthSides": "short",
+  "volume": "some",
+  "hex": null,
+  "highlightHex": null,
+  "style": "Short brown hair per the Appearance Scout; no opened source describes it. Low confidence.",
+  "visibleUnderHeadwear": "sides and back"
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null
+ },
+ "headwear": {
+  "kind": "cap-backward",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": "on the crown",
+  "howOften": "unknown",
+  "notes": "Only evidence of a cap: Ryan's Laver Cup clip (white cap; looks.js has it backwards) and an eBay listing of a signed black adidas tennis hat from the US Open. No public source states the direction or how often he wears one; direction kept from looks.js, low confidence."
+ },
+ "accessories": [],
+ "racket": {
+  "brand": "Wilson",
+  "line": "Blade 98 (18x20) v9",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": "https://prod.tennis.com/news/articles/geared-up-jakub-mensik-is-serving-notice-with-wilson-and-adidas",
+  "notes": "Tennis.com (27 May 2025): Wilson Blade 98 18x20 v9, adidas apparel, adidas Ubersonic 5 shoes; colours not given. Matches rackets.js."
+ },
+ "outfits": {
+  "hard": {
+   "event": "US Open 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "adidas. Coordinated outfits with Muchova in the US Open 2026 mixed doubles (AP); Appearance Scout notes a maroon/pink look (fits the adidas New York palette, unconfirmed). Laver Cup (Ryan's clip): Team Europe blue, white cap, white shorts."
+  },
+  "clay": {
+   "event": "Roland-Garros 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Not found."
+  },
+  "grass": {
+   "event": "Wimbledon 2026",
+   "trim": null,
+   "notes": "All white (dress code). Trims not found."
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": null,
+  "withRacket": false,
+  "steps": [],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=K4ux1KA3GvU",
+  "notes": "Searched for his bounce count: no source states it. Video is a slow-motion serve clip found by search, not watched; no verified timestamp."
+ },
+ "signatureGestures": [
+  "arms up and a wide smile after big wins (Appearance Scout, unverified here)"
+ ],
+ "exaggerate": [
+  "tall, long-armed body with a very high toss",
+  "cap (white in Ryan's Laver Cup clip)",
+  "short brown hair"
+ ],
+ "confidence": "low",
+ "sources": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Jakub_Men%C5%A1%C3%ADk",
+   "shows": "height 1.96 m, right-handed, two-handed backhand"
+  },
+  {
+   "url": "https://prod.tennis.com/news/articles/geared-up-jakub-mensik-is-serving-notice-with-wilson-and-adidas",
+   "shows": "Wilson Blade 98 18x20 v9, adidas apparel and Ubersonic 5 shoes"
+  },
+  {
+   "url": "https://www.ebay.com/itm/187076944073",
+   "shows": "signed black adidas tennis hat from the US Open (listing; weak evidence he wears caps)"
+  },
+  {
+   "url": "https://www.local10.com/sports/2026/08/27/karolina-muchova-and-jakub-mensik-win-the-us-open-mixed-doubles-championship/",
+   "shows": "US Open 2026 mixed doubles title; coordinated outfits with Muchova"
+  },
+  {
+   "url": "https://www.tennisnerd.net/gear/racquets/what-racquets-do-the-atp-top-100-use-in-2026-a-full-brand-and-model-breakdown/68641",
+   "shows": "Mensik with his Wilson Blade (2026)"
+  }
+ ]
+}

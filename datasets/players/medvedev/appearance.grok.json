@@ -1,0 +1,128 @@
+{
+ "id": "medvedev",
+ "name": "Daniil Medvedev",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2025-26",
+  "why": "Active player; Lacoste kits of 2025-26."
+ },
+ "heightM": 1.98,
+ "weightKg": 83,
+ "heightSource": "https://tenniscompanion.org/players/male/height-and-weight/ (1.98 m, 83 kg; roster says 82 kg; ATP profile did not render for the fetcher)",
+ "build": {
+  "frame": "lanky",
+  "shoulders": "narrow",
+  "limbs": "long",
+  "notes": "Same height as Zverev (1.98 m) but about 7 kg lighter (83 vs 90 kg on the same table): the thinner, lankier of the two. No source measures shoulder width; 'narrow' follows the weight gap and Ryan's brief, confidence low."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "straight",
+  "braids": false,
+  "lengthTop": "short",
+  "lengthSides": "short",
+  "volume": "flat",
+  "hex": null,
+  "highlightHex": null,
+  "style": "Short; he cut it shorter in 2021 ('thought about cutting my hair and making it shorter'). No 2025-26 source on styling or colour found (brown per Ryan's brief). Texture is a low-confidence pick.",
+  "visibleUnderHeadwear": "all (no headwear)"
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null
+ },
+ "headwear": {
+  "kind": "none",
+  "hex": null,
+  "widthCm": 0,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": null,
+  "howOften": "no source mentions headwear for him",
+  "notes": "Searched 2025-26 kit coverage (SI, Lacoste, Tennis Warehouse): no headband or cap mentioned."
+ },
+ "accessories": [],
+ "racket": {
+  "brand": "Tecnifibre",
+  "line": "T-Fight (305S)",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": "https://prod.tennis.com/news/articles/tecnifibre-pays-tribute-iga-swiatek-daniil-medvedev-t-fight-id-collection",
+  "notes": "Tennis.com (26 Jul 2025): he plays the T-Fight 305S; standard Tecnifibre frames are 'predominantly white'; the 2025 T-Fight ID edition is blue with green accents and flame motifs. rackets.js paints him black with white and a red touch: contradicts the white (standard) / blue (ID) paint in this source. 2026 paint not found."
+ },
+ "outfits": {
+  "hard": {
+   "event": "US Open 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "US Open 2026 kit colour not found. Lacoste's New York collection page (2025) says his wardrobe is all black or black with gold piping. Ryan's Indian Wells clip: navy shirt, black shorts with a blue stripe."
+  },
+  "clay": {
+   "event": "Roland-Garros 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "SI (19 May 2026): Lacoste RG 2026 kit 'awash in shades of light and deep blue'. RG 2025 for reference: pale green and mauve ('Malva') gradient polo, navy shorts (SI, 16 Apr 2025)."
+  },
+  "grass": {
+   "event": "Wimbledon 2026",
+   "trim": null,
+   "notes": "All white (dress code); Team Lacoste at the London Slam per Lacoste. Trims not found."
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": null,
+  "withRacket": false,
+  "steps": [],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=IRZzrTfUfwA",
+  "notes": "Searched for his bounce count, towel use and ball-on-racket habit: no source states them. The video is a back-view slow-motion serve clip (US Open 2021) found by search, not watched; no verified timestamp."
+ },
+ "signatureGestures": [
+  "underarm serve as a tactic (ATP Finals vs Zverev)",
+  "plays to/trolls the crowd (US Open)"
+ ],
+ "exaggerate": [
+  "very tall and thin: longest, skinniest limbs in the game",
+  "narrow torso next to Zverev at the same height",
+  "short plain hair, no headwear"
+ ],
+ "confidence": "low",
+ "sources": [
+  {
+   "url": "https://tenniscompanion.org/players/male/height-and-weight/",
+   "shows": "1.98 m / 83 kg vs Zverev 1.98 m / 90 kg"
+  },
+  {
+   "url": "https://www.si.com/onsi/serve/style/lacoste-unveils-2026-roland-garros-collection",
+   "shows": "RG 2026 Lacoste kit in shades of light and deep blue (19 May 2026)"
+  },
+  {
+   "url": "https://www.si.com/onsi/serve/style/daniil-medvedev-2025-french-open-lacoste-outfit-revealed",
+   "shows": "RG 2025: pale green and mauve polo, navy shorts"
+  },
+  {
+   "url": "https://prod.tennis.com/news/articles/tecnifibre-pays-tribute-iga-swiatek-daniil-medvedev-t-fight-id-collection",
+   "shows": "T-Fight 305S; standard frames predominantly white; ID edition blue with green accents"
+  },
+  {
+   "url": "https://www.lacoste.com/us/news-sports/team-and-collections-at-the-new-york-tournament.html",
+   "shows": "New York 2025: wardrobe all black or black with gold piping (search snippet)"
+  },
+  {
+   "url": "https://www.tennis365.com/tennis-videos/watch-daniil-medvedev-smart-underarm-serve-atp-finals",
+   "shows": "underarm serve against Zverev at the ATP Finals"
+  }
+ ]
+}

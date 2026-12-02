@@ -1,0 +1,139 @@
+{
+ "id": "tien",
+ "name": "Learner Tien",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2025-26",
+  "why": "Active player; kit seen in Ryan's clips (Miami: orange cap, all white; practice: black shirt, neon-yellow shorts) plus 2026 gear pages."
+ },
+ "heightM": 1.8,
+ "weightKg": 73,
+ "heightSource": "https://www.mallorcachampionships.com/en/players/learner-tien/t0ha (ATP-hosted tournament player page: 5'11\" (180 cm), 160 lbs (73 kg)). Zverev on the same site: 198 cm (https://www.mallorcachampionships.com/en/players/alexander-zverev/z355): a gap of 18 cm.",
+ "build": {
+  "frame": "slim",
+  "shoulders": "average",
+  "limbs": "average",
+  "notes": "Shortest of the roster at 1.80 m (with Davidovich Fokina, also 180 cm on ATP data); 18 cm below Zverev/Medvedev. Left-handed, two-handed backhand (ATP H2H page via search, ausopen.com, tenniscompanion)."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "straight",
+  "braids": false,
+  "lengthTop": "medium",
+  "lengthSides": "short",
+  "volume": "some",
+  "hex": null,
+  "highlightHex": null,
+  "style": "black, thick on top, shorter at the sides (Ryan's practice back-view still); under a forward cap in Miami",
+  "visibleUnderHeadwear": "sides and back",
+  "confidence": "low",
+  "notes": "No public source describes his hair; from Ryan's stills only. No source states this colour and no photo was sampled for a hex, so the hex is null (no-fabrication rule)."
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null
+ },
+ "headwear": {
+  "kind": "cap-forward",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": "peak forward over the eyes",
+  "howOften": "orange cap worn forward in Ryan's Miami Open clip; tenniscompanion lists adidas hats in his kit. Bare-headed in Ryan's practice clip.",
+  "confidence": "low",
+  "notes": "orange in words (Miami); hex null. No glasses seen."
+ },
+ "accessories": [
+  {
+   "kind": "wristband",
+   "side": null,
+   "hex": null,
+   "notes": "orange wristband (Miami clip); adidas sweatbands per tenniscompanion. Side not confirmed."
+  }
+ ],
+ "racket": {
+  "brand": "Wilson",
+  "line": "Ultra v5 paint (pro stock Ultra 98 16x19 underneath per tenniscompanion; long-time Blade user before Paris Masters Oct 2025)",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": null,
+  "notes": "Endorsed Ultra 100 v5 in bright blue (tenniscompanion; Ultra v5 colour 'Electric Indigo' per Amer Sports). Strings Luxilon ALU Power, silver; white overgrip (tenniscompanion, from match photos). Miami still shows a blue frame. Matches src/players/rackets.js (wilson-ultra)."
+ },
+ "outfits": {
+  "hard": {
+   "event": "Miami Open (Ryan's clip) / practice",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Miami: white shirt, white shorts, orange socks, orange cap, orange wristband, white shoes. Practice: black shirt, neon-yellow shorts, white shoes. Apparel and shoes adidas (Defiant Speed 2) per tenniscompanion / Tennis Warehouse. US Open 2026 kit not found. No source states this colour and no photo was sampled for a hex, so the hex is null (no-fabrication rule)."
+  },
+  "clay": {
+   "event": "Roland-Garros 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": null,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "not found (searched; not mentioned)"
+  },
+  "grass": {
+   "event": "Wimbledon 2026",
+   "trim": null,
+   "notes": "all white (dress code); trims not researched"
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": "right",
+  "withRacket": false,
+  "steps": [
+   {
+    "action": "bounce the ball with the right (non-racket) hand (count not found)",
+    "durationS": null
+   }
+  ],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=w_C7WCf0Q2Y",
+  "notes": "Video: 'Learner Tien - Next-Gen Star [4K Slow-Motion]' (Slow-Mo Tennis), title verified via YouTube oEmbed; serve part, no timestamp checked. bounceHand: right because he is left-handed (racket in the left). Bounce counts: searched, none stated -> null."
+ },
+ "signatureGestures": [
+  "quiet fist pump, little reaction between points (appearance.json personality)",
+  "hands raised after his US Open 2026 3rd-round win (USTA SoCal photo caption, via search)"
+ ],
+ "exaggerate": [
+  "shortest body in the roster (1.80 m), left-handed",
+  "forward cap in a bright colour",
+  "calm, unchanging expression"
+ ],
+ "confidence": "low",
+ "sources": [
+  {
+   "url": "https://www.mallorcachampionships.com/en/players/learner-tien/t0ha",
+   "shows": "ATP player data: 180 cm, 73 kg"
+  },
+  {
+   "url": "https://www.mallorcachampionships.com/en/players/alexander-zverev/z355",
+   "shows": "ATP player data for Zverev: 198 cm (18 cm gap)"
+  },
+  {
+   "url": "https://tenniscompanion.org/players/gear/learner-tien/",
+   "shows": "racquet (Ultra v5 paint, bright blue), silver strings, white overgrip, adidas apparel/hats/sweatbands, left-handed, 180 cm"
+  },
+  {
+   "url": "https://www.tennis-warehouse.com/Learner_Tien/catpage-LEARNTIEN.html",
+   "shows": "player gear page: Wilson Ultra 100 v5, adidas Defiant Speed 2 shoes, adidas apparel"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=w_C7WCf0Q2Y",
+   "shows": "Tien 4K slow motion, serve part"
+  }
+ ]
+}

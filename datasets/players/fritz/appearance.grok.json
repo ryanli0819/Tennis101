@@ -1,0 +1,128 @@
+{
+ "id": "fritz",
+ "name": "Taylor Fritz",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2025-26",
+  "why": "Active player; BOSS kits since Indian Wells 2025."
+ },
+ "heightM": 1.96,
+ "weightKg": 86,
+ "heightSource": "https://tenniscompanion.org/players/male/height-and-weight/ (1.96 m, 86 kg)",
+ "build": {
+  "frame": "athletic",
+  "shoulders": "broad",
+  "limbs": "long",
+  "notes": "2 cm shorter than Zverev/Medvedev; 86 kg sits between Medvedev (83) and Zverev (90). Broad shoulders per the Appearance Scout's notes and Ryan's brief; no source measures it."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "straight",
+  "braids": false,
+  "lengthTop": "short",
+  "lengthSides": "short",
+  "volume": "some",
+  "hex": null,
+  "highlightHex": null,
+  "style": "Short. Natural colour is dark/brown: he bleached it platinum in Oct 2024 and dyed it back to natural within a month (Tennis.com, before the 2024 ATP Finals). No 2025-26 colour change found. Texture is a low-confidence pick.",
+  "visibleUnderHeadwear": "top above the band and the sides"
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null
+ },
+ "headwear": {
+  "kind": "headband",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": "forehead",
+  "howOften": "his 'signature headband' (Tennis.com, Feb 2026); fans copied it at Dallas 2026",
+  "notes": "Tennis.com (12 Feb 2026): a black BOSS headband; at US Open 2025 he wore it upside down vs Djokovic, with an all-black outfit. Ryan's Indian Wells clip shows a white headband, so colour varies with the kit. Width not stated. looks.js has it white only."
+ },
+ "accessories": [],
+ "racket": {
+  "brand": "Head",
+  "line": "Radical",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": "https://www.head.com/en/sports/tennis/radical-racquets",
+  "notes": "HEAD lists the Radical as endorsed by T. Fritz; the 2025 Radical paint is 'Solar Orange' (Tennis.com review: 'uber-orange'). HEAD notes pros may play different frames under the paint. Matches rackets.js (dark grey with orange)."
+ },
+ "outfits": {
+  "hard": {
+   "event": "US Open 2025",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "All-black BOSS look with a black headband (Tennis Warehouse 2025 outfits; Tennis.com). US Open 2026 kit colour not found. Sleeveless: Ryan's Indian Wells clip shows a black sleeveless top; no public source names a sleeveless event."
+  },
+  "clay": {
+   "event": "Roland-Garros 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Not found. BOSS summer 2026 palette: white, black, beige/camel, navy, grey (Tennisnerd, 11 Apr 2026)."
+  },
+  "grass": {
+   "event": "Wimbledon 2026",
+   "trim": null,
+   "notes": "Walk-on in a white double-breasted BOSS suit with quick-release wide-leg trousers and a paisley scarf; on court a white BOSS polo and shorts (Hugo Boss press release, 30 Jun 2026)."
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": null,
+  "withRacket": false,
+  "steps": [],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=y03GdaSvz_w",
+  "notes": "Searched for his bounce count: no source states it. The video is a slow-motion serve clip found by search, not watched; no verified timestamp."
+ },
+ "signatureGestures": [
+  "clenched fist and short shout to his box",
+  "adjusts the headband between points (Appearance Scout notes, not confirmed by a source here)"
+ ],
+ "exaggerate": [
+  "the headband (black BOSS band in 2025-26 photos)",
+  "tall, square-shouldered body just under Zverev's height",
+  "short brown hair"
+ ],
+ "confidence": "medium",
+ "sources": [
+  {
+   "url": "https://tenniscompanion.org/players/male/height-and-weight/",
+   "shows": "1.96 m / 86 kg"
+  },
+  {
+   "url": "https://prod.tennis.com/news/articles/taylor-fritz-welcomed-by-boss-headbands-upside-down-dallas-open",
+   "shows": "signature black BOSS headband; worn upside down at US Open 2025 (12 Feb 2026)"
+  },
+  {
+   "url": "https://www.tennis-warehouse.com/learning_center/gear_guides/2025-top-pro-tennis-outfits.html",
+   "shows": "US Open 2025: all-black BOSS look"
+  },
+  {
+   "url": "https://group.hugoboss.com/en/newsroom/news/news-detail/a-walk-on-fit-for-a-boss-taylor-fritz-serves-statement-style-in-london",
+   "shows": "Wimbledon 2026 white suit walk-on, white polo and shorts on court (30 Jun 2026)"
+  },
+  {
+   "url": "https://prod.tennis.com/news/articles/we-re-so-back-ahead-of-atp-finals-taylor-fritz-s-bleach-blonde-hair-is-no-more",
+   "shows": "2024 platinum dye reversed to natural colour"
+  },
+  {
+   "url": "https://www.head.com/en/sports/tennis/radical-racquets",
+   "shows": "Radical endorsed by T. Fritz; 2025 Radical in Solar Orange (search snippet)"
+  }
+ ]
+}

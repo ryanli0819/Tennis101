@@ -1,0 +1,125 @@
+{
+ "id": "jodar",
+ "name": "Rafael Jódar",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2026",
+  "why": "Breakthrough season 2026 (born 2006); only recent look exists."
+ },
+ "heightM": 1.91,
+ "weightKg": null,
+ "heightSource": "https://en.wikipedia.org/wiki/Rafael_J%C3%B3dar",
+ "build": {
+  "frame": "slim",
+  "shoulders": "average",
+  "limbs": "long",
+  "notes": "1.91 m, right-handed, two-handed backhand (Wikipedia). Weight: ESPN lists 154 lb (~70 kg); keyword-farm sites claim 82 kg; ATP page rendered without data. Left null; roster 70 kg agrees with ESPN."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "wavy",
+  "braids": false,
+  "lengthTop": "short",
+  "lengthSides": "short",
+  "volume": "some",
+  "hex": null,
+  "highlightHex": null,
+  "style": "short, fringe forward (Ryan's ATP Finals clip per looks.js)",
+  "visibleUnderHeadwear": "all",
+  "notes": "Hair colour/length/texture: searched 2026-12-02 (web search + fetched pages); no source stated it; existing appearance.json says 'short dark hair' (general knowledge). Low confidence."
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null,
+  "notes": "Not described by any source; unconfirmed."
+ },
+ "headwear": {
+  "kind": "none",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": null,
+  "howOften": null,
+  "notes": "No source mentions a cap or band; searched 2026-12-02 (web search + fetched pages); no source stated it."
+ },
+ "accessories": [],
+ "racket": {
+  "brand": "Head",
+  "line": "Speed",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": null,
+  "notes": "Tennisnerd 2026 lists him as one of three Head Speed players (with Sinner and Djokovic). Paint not checked."
+ },
+ "outfits": {
+  "hard": {
+   "event": "ATP Finals 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Pink shirt, white shorts per Ryan's clip (looks.js); apparel sponsor not found (tennisfansite 'Who sponsors Rafael Jodar?' names none)."
+  },
+  "clay": {
+   "event": "Roland-Garros 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Played RG 2026 (Wikipedia photo caption, rolandgarros.com); kit colours not found."
+  },
+  "grass": {
+   "event": "Wimbledon 2026",
+   "trim": null,
+   "notes": "All white by rule; trim not found."
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": null,
+  "withRacket": null,
+  "steps": [],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=jNnhYeRfyYo",
+  "notes": "Bounce count: searched 2026-12-02 (web search + fetched pages); no source stated it. Video: 'Rafael Jodar Serve Technique [Slow Motion]', no timestamp checked."
+ },
+ "signatureGestures": [
+  "clenched fist and a shout (Rolex profile)"
+ ],
+ "exaggerate": [
+  "tall, very light frame (1.91 m, ~70 kg)",
+  "long limbs",
+  "big serve-forehand one-two"
+ ],
+ "confidence": "low",
+ "sources": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Rafael_J%C3%B3dar",
+   "shows": "height 1.91 m, right-handed, two-handed backhand, born 2006"
+  },
+  {
+   "url": "https://www.espn.com/tennis/player/_/id/12657",
+   "shows": "height 6-3, weight 154 lb"
+  },
+  {
+   "url": "https://www.tennisnerd.net/gear/racquets/what-racquets-do-the-atp-top-100-use-in-2026-a-full-brand-and-model-breakdown/68641",
+   "shows": "racquet: Head Speed"
+  },
+  {
+   "url": "https://www.rolex.com/it/rolex-family/tennis/rafael-jodar",
+   "shows": "photo caption: celebrating a point with a clenched fist"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=jNnhYeRfyYo",
+   "shows": "Jodar serve technique slow motion"
+  }
+ ]
+}

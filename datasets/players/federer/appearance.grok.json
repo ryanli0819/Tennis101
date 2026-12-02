@@ -1,0 +1,140 @@
+{
+ "id": "federer",
+ "name": "Roger Federer",
+ "lookChoice": {
+  "kind": "iconic",
+  "years": "2006-2009",
+  "why": "Peak Wimbledon/Grand Slam years: shorter hair with a thinner headband from 2006 (tennis365 hair history), Nike cardigan at Wimbledon 2008-09 (Wikipedia). The 2000-04 longer hair/ponytail era is earlier and less recognisable; the ponytail was gone after the 2004 US Open."
+ },
+ "heightM": 1.85,
+ "weightKg": 85,
+ "heightSource": "https://en.wikipedia.org/wiki/Roger_Federer (1.85 m). 85 kg (187 lb) per ausopen.com/node/5795 (ATP data) and ESPN via search; Roland-Garros 84 kg.",
+ "build": {
+  "frame": "athletic",
+  "shoulders": "average",
+  "limbs": "average",
+  "notes": "1.85 m, 85 kg, smooth athletic build; no source gives proportions (confidence low)."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "wavy",
+  "braids": false,
+  "lengthTop": "medium",
+  "lengthSides": "short",
+  "volume": "some",
+  "hex": null,
+  "highlightHex": null,
+  "style": "shorter, tousled hair flopping over a thin headband (2006 on)",
+  "visibleUnderHeadwear": "top, sides and back",
+  "confidence": "low",
+  "notes": "tennis365 (June 2018): 2000 longer locks, headband from the 2000 US Open, ponytail gone after the 2004 US Open, 2005 'short to somewhat long', 2006 'shorter hair with a thinner headband'. Texture not stated (wavy is a low-confidence pick). No source states this colour as a hex and no photo was sampled, so the hex is null (no-fabrication rule)."
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null,
+  "notes": "no source in this era (tennis365 mentions only a 2002 off-court moustache experiment); low confidence"
+ },
+ "headwear": {
+  "kind": "headband",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": "across the forehead, hair over it",
+  "howOften": "nearly every match in the headband era ('rarely, if ever, seen without his distinctive white headband' - search summary of Sportskeeda)",
+  "confidence": "medium",
+  "notes": "White headband (with RF emblem in Nike years; Uniqlo all-white kit incl. headband 2018-21). Thinner from 2006 (tennis365). Width in cm not stated. No source states this colour as a hex and no photo was sampled, so the hex is null (no-fabrication rule)."
+ },
+ "accessories": [
+  {
+   "kind": "wristband",
+   "side": null,
+   "hex": null,
+   "notes": "Uniqlo 2021 Wimbledon kit listed with a white wristband (EssentiallySports, search summary); side not confirmed."
+  }
+ ],
+ "racket": {
+  "brand": "Wilson",
+  "line": "Six.One Tour 90 family (2005-2012); Pro Staff RF97 from 2014",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": null,
+  "notes": "Wikipedia equipment table: nSix-One Tour 90 (to 2006), K Factor Six One Tour 90 (2007-), BLX Six.One Tour/Pro Staff Six.One 90 (to 2012), Pro Staff RF97 Autograph from 2014. src/players/rackets.js uses wilson-rf97 (the 2014+ frame); for a 2006-09 look the frame was the 90 sq in Six.One Tour line (paint not checked)."
+ },
+ "outfits": {
+  "hard": {
+   "event": "hard court (2006-09)",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "not researched to colour level; Ryan's Cincinnati clip shows navy. No source states this colour as a hex and no photo was sampled, so the hex is null (no-fabrication rule)."
+  },
+  "clay": {
+   "event": "Roland-Garros 2009",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "not found (searched)"
+  },
+  "grass": {
+   "event": "Wimbledon 2008-09",
+   "trim": null,
+   "notes": "all white; walk-on in a personalised Nike cardigan with an 'RF' logo (2008 and 2009, Wikipedia); 2006 Wimbledon jacket with a crest of racquets for his titles (Wikipedia). Trims not found."
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": "left",
+  "withRacket": false,
+  "steps": [
+   {
+    "action": "bounce the ball with the left (non-racket) hand (count not found)",
+    "durationS": null
+   }
+  ],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=D4PfHpKbJSI",
+  "notes": "Video: 'Roger Federer - Australian Open 2012 Quarter Final - Serve in Slow Motion' (Slow Motion Tennis), title verified via YouTube oEmbed; no timestamp checked. bounceHand left because he is right-handed. No source found that states his bounce count, the ball held against the racket, or the hair flick (searched; Bleacher Report 'Decoding the Federer serve' does not say) -> null."
+ },
+ "signatureGestures": [
+  "walk-on in a cream/white cardigan or jacket at Wimbledon (2008-09)",
+  "calm, upright, few big gestures (repo appearance.json)"
+ ],
+ "exaggerate": [
+  "white headband with tousled hair flopping over it",
+  "all-white Wimbledon kit with cardigan walk-on",
+  "long one-handed backhand finish"
+ ],
+ "confidence": "medium",
+ "sources": [
+  {
+   "url": "https://www.tennis365.com/atp-tour/two-decades-of-roger-federer-the-hairstyle-evolution-of-the-swiss-great",
+   "shows": "hair and headband by year (2000-2018)"
+  },
+  {
+   "url": "https://en.wikipedia.org/wiki/Roger_Federer",
+   "shows": "height 1.85 m; racquets by year; Nike cardigan 2008-09; Uniqlo from 2018"
+  },
+  {
+   "url": "https://www.thestar.com.my/sport/tennis/2018/07/02/newlook-federer-straight-back-in-the-old-routine",
+   "shows": "Wimbledon 2018: whites, RF emblem missing from his headband"
+  },
+  {
+   "url": "https://www.si.com/tennis/2011/06/23/23-0wimbledons-fashion-trendsetters",
+   "shows": "Nike cardigan made for Federer at Wimbledon 2008"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=D4PfHpKbJSI",
+   "shows": "AO 2012 QF serve in slow motion"
+  }
+ ]
+}

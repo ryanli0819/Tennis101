@@ -1,0 +1,144 @@
+{
+ "id": "davidovich-fokina",
+ "name": "Alejandro Davidovich Fokina",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2026",
+  "why": "Most recent look available: Ryan's Australian Open 2026 practice clip (stills in datasets/players/davidovich-fokina/images/stills), consistent with his long-standing blond hair."
+ },
+ "heightM": 1.8,
+ "weightKg": 82,
+ "heightSource": "https://www.croatiaopen.hr/en/players/alejandro-davidovich-fokina/dh50 (ATP-hosted tournament player page: 5'11\" (180 cm), 82 kg). Height conflict 180 vs 183 cm settled for the ATP figure 180 cm; Wikipedia and lavercup.com say 183 cm, ESPN 5-11. Roster says 1.83 m / 79 kg: should become 1.80 m / 82 kg.",
+ "build": {
+  "frame": "athletic",
+  "shoulders": "average",
+  "limbs": "average",
+  "notes": "82 kg at 180 cm (ATP data): heavier per cm than the others here; strong legs visible in Ryan's AO practice still. Low confidence on shoulders/limbs."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "wavy",
+  "braids": false,
+  "lengthTop": "long",
+  "lengthSides": "long",
+  "volume": "some",
+  "hex": null,
+  "highlightHex": null,
+  "style": "long blond hair pulled back behind the head (tied up; 'man bun' per GIF tags) and held off the face by a black elastic headband (Ryan's AO practice still s00_t000.15)",
+  "visibleUnderHeadwear": "top and the tied-back bundle behind",
+  "confidence": "medium",
+  "notes": "Colour in words: blond / 'shock of blond hair' (rolandgarros.com, 2019), 'blonde-brown mane' (tennis.com, 2021). Texture wavy is low confidence. No source states this colour and no photo was sampled for a hex, so the hex is null (no-fabrication rule)."
+ },
+ "facialHair": {
+  "kind": "stubble",
+  "hex": null,
+  "notes": "not stated by any source opened; low confidence"
+ },
+ "headwear": {
+  "kind": "headband",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": "high on the forehead, at the hairline",
+  "howOften": "Ryan's AO practice clip: black elastic band; an X post image description (search snippet) also mentions a black headband. Tennis Warehouse lists an adidas Alphaskin Head Tie (white) on his gear page.",
+  "confidence": "medium",
+  "notes": "black in words; hex null (no stated hex)"
+ },
+ "accessories": [
+  {
+   "kind": "wristband",
+   "side": null,
+   "hex": null,
+   "notes": "white wristband on the tossing-arm wrist in Ryan's AO practice still; an adidas doublewide wristband (white) is listed on his Tennis Warehouse page. Side not confirmed."
+  }
+ ],
+ "racket": {
+  "brand": "Head",
+  "line": "Extreme MP paint (pro stock PT333.2 underneath)",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": null,
+  "notes": "Tennisnerd (updated 27 Jul 2025): painted like the new Head Extreme MP; strings Head Hawk Rough / Hawk Power. Ryan's AO still shows a lime-yellow frame. Matches src/players/rackets.js (head-extreme)."
+ },
+ "outfits": {
+  "hard": {
+   "event": "Australian Open 2026 practice (Ryan's clip)",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "white tee with three stripes on the sleeve, black shorts, lime-and-white shoes, one white and one black sock (Ryan's AO practice still). Apparel is adidas (Tennis Warehouse player page lists adidas apparel and Ubersonic 5 shoes). Match kits 2026 not found. No source states this colour and no photo was sampled for a hex, so the hex is null (no-fabrication rule)."
+  },
+  "clay": {
+   "event": "Roland-Garros 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": null,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "not found (searched RG 2026 looks; not mentioned)"
+  },
+  "grass": {
+   "event": "Wimbledon 2026",
+   "trim": null,
+   "notes": "all white (dress code); trims not researched"
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": "left",
+  "withRacket": false,
+  "steps": [
+   {
+    "action": "bounce the ball (count not found)",
+    "durationS": null
+   }
+  ],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=ppsGgprXAiU",
+  "notes": "Video: Tennis Analytics 'Davidovich Fokina Slice Serve Slow Motion' (title verified via YouTube oEmbed); spin serve: https://www.youtube.com/watch?v=VGGNcvuFjJo. Bounce counts: searched, none stated -> null."
+ },
+ "signatureGestures": [
+  "big roar, arms spread to the crowd (appearance.json personality)",
+  "visible frustration after errors"
+ ],
+ "exaggerate": [
+  "long blond hair tied back under a black band",
+  "lime-yellow racket",
+  "strong, heavy-legged 1.80 m frame"
+ ],
+ "confidence": "medium",
+ "sources": [
+  {
+   "url": "https://www.croatiaopen.hr/en/players/alejandro-davidovich-fokina/dh50",
+   "shows": "ATP player data: 180 cm, 82 kg"
+  },
+  {
+   "url": "https://www.rolandgarros.com/en-us/article/rg-spaniard-foki-davidovich-fokina-ymer-qualifying",
+   "shows": "'shock of blond hair' (2019)"
+  },
+  {
+   "url": "https://www.tennis.com/news/articles/davidovich-fokina-foki-pets-roland-garros-spirit-ruud-adoptas",
+   "shows": "'mane of blonde-brown hair' (2021)"
+  },
+  {
+   "url": "https://www.tennis-warehouse.com/catpage-ADFOKINA.html",
+   "shows": "player gear page: Head Extreme MP, adidas apparel and shoes, adidas head tie and wristband (white)"
+  },
+  {
+   "url": "https://www.tennisnerd.net/?p=44496",
+   "shows": "racquet: Extreme MP paint over pro stock PT333.2; strings"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=ppsGgprXAiU",
+   "shows": "slice serve slow motion (Tennis Analytics)"
+  }
+ ]
+}

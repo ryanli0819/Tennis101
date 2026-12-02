@@ -1,0 +1,160 @@
+{
+ "id": "alcaraz",
+ "name": "Carlos Alcaraz",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2026 (Paris Masters, Nov 2026)",
+  "why": "Most recent look seen frame by frame (Paris 2026 Tennis TV highlights, logged in datasets/players/alcaraz/style.json): medium-length dark wavy-curly hair, no hairband, short beard. In Sept-Oct 2026 he wore long hair held by a thin headband (puntodebreak, 4 Oct 2026) and said he might change it again; by Paris the band was gone."
+ },
+ "heightM": 1.83,
+ "weightKg": 74,
+ "heightSource": "https://www.croatiaopen.hr/en/players/carlos-alcaraz/a0e2 (ATP-hosted tournament player page: 6'0\" (183 cm), 163 lbs (74 kg); atptour.com profile pages render only template placeholders to the fetcher)",
+ "build": {
+  "frame": "athletic",
+  "shoulders": "average",
+  "limbs": "average",
+  "notes": "Compact and powerful with thick thighs and a very low centre of mass (style.json, Paris 2026 v1 0.0, v2 54.0). 8 cm shorter than Sinner (1.91 m) and 3 kg lighter (ATP pages)."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "wavy",
+  "braids": false,
+  "lengthTop": "medium",
+  "lengthSides": "medium",
+  "volume": "big",
+  "hex": null,
+  "highlightHex": null,
+  "style": "thick, wavy-curly, dark brown, loose (no band) in Paris Nov 2026; earlier in autumn 2026 grown long and held back by a thin headband. Short-lived experiments: braids/cornrows on vacation (Jul-Aug 2026) and dreadlocks at a US Open practice (about 4 days), then back to the long hair.",
+  "visibleUnderHeadwear": "all (no headwear in the most recent look)",
+  "notes": "Colour in words: dark brown (style.json). No source states this colour and no photo was sampled for a hex, so the hex is null (no-fabrication rule)."
+ },
+ "facialHair": {
+  "kind": "short beard",
+  "hex": null,
+  "notes": "short beard / stubble (style.json, Paris 2026). No public article describes the beard; colour dark like the hair."
+ },
+ "headwear": {
+  "kind": "none",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": null,
+  "howOften": "none in Paris Nov 2026; a thin headband during matches while the hair was long (Sept-Oct 2026, puntodebreak). Colour and width of that band not stated in any source opened.",
+  "confidence": "medium"
+ },
+ "accessories": [
+  {
+   "kind": "necklace",
+   "side": null,
+   "hex": null,
+   "notes": "thin chain necklace (style.json, Paris 2026 v2 73.0)"
+  },
+  {
+   "kind": "sleeve",
+   "side": null,
+   "hex": null,
+   "notes": "Ryan's US Open clips show a black arm sleeve on the racket forearm; no public source found mentions it. US Open 2026 coverage instead mentions a white undershirt added from the 3rd round (sundayguardianlive). Not confirmed publicly: hex null."
+  }
+ ],
+ "racket": {
+  "brand": "Babolat",
+  "line": "Pure Aero 98",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": null,
+  "notes": "Pure Aero line confirmed by the 2026 lists in src/players/rackets.js; 2026 Pure Aero 98 retail has neon vinyl stripes (Tennis Warehouse listing); his signature-line launch used metallic grey / black / fluo yellow (SI). No source states his 2026 match-frame paint as colours, so hexes null."
+ },
+ "outfits": {
+  "hard": {
+   "event": "US Open 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": true,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Opened in a sleeveless brown gradient top (Travis Scott x Nike collab; loose top that slipped), white undershirt added from the 3rd round, all-black kit for the QF vs Shelton (sundayguardianlive x2, hypebeast via search). Ryan's US Open clip: grey-fade sleeveless top, black arm sleeve. Paris 2026 (indoor hard): navy shirt with a bright-yellow collar, neon-yellow shorts, black shoes (style.json). No source states this colour and no photo was sampled for a hex, so the hex is null (no-fabrication rule)."
+  },
+  "clay": {
+   "event": "Roland-Garros 2026 (withdrew: wrist injury)",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": null,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "He did not play; the planned kit was purple (puntodebreak 7 May 2026, SI). No source states this colour and no photo was sampled for a hex, so the hex is null (no-fabrication rule)."
+  },
+  "grass": {
+   "event": "Wimbledon 2026",
+   "trim": null,
+   "notes": "all white (dress code); trims not researched"
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": "left",
+  "withRacket": false,
+  "steps": [
+   {
+    "action": "bounce the ball (count not stated in any source)",
+    "durationS": null
+   },
+   {
+    "action": "raise the ball to chest level, almost to the throat, before starting the motion (2026 serve change)",
+    "durationS": null
+   }
+  ],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=YFK-EoLdzg4&t=75",
+  "notes": "Video: Tennis TV court-level Paris 2026 highlights; style.json notes a serve in view at 75 s and 126 s (not stepped through). Bounce count: searched news and ATP features, none states it -> null. Ball-to-chest detail from search snippet of puntodebreak 29-30 Dec 2025 serve articles."
+ },
+ "signatureGestures": [
+  "clenched fist toward his box or the camera after a winner (style.json: Paris 2026 v1 65.0, v2 73.0, v2 148.0)",
+  "big smile between points (appearance.json personality)"
+ ],
+ "exaggerate": [
+  "thick dark wavy-curly hair with a short beard",
+  "low, wide, powerful base with thick thighs",
+  "fist pump to the box"
+ ],
+ "confidence": "medium",
+ "sources": [
+  {
+   "url": "https://www.croatiaopen.hr/en/players/carlos-alcaraz/a0e2",
+   "shows": "ATP player data: 183 cm, 74 kg"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=YFK-EoLdzg4",
+   "shows": "Tennis TV, Alcaraz vs Ruud court-level highlights, Paris 2026 (observed frame by frame in style.json: hair, beard, no band, kit, serve at 75 s)"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=76kloSuaPEQ",
+   "shows": "Tennis TV, Paris 2026 final vs Shelton (close-ups between points: necklace at 73 s, fist pumps)"
+  },
+  {
+   "url": "https://www.puntodebreak.com/en/2026/10/04/alcaraz-prepares-another-change-of-look-there-are-couple-of-hairstyles-i-havent-tried",
+   "shows": "long hair grown during injury break, secured with a thin headband in matches; dreadlocks briefly before the US Open (4 Oct 2026)"
+  },
+  {
+   "url": "https://sundayguardianlive.com/sports/tennis-live-update-carlos-alcaraz-debuts-new-black-kit-against-ben-shelton-at-us-open-2026-quarterfinals-280511/",
+   "shows": "all-black kit for the US Open 2026 QF vs Shelton"
+  },
+  {
+   "url": "https://sundayguardianlive.com/sports/carlos-alcaraz-reveals-why-he-added-undershirt-to-his-us-open-2026-outfit-saw-my-nipples-too-much-lately-277403/",
+   "shows": "loose sleeveless brown top early in US Open 2026, white undershirt added later"
+  },
+  {
+   "url": "https://www.puntodebreak.com/en/2026/05/07/this-is-alcarazs-outfit-for-roland-garros-2026-that-will-never-see-the-light",
+   "shows": "planned purple Roland-Garros 2026 kit; withdrew injured"
+  },
+  {
+   "url": "https://www.atptour.com/en/news/fils-alcaraz-cobolli-haircut-montreal-2026",
+   "shows": "Alcaraz and Cobolli seen with braids similar to Fils' cornrows (7 Aug 2026)"
+  }
+ ]
+}

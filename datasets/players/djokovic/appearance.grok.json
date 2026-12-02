@@ -1,0 +1,147 @@
+{
+ "id": "djokovic",
+ "name": "Novak Djokovic",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2025-26",
+  "why": "Active; 2025 Slam kits documented by Lacoste and press."
+ },
+ "heightM": 1.88,
+ "weightKg": null,
+ "heightSource": "https://en.wikipedia.org/wiki/Novak_Djokovic",
+ "build": {
+  "frame": "slim",
+  "shoulders": "average",
+  "limbs": "long",
+  "notes": "1.88 m, right-handed, two-handed backhand (Wikipedia). Weight not in the infobox text read; roster 77 kg unverified. Lean/flexible per brief; slides into splits (The Racquet, in existing appearance.json)."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "straight",
+  "braids": false,
+  "lengthTop": "short",
+  "lengthSides": "short",
+  "volume": "some",
+  "hex": null,
+  "highlightHex": null,
+  "style": "short, thick",
+  "visibleUnderHeadwear": "all",
+  "notes": "The Second Serve (Jul 2025) remarks how thick his hair still is; greying: searched 2026-12-02 (web search + fetched pages); no source stated it. Texture low confidence."
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null,
+  "notes": "Not described by a source; unconfirmed."
+ },
+ "headwear": {
+  "kind": "none",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": null,
+  "howOften": null,
+  "notes": "No 2025 kit article mentions headwear."
+ },
+ "accessories": [],
+ "racket": {
+  "brand": "Head",
+  "line": "Speed (Speed Legend paint over an older Radical mold)",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": null,
+  "notes": "Paint since Rome 2024: the all-black 'Speed Legend' (glossy black against flatter black detailing, Tennis.com May 2024; Head store: all-black with golden details); 'set to be Djokovic's racquet until the end of his career'. Tennisnerd 2026: Speed endorsement, plays an old Radical mold. CONTRADICTS rackets.js head-speed black-and-white paint."
+ },
+ "outfits": {
+  "hard": {
+   "event": "US Open 2025",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "All black with gold piping/accents (SI, Lacoste); shoes black and 'Prism Gold'. Custom white leather walk-on jacket (SI)."
+  },
+  "clay": {
+   "event": "Roland-Garros 2025",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Red and white (Sportskeeda; SI caption); one SI caption says orange and white. 2026: peach kit (SI)."
+  },
+  "grass": {
+   "event": "Wimbledon 2025",
+   "trim": null,
+   "notes": "All white Lacoste London collection; shoes white with green branding ('White/Pitch Green', SI)."
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": null,
+  "withRacket": null,
+  "steps": [
+   {
+    "action": "bounce the ball many times; no fixed number, more under pressure",
+    "durationS": null
+   }
+  ],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=I72qi_tAwL4",
+  "notes": "No typical range stated by a source. Djokovic: 'there is no particular number', bounces more under pressure; 10+ years ago ended deuce-side bounces on an even number (tennis365, Jun 2021). Extremes: 29 at a Miami match point vs Murray (video title; a forum count says 16 by hand), 38-39 in Davis Cup 2007 (his recollection, via search snippet). 2018 US Open shot-clock violation. Video: 'Djokovic bounced de ball 29 times!! in Miami matchpoint'."
+ },
+ "signatureGestures": [
+  "'heart throwing' from the chest to all four sides of the stadium",
+  "chest beat and roar"
+ ],
+ "exaggerate": [
+  "very long ball-bouncing routine before serving",
+  "lean, flexible body (sliding splits)",
+  "all-black kit and all-black racket (2025 US Open)"
+ ],
+ "confidence": "medium",
+ "sources": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Novak_Djokovic",
+   "shows": "height 1.88 m, right-handed, two-handed backhand"
+  },
+  {
+   "url": "https://www.tennis365.com/french-open/djokovic-bouncing-french-open-paris",
+   "shows": "no set number of bounces; more under pressure; old even/odd habit"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=I72qi_tAwL4",
+   "shows": "29 bounces at a Miami match point"
+  },
+  {
+   "url": "https://www.tennis.com/news/articles/all-black-everything-novak-djokovic-exclusive-head-legend-speed-racquet-rest-of-career-hublot-spirt-big-bang",
+   "shows": "all-black Speed Legend racquet from Rome 2024, for the rest of his career"
+  },
+  {
+   "url": "https://www.head.com/en_CA/product/speed-pro-legend-2025-232066",
+   "shows": "Speed PRO Legend 2025: all-black with golden details"
+  },
+  {
+   "url": "https://www.tennisnerd.net/gear/racquets/what-racquets-do-the-atp-top-100-use-in-2026-a-full-brand-and-model-breakdown/68641",
+   "shows": "Speed endorsement, old Radical mold underneath"
+  },
+  {
+   "url": "https://www.si.com/onsi/serve/style/first-look-novak-djokovic-all-black-lacoste-kit-2025-us-open",
+   "shows": "all-black US Open 2025 kit"
+  },
+  {
+   "url": "https://www.si.com/onsi/serve/style/first-look-lacoste-unveils-novak-djokovic-2025-wimbledon-outfit",
+   "shows": "Wimbledon 2025 white kit, White/Pitch Green shoes"
+  },
+  {
+   "url": "https://www.sportskeeda.com/tennis/news-novak-djokovic-s-outfit-french-open-2025-revealed",
+   "shows": "RG 2025 red outfit (search snippet; page refused fetch)"
+  }
+ ]
+}

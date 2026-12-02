@@ -1,0 +1,144 @@
+{
+ "id": "sinner",
+ "name": "Jannik Sinner",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2025-26",
+  "why": "Active world top-2; 2025 Slam kits are documented by press."
+ },
+ "heightM": 1.91,
+ "weightKg": null,
+ "heightSource": "https://en.wikipedia.org/wiki/Jannik_Sinner",
+ "build": {
+  "frame": "slim",
+  "shoulders": "average",
+  "limbs": "long",
+  "notes": "1.91 m, right-handed, two-handed backhand (Wikipedia). Weight not in the fetched Wikipedia text; ATP profile page rendered without data; roster 77 kg unverified. Slim/long-limbed per task brief, no comparison source with Zverev/Medvedev found."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "curly",
+  "braids": false,
+  "lengthTop": "medium",
+  "lengthSides": "medium",
+  "volume": "big",
+  "hex": null,
+  "highlightHex": null,
+  "style": "curls pushed out under the cap at the sides and back",
+  "visibleUnderHeadwear": "sides and back",
+  "notes": "Colour in words: red-orange (AP via KSL, Carota Boys article). Texture: 'mop of cherubic curls' (Vogue US 'Forza' feature via Magzter). No hex stated in a source."
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null,
+  "notes": "Not described by any source opened; clean-shaven per project clips, unconfirmed by press."
+ },
+ "headwear": {
+  "kind": "cap-forward",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": "low over the brow, brim forward",
+  "howOften": "most matches",
+  "notes": "US Open 2025: white cap (Sportskeeda day-3 ranking). Roland-Garros 2025: cap matching the green/blue kit (Sportskeeda via search). Cap model/brim length: searched 2026-12-02 (web search + fetched pages); no source stated it."
+ },
+ "accessories": [
+  {
+   "kind": "wristband",
+   "side": null,
+   "hex": null,
+   "notes": "Roland-Garros 2025: wristband matching the cap (Sportskeeda via search); side not stated."
+  }
+ ],
+ "racket": {
+  "brand": "Head",
+  "line": "Speed",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": null,
+  "notes": "Tennisnerd 2026: Head Speed ('customized HEAD racquet'); paint/mold not specified there."
+ },
+ "outfits": {
+  "hard": {
+   "event": "US Open 2025",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Started in a matching 'Rugged Orange' top and shorts, then switched to monochrome 'Midnight Navy' (SI); white cap (Sportskeeda). Reports conflict on day 3 (one says brown)."
+  },
+  "clay": {
+   "event": "Roland-Garros 2025",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Collared green shirt, blue shorts, matching cap and wristband (Sportskeeda; SI: 'green-and-blue', Luigi memes); ItaliaOggi: green, white and blue. Note: existing appearance.json clay kit (black) comes from a clip, not RG 2025."
+  },
+  "grass": {
+   "event": "Wimbledon 2025",
+   "trim": null,
+   "notes": "All white (Nike Wimbledon kit, SI shop article); trim not checked."
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": null,
+  "withRacket": null,
+  "steps": [],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=QmrSeIRDspU",
+  "notes": "Bounce count, hand, ball-under-racket: searched 2026-12-02 (web search + fetched pages); no source stated it (ATP serve features cover the 2023/2025 motion changes, not the routine). Video: 'Jannik Sinner Serve Technique [Slow Motion]', no timestamp checked."
+ },
+ "signatureGestures": [
+  "understated fist pump; rare roar on big points (existing appearance.json, public media)"
+ ],
+ "exaggerate": [
+  "cap with ginger curls flaring out the sides and back",
+  "tall slim frame (1.91 m)",
+  "kit colour matched to the cap"
+ ],
+ "confidence": "medium",
+ "sources": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Jannik_Sinner",
+   "shows": "height 1.91 m, right-handed, two-handed backhand"
+  },
+  {
+   "url": "https://www.ksl.com/article/50786604/jannik-sinners-carrot-clad-fans-take-root-on-the-tennis-tour-in-their-orange-colored-costumes",
+   "shows": "AP: Sinner's red-orange hair"
+  },
+  {
+   "url": "https://magzter.com/stories/fashion/Vogue-US/Jannik-Sinner-Forza",
+   "shows": "Vogue US: 'mop of cherubic curls'"
+  },
+  {
+   "url": "https://www.si.com/onsi/serve/style/shop-jannik-sinner-carlos-alcaraz-2025-us-open-nike-kits",
+   "shows": "US Open 2025 kits: Rugged Orange, then Midnight Navy"
+  },
+  {
+   "url": "https://www.sportskeeda.com/tennis/from-best-worst-ranking-us-open-2025-day-3-outfits-ft-naomi-osaka-coco-gauff-others",
+   "shows": "US Open 2025: white cap"
+  },
+  {
+   "url": "https://www.sportskeeda.com/tennis/news-looks-like-jannik-sinner-ready-go-school-fans-dismayed-italian-s-dreadful-french-open-outfit",
+   "shows": "Roland-Garros 2025: green collared shirt, blue shorts, matching cap and wristband"
+  },
+  {
+   "url": "https://www.tennisnerd.net/gear/racquets/what-racquets-do-the-atp-top-100-use-in-2026-a-full-brand-and-model-breakdown/68641",
+   "shows": "racquet: Head Speed"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=QmrSeIRDspU",
+   "shows": "Sinner serve technique slow motion (court level)"
+  }
+ ]
+}

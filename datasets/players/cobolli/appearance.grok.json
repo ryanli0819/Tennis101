@@ -1,0 +1,148 @@
+{
+ "id": "cobolli",
+ "name": "Flavio Cobolli",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2025-26",
+  "why": "Active player; 2026 kits are documented (Roland-Garros 2026). Hair changed several times in 2026 (Alcaraz-style cut in Feb, braids on vacation in summer); his 'normal hair' (Fils' words) is used."
+ },
+ "heightM": 1.83,
+ "weightKg": 74,
+ "heightSource": "https://www.croatiaopen.hr/en/players/flavio-cobolli/c0e9 (ATP-hosted tournament player page: 6'0\" (183 cm), 163 lbs (74 kg)). Height conflict 183 vs 173 cm settled: 183 cm; Wikipedia and ausopen.com also give 183 cm.",
+ "build": {
+  "frame": "athletic",
+  "shoulders": "average",
+  "limbs": "average",
+  "notes": "Same height as de Minaur (183 cm) but 5 kg heavier (74 vs 69 kg on ATP-hosted pages), so slightly sturdier than the slim de Minaur."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "wavy",
+  "braids": false,
+  "lengthTop": "medium",
+  "lengthSides": "short",
+  "volume": "some",
+  "hex": null,
+  "highlightHex": null,
+  "style": "his usual ('normal') hair; braids were a vacation/summer 2026 experiment only (ATP, tennisuptodate 7 Aug 2026); Feb 2026 a cut 'very much in Alcaraz's style' (puntodebreak, no further detail)",
+  "visibleUnderHeadwear": "all",
+  "confidence": "low",
+  "notes": "No opened source describes texture, length or colour in words; texture 'wavy' is low confidence (Ryan's Laver Cup clip is too small to read). Searched hair/headband/look 2026. No source states this colour and no photo was sampled for a hex, so the hex is null (no-fabrication rule)."
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null,
+  "notes": "not stated in any source opened; low confidence"
+ },
+ "headwear": {
+  "kind": "none",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": null,
+  "howOften": "no headwear seen in Ryan's Laver Cup clip; no source mentions a headband or cap",
+  "confidence": "low"
+ },
+ "accessories": [],
+ "racket": {
+  "brand": "Head",
+  "line": "Radical (Pro / MP; pro stock mold)",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": null,
+  "notes": "Tennis.com Geared Up (27 Jul 2025): Head Radical Pro 2025 with a 'flashy all-orange cosmetic'. Tennisnerd: Radical mold, MP or Pro. Strings Signum Pro Firestorm (tennisnerd). Matches src/players/rackets.js (head-radical). Orange stated in words only: hex null."
+ },
+ "outfits": {
+  "hard": {
+   "event": "Laver Cup (Ryan's clip) / Australian Open 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Apparel and shoes by On (tennis.com). AO 2026: printed sleeved shirt, print 'reminiscent of tire marks', same design as Shelton's sleeveless version (tennisnerd). Laver Cup (Ryan's clip): Team Europe blue shirt, white shorts, white shoes. US Open 2026 kit colour not found. No source states this colour and no photo was sampled for a hex, so the hex is null (no-fabrication rule)."
+  },
+  "clay": {
+   "event": "Roland-Garros 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "classic t-shirt with a pixelated gradient from dark purple to solid white, matching shorts (On Court-T Fade, 'Nebula/White') (SI, nss-sports). No source states this colour and no photo was sampled for a hex, so the hex is null (no-fabrication rule)."
+  },
+  "grass": {
+   "event": "Wimbledon 2026",
+   "trim": null,
+   "notes": "all white (dress code); trims not researched"
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": "left",
+  "withRacket": false,
+  "steps": [
+   {
+    "action": "bounce the ball (count not found)",
+    "durationS": null
+   },
+   {
+    "action": "long hold in the trophy position (Ryan's note; no public source describes it)",
+    "durationS": null
+   }
+  ],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=XewX3v0Ku6o",
+  "notes": "Video: Tennis Analytics 'Flavio Cobolli Flat Serve Slow Motion' (title verified via YouTube oEmbed); no timestamp checked. Searched serve routine / bounces: nothing found -> null."
+ },
+ "signatureGestures": [
+  "Cristiano Ronaldo 'Siuuu' celebration: spins in mid-air, lands feet wide apart, jerks arms down at his sides (Wimbledon 2026 R16 win over de Minaur, NBC Sports)",
+  "fist pump and ball hit into the crowd at match point"
+ ],
+ "exaggerate": [
+  "Ronaldo 'Siuuu' jump celebration",
+  "compact athletic 1.83 m body, sturdier than de Minaur",
+  "bold patterned On kit (purple-to-white fade on clay)"
+ ],
+ "confidence": "low",
+ "sources": [
+  {
+   "url": "https://www.croatiaopen.hr/en/players/flavio-cobolli/c0e9",
+   "shows": "ATP player data: 183 cm, 74 kg"
+  },
+  {
+   "url": "https://www.si.com/onsi/serve/style/top-10-fashion-statements-2026-french-open",
+   "shows": "Roland-Garros 2026: On Court-T Fade and shorts in Nebula/White"
+  },
+  {
+   "url": "https://www.nss-sports.com/en/lifestyle/45562/roland-garros-2026-best-outfits-tennis-looks",
+   "shows": "Roland-Garros 2026: classic t-shirt, pixelated gradient dark purple to white"
+  },
+  {
+   "url": "https://www.tennisnerd.net/?p=62942",
+   "shows": "AO 2026: printed sleeved On shirt (tire-mark print)"
+  },
+  {
+   "url": "https://prod.tennis.com/news/articles/geared-up-flavio-cobolli-reaches-career-high-with-head-racquet-and-on-apparel-shoes",
+   "shows": "Head Radical Pro 2025, all-orange cosmetic; On apparel and shoes (27 Jul 2025)"
+  },
+  {
+   "url": "https://www.atptour.com/en/news/fils-alcaraz-cobolli-haircut-montreal-2026",
+   "shows": "Cobolli seen with braids; Fils prefers his normal hair (7 Aug 2026)"
+  },
+  {
+   "url": "https://www.nbcsports.com/tennis/news/flavio-cobolli-performs-cristiano-ronaldo-celebration-as-jasmine-paolini-wins-before-roger-federer-on-italys-big-day-at-wimbledon",
+   "shows": "Ronaldo celebration after beating de Minaur, Wimbledon 2026"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=XewX3v0Ku6o",
+   "shows": "Cobolli flat serve slow motion (Tennis Analytics)"
+  }
+ ]
+}

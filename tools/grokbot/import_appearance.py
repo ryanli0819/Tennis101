@@ -22,6 +22,8 @@ def hexok(v): return v is None or (isinstance(v, str) and bool(HEX.match(v)))
 # Sinner's cap-curls and Alcaraz's long-band looks are Ryan's calls (CLAUDE.md): research is reported for them, but it
 # never replaces their look, hair or headwear.
 KEEP_LOOK = {"sinner", "alcaraz"}
+# Hair Ryan described himself (Nov 29: "Ben Shelton ... curly hair"): research is reported, the texture stays his call.
+KEEP_HAIR = {"shelton"}
 
 
 def nn(d):  # drop keys whose value is None: a null in the research means "unknown", never "erase the hand-made value"
@@ -50,7 +52,7 @@ def convert(d, pid):
     if d.get("skinHex"): out["skin"] = d["skinHex"]
     if h.get("hex") and not keep and not low: out["hair"] = [h["hex"], h["hex"], h.get("highlightHex") or h["hex"]]
     if not keep and not low:
-        out["hairStyle"] = {"texture": h["texture"], "braids": bool(h.get("braids")), "top": h.get("lengthTop") or "short",
+        if pid not in KEEP_HAIR and h.get("confidence") != "low": out["hairStyle"] = {"texture": h["texture"], "braids": bool(h.get("braids")), "top": h.get("lengthTop") or "short",
                             "sides": h.get("lengthSides") or "short", "volume": h.get("volume") or "some"}
         hk = HEAD[hw["kind"]]
         look = {"cap": None, "band": None, "tails": False, "bandThick": False}   # the researched headwear replaces the old one
@@ -61,9 +63,10 @@ def convert(d, pid):
                 else: del look["band"]   # colour unknown: keep the hand-made band (no default colour)
             if hk.get("tails"): look["tails"] = True
             if hk.get("thick"): look["bandThick"] = True
-        look["long"] = h.get("lengthTop") in ("long", "shoulder") or h.get("lengthSides") in ("long", "shoulder")
-        look["curly"] = h["texture"] in ("curly", "coily")
-        look["hair"] = None   # hairType() reads hairStyle first
+        if pid not in KEEP_HAIR and h.get("confidence") != "low": look["long"] = h.get("lengthTop") in ("long", "shoulder") or h.get("lengthSides") in ("long", "shoulder")
+        if pid not in KEEP_HAIR and h.get("confidence") != "low":
+            look["curly"] = h["texture"] in ("curly", "coily")
+            look["hair"] = None   # hairType() reads hairStyle first
         fh = (d.get("facialHair") or {}).get("kind")
         if fh: look["beard"] = fh in ("short beard", "full beard")
         out["look"] = look
@@ -76,7 +79,7 @@ def convert(d, pid):
         oc = nn({k: o.get(k) for k in ("shirt", "shorts", "socks", "shoes") if hexok(o.get(k))})
         if court == "grass": oc = {}          # grass stays all white (Wimbledon rule, looks.js); only trims are noted
         if o.get("shirtSecondary") and hexok(o["shirtSecondary"]): oc["shirtLow"] = o["shirtSecondary"]
-        if isinstance(o.get("sleeveless"), bool): oc["sleeveless"] = o["sleeveless"]
+        if o.get("sleeveless") is True and not low: oc["sleeveless"] = True   # a "false" is usually the form's default: never strips a sleeveless kit seen on film
         if oc: outfits[court] = oc
     for a in d.get("accessories") or []:
         if not a.get("hex") or not hexok(a.get("hex")): continue
@@ -84,7 +87,7 @@ def convert(d, pid):
             o = outfits.setdefault(court, {})
             if a.get("kind") == "wristband": o.setdefault("wrist", a["hex"])
             if a.get("kind") == "sleeve": o["armSleeves" if a.get("side") == "both" else "sleeve"] = a["hex"]
-    if outfits: out["outfits"] = outfits
+    if outfits and not keep: out["outfits"] = outfits   # Sinner's and Alcaraz's kits are Ryan's calls too
     ps = d.get("preServe") or {}
     bf, bs = bounces(ps.get("bouncesFirst")), bounces(ps.get("bouncesSecond"))
     if bf or bs:

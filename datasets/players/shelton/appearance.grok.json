@@ -1,0 +1,135 @@
+{
+ "id": "shelton",
+ "name": "Ben Shelton",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2025-26",
+  "why": "Active player; Paris 2026 final (Nov 2026) is the latest look seen frame by frame in the project."
+ },
+ "heightM": 1.93,
+ "weightKg": null,
+ "heightSource": "https://en.wikipedia.org/wiki/Ben_Shelton (1.93 m, left-handed); weight not listed there or on tenniscompanion (roster 88 kg unverified)",
+ "build": {
+  "frame": "athletic",
+  "shoulders": "broad",
+  "limbs": "long",
+  "notes": "Project video watch (style.json, Paris 2026 final): 'tall, broad-shouldered'. 3 cm shorter than Fritz, 5 cm shorter than Zverev. No source compares shoulder widths directly."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "wavy",
+  "braids": false,
+  "lengthTop": "short",
+  "lengthSides": "short",
+  "volume": "some",
+  "hex": null,
+  "highlightHex": null,
+  "style": "Dark brown, wavy on top, sitting over a white headband (style.json, Paris 2026 final, v2 73.2-76.1). New cut with faded sides shown in Dec 2025 (Pro Football Network). No bleached tips or braids in any 2025-26 source.",
+  "visibleUnderHeadwear": "top above the band, faded sides"
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null
+ },
+ "headwear": {
+  "kind": "headband",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": "forehead",
+  "howOften": "seen in the Paris 2026 final; no source on other events",
+  "notes": "White headband and white wristband in the Paris 2026 final (style.json from https://www.youtube.com/watch?v=76kloSuaPEQ). Hex left null: white is stated in words only. Not confirmed for other 2025-26 events."
+ },
+ "accessories": [
+  {
+   "kind": "wristband",
+   "side": null,
+   "hex": null,
+   "notes": "white wristband, Paris 2026 final (style.json); which arm not recorded"
+  }
+ ],
+ "racket": {
+  "brand": "Yonex",
+  "line": "EZONE",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": "https://www.tennisnerd.net/gear/racquets/what-racquets-do-the-atp-top-100-use-in-2026-a-full-brand-and-model-breakdown/68641",
+  "notes": "Tennisnerd 2026 photo caption: 'Ben Shelton with his Yonex Ezone'. EZONE paints in the period: Blast Blue (2025 launch), Aqua Night Black (special edition, Shelton named), Espresso Brown (newer; retailer). Project watch of Paris 2026: 'multicoloured frame (blue, orange, purple)'. rackets.js (bright blue) fits the 2025 Blast Blue only roughly."
+ },
+ "outfits": {
+  "hard": {
+   "event": "Paris 2026 final (indoor hard)",
+   "shirt": "#1e2638",
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": "#1e2638",
+   "socks": null,
+   "shoes": null,
+   "notes": "Dark navy shirt and shorts, white socks and shoes, white headband and wristband, read from the Paris 2026 final broadcast frames (style.json v2 24.0, 73.2-73.6; https://www.youtube.com/watch?v=76kloSuaPEQ). US Open 2026: On 'Lights Out' black-and-white kit with a speckled ombre, day and night colourways (On / Vanity Fair via search); SSBCrack describes a mulberry-black ombre tank and shorts in R1. looks.js uses the US Open grey-to-black fade with black shorts."
+  },
+  "clay": {
+   "event": "Roland-Garros 2025",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": true,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "On Court Tank and Court Short with a 'colorful gradient print' (Tennis Warehouse 2025 outfits). 2026 clay kit not found."
+  },
+  "grass": {
+   "event": "Wimbledon 2026",
+   "trim": null,
+   "notes": "All white (dress code). Trims not found."
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": "right",
+  "withRacket": false,
+  "steps": [],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=76kloSuaPEQ",
+  "notes": "Bounce count not stated in any source. bounceHand 'right' only because he is left-handed and tosses with the right arm (style.json: 'right arm straight up'); the bounce hand itself was not observed. Video: Paris 2026 final highlights (serve at ~73 s)."
+ },
+ "signatureGestures": [
+  "'dialed in' phone: lifts a hand to his ear like an old landline receiver, then slams it down (US Open 2023; revived after beating Alcaraz at US Open 2026). Which hand and duration: not stated in sources",
+  "roars with the racket held low after big points (Paris 2026 final, v2 120.0)"
+ ],
+ "exaggerate": [
+  "left-handed, huge leaping serve",
+  "white headband over dark wavy hair with faded sides",
+  "broad, powerful upper body"
+ ],
+ "confidence": "medium",
+ "sources": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Ben_Shelton",
+   "shows": "1.93 m, left-handed, On apparel, Yonex racquets"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=76kloSuaPEQ",
+   "shows": "Paris 2026 final highlights: navy kit, white headband and wristband, wavy dark hair (project frame-by-frame watch, datasets/players/shelton/style.json)"
+  },
+  {
+   "url": "https://www.profootballnetwork.com/tennis/ben-shelton-trinity-rodman-haircut-reaction/",
+   "shows": "new haircut with faded sides (12 Dec 2025)"
+  },
+  {
+   "url": "https://www.aol.com/news/ben-shelton-phone-celebration-u-183941118.html",
+   "shows": "phone celebration: answers an old-school phone then slams it down"
+  },
+  {
+   "url": "https://news.ssbcrack.com/ben-shelton-debuts-bold-on-apparel-at-us-open/",
+   "shows": "US Open 2026: mulberry-black ombre tank and shorts"
+  },
+  {
+   "url": "https://www.tennis-warehouse.com/learning_center/gear_guides/2025-top-pro-tennis-outfits.html",
+   "shows": "RG 2025: On tank and shorts, colorful gradient print"
+  }
+ ]
+}

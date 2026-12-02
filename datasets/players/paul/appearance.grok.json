@@ -1,0 +1,141 @@
+{
+ "id": "paul",
+ "name": "Tommy Paul",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2024-26",
+  "why": "Active player. The backwards cap is documented at Wimbledon 2024 (QF v Alcaraz) and is in Ryan's US Open practice clip; 2026 kit colours from the Roland-Garros 2026 shoe report."
+ },
+ "heightM": 1.85,
+ "weightKg": 82,
+ "heightSource": "https://ausopen.com/players/united-states-america/tommy-paul (185 cm, 82 kg, ATP data, per search; ESPN: 6-1, 180 lb). Wikipedia: 1.85 m, right-handed, two-handed backhand.",
+ "build": {
+  "frame": "athletic",
+  "shoulders": "average",
+  "limbs": "average",
+  "notes": "1.85 m, 81-82 kg; same height as Fils, Lehecka, Federer, Nadal. No source describes his proportions (confidence low); the repo's appearance.json calls him compact with strong legs (general knowledge, not sourced)."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "straight",
+  "braids": false,
+  "lengthTop": "short",
+  "lengthSides": "short",
+  "volume": "some",
+  "hex": null,
+  "highlightHex": null,
+  "style": "short, under a backwards cap",
+  "visibleUnderHeadwear": "sides and back",
+  "confidence": "low",
+  "notes": "No public source describes his hair (searched). Texture and length from the repo's existing look (short, dark brown) only. No source states this colour as a hex and no photo was sampled, so the hex is null (no-fabrication rule)."
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null,
+  "notes": "not found in any source; low confidence"
+ },
+ "headwear": {
+  "kind": "cap-backward",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": "peak to the back",
+  "confidence": "medium",
+  "howOften": "often but not every match: backwards hat at Wimbledon 2024 v Alcaraz (Inside Tennis); Ryan's US Open practice clip; backwards cap off court after the 2024 Nordic Open final (Vogue Scandinavia). Bare-headed matches also occur (not counted).",
+  "notes": "White in Ryan's practice clip. He also wears Philadelphia Eagles caps at events/press (Sportskeeda, Adelaide 2025) - off-court. A WTT 2019 piece (search snippet; page now 404) said a flat-brimmed hat worn backwards. No source states this colour as a hex and no photo was sampled, so the hex is null (no-fabrication rule)."
+ },
+ "accessories": [],
+ "racket": {
+  "brand": "Yonex",
+  "line": "VCORE 98",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": null,
+  "notes": "Tennis Warehouse's Tommy Paul gear page lists the Yonex VCORE 98 (8th gen). Matches src/players/rackets.js (yonex-vcore). Paint per match photo not checked."
+ },
+ "outfits": {
+  "hard": {
+   "event": "US Open 2025",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Shoes: New Balance Fresh Foam X CT-Rally v2 in 'lime leaf' and 'sea salt' (The Second Serve, 2025 US Open shoe report). Shirt/shorts colours not found. Ryan's US Open practice clip: black shirt, white shorts, white cap backwards. Nordic Open 2024 final: all black (Vogue Scandinavia). No source states this colour as a hex and no photo was sampled, so the hex is null (no-fabrication rule)."
+  },
+  "clay": {
+   "event": "Roland-Garros 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "New Balance 'pink, white, and black apparel' seen on Tommy Paul (The Second Serve, 2026 Roland-Garros shoe report). Which piece is which colour not stated. No source states this colour as a hex and no photo was sampled, so the hex is null (no-fabrication rule)."
+  },
+  "grass": {
+   "event": "Wimbledon 2024",
+   "trim": null,
+   "notes": "all white (dress code), backwards hat (Inside Tennis, QF v Alcaraz)"
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": "left",
+  "withRacket": false,
+  "steps": [
+   {
+    "action": "bounce the ball with the left (non-racket) hand (count not found)",
+    "durationS": null
+   }
+  ],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=zkpcnx-A9tk",
+  "notes": "Video: 'Carlos Alcaraz v Tommy Paul - 2024 Wimbledon: Quarter Final Highlights' (Wimbledon), the match with the backwards hat; no timestamp checked. Also 'Tommy Paul second serve point' https://www.youtube.com/watch?v=X3N7dhkxy5U (title verified via oEmbed). bounceHand left because he is right-handed. Bounce counts: searched, none stated -> null."
+ },
+ "signatureGestures": [
+  "roar and fist pump to the crowd on big points (repo appearance.json, public media)",
+  "relaxed, unhurried walk back to the line (repo appearance.json)"
+ ],
+ "exaggerate": [
+  "cap worn backwards",
+  "compact, quick athletic body",
+  "dark kit with a bright shoe (lime)"
+ ],
+ "confidence": "medium",
+ "sources": [
+  {
+   "url": "https://www.insidetennis.com/2024/07/pass-the-spaghetti-and-hail-musetti/",
+   "shows": "Wimbledon 2024 QF v Alcaraz: fan comment on Paul's backwards hat"
+  },
+  {
+   "url": "https://www.voguescandinavia.com/articles/nordic-open-winner-tommy-paul",
+   "shows": "2024 Nordic Open final in an all-black New Balance look; backwards cap afterwards"
+  },
+  {
+   "url": "https://www.thesecondserve.com/2025-us-open-shoe-report/",
+   "shows": "US Open 2025 shoes: CT-Rally v2 lime leaf / sea salt"
+  },
+  {
+   "url": "https://www.thesecondserve.com/?p=135077",
+   "shows": "Roland-Garros 2026: New Balance pink, white and black apparel on Paul"
+  },
+  {
+   "url": "https://www.tennis-warehouse.com/catpage-TOMMYPAUL.html",
+   "shows": "gear page: Yonex VCORE 98, New Balance CT-Rally shoes and apparel"
+  },
+  {
+   "url": "https://en.wikipedia.org/wiki/Tommy_Paul_(tennis)",
+   "shows": "height 1.85 m, right-handed; sponsors New Balance, Yonex"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=zkpcnx-A9tk",
+   "shows": "Wimbledon 2024 QF highlights v Alcaraz"
+  }
+ ]
+}

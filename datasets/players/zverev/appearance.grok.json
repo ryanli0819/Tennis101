@@ -1,0 +1,151 @@
+{
+ "id": "zverev",
+ "name": "Alexander Zverev",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2025-26",
+  "why": "Active player; 2026 is his Roland-Garros and US Open title year, the most-photographed look."
+ },
+ "heightM": 1.98,
+ "weightKg": 90,
+ "heightSource": "https://en.wikipedia.org/wiki/Alexander_Zverev (1.98 m); weight 90 kg from https://tenniscompanion.org/players/male/height-and-weight/ (roster says 89 kg; ATP profile page did not render for the fetcher)",
+ "build": {
+  "frame": "athletic",
+  "shoulders": "broad",
+  "limbs": "long",
+  "notes": "Same listed height as Medvedev (1.98 m) but about 7 kg heavier on the same table (90 vs 83 kg), so rank: Zverev the fuller/broader of the two, Medvedev the thinner. Shoulder width itself is not measured in any source; 'broad' is inferred from the weight gap, confidence low."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "straight",
+  "braids": false,
+  "lengthTop": "long",
+  "lengthSides": "medium",
+  "volume": "some",
+  "hex": null,
+  "highlightHex": null,
+  "style": "Long hair kept for several years and played in a ponytail (Sportskeeda, AO 2025, via search snippet); Alcaraz said he has had 'the same style, same hair' for about five years. Colour: light/blond per Ryan and the Appearance Scout; no opened source states the colour. Texture 'straight' is a low-confidence pick: no source names the texture.",
+  "visibleUnderHeadwear": "top and the tied-back length behind the band"
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null
+ },
+ "headwear": {
+  "kind": "headband",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": "forehead (exact height not stated in a source)",
+  "howOften": "most matches (black at US Open 2025, striped in his US Open 2025 first round, dark at Roland-Garros per HEAD caption, plain 'headband' in another HEAD caption)",
+  "notes": "Sources call it a 'headband' (Y-3 'signature headband'); none says whether it is elastic, terry or a tied cloth, and none gives width or a knot. US Open 2025: black (Y-3). US Open 2025 R1: striped (Borg-style). Roland-Garros (HEAD page caption, June 2026 update): 'white outfit and dark headband'. Whether the hair is pushed up over it: not stated."
+ },
+ "accessories": [],
+ "racket": {
+  "brand": "Head",
+  "line": "Gravity",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": "https://www.head.com/en/sports/tennis/gravity-racquets",
+  "notes": "Tennisnerd 2026 list: Head Gravity (with Rublev). HEAD sells a 2026 'Gravity Zverev' signature cosmetic (Tour and MP) described by retailers as gold face with purple at the throat / gold-and-purple flip, navy shaft on one side. Not confirmed that this is the paint he plays in 2026 matches."
+ },
+ "outfits": {
+  "hard": {
+   "event": "US Open 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Tennis365 (17 Aug 2026): 'a pastel pink version of the shirt he wore at Wimbledon' (adidas New York Collection: white, distilled pink, maroon). US Open 2025 for reference: deep purple adidas Y-3 kit, black headband, white-and-black shoes (SI / Pro Football Network)."
+  },
+  "clay": {
+   "event": "Roland-Garros 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "HEAD athlete page caption (Court Philippe-Chatrier): white outfit and dark headband. Another HEAD caption: blue shirt, white shorts, headband (event not named). Exact RG 2026 final kit colours not found."
+  },
+  "grass": {
+   "event": "Wimbledon 2026",
+   "trim": null,
+   "notes": "All white (dress code); adidas CLIMACOOL+ kit, Stella McCartney-designed adidas men's line; custom adidas walk-on jacket for the final. Trim colours not found."
+  }
+ },
+ "preServe": {
+  "bouncesFirst": [
+   12,
+   20
+  ],
+  "bouncesSecond": [
+   12,
+   20
+  ],
+  "bounceHand": null,
+  "withRacket": false,
+  "steps": [
+   {
+    "action": "bounce the ball many times (Khachanov: 'another 12 bounces'; Tennis365: on average more than 15; Roddick: '20-something times between first and second serve')",
+    "durationS": null
+   }
+  ],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=pg_dxIvJRZo",
+  "notes": "Counts come from US Open 2026 press (Khachanov, Roddick, Tennis365, ESPN tally of ~12,000 bounces in five matches); no source splits first vs second serve, so the same range is given for both. Bounce hand, racket tap and sleeve pull: not stated in any source. The video is a side-view slow-motion serve clip found by search (not watched; no verified timestamp)."
+ },
+ "signatureGestures": [
+  "very long ball-bouncing routine before serving",
+  "fist pump and shout to his box"
+ ],
+ "exaggerate": [
+  "the band across his forehead (dark or black in 2025-26 sources)",
+  "tallest body in the game (1.98 m), long arms and legs",
+  "long hair tied back behind the band"
+ ],
+ "confidence": "medium",
+ "sources": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Alexander_Zverev",
+   "shows": "height 1.98 m, right-handed, two-handed backhand"
+  },
+  {
+   "url": "https://tenniscompanion.org/players/male/height-and-weight/",
+   "shows": "1.98 m / 90 kg (Medvedev 1.98 m / 83 kg)"
+  },
+  {
+   "url": "https://www.tennis365.com/us-open/karen-khachanov-explains-alexander-zverevs-routines-annoys-players",
+   "shows": "Khachanov quote 'another 12 bounces'; routine averages more than 15 bounces (13 Sep 2026)"
+  },
+  {
+   "url": "https://tennisuptodate.com/atp/you-cannot-bounce-the-ball-20-something-times-andy-roddick-questions-alexander-zverevs-serve-routine",
+   "shows": "Roddick: '20-something times between first and second serve' (12 Sep 2026)"
+  },
+  {
+   "url": "https://www.tennis365.com/tennis-news/alexander-zverev-usopen-kit-felix-auger-aliassime",
+   "shows": "US Open 2026: pastel pink version of his Wimbledon shirt; collection palette white, distilled pink, maroon"
+  },
+  {
+   "url": "https://www.profootballnetwork.com/tennis/what-is-y-3-why-jessica-pegula-felix-auger-aliassime-and-others-are-wearing-the-collection-at-us-open-2025/",
+   "shows": "US Open 2025: deep purple Y-3 kit with black headband (search snippet)"
+  },
+  {
+   "url": "https://www.head.com/athletes/tennis/atp/alexander-zverev",
+   "shows": "HEAD athlete page captions: white outfit and dark headband on Chatrier; blue shirt, white shorts, headband; HEAD Gravity racquet (from search snippet; page rate-limited when fetched)"
+  },
+  {
+   "url": "https://www.sportskeeda.com/tennis/news-alexander-zverev-calls-carlos-alcaraz-lorenzo-musetti-idiots-australian-open-haircuts",
+   "shows": "long hair for several years, plays with a ponytail (search snippet; page refused fetch)"
+  },
+  {
+   "url": "https://www.tennisnerd.net/gear/racquets/what-racquets-do-the-atp-top-100-use-in-2026-a-full-brand-and-model-breakdown/68641",
+   "shows": "Zverev on Head Gravity (2026)"
+  }
+ ]
+}

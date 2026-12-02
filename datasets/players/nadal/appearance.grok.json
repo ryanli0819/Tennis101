@@ -1,0 +1,190 @@
+{
+ "id": "nadal",
+ "name": "Rafael Nadal",
+ "lookChoice": {
+  "kind": "iconic",
+  "years": "2005-2008",
+  "why": "The 'pirate' era: sleeveless shirts and three-quarter capri pants with a bandana and longer hair (Wikipedia: signature Nike outfit until he switched to polo shirts and above-knee shorts for 2009). The most recognisable silhouette, and the era of his first four Roland-Garros titles and Wimbledon 2008."
+ },
+ "heightM": 1.85,
+ "weightKg": 85,
+ "heightSource": "https://en.wikipedia.org/wiki/Rafael_Nadal (1.85 m, left-handed, two-handed backhand). 85 kg (187 lb) on the ATP profile and ausopen.com per search; Roland-Garros 84 kg.",
+ "build": {
+  "frame": "muscular",
+  "shoulders": "broad",
+  "limbs": "average",
+  "notes": "1.85 m, 85 kg; big, muscular arms, the left (racket) arm especially, shown off by the sleeveless tops. No source opened gives measurements (confidence low for shoulders/limbs)."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "straight",
+  "braids": false,
+  "lengthTop": "medium",
+  "lengthSides": "long",
+  "volume": "some",
+  "hex": null,
+  "highlightHex": null,
+  "style": "longer hair held under a bandana tied at the back, ends showing at the back and over the ears; he tucks it behind his ears before every serve",
+  "visibleUnderHeadwear": "sides and back",
+  "confidence": "low",
+  "notes": "SI (2011) quotes his hope that 'shorter hair and shorter Capri pants' would be good-luck charms (2008), so the hair was longer before. Pre-serve hair tuck behind each ear documented (Telegraph). Exact length and texture not stated. No source states this colour as a hex and no photo was sampled, so the hex is null (no-fabrication rule)."
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null,
+  "notes": "not stated in any source; low confidence"
+ },
+ "headwear": {
+  "kind": "bandana",
+  "hex": null,
+  "widthCm": null,
+  "knot": "back",
+  "tailsCm": null,
+  "position": "across the forehead",
+  "howOften": "every match in this era",
+  "confidence": "medium",
+  "notes": "The Guardian (Monte Carlo 2005, quoted by tennis365): 'yellow shirt, bandanna, and pirate-length white trousers'. SI (2014): orange headband and wristbands in 2008 and patterned headbands. Colour usually matched the shirt (not stated as a rule by any source). Tail length not found. No source states this colour as a hex and no photo was sampled, so the hex is null (no-fabrication rule)."
+ },
+ "accessories": [
+  {
+   "kind": "wristband",
+   "side": "both",
+   "hex": null,
+   "notes": "headband and wristbands in matching colour (SI 2014, orange in 2008); side not stated."
+  }
+ ],
+ "racket": {
+  "brand": "Babolat",
+  "line": "AeroPro Drive (painted as Pure Aero later)",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": null,
+  "notes": "Wikipedia: Babolat AeroPro Drive, from 2010 painted as the AeroPro Drive with Cortex GT; strings Duralast 15L until RPM Blast in 2010; 55 lb; two overgrips. src/players/rackets.js (babolat-aero, black with yellow) matches the line. Paint per photo not checked."
+ },
+ "outfits": {
+  "hard": {
+   "event": "Indian Wells 2006",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": true,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "SI 'evolution of Nadal's fashion' (2014): orange sleeveless top at Indian Wells 2006; long shorts at the 2006 US Open. No source states this colour as a hex and no photo was sampled, so the hex is null (no-fabrication rule)."
+  },
+  "clay": {
+   "event": "Roland-Garros 2005",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": true,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "capri": true,
+   "notes": "SI (2014): a green sleeveless version at the 2005 French Open; capri 'piratas' introduced in 2005. Monte Carlo 2005: yellow shirt, bandana, white pirate-length trousers (Guardian via tennis365). White capri at RG 2005 per a Sportskeeda ranking (search summary only). No source states this colour as a hex and no photo was sampled, so the hex is null (no-fabrication rule)."
+  },
+  "grass": {
+   "event": "Wimbledon 2005-2008",
+   "trim": null,
+   "notes": "all-white sleeveless top in 2005 (SI); capri pants; Wimbledon 2006 whites with black strokes (SI)."
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": "right",
+  "withRacket": false,
+  "steps": [
+   {
+    "action": "choose a ball: takes three, keeps two (Wikipedia / Tennis Life)",
+    "durationS": null
+   },
+   {
+    "action": "tap the court with the tip of his shoe (Tennis Life)",
+    "durationS": null
+   },
+   {
+    "action": "tug the back of his shorts",
+    "durationS": null
+   },
+   {
+    "action": "tug the shirt at the left shoulder, then the right shoulder",
+    "durationS": null
+   },
+   {
+    "action": "touch the nose",
+    "durationS": null
+   },
+   {
+    "action": "tuck hair behind the left ear",
+    "durationS": null
+   },
+   {
+    "action": "touch the nose again",
+    "durationS": null
+   },
+   {
+    "action": "tuck hair behind the right ear",
+    "durationS": null
+   },
+   {
+    "action": "bounce the ball (with the right hand) before serving - throughout/after the touches",
+    "durationS": null
+   }
+  ],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=trgEY-Btvbk",
+  "notes": "Order from the Telegraph (via Yahoo, Jan 25 2022): shorts; left then right shoulder; hair behind left ear; nose; other ear; nose again - 'all while bouncing the ball a set number of times'; second serve the same 'minus the shoulder taps'. Vice orders it shoulders, nose, left ear, nose, right ear. Sportsnews.com.au: bounces 'a few times', the touches, then 'a few more' before serving. No source I could open gives a bounce count (one search summary said 10-12, source not opened) -> null. bounceHand right because he is left-handed. Finger licking: not found. Water bottles: at changeovers, two bottles lined up with labels facing the court (Wikipedia, Bleacher Report) - not part of the serve. Video: 'Rafael Nadal Serve Routines' (EM Tennis), title verified via oEmbed; no timestamp checked."
+ },
+ "signatureGestures": [
+  "the whole pre-serve tic sequence (shorts, shoulders, nose, ears)",
+  "water bottles lined up with labels facing out at each changeover",
+  "never steps on the lines between points (Wikipedia)"
+ ],
+ "exaggerate": [
+  "bandana with hair showing at the back",
+  "sleeveless top showing big arms, left-handed",
+  "capri pants ending below the knee"
+ ],
+ "confidence": "medium",
+ "sources": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Rafael_Nadal",
+   "shows": "1.85 m, left-handed; sleeveless + capri until 2009; AeroPro Drive; rituals (balls, lines, water bottles)"
+  },
+  {
+   "url": "https://sports.yahoo.com/short-tugs-shoulder-taps-water-114051902.html",
+   "shows": "Telegraph 2022: pre-serve ritual in order; 2nd serve without shoulder taps"
+  },
+  {
+   "url": "https://www.vice.com/en/article/rafael-nadal-and-the-element-of-doubt",
+   "shows": "ritual order: shoulders, nose, left ear, nose, right ear"
+  },
+  {
+   "url": "https://tennislifemag.com/rafas-rituals-so-much-to-do-before-he-can-play/",
+   "shows": "ball selection, shoe tap on court, shorts, shoulders, ears and nose"
+  },
+  {
+   "url": "https://www.sportsnews.com.au/tennis/players-face-a-test-of-time-at-us-open/448743/amp",
+   "shows": "bounces 'a few times' before and after the touches"
+  },
+  {
+   "url": "https://www.si.com/tennis/2014/09/30/evolution-tennis-fashion-rafael-nadal",
+   "shows": "kit by year 2005-2008 (green RG 2005, orange IW 2006, white Wimbledon 2005, orange headband 2008)"
+  },
+  {
+   "url": "https://www.tennis365.com/tennis-news/t365-recall-remembering-when-the-pirate-pants-wearing-rafael-nadal-came-of-age-on-clay",
+   "shows": "Monte Carlo 2005: yellow shirt, bandanna, white pirate-length trousers"
+  },
+  {
+   "url": "https://www.si.com/tennis/2011/06/23/23-0wimbledons-fashion-trendsetters",
+   "shows": "2008: shorter hair and shorter capris as good-luck charms"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=trgEY-Btvbk",
+   "shows": "Nadal serve routines video"
+  }
+ ]
+}

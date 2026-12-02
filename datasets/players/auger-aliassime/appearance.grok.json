@@ -1,0 +1,130 @@
+{
+ "id": "auger-aliassime",
+ "name": "Felix Auger-Aliassime",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2026",
+  "why": "Active player; buzzcut since Wimbledon 2026 (27 Jun 2026) changes his silhouette."
+ },
+ "heightM": 1.93,
+ "weightKg": 88,
+ "heightSource": "https://en.wikipedia.org/wiki/Félix_Auger-Aliassime (1.93 m); weight 88 kg from https://tenniscompanion.org/players/male/height-and-weight/",
+ "build": {
+  "frame": "athletic",
+  "shoulders": "average",
+  "limbs": "long",
+  "notes": "1.93 m, 88 kg: same height as Shelton and Mensik, heavier than Medvedev at 5 cm less. Shoulder width not measured in any source (low confidence)."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "coily",
+  "braids": false,
+  "lengthTop": "buzz",
+  "lengthSides": "buzz",
+  "volume": "flat",
+  "hex": null,
+  "highlightHex": null,
+  "style": "Buzzcut from Wimbledon 2026 ('inspired by the freshly cut grass', ATP, 27 Jun 2026); length not stated. Before that: short dark curls (Appearance Scout). Texture 'coily' kept from the earlier look, low confidence; at buzz length it barely shows.",
+  "visibleUnderHeadwear": "all (no headwear)"
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null
+ },
+ "headwear": {
+  "kind": "none",
+  "hex": null,
+  "widthCm": 0,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": null,
+  "howOften": "no source mentions a headband or cap",
+  "notes": "Searched for headband / wristbands: nothing found. Ryan's US Open clip shows purple wristbands."
+ },
+ "accessories": [
+  {
+   "kind": "wristband",
+   "side": "both",
+   "hex": null,
+   "notes": "purple wristbands in Ryan's US Open clip only; not confirmed by a public source; sides not checked"
+  }
+ ],
+ "racket": {
+  "brand": "Babolat",
+  "line": "Pure Aero",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": "https://www.tennisnerd.net/gear/racquets/what-racquets-do-the-atp-top-100-use-in-2026-a-full-brand-and-model-breakdown/68641",
+  "notes": "Tennisnerd 2026: one of 13 Pure Aero players. Paint not found. Matches rackets.js."
+ },
+ "outfits": {
+  "hard": {
+   "event": "US Open 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Headliner of the adidas New York Collection, palette white, distilled pink and maroon (SI, 21 Jul 2026); his exact items not described. US Open 2025: head-to-toe adidas Y-3 with a bold printed top. Ryan's US Open clip: lilac top, black shorts, purple wristbands."
+  },
+  "clay": {
+   "event": "Roland-Garros 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Not found."
+  },
+  "grass": {
+   "event": "Wimbledon 2026",
+   "trim": null,
+   "notes": "All white (dress code); seeded 3rd, lost the QF to Djokovic in five sets. Trims not found."
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": null,
+  "withRacket": false,
+  "steps": [],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=Bdmb1ZOSQa8",
+  "notes": "Searched for his bounce count and routine: no source states it. Video is a slow-motion serve clip found by search, not watched; no verified timestamp."
+ },
+ "signatureGestures": [
+  "controlled fist pump (Appearance Scout, unverified here)"
+ ],
+ "exaggerate": [
+  "buzzcut head (2026), clean round silhouette",
+  "long-limbed athletic 1.93 m body",
+  "purple/pink-toned US Open kit with wristbands"
+ ],
+ "confidence": "low",
+ "sources": [
+  {
+   "url": "https://en.wikipedia.org/wiki/F%C3%A9lix_Auger-Aliassime",
+   "shows": "1.93 m, right-handed"
+  },
+  {
+   "url": "https://tenniscompanion.org/players/male/height-and-weight/",
+   "shows": "1.93 m / 88 kg"
+  },
+  {
+   "url": "https://www.atptour.com/en/news/auger-aliassime-haircut-inspiration-wimbledon-2026",
+   "shows": "buzzcut at Wimbledon 2026 (27 Jun 2026)"
+  },
+  {
+   "url": "https://www.si.com/onsi/serve/style/adidas-unveils-3-collections-2026-us-tennis-season",
+   "shows": "US Open 2026 adidas New York Collection: white, distilled pink, maroon"
+  },
+  {
+   "url": "https://www.tennis-warehouse.com/learning_center/gear_guides/2025-top-pro-tennis-outfits.html",
+   "shows": "US Open 2025: head-to-toe Y-3, bold printed top"
+  }
+ ]
+}

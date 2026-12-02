@@ -90,6 +90,7 @@ Each task: **[ ] id**, the HQ agent(s) whose file to read, current branch/sha, n
 ## E. Grokbot appearance research (picked up by Claude, Dec 2)
 - Grokbot (outside agent, `agents/grokbot/`) was assigned on Nov 29 and never delivered: no `appearance.grok.json` existed and `looks.research.js` was empty.
 - Claude took over the research on Dec 2 (four research batches, web sources only; colour hexes stay `null` unless a source states them, per STANDING-RULES 1). Answers: `datasets/players/<id>/appearance.grok.json`.
+- **Delivered Dec 2:** all 22 files; summary and findings for Ryan in [reports/grokbot-research-dec2.md](reports/grokbot-research-dec2.md).
 - Importer fixed (commit `83f2fc8`): research is merged over `looks.js` (a null keeps the hand-made value); Sinner's and Alcaraz's looks stay Ryan's calls.
 
 ## Working agreement with Gemini

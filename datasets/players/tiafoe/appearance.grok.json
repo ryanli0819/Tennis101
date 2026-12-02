@@ -1,0 +1,143 @@
+{
+ "id": "tiafoe",
+ "name": "Frances Tiafoe",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2025-26",
+  "why": "Active; lululemon kits since Jan 2025 are well documented."
+ },
+ "heightM": 1.88,
+ "weightKg": null,
+ "heightSource": "https://en.wikipedia.org/wiki/Frances_Tiafoe",
+ "build": {
+  "frame": "athletic",
+  "shoulders": "broad",
+  "limbs": "average",
+  "notes": "1.88 m, right-handed, two-handed backhand (Wikipedia). Weight not listed; roster 86 kg unverified. Solid build per brief, no source."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "coily",
+  "braids": false,
+  "lengthTop": "short",
+  "lengthSides": "short",
+  "volume": "some",
+  "hex": null,
+  "highlightHex": null,
+  "style": "short, under a headband",
+  "visibleUnderHeadwear": "top and sides",
+  "notes": "Hair style in 2025-26: searched 2026-12-02 (web search + fetched pages); no source stated it (2025 hair stories were about Alcaraz). No source shows braids. Texture value low confidence. [Claude, Dec 2: marked low because no source states the texture; the hand-made look stays.]",
+  "confidence": "low"
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null,
+  "notes": "Not described by any source; unconfirmed."
+ },
+ "headwear": {
+  "kind": "headband",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": "forehead",
+  "howOften": "most matches in 2025",
+  "notes": "Matching kit-colour headband: bright blue at Roland-Garros 2025 (SI, Tennis.com), red at US Open 2025 (SI: 'matching armsleeve, headband, and wristbands'). Dark blue polka-dot bandana in Cincinnati 2025 practice was called a 'new look' (Tennis.com). Width/elastic vs terry not stated."
+ },
+ "accessories": [
+  {
+   "kind": "sleeve",
+   "side": "right",
+   "hex": null,
+   "notes": "'signature right arm sleeve' in kit colour (Tennis.com RG 2025 style guide)"
+  },
+  {
+   "kind": "wristband",
+   "side": "both",
+   "hex": null,
+   "notes": "wristbands matching the kit at US Open 2025 (SI); sides not stated"
+  }
+ ],
+ "racket": {
+  "brand": "Yonex",
+  "line": "PERCEPT 97",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": null,
+  "notes": "Wikipedia: Yonex PERCEPT 97 with Polytour Pro 125; Tennisnerd 2026: PERCEPT. Confirms rackets.js."
+ },
+ "outfits": {
+  "hard": {
+   "event": "US Open 2025",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "All red with a tiger-stripe-like print on shirt and shorts; matching red headband, arm sleeve, wristbands; red shoes (SI)."
+  },
+  "clay": {
+   "event": "Roland-Garros 2025",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "'Pool Party' kit: brilliant blue striped mesh T-shirt and shorts, matching blue shoes, socks, headband and arm sleeve (SI, Tennis.com)."
+  },
+  "grass": {
+   "event": "Wimbledon 2025",
+   "trim": null,
+   "notes": "All-white lululemon kit (SI); headband not described."
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": null,
+  "withRacket": null,
+  "steps": [],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=Fqp047xGzYI",
+  "notes": "Bounce count: searched 2026-12-02 (web search + fetched pages); no source stated it. Video: 'Frances Tiafoe Serve - Slow Motion', no timestamp checked."
+ },
+ "signatureGestures": [
+  "plays to the crowd, arms wide / chest-thump celebrations (existing appearance.json, public media)"
+ ],
+ "exaggerate": [
+  "headband, arm sleeve and wristbands all in the kit colour",
+  "bold single-colour kit (red / bright blue)",
+  "solid, powerful frame"
+ ],
+ "confidence": "medium",
+ "sources": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Frances_Tiafoe",
+   "shows": "height 1.88 m, right-handed; Yonex PERCEPT 97; lululemon since Jan 2025"
+  },
+  {
+   "url": "https://www.si.com/onsi/serve/style/lululemon-shows-its-wild-side-bold-red-kits-2025-us-open",
+   "shows": "US Open 2025 red tiger-stripe kit with matching headband, arm sleeve, wristbands"
+  },
+  {
+   "url": "https://www.tennis.com/news/articles/style-guide-frances-tiafoe-pool-party-lululemon-roland-garros-american-men",
+   "shows": "RG 2025 bright blue kit with matching headband, armband, socks and signature right arm sleeve"
+  },
+  {
+   "url": "https://prod.tennis.com/news/articles/new-look-frances-tiafoe-wears-a-diana-shnaider-bandana-in-cincinnati",
+   "shows": "Cincinnati 2025 practice: dark blue polka-dot bandana"
+  },
+  {
+   "url": "https://www.si.com/onsi/serve/style/how-lululemon-stood-out-white-wimbledon-2025",
+   "shows": "Wimbledon 2025 all-white lululemon kit"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=Fqp047xGzYI",
+   "shows": "Tiafoe serve slow motion"
+  }
+ ]
+}

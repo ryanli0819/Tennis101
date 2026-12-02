@@ -1,0 +1,139 @@
+{
+ "id": "kyrgios",
+ "name": "Nick Kyrgios",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2025-26 (headwear from 2022, his best-documented season)",
+  "why": "Active but played only a handful of matches in 2025-26 (Brisbane/AO Jan 2025, Brisbane Jan 2026); no 2025-26 kit description found, so the backwards cap is sourced from Wimbledon 2022 coverage, which is also his most recognisable look."
+ },
+ "heightM": 1.93,
+ "weightKg": null,
+ "heightSource": "https://en.wikipedia.org/wiki/Nick_Kyrgios",
+ "build": {
+  "frame": "athletic",
+  "shoulders": "broad",
+  "limbs": "long",
+  "notes": "1.93 m right-handed, two-handed backhand (Wikipedia). Weight not listed on Wikipedia and the ATP profile page rendered without data; roster value 84 kg unverified. Frame/shoulders follow the task brief, not a source: low confidence. Headphones on the walk-on: searched 2026-12-02, no source stated it (not an accessories enum value, so recorded here)."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "straight",
+  "braids": false,
+  "lengthTop": "short",
+  "lengthSides": "short",
+  "volume": "some",
+  "hex": null,
+  "highlightHex": null,
+  "style": "mostly hidden under a backwards cap",
+  "visibleUnderHeadwear": "sides and front edge under the reversed cap",
+  "notes": "Texture/length: searched 2026-12-02 (web search + fetched pages); no source stated it; values are placeholders (low confidence). Colour described as dark in looks.js, not confirmed by a source."
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null,
+  "notes": "Beard/stubble: searched 2026-12-02 (web search + fetched pages); no source stated it (Wimbledon 2022 articles describe the cap and shoes only). Value unconfirmed."
+ },
+ "headwear": {
+  "kind": "cap-backward",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": "reversed, brim bent upward",
+  "howOften": "most matches (Wimbledon 2022 match and warm-up)",
+  "notes": "AP (via Yahoo/ClickOnDetroit, Jul 2022): 'backward, brim-bent white cap' in play at Wimbledon, swapped for a red cap and red/white shoes after the match. theScore: 'backward cap with the brim bent skyward' in the final warm-up. Colour words only: white on court at Wimbledon, red after matches. Jan 2025 AO press conference: green basketball-team cap (flashscore.de), off court."
+ },
+ "accessories": [],
+ "racket": {
+  "brand": "Yonex",
+  "line": "EZONE (EZONE 98)",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": null,
+  "notes": "Tennis Warehouse's Kyrgios player page lists the Yonex EZONE 98 (2025) and Yonex Polytour Pro 17 yellow string; Tennis Express and Tennis Warehouse reviews name him as an EZONE 98 player. Not in the Tennisnerd 2026 list. EZONE paint is blue; exact paint on his match frame in 2025-26 not confirmed from a photo, so hexes null."
+ },
+ "outfits": {
+  "hard": {
+   "event": "Australian Open / Brisbane 2025",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "No source described his 2025-26 match kit. Practice: basketball jerseys (Sportskeeda, AO 2025)."
+  },
+  "clay": {
+   "event": null,
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "He has not played Roland-Garros in 2025-26; no clay kit."
+  },
+  "grass": {
+   "event": "Wimbledon 2022",
+   "trim": null,
+   "notes": "All white with a white backwards cap during play; red cap and red/white sneakers after matches against the dress code (AP 2022)."
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": null,
+  "withRacket": null,
+  "steps": [
+   {
+    "action": "short routine, then a very quick, compact motion with a low toss, ball struck near or before its peak",
+    "durationS": null
+   }
+  ],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=_2ppmuWkr-0",
+  "notes": "Bounce count: searched 2026-12-02 (web search + fetched pages); no source stated it. Motion: low toss and quick upward motion (The Tennis Bros analysis); 'super compact', same rhythm every time (Mouratoglou via Tennis Majors). Video: 'Nick Kyrgios Serves in Slow Motion' (no timestamp checked). Underarm serves: Eurosport AO 2022 (underarm tweener), Wikipedia (two underarm serves, Miami 2019), Wimbledon 2022 final (theScore)."
+ },
+ "signatureGestures": [
+  "underarm serve (sometimes between the legs) as a surprise",
+  "talking/shouting to his player box between points"
+ ],
+ "exaggerate": [
+  "cap turned backwards with the brim bent up",
+  "tall (1.93 m) loose-limbed frame",
+  "very quick serve motion with a low toss"
+ ],
+ "confidence": "low",
+ "sources": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Nick_Kyrgios",
+   "shows": "height 1.93 m, right-handed two-handed backhand; underarm serves at Miami 2019"
+  },
+  {
+   "url": "https://www.clickondetroit.com/sports/2022/07/04/quieter-kyrgios-overcomes-shoulder-us-foe-at-wimbledon/",
+   "shows": "AP: backward, brim-bent white cap and white shoes in play, swapped for red versions after the match (Wimbledon 2022)"
+  },
+  {
+   "url": "https://www.thescore.com/atp/news/2383992",
+   "shows": "Wimbledon 2022 final: backward cap with the brim bent skyward in warm-up; underarm serve attempt"
+  },
+  {
+   "url": "https://www.tennis-warehouse.com/player.html?ccode=KYRGIOS",
+   "shows": "Yonex EZONE 98 (2025) racquet and Yonex Polytour Pro yellow string listed for Kyrgios"
+  },
+  {
+   "url": "https://thetennisbros.com/tennis-tips/serve/nick-kyrgios-serve-analysis/",
+   "shows": "serve: relatively low toss, very quick upward motion, ball hit at or before the peak"
+  },
+  {
+   "url": "https://www.eurosport.co.uk/tennis/australian-open/2022/it-s-a-circus-nick-kyrgios-pulls-off-underarm-tweener-serve-in-extraordinary-showboat-at-australian_sto8718888/story.shtml",
+   "shows": "underarm tweener serve, AO 2022"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=_2ppmuWkr-0",
+   "shows": "Nick Kyrgios serves in slow motion (practice)"
+  }
+ ]
+}

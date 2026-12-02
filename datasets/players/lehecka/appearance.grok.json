@@ -1,0 +1,131 @@
+{
+ "id": "lehecka",
+ "name": "Jiří Lehečka",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2026",
+  "why": "Active player; 2026 is his Wilson apparel year (switched from Le Coq Sportif) and his Miami Open 2026 final v Sinner is the best-documented recent match."
+ },
+ "heightM": 1.85,
+ "weightKg": 81,
+ "heightSource": "https://en.wikipedia.org/wiki/Ji%C5%99%C3%AD_Lehe%C4%8Dka (1.85 m, right-handed, two-handed backhand). 81 kg on ATP-sourced pages (ausopen.com/node/84031, erstebank-open.com) per search; TennisExplorer outlier 183 cm / 80 kg.",
+ "build": {
+  "frame": "athletic",
+  "shoulders": "average",
+  "limbs": "average",
+  "notes": "1.85 m, 81 kg; 8 cm shorter than Mensik (1.93 m), the other Czech - the height is the clearest difference between the two. No source describes his proportions (confidence low)."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "straight",
+  "braids": false,
+  "lengthTop": "short",
+  "lengthSides": "short",
+  "volume": "some",
+  "hex": null,
+  "highlightHex": null,
+  "style": "short, tidy, no headwear",
+  "visibleUnderHeadwear": "all",
+  "confidence": "low",
+  "notes": "No public source describes his hair (searched 'Lehecka hair'). Short, tidy hair from the repo's own appearance notes and Ryan's clips only. No source states this colour as a hex and no photo was sampled, so the hex is null (no-fabrication rule)."
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null,
+  "notes": "not found in any source; low confidence"
+ },
+ "headwear": {
+  "kind": "none",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": null,
+  "howOften": "no headwear in Ryan's US Open and Indian Wells clips; no source mentions any",
+  "confidence": "low"
+ },
+ "accessories": [],
+ "racket": {
+  "brand": "Wilson",
+  "line": "Pro Staff 97",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": null,
+  "notes": "Tennis Warehouse's Lehecka page lists the Wilson Pro Staff 97 Classic and Luxilon ALU Power (silver). Matches src/players/rackets.js (wilson-prostaff). Paint per match photo not checked."
+ },
+ "outfits": {
+  "hard": {
+   "event": "2026 hard court (Wilson apparel)",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Since January 2026 he wears Wilson head to toe (tennis.com: racquet deal expanded to a full 360 partnership; previously Le Coq Sportif). Shoes Wilson Rush Tour 5 (Tennis Warehouse). Match colours not found in text. Ryan's clips: light-blue shirt and black shorts (US Open), navy shirt and khaki shorts (Indian Wells). No source states this colour as a hex and no photo was sampled, so the hex is null (no-fabrication rule)."
+  },
+  "clay": {
+   "event": "Roland-Garros",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "not found (searched RG 2025/2026 kit roundups; he is not mentioned)"
+  },
+  "grass": {
+   "event": "Wimbledon",
+   "trim": null,
+   "notes": "all white (dress code); trims not found"
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": "left",
+  "withRacket": false,
+  "steps": [
+   {
+    "action": "bounce the ball with the left (non-racket) hand (count not found)",
+    "durationS": null
+   }
+  ],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=YtyiXSzOwT8",
+  "notes": "Video: 'Jiri Lehecka ATP Serve CRUSHING Power [Slow Motion]' (Courtside Tennis Highlights), title verified via YouTube oEmbed; no timestamp checked. Match: Miami 2026 final v Sinner highlights https://www.youtube.com/watch?v=X3DnsO2MHDA. bounceHand left because he is right-handed. Bounce counts: searched, none stated -> null."
+ },
+ "signatureGestures": [
+  "restrained: clenched fist and a nod rather than a big show (repo appearance.json; to confirm)"
+ ],
+ "exaggerate": [
+  "plain, tidy look with no accessories or headwear",
+  "big serve: strong shoulder turn",
+  "8 cm shorter than Mensik"
+ ],
+ "confidence": "low",
+ "sources": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Ji%C5%99%C3%AD_Lehe%C4%8Dka",
+   "shows": "height 1.85 m, right-handed, two-handed backhand"
+  },
+  {
+   "url": "https://www.tennis.com/news/articles/new-year-new-threads-tracking-all-the-sponsor-apparel-moves-2026-australian-open",
+   "shows": "2026: moved from Le Coq Sportif to a full Wilson 360 deal"
+  },
+  {
+   "url": "https://www.tennis-warehouse.com/catpage-JIRILEHECKA.html",
+   "shows": "gear page: Wilson Pro Staff 97, Luxilon ALU Power silver, Wilson Rush Tour 5 shoes"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=YtyiXSzOwT8",
+   "shows": "serve in slow motion"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=X3DnsO2MHDA",
+   "shows": "Miami Open 2026 final v Sinner (match highlights)"
+  }
+ ]
+}

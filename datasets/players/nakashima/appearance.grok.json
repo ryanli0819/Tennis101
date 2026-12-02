@@ -1,0 +1,121 @@
+{
+ "id": "nakashima",
+ "name": "Brandon Nakashima",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2025-26",
+  "why": "Active; no press description of his 2025-26 kit found, so values rest on Ryan's clip and are low confidence."
+ },
+ "heightM": 1.88,
+ "weightKg": null,
+ "heightSource": "https://en.wikipedia.org/wiki/Brandon_Nakashima",
+ "build": {
+  "frame": "slim",
+  "shoulders": "average",
+  "limbs": "average",
+  "notes": "1.88 m, right-handed, two-handed backhand (Wikipedia). Weight not listed; roster 83 kg unverified. Slim per brief, no source."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "straight",
+  "braids": false,
+  "lengthTop": "short",
+  "lengthSides": "short",
+  "volume": "some",
+  "hex": null,
+  "highlightHex": null,
+  "style": "short, under a cap",
+  "visibleUnderHeadwear": "sides and back",
+  "notes": "Hair: searched 2026-12-02 (web search + fetched pages); no source stated it; existing appearance.json says short dark hair (general knowledge). Low confidence."
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null,
+  "notes": "Not described by a source; unconfirmed."
+ },
+ "headwear": {
+  "kind": "cap-forward",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": "brim forward",
+  "howOften": null,
+  "notes": "White cap worn forwards in Ryan's Indian Wells practice clip (looks.js); no web source found for match play (searched Wimbledon/US Open 2025 coverage). Low confidence."
+ },
+ "accessories": [],
+ "racket": {
+  "brand": "Yonex",
+  "line": "VCORE",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": null,
+  "notes": "Tennisnerd 2026 lists him in the VCORE family. Confirms rackets.js."
+ },
+ "outfits": {
+  "hard": {
+   "event": "US Open 2025",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Reached R2 (USTA SoCal); kit not described in any source found. Ryan's clip: white cap, navy shorts."
+  },
+  "clay": {
+   "event": "Roland-Garros 2025",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Kit not found."
+  },
+  "grass": {
+   "event": "Wimbledon 2025",
+   "trim": null,
+   "notes": "Reached R3 (seeded 29); all white by rule, trim not found."
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": null,
+  "withRacket": null,
+  "steps": [],
+  "totalS": null,
+  "video": "https://www.youtube.com/watch?v=QCgumTftWp0",
+  "notes": "Bounce count / platform stance: searched 2026-12-02 (web search + fetched pages); no source stated it. Video: 'Brandon NAKASHIMA Serve Slow Mo', no timestamp checked."
+ },
+ "signatureGestures": [
+  "small fist clench, very little emotion (existing appearance.json, USTA/public media)"
+ ],
+ "exaggerate": [
+  "white cap worn forwards",
+  "calm, upright stillness between points",
+  "neat, slim build"
+ ],
+ "confidence": "low",
+ "sources": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Brandon_Nakashima",
+   "shows": "height 1.88 m, right-handed, two-handed backhand"
+  },
+  {
+   "url": "https://www.tennisnerd.net/gear/racquets/what-racquets-do-the-atp-top-100-use-in-2026-a-full-brand-and-model-breakdown/68641",
+   "shows": "racquet: Yonex VCORE"
+  },
+  {
+   "url": "https://ustasocal.com/news/brandon-nakashima-us-open-2025/",
+   "shows": "US Open 2025 feature (quiet, composed temperament)"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=QCgumTftWp0",
+   "shows": "Nakashima serve slow motion"
+  }
+ ]
+}

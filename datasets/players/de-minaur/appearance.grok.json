@@ -1,0 +1,141 @@
+{
+ "id": "de-minaur",
+ "name": "Alex de Minaur",
+ "lookChoice": {
+  "kind": "recent",
+  "years": "2026",
+  "why": "Moved from Asics to Wilson head to toe for 2026 (AO 2026 debut). Wore a cap for nearly his whole career; in March 2026 he switched to a headband in training and asked fans whether to keep it. No source opened confirms which he wore in matches later in 2026, so the career cap is kept, low confidence."
+ },
+ "heightM": 1.83,
+ "weightKg": 69,
+ "heightSource": "https://www.mallorcachampionships.com/en/players/alex-de-minaur/dh58 (ATP-hosted tournament player page: 6'0\" (183 cm), 152 lbs (69 kg))",
+ "build": {
+  "frame": "slim",
+  "shoulders": "narrow",
+  "limbs": "average",
+  "notes": "Lightest of the five (69 kg at 183 cm, ATP-hosted page); slight, wiry frame next to Cobolli (same height, 74 kg). Shoulders/limbs not measured by any source: low confidence."
+ },
+ "skinHex": null,
+ "hair": {
+  "texture": "straight",
+  "braids": false,
+  "lengthTop": "short",
+  "lengthSides": "short",
+  "volume": "some",
+  "hex": null,
+  "highlightHex": null,
+  "style": "short dark hair under a cap; a 'new haircut' with the headband in March 2026 (fan comment quoted by 7NEWS, not described)",
+  "visibleUnderHeadwear": "sides and back",
+  "confidence": "low",
+  "notes": "Texture not described by any opened source. Colour in words: dark. No source states this colour and no photo was sampled for a hex, so the hex is null (no-fabrication rule)."
+ },
+ "facialHair": {
+  "kind": "none",
+  "hex": null,
+  "notes": "not described in sources opened; low confidence"
+ },
+ "headwear": {
+  "kind": "cap-forward",
+  "hex": null,
+  "widthCm": null,
+  "knot": "none",
+  "tailsCm": 0,
+  "position": "cap over the forehead",
+  "howOften": "a cap 'for basically the entirety of his career' (7NEWS/The Nightly, 19 Mar 2026); since March 2026 training in a headband instead. Ryan's Laver Cup clip: white cap worn forward.",
+  "confidence": "low",
+  "notes": "If the headband stuck in 2026 matches, switch to 'headband'. Colour stated nowhere publicly: hex null."
+ },
+ "accessories": [],
+ "racket": {
+  "brand": "Wilson",
+  "line": "Ultra 99 Pro v5 paint (custom pro stock Steam 99 16x19 underneath)",
+  "frameHex": null,
+  "accentHex": null,
+  "accent2Hex": null,
+  "stringHex": null,
+  "photo": null,
+  "notes": "Ultra v5 cosmetic is 'Electric Indigo' (Amer Sports launch, 16 Jul 2025, names de Minaur). Underlying frame per toomanyrackets / tennisnerd. Matches src/players/rackets.js (wilson-ultra)."
+ },
+ "outfits": {
+  "hard": {
+   "event": "Australian Open 2026 / Laver Cup (Ryan's clip)",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": false,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "Wilson kit in burgundy red at AO 2026 (tennisnerd); shoes still Asics with branding covered at AO 2026 (search snippet). Laver Cup clip: Team World red shirt, white shorts, white shoes, white cap. No source states this colour and no photo was sampled for a hex, so the hex is null (no-fabrication rule)."
+  },
+  "clay": {
+   "event": "Roland-Garros 2026",
+   "shirt": null,
+   "shirtSecondary": null,
+   "sleeveless": null,
+   "shorts": null,
+   "socks": null,
+   "shoes": null,
+   "notes": "not found (searched RG 2026 looks pages; he is not mentioned)"
+  },
+  "grass": {
+   "event": "Wimbledon 2026",
+   "trim": null,
+   "notes": "all white (dress code); trims not researched"
+  }
+ },
+ "preServe": {
+  "bouncesFirst": null,
+  "bouncesSecond": null,
+  "bounceHand": "left",
+  "withRacket": false,
+  "steps": [
+   {
+    "action": "bounce the ball (count not found); quick, urgent routine between points (appearance.json personality)",
+    "durationS": null
+   }
+  ],
+  "totalS": null,
+  "video": "https://www.youtube.com/shorts/WAxj-mG4qqU",
+  "notes": "Video: 'Alex de Minaur Serve - Slow Motion' (Slow-Mo Tennis), title verified via YouTube oEmbed; a second option is https://www.youtube.com/watch?v=J0BC_-opCRw (US Open 2025 practice, serves included). Bounce counts: searched, none stated -> null."
+ },
+ "signatureGestures": [
+  "loud 'come on!' with a fist pump",
+  "draws the little 'Demon' devil on the camera lens (appearance.json sources)"
+ ],
+ "exaggerate": [
+  "the cap (career signature)",
+  "slimmest, lightest body at 1.83 m",
+  "very fast feet"
+ ],
+ "confidence": "low",
+ "sources": [
+  {
+   "url": "https://www.mallorcachampionships.com/en/players/alex-de-minaur/dh58",
+   "shows": "ATP player data: 183 cm, 69 kg"
+  },
+  {
+   "url": "https://thenightly.com.au/sport/tennis/alex-de-minaur-debuts-new-on-court-look-and-gets-immediate-tick-of-approval-from-fiance-katie-boulter-c-21991962",
+   "shows": "cap worn nearly his whole career; training in a headband in March 2026; new haircut"
+  },
+  {
+   "url": "https://www.profootballnetwork.com/tennis/katie-boulter-alex-de-minaur-miami-open-look-march-2026/",
+   "shows": "headband instead of his usual cap, Miami 2026"
+  },
+  {
+   "url": "https://www.tennisnerd.net/?p=62942",
+   "shows": "AO 2026: Wilson kit in burgundy red"
+  },
+  {
+   "url": "https://www.amersports.com/newsroom/the-racket-of-choice-for-rising-champions-wilson-unveils-ultra-v5/",
+   "shows": "Ultra v5 in Electric Indigo; de Minaur named"
+  },
+  {
+   "url": "https://toomanyrackets.com/alex-de-minaur-racket/",
+   "shows": "Ultra 99 Pro v5 paint over a custom Steam 99 16x19 (via search snippet)"
+  },
+  {
+   "url": "https://www.youtube.com/shorts/WAxj-mG4qqU",
+   "shows": "de Minaur serve slow motion"
+  }
+ ]
+}
