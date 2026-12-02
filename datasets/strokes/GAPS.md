@@ -225,7 +225,7 @@ A visual phase label that fell out of order with the new contact was dropped and
 
 ## recheck42.4 Open (not changed here)
 
-- de-minaur AlmahjLVguM takes are tagged view `behind` but look front-on; djokovic HmwlTzu9GN4 has `front` and `behind` takes in one clip; fils_bh_4 contact label likely early. Single reader; 2-D only; depth, speed, spin, timeScale stay null.
+- de-minaur AlmahjLVguM takes are tagged view `behind` but look front-on; djokovic HmwlTzu9GN4 has `front` and `behind` takes in one clip; fils_bh_4 contact was early at 1612 and was moved to 1621 (Proposal A, applied in commit fec46d1). Single reader; 2-D only; depth, speed, spin, timeScale stay null.
 
 ---
 # r4 reopen ( HQ-20261111-008.RD.1; REVIEW-PASS records/2026-11-11/HQ-20261111-008.md event #54, Dec 1, 2026 )
@@ -269,11 +269,11 @@ Count changes vs 57a4429: de-minaur FH 0→1 (gap 5→4); fritz FH 4→5 (gap re
 - **Moved contact:** fils_sl_1 **118→115** MEASURED (118 is late).
 - **Rejected (not invented as a new family):** kyrgios_sl_3 taken out of slice (MEASURED family is forehand; catalog range is approved for slice only). Integer-pose rule for odd video 12133 / pose 6066.5 is proposed, not applied.
 - **Rejected (r2 move reverted):** sinner_bh_6 contact 1751/finish 1771 reverted to 1722/1742; take rejected (UNREADABLE strings contact; ball at hands 1734–1736, never on the strings; 1751 is far from the racket).
-- **Unchanged / not restored:** fils_bh_3 stays rejected (one swing with fils_bh_4; a proposal to move published bh_4 1612→1621 is not applied). shelton_fh_1 stays rejected (identity not established; family not decided).
+- **Unchanged / not restored:** fils_bh_3 stays rejected (one swing with fils_bh_4). Proposal A (move published bh_4 1612→1621) was later applied in commit fec46d1 (Event 58); see § r4.3. shelton_fh_1 stays rejected (identity not established; family not decided).
 - **Flagged, data unchanged:** shelton_fh_2, shelton_fh_3, shelton_fh_4 are from the same clip (`shelton_HI0bvG0pw4w_460-514`) and show the same kit/player as shelton_fh_1 / de-minaur_fh_2. Identity stays with the Scout (Event 52; no deadline before Dec 5). No contact or family change is made to fh_2/3/4 in this commit.
 
-## r4.3 Open (not changed here)
+## r4.3 Later rulings and remaining open items
 
-- Proposal A: move published fils_bh_4 contact 1612→1621 (MEASURED; window already contains 1621). For Kyle; not applied.
+- Proposal A: **applied** in commit fec46d1 (Event 58): published fils_bh_4 contact 1612→1621 (window already contained 1621). fils_bh_3 stays rejected. Fils BH stays 2.
 - Proposal B: integer pose at stride 2 (kyrgios 12133 → 6066.5). Not applied.
 - Shelton identity on HI0bvG0pw4w (Scout).

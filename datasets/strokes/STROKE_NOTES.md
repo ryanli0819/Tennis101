@@ -160,7 +160,7 @@ The r1 notes above (Sinner, Alcaraz) are unchanged and still apply. r2 adds 20 f
 | fils_bh_1 | behind | 2H (SOURCED) | [zIr116qDPus](https://www.youtube.com/watch?v=zIr116qDPus&t=425) 425.38–427.3 | 20 | 0.51 | 0.407→0.369 | 104.2 | 0.126 | low |
 | fils_bh_2 | behind | 2H (SOURCED) | [zIr116qDPus](https://www.youtube.com/watch?v=zIr116qDPus&t=436) 436.45–438.45 | 21 | 0.834 | 0.472→0.419 | 169.0 | 0.096 | medium |
 | fils_bh_3 | behind | 2H (SOURCED) | [zIr116qDPus](https://www.youtube.com/watch?v=zIr116qDPus&t=448) 448.17–450.62 | 21 | 0.577 | 0.492→0.464 | 109.4 | 0.056 | low |
-| fils_bh_4 | behind | 2H (SOURCED) | [zIr116qDPus](https://www.youtube.com/watch?v=zIr116qDPus&t=449) 449.63–452.17 | 21 | 0.551 | 0.48→0.477 | 124.7 | 0.185 | low |
+| fils_bh_4 | behind | 2H (SOURCED) | [zIr116qDPus](https://www.youtube.com/watch?v=zIr116qDPus&t=449) 449.63–452.17 | 21 | 0.584 | 0.479→0.477 | 124.7 | 0.138 (ESTIMATED) | low |
 | fils_sl_1 | behind | 1H (MEASURED (visual + wrist gap)) | [ChqBBm3aunU](https://www.youtube.com/watch?v=ChqBBm3aunU&t=1) 1.12–2.93 | 19 | 0.585 | 0.43→0.371 | 97.2 | 0.015 | medium |
 | fils_sl_2 | behind | 1H (ESTIMATED) | [ChqBBm3aunU](https://www.youtube.com/watch?v=ChqBBm3aunU&t=3) 3.03–5.48 | 20 | 0.575 | 0.45→0.414 | 110.3 | 0.139 | medium |
 | tiafoe_fh_1 | front | 1H (MEASURED (visual)) | [OvGakC-KQZs](https://www.youtube.com/watch?v=OvGakC-KQZs&t=124) 124.54–127.83 | 18 | 0.669 | 0.484→0.483 | 125.9 | 0.253 | low |
@@ -252,7 +252,7 @@ The r1 notes above (Sinner, Alcaraz) are unchanged and still apply. r2 adds 20 f
 | federer · slice (5, front 5; hand R) | 0.56–0.80 | 0.01–0.03 | 111.60–164.60 | 0.19–0.38 |
 | kyrgios · slice (3, behind 3; hand R) | 0.42–0.57 | 0.01–0.17 | 122.80–126.00 | 0.15–0.55 |
 
-Readings: two-handed backhands keep both wrists within 0.185 H at contact on all 20 r2 BH takes (largest: fils_bh_4, 0.1846 H; wording corrected in r3) (agrees with the SOURCED 2H). Low wide forehands show the biggest hip/knee drops (auger-aliassime_fh_5 knee 65°, contact 0.30 H; de-minaur_fh_5 lowConfidence because the collapse gate removed 23 frames of the lunge). Front-view wrist gaps are small because the arms overlap in depth — not a grip signal. Hip heights are not comparable across clips (camera height differs).
+Readings: two-handed backhands stay within the 0.25 H SOURCED-2H check at contact. After Event 58 (commit fec46d1), fils_bh_4 contactWristGap is 0.138 H, labelled ESTIMATED (hitting wrist visibility 0.05 at VISUAL contact frame 1621; take mean 0.08); '2H still agrees' is also ESTIMATED; the take stays low-confidence; the contact frame itself stays VISUAL (ball at the rim). Largest behind-view 2H wrist gap among published usable takes, re-derived from datasets/strokes/*-strokes.js at 11300bd: sinner_bh_5 0.175, then alcaraz_bh_1 0.167, sinner_bh_1 0.159. Low wide forehands show the biggest hip/knee drops (auger-aliassime_fh_5 knee 65°, contact 0.30 H; de-minaur_fh_5 lowConfidence because the collapse gate removed 23 frames of the lunge). Front-view wrist gaps are small because the arms overlap in depth — not a grip signal. Hip heights are not comparable across clips (camera height differs).
 
 ### r2 history
 - Nov 11, 2026, ~8:10–9:20 PM ET: r2 draft, remaining 20 players, 94 takes, 4 rejected, 3 complete-gap players. Contacts by eye from real stills.
