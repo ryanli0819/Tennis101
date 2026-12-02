@@ -1,0 +1,564 @@
+{
+ "rosterCount": 22,
+ "ids": [
+  "sinner",
+  "alcaraz",
+  "zverev",
+  "shelton",
+  "medvedev",
+  "cobolli",
+  "fils",
+  "tiafoe",
+  "de-minaur",
+  "jodar",
+  "djokovic",
+  "fritz",
+  "auger-aliassime",
+  "paul",
+  "lehecka",
+  "mensik",
+  "davidovich-fokina",
+  "nakashima",
+  "tien",
+  "federer",
+  "nadal",
+  "kyrgios"
+ ],
+ "skillsDefined": [
+  "sinner",
+  "alcaraz"
+ ],
+ "players": {
+  "sinner": {
+   "h": 1.91,
+   "w": 77,
+   "speed": 15,
+   "agility": 15,
+   "top": 7.328,
+   "accel": 24.8,
+   "brake": 32.87,
+   "reach": 1.53,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "clay",
+    "hard",
+    "grass"
+   ]
+  },
+  "alcaraz": {
+   "h": 1.83,
+   "w": 74,
+   "speed": 18,
+   "agility": 19,
+   "top": 7.64,
+   "accel": 28.71,
+   "brake": 37.25,
+   "reach": 1.495,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "zverev": {
+   "h": 1.98,
+   "w": 89,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.542,
+   "accel": 18.73,
+   "brake": 25.28,
+   "reach": 1.561,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "shelton": {
+   "h": 1.93,
+   "w": 88,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.477,
+   "accel": 19.19,
+   "brake": 25.57,
+   "reach": 1.539,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "medvedev": {
+   "h": 1.98,
+   "w": 82,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.677,
+   "accel": 20.33,
+   "brake": 27.44,
+   "reach": 1.561,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "cobolli": {
+   "h": 1.83,
+   "w": 74,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.586,
+   "accel": 23.44,
+   "brake": 30.41,
+   "reach": 1.495,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "fils": {
+   "h": 1.85,
+   "w": 82,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.454,
+   "accel": 21.04,
+   "brake": 27.44,
+   "reach": 1.504,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "clay",
+    "hard",
+    "grass"
+   ]
+  },
+  "tiafoe": {
+   "h": 1.88,
+   "w": 86,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.43,
+   "accel": 19.9,
+   "brake": 26.16,
+   "reach": 1.517,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "de-minaur": {
+   "h": 1.83,
+   "w": 68,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.727,
+   "accel": 25.51,
+   "brake": 33.09,
+   "reach": 1.495,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "jodar": {
+   "h": 1.91,
+   "w": 70,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.823,
+   "accel": 24.25,
+   "brake": 32.14,
+   "reach": 1.53,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "djokovic": {
+   "h": 1.88,
+   "w": 77,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.61,
+   "accel": 22.22,
+   "brake": 29.22,
+   "reach": 1.517,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "fritz": {
+   "h": 1.96,
+   "w": 86,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.565,
+   "accel": 19.49,
+   "brake": 26.16,
+   "reach": 1.552,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "auger-aliassime": {
+   "h": 1.93,
+   "w": 88,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.477,
+   "accel": 19.19,
+   "brake": 25.57,
+   "reach": 1.539,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "paul": {
+   "h": 1.85,
+   "w": 81,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.474,
+   "accel": 21.3,
+   "brake": 27.78,
+   "reach": 1.504,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "lehecka": {
+   "h": 1.85,
+   "w": 81,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.474,
+   "accel": 21.3,
+   "brake": 27.78,
+   "reach": 1.504,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "mensik": {
+   "h": 1.93,
+   "w": 86,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.514,
+   "accel": 19.64,
+   "brake": 26.16,
+   "reach": 1.539,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "davidovich-fokina": {
+   "h": 1.83,
+   "w": 79,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.48,
+   "accel": 21.95,
+   "brake": 28.48,
+   "reach": 1.495,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "nakashima": {
+   "h": 1.88,
+   "w": 83,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.487,
+   "accel": 20.62,
+   "brake": 27.11,
+   "reach": 1.517,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "tien": {
+   "h": 1.8,
+   "w": 72,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.577,
+   "accel": 24.29,
+   "brake": 31.25,
+   "reach": 1.482,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "federer": {
+   "h": 1.85,
+   "w": 85,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.397,
+   "accel": 20.29,
+   "brake": 26.47,
+   "reach": 1.504,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  },
+  "nadal": {
+   "h": 1.85,
+   "w": 85,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.397,
+   "accel": 20.29,
+   "brake": 26.47,
+   "reach": 1.504,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "clay",
+    "hard",
+    "grass"
+   ]
+  },
+  "kyrgios": {
+   "h": 1.93,
+   "w": 84,
+   "speed": 10,
+   "agility": 10,
+   "top": 6.553,
+   "accel": 20.11,
+   "brake": 26.79,
+   "reach": 1.539,
+   "placeholder": false,
+   "hasLook": true,
+   "hasOutfits": [
+    "hard",
+    "clay",
+    "grass"
+   ]
+  }
+ },
+ "sprints": {
+  "sinner": {
+   "vmax": 7.315,
+   "t90": 0.267,
+   "t5m": 0.833,
+   "stopT": 0.225,
+   "stopDist": 0.793
+  },
+  "alcaraz": {
+   "vmax": 7.629,
+   "t90": 0.242,
+   "t5m": 0.792,
+   "stopT": 0.208,
+   "stopDist": 0.759
+  },
+  "zverev": {
+   "vmax": 6.523,
+   "t90": 0.317,
+   "t5m": 0.942,
+   "stopT": 0.267,
+   "stopDist": 0.828
+  },
+  "shelton": {
+   "vmax": 6.459,
+   "t90": 0.308,
+   "t5m": 0.942,
+   "stopT": 0.258,
+   "stopDist": 0.802
+  },
+  "medvedev": {
+   "vmax": 6.66,
+   "t90": 0.3,
+   "t5m": 0.917,
+   "stopT": 0.25,
+   "stopDist": 0.793
+  },
+  "cobolli": {
+   "vmax": 6.573,
+   "t90": 0.258,
+   "t5m": 0.9,
+   "stopT": 0.225,
+   "stopDist": 0.693
+  },
+  "fils": {
+   "vmax": 6.439,
+   "t90": 0.283,
+   "t5m": 0.933,
+   "stopT": 0.242,
+   "stopDist": 0.74
+  },
+  "tiafoe": {
+   "vmax": 6.413,
+   "t90": 0.292,
+   "t5m": 0.942,
+   "stopT": 0.25,
+   "stopDist": 0.772
+  },
+  "de-minaur": {
+   "vmax": 6.716,
+   "t90": 0.242,
+   "t5m": 0.875,
+   "stopT": 0.208,
+   "stopDist": 0.662
+  },
+  "jodar": {
+   "vmax": 6.81,
+   "t90": 0.258,
+   "t5m": 0.875,
+   "stopT": 0.217,
+   "stopDist": 0.703
+  },
+  "djokovic": {
+   "vmax": 6.595,
+   "t90": 0.275,
+   "t5m": 0.908,
+   "stopT": 0.233,
+   "stopDist": 0.728
+  },
+  "fritz": {
+   "vmax": 6.547,
+   "t90": 0.308,
+   "t5m": 0.933,
+   "stopT": 0.258,
+   "stopDist": 0.805
+  },
+  "auger-aliassime": {
+   "vmax": 6.459,
+   "t90": 0.308,
+   "t5m": 0.942,
+   "stopT": 0.258,
+   "stopDist": 0.802
+  },
+  "paul": {
+   "vmax": 6.459,
+   "t90": 0.275,
+   "t5m": 0.925,
+   "stopT": 0.242,
+   "stopDist": 0.735
+  },
+  "lehecka": {
+   "vmax": 6.459,
+   "t90": 0.275,
+   "t5m": 0.925,
+   "stopT": 0.242,
+   "stopDist": 0.735
+  },
+  "mensik": {
+   "vmax": 6.497,
+   "t90": 0.3,
+   "t5m": 0.933,
+   "stopT": 0.258,
+   "stopDist": 0.793
+  },
+  "davidovich-fokina": {
+   "vmax": 6.465,
+   "t90": 0.267,
+   "t5m": 0.925,
+   "stopT": 0.233,
+   "stopDist": 0.718
+  },
+  "nakashima": {
+   "vmax": 6.471,
+   "t90": 0.292,
+   "t5m": 0.933,
+   "stopT": 0.242,
+   "stopDist": 0.757
+  },
+  "tien": {
+   "vmax": 6.565,
+   "t90": 0.25,
+   "t5m": 0.9,
+   "stopT": 0.217,
+   "stopDist": 0.671
+  },
+  "federer": {
+   "vmax": 6.381,
+   "t90": 0.292,
+   "t5m": 0.942,
+   "stopT": 0.25,
+   "stopDist": 0.754
+  },
+  "nadal": {
+   "vmax": 6.381,
+   "t90": 0.292,
+   "t5m": 0.942,
+   "stopT": 0.25,
+   "stopDist": 0.754
+  },
+  "kyrgios": {
+   "vmax": 6.536,
+   "t90": 0.3,
+   "t5m": 0.925,
+   "stopT": 0.25,
+   "stopDist": 0.783
+  }
+ },
+ "pageErrors": []
+}

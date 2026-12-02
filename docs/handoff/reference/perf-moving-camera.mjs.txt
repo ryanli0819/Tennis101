@@ -1,0 +1,161 @@
+> Reference copy, kept as plain text so the test runner never picks it up. Source on Kyle's box: /workspace/out/walkon-int-perf/perf.mjs (may not persist). To run it: copy to a .mjs file, install puppeteer-core, point `executablePath` at a Chrome binary, serve main and the branch with `python3 -m http.server` on two ports, and set `PR_URL`, `INT_SHA`, `PASS` (A or B for ABBA order). The paths inside it (`/workspace/fmb-tools`, ports 18801/18802, `OUT`) are Kyle's box paths: change them.
+
+// One main-vs-PR pass with the camera actually travelling. Does not edit game source.
+import { createRequire } from "node:module";
+import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
+import { loadavg } from "node:os";
+
+const puppeteer = createRequire("/workspace/fmb-tools/package.json")("puppeteer-core");
+const OUT = "/workspace/out/walkon-int-perf";
+mkdirSync(OUT, { recursive: true });
+
+const ALL = {
+  main: { tag: "main", url: "http://127.0.0.1:18801/index.html", sha: "8c48d4b" },
+  pr:   { tag: "pr",   url: process.env.PR_URL || "http://127.0.0.1:18802/index.html", sha: process.env.INT_SHA || "kyle/walkon-int" },
+};
+const PASS = process.env.PASS || "A";
+const VERSIONS = (PASS === "A" ? ["main", "pr"] : ["pr", "main"]).map(k => ALL[k]);
+const WARMUP = 80, KEPT = 300, W = 400, H = 800, DPR = 2;
+
+function pct(arr, p) {
+  if (!arr.length) return null;
+  const a = [...arr].sort((x, y) => x - y);
+  const i = Math.min(a.length - 1, Math.max(0, Math.ceil(p * a.length) - 1));
+  return a[i];
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function mem() {
+  const t = readFileSync("/proc/meminfo", "utf8");
+  const get = k => { const m = t.match(new RegExp(k + ":\\s+(\\d+)")); return m ? Number(m[1]) : null; };
+  return { MemAvailable_kB: get("MemAvailable"), MemFree_kB: get("MemFree"), MemTotal_kB: get("MemTotal") };
+}
+
+const browser = await puppeteer.launch({
+  executablePath: "/usr/bin/google-chrome",
+  headless: "new",
+  timeout: 120000,
+  args: ["--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--enable-precise-memory-info"],
+});
+
+async function one(tag, url, sha) {
+  const page = await browser.newPage();
+  const pageErrors = [];
+  page.on("pageerror", e => pageErrors.push(String(e && e.message ? e.message : e)));
+  await page.setViewport({ width: W, height: H, deviceScaleFactor: DPR });
+  await page.goto(url, { waitUntil: "load", timeout: 60000 });
+  await page.waitForFunction(() => typeof startMatch === "function" && window.StartFlow, { timeout: 20000 });
+  await page.evaluate(() => document.fonts && document.fonts.ready);
+  await page.evaluate(() => {
+    if (window.StartFlow && window.StartFlow.close) window.StartFlow.close();
+    startMatch({ bestOf: 3, tbTo: 7, surface: "hard", playerId: "alcaraz", firstServer: 1 });
+    fpsTier = 1000; adaptFps = () => {};
+    paused = false;
+    if (typeof pauseEl !== "undefined" && pauseEl) pauseEl.hidden = true;
+    // Mid-court so net vs broadcast targets differ a lot (back 5.2 vs 19, h 2.7 vs 5).
+    pos[0].x = 0; pos[0].y = 0; pos[0].moving = false;
+    pos[1].x = 0; pos[1].y = COURT.L; pos[1].moving = false;
+    ball = null; rally = null;
+    // Start on broadcast pose, then lerp toward net; flip every ~2s.
+    camMode = "broadcast";
+    const b = CAMS.broadcast();
+    CAM_BACK = b.back; CAM_H = b.h; CAM_X = b.x; HZ = horizonFor(b);
+    resize();
+    // Honor camMode only — production updateCamera would snap serve/net/broadcast from rally state.
+    // Keep the real lerp (not reduced-motion: k = 1 - exp(-dt*5)).
+    updateCamera = function (dt) {
+      const t = CAMS[camMode]();
+      const k = 1 - Math.exp(-dt * 5);
+      CAM_BACK += (t.back - CAM_BACK) * k;
+      CAM_H += (t.h - CAM_H) * k;
+      CAM_X += (t.x - CAM_X) * k;
+      HZ += (horizonFor(t) - HZ) * k;
+    };
+    window.__work = [];
+    window.__cam = [];
+    window.__camFlip = 0;
+    const _raf = window.requestAnimationFrame;
+    window.requestAnimationFrame = function wrappedRAF(cb) {
+      return _raf.call(window, now => {
+        if (window.__work && window.__work.length && window.__work.length % 120 === 0) {
+          camMode = (camMode === "broadcast") ? "net" : "broadcast";
+          window.__camFlip++;
+        }
+        const h0 = performance.memory.usedJSHeapSize;
+        const t0 = performance.now();
+        const r = cb(now);
+        window.__work.push(performance.now() - t0);
+        (window.__heap = window.__heap || []).push(h0);
+        window.__cam.push({ camMode, CAM_BACK, CAM_H, CAM_X, HZ, paused });
+        return r;
+      });
+    };
+  });
+  const need = WARMUP + KEPT + 10;
+  const tLimit = Date.now() + 30000;
+  while (Date.now() < tLimit) {
+    const n = await page.evaluate(() => window.__work ? window.__work.length : 0);
+    if (n >= need) break;
+    await sleep(50);
+  }
+  const sampled = await page.evaluate(() => ({
+    work: window.__work.slice(), heap: (window.__heap || []).slice(),
+    cam: window.__cam.slice(),
+    flips: window.__camFlip || 0,
+    meta: { PX, BW, BH, fpsTier, camMode, canvas: { w: canvas.width, h: canvas.height }, paused, CAM_BACK, CAM_H, CAM_X, HZ },
+  }));
+  await page.close();
+  const raw = sampled.work;
+  const kept = raw.slice(WARMUP, WARMUP + KEPT);
+  const camKept = (sampled.cam || []).slice(WARMUP, WARMUP + KEPT);
+  const heapKept = (sampled.heap || []).slice(WARMUP, WARMUP + KEPT);
+  let allocB = 0, gcDrops = 0; for (let i = 1; i < heapKept.length; i++) { const d = heapKept[i] - heapKept[i - 1]; if (d > 0) allocB += d; else if (d < -65536) gcDrops++; }
+  const backs = camKept.map(c => c.CAM_BACK);
+  const hs = camKept.map(c => c.CAM_H);
+  const rec = {
+    tag, sha, moving: true, n_raw: raw.length, n_kept: kept.length,
+    meta: sampled.meta, pageErrors, camFlips: sampled.flips,
+    camMoved: backs.length >= 2 && (Math.max(...backs) - Math.min(...backs) > 0.05 || Math.max(...hs) - Math.min(...hs) > 0.05),
+    camBack_min: backs.length ? Math.min(...backs) : null,
+    camBack_max: backs.length ? Math.max(...backs) : null,
+    camH_min: hs.length ? Math.min(...hs) : null,
+    camH_max: hs.length ? Math.max(...hs) : null,
+    p50: pct(kept, 0.50), p95: pct(kept, 0.95), p99: pct(kept, 0.99),
+    min: kept.length ? Math.min(...kept) : null,
+    max: kept.length ? Math.max(...kept) : null,
+    mean: kept.length ? kept.reduce((a, b) => a + b, 0) / kept.length : null,
+    heapAllocB_per_frame: heapKept.length > 1 ? allocB / (heapKept.length - 1) : null, gcDrops, heap_first: heapKept[0], heap_last: heapKept.at(-1),
+    mem: mem(), loadavg: loadavg(),
+  };
+  writeFileSync(`${OUT}/raw-moving-${PASS}-${tag}.json`, JSON.stringify({ ...rec, raw, kept, cam: camKept }, null, 2));
+  return rec;
+}
+
+const result = { when: new Date().toISOString(), chrome: await browser.version(), mem_start: mem(), runs: [] };
+try {
+  for (const v of VERSIONS) {
+    console.log(`MOVING2 ${v.tag} memAvail_kB=${mem().MemAvailable_kB} loadavg=${loadavg().map(x => x.toFixed(2)).join(",")}`);
+    const rec = await one(v.tag, v.url, v.sha);
+    result.runs.push(rec);
+    console.log(`MOVING2 ${v.tag} n=${rec.n_kept} p50=${rec.p50?.toFixed(3)} p95=${rec.p95?.toFixed(3)} p99=${rec.p99?.toFixed(3)} max=${rec.max?.toFixed(3)} camMoved=${rec.camMoved} flips=${rec.camFlips} back=${rec.camBack_min?.toFixed(2)}..${rec.camBack_max?.toFixed(2)} h=${rec.camH_min?.toFixed(2)}..${rec.camH_max?.toFixed(2)} errors=${rec.pageErrors.length}`);
+  }
+} finally {
+  await browser.close();
+  console.log("browser closed");
+}
+const m = result.runs.find(r => r.tag === "main");
+const p = result.runs.find(r => r.tag === "pr");
+const delta = (p.p95 ?? NaN) - (m.p95 ?? NaN);
+console.log("HEAP main", m.heapAllocB_per_frame, "pr", p.heapAllocB_per_frame, "gcDrops", m.gcDrops, p.gcDrops);
+result.compare = {
+  label: "moving-camera-corrected",
+  main_p50: m.p50, main_p95: m.p95, pr_p50: p.p50, pr_p95: p.p95,
+  delta_p95: delta, pass: delta <= 1.0,
+  camMoved_main: m.camMoved, camMoved_pr: p.camMoved,
+  camBack_main: [m.camBack_min, m.camBack_max],
+  camBack_pr: [p.camBack_min, p.camBack_max],
+  camH_main: [m.camH_min, m.camH_max],
+  camH_pr: [p.camH_min, p.camH_max],
+};
+result.mem_end = mem();
+writeFileSync(`${OUT}/summary-moving-${PASS}.json`, JSON.stringify(result, null, 2));
+console.log("COMPARE_MOVING2", JSON.stringify(result.compare, null, 2));

@@ -1,0 +1,31 @@
+// Reference copy (plain text) of the Dec 1 baseline tool; source on Kyle's box: /workspace/out/kyl19-orders/speed_baseline.js (may not persist). Box paths inside it must be changed.
+// MEASURED baseline: runs main's own bodyStats/applySkills/moveBody (extracted verbatim from index.html @8c48d4b) headless.
+const fs=require('fs'),vm=require('vm');
+const root=process.argv[2]||'main';
+const html=fs.readFileSync(root+'/index.html','utf8');
+const grab=(start)=>{const i=html.indexOf(start);let d=0,j=html.indexOf('{',i);for(let k=j;k<html.length;k++){if(html[k]=='{')d++;if(html[k]=='}'){d--;if(!d)return html.slice(i,k+1);}}};
+const ctx={window:{},localStorage:{getItem:()=>null},console,Math};ctx.global=ctx;vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(root+'/src/skills/skills.js','utf8'),ctx);
+ctx.getSkills=ctx.window.getSkills;ctx.applySkills=ctx.window.applySkills;
+const src=grab('function bodyStats')+'\n'+grab('function moveBody')+`
+let pos=[{x:0,y:-12,vx:0,vy:0,stam:100,slide:0,slideCD:0,slideRec:0,plant:0,air:0,boost:0,boostMul:1,precise:1}];
+let BODY=[];let clock=0;const sideSign=i=>-1;function gradeSplit(){};const SLIDE={dur:.32,recover:.25};
+function run(P,skills){
+ BODY[0]=applySkills(bodyStats(P),skills);
+ const B=BODY[0];const p=pos[0];Object.assign(p,{x:0,y:-12,vx:0,vy:0,stam:100,plant:0});
+ // sprint along x for 3 s, record time to 90% top, top speed
+ const dt=1/120;let t=0,t90=null,vmax=0,d5=null;p.x=-8;
+ // use y axis sprint but with wide room: put y freely (clamp -16..-0.8 => 15 m)
+ p.x=0;p.y=-16+0.01;
+ for(;t<2.5;t+=dt){moveBody(0,0,1,dt);const sp=Math.hypot(p.vx,p.vy);vmax=Math.max(vmax,sp);if(t90==null&&sp>=0.9*B.top*(0.62+0.38*p.stam/100))t90=t;if(p.y>=-16+5&&d5==null)d5=t;if(p.y>-1)break;}
+ return {top:B.top,accel:B.accel,brake:B.brake,reach:B.reach,vmax:+vmax.toFixed(3),t90:t90&&+t90.toFixed(3),t5m:d5&&+d5.toFixed(3)};
+}
+`;
+vm.runInContext(src+'\nthis.run=run;',ctx);
+const R=[
+ {id:'sinner',heightM:1.91,weightKg:77},{id:'alcaraz',heightM:1.83,weightKg:74}];
+const out={};
+for(const P of R){const sk=ctx.getSkills(P.id);out[P.id]=ctx.run(P,sk);out[P.id].skills={speed:sk.speed,agility:sk.agility};}
+// reference: default-skills athletes of other heights (all skills 10) to show body-only spread
+for(const [id,h,w] of [['ref1.85/75',1.85,75],['shelton-like 1.93/95',1.93,95],['small 1.70/65',1.70,65]]){const sk=ctx.getSkills('none');out[id]=ctx.run({id,heightM:h,weightKg:w},sk);}
+console.log(JSON.stringify(out,null,1));

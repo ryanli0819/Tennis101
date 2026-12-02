@@ -1,0 +1,31 @@
+// Reference copy (plain text) of the Dec 1 baseline tool; source on Kyle's box: /workspace/out/kyl19-orders/browser_baseline.mjs (may not persist). Box paths inside it must be changed.
+import { createRequire } from "node:module";
+import { writeFileSync } from "node:fs";
+const puppeteer = createRequire("/workspace/fmb-tools/package.json")("puppeteer-core");
+const browser = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", headless: "new", args: ["--no-sandbox","--disable-gpu","--disable-dev-shm-usage"] });
+const page = await browser.newPage(); const errs=[]; page.on("pageerror", e=>errs.push(String(e)));
+await page.goto("http://127.0.0.1:18877/index.html",{waitUntil:"load"}); await new Promise(r=>setTimeout(r,1500));
+const res = await page.evaluate(() => {
+  const out = { rosterCount: ROSTER.length, ids: ROSTER.map(r=>r.id), skillsDefined: Object.keys(PLAYER_SKILLS), players: {} };
+  for (const P of ROSTER) {
+    const sk = getSkills(P.id), B = applySkills(bodyStats(P), sk);
+    out.players[P.id] = { h: P.heightM, w: P.weightKg, speed: sk.speed, agility: sk.agility, top: +B.top.toFixed(3), accel: +B.accel.toFixed(2), brake: +B.brake.toFixed(2), reach: +B.reach.toFixed(3), placeholder: !!P.servePlaceholder, hasLook: !!P.look, hasOutfits: Object.keys(P.outfits||{}) };
+  }
+  // real moveBody sprint for sinner (slot0) from rest, 120 Hz, straight 12 m along y
+  const sprint = (id) => {
+    choosePlayers(id, "hard"); const p = pos[0]; const side = sideSign(0);
+    Object.assign(p, { x: 0, y: side < 0 ? -15.9 : 0.9, vx: 0, vy: 0, stam: 100, slide: 0, slideCD: 0, slideRec: 0, air: 0, boost: 0, precise: 1 });
+    const dir = side < 0 ? 1 : -1; let t = 0, t90 = null, d5 = null, vmax = 0; const y0 = p.y, dt = 1/120;
+    while (t < 3) { moveBody(0, 0, dir, dt); t += dt; const sp = Math.hypot(p.vx, p.vy); vmax = Math.max(vmax, sp); if (t90 == null && sp >= 0.9 * BODY[0].top) t90 = t; if (d5 == null && Math.abs(p.y - y0) >= 5) d5 = t; }
+    // stop distance from vmax
+    p.vy = dir * vmax; p.vx = 0; const ys = p.y; p.y = side < 0 ? -12 : 12; const ys2 = p.y; let ts = 0; while (Math.hypot(p.vx, p.vy) > 0.05 && ts < 2) { moveBody(0, 0, 0, dt); ts += dt; }
+    return { vmax: +vmax.toFixed(3), t90: t90 && +t90.toFixed(3), t5m: d5 && +d5.toFixed(3), stopT: +ts.toFixed(3), stopDist: +Math.abs(p.y - ys2).toFixed(3) };
+  };
+  out.sprints = {}; for (const P of ROSTER) out.sprints[P.id] = sprint(P.id);
+  choosePlayers("sinner","hard");
+  return out;
+});
+res.pageErrors = errs;
+writeFileSync("/workspace/out/kyl19-orders/BASELINE-speeds.json", JSON.stringify(res, null, 1));
+console.log(res.rosterCount, errs);
+await browser.close();
