@@ -7,30 +7,43 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--night); color: var(--ink); font: 15px/1.45 "IBM Plex Mono", ui-monospace, Menlo, monospace; }
 main { max-width: 1080px; margin: 0 auto; padding: 16px 16px 40px; display: grid; gap: 12px; }
+main > * { min-width: 0; }   /* a grid item may shrink below its content: a long option text must not widen the page */
 h1 { margin: 0; font: 600 28px/1.1 "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: .02em; }
 h1 small { display: block; font: 10px ui-monospace, monospace; letter-spacing: .12em; color: var(--ball); margin-bottom: 6px; }
 p { margin: 0; }
 a { color: var(--ball); }
 .muted { color: var(--muted); }
 .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-label { display: grid; gap: 4px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-select, button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 7px 10px; }
+label { display: grid; gap: 4px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); min-width: 0; max-width: 100%; }
+select, button { max-width: 100%; min-width: 0; text-overflow: ellipsis; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 7px 10px; }
 button { cursor: pointer; }
 button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--ball); outline-offset: 2px; }
 input[type=range] { flex: 1; min-width: 120px; accent-color: var(--ball); }
 canvas { width: 100%; height: min(58vh, 560px); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; display: block; touch-action: none; }
 .stage { position: relative; }
 .phase { position: absolute; left: 12px; top: 12px; background: rgba(10, 17, 32, .72); border: 1px solid var(--line); border-radius: 5px; padding: 4px 8px; font-size: 12px; letter-spacing: .08em; }
+.missing { position: absolute; right: 12px; top: 12px; max-width: min(46ch, 60%); background: rgba(60, 14, 20, .86); border: 1px solid #c4475a; color: #ffd6dc; border-radius: 5px; padding: 6px 9px; font-size: 12px; line-height: 1.35; }
+.missing[hidden] { display: none; }
+.strip { height: 8px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); }
+.strip-note { font-size: 11px; color: var(--muted); }
 .notes { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; font-size: 13px; }
 .notes b { color: var(--ink); font-weight: 600; }
 .flags { display: flex; flex-wrap: wrap; gap: 6px; }
 .flag { font-size: 11px; letter-spacing: .04em; border: 1px solid var(--line); border-radius: 99px; padding: 3px 8px; color: var(--muted); }
 .flag.warn { color: var(--ball); border-color: #6a7030; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; }
-.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.legend i { width: 18px; height: 6px; border-radius: 3px; display: inline-block; flex: none; }
+.legend i.held { height: 0; border-top: 2px dashed #9ca3af; border-radius: 0; background: none; }
+.legend span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }   /* the long held-pose entry wraps inside a 360 / 400 px screen */
 @media (max-width: 640px) {
   h1 { font-size: 24px; }
   canvas { height: 68vw; min-height: 280px; }
+}
+/* Narrow screens: nothing is laid over the canvas. The phase chip sits above it; the red "Not measured here" box is a compact block under it. */
+@media (max-width: 700px) {
+  .stage { display: flex; flex-direction: column; }
+  .phase { position: static; order: -1; align-self: flex-start; max-width: 100%; margin: 0 0 6px; font-size: 11px; letter-spacing: .04em; overflow-wrap: anywhere; }
+  .missing { position: static; order: 1; width: 100%; max-width: none; margin-top: 8px; padding: 5px 8px; font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto; }
@@ -49,6 +62,13 @@ canvas { width: 100%; height: min(58vh, 560px); background: var(--panel); border
       <select id="serve"></select>
     </label>
     <button id="play" type="button">Play</button>
+    <label>View
+      <select id="view" aria-label="Camera view">
+        <option value="oblique" selected>Oblique (drag to orbit)</option>
+        <option value="behind">From behind</option>
+        <option value="side">From his right side</option>
+      </select>
+    </label>
     <label>Speed
       <select id="speed" aria-label="Playback speed">
         <option value="0.5">½×</option>
@@ -61,33 +81,62 @@ canvas { width: 100%; height: min(58vh, 560px); background: var(--panel); border
     <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Time">
     <span id="clock" class="muted">0.00 s</span>
   </div>
+  <div class="strip" id="strip" aria-hidden="true"></div>
+  <p class="strip-note" id="stripNote"></p>
   <div class="stage">
     <canvas id="cv" width="960" height="640"></canvas>
     <div class="phase" id="phase">READY</div>
+    <div class="missing" id="miss" hidden></div>
   </div>
-  <p class="legend"><span><i style="background:var(--toss)"></i>tossing side</span><span><i style="background:var(--ball)"></i>hitting side</span><span><i style="background:var(--ink)"></i>centre</span><span class="muted">+x player's right · +y up · +z into the court</span></p>
+  <p class="legend" id="legend"></p>
   <div class="notes" id="notes"></div>
 </main>
+<!-- Same load order as the game (index.html): roster-serves.js, serves-stable.js, then the Alcaraz files. serve-qa.js is read by this page only. -->
 <script src="roster-serves.js"></script>
+<script src="serves-stable.js"></script>
+<script src="alcaraz-poetry.js"></script>
+<script src="alcaraz-tracked.js"></script>
+<script src="serve-qa.js"></script>
 <script>
 const catalog = window.SERVE_CATALOG || [];
+const QA = window.SERVE_QA || null;   // generated by datasets/serves/tools/scan_serves.py --write-qa: frames/joints that could not be trusted
 const cv = document.getElementById("cv"), g = cv.getContext("2d");
 const ui = (id) => document.getElementById(id);
-const BONES = [
-  ["nose", "neck"], ["leftEar", "nose"], ["rightEar", "nose"],
-  ["neck", "leftShoulder"], ["neck", "rightShoulder"],
-  ["leftShoulder", "leftElbow"], ["leftElbow", "leftWrist"], ["leftWrist", "leftIndex"],
-  ["rightShoulder", "rightElbow"], ["rightElbow", "rightWrist"], ["rightWrist", "rightIndex"],
-  ["leftShoulder", "leftHip"], ["rightShoulder", "rightHip"], ["leftHip", "rightHip"],
-  ["neck", "pelvis"],
-  ["leftHip", "leftKnee"], ["leftKnee", "leftAnkle"], ["leftAnkle", "leftToe"], ["leftAnkle", "leftHeel"],
-  ["rightHip", "rightKnee"], ["rightKnee", "rightAnkle"], ["rightAnkle", "rightToe"], ["rightAnkle", "rightHeel"],
+const BONES = [  // [from, to, group]  groups: head, trunk, hitArm, tossArm, hitLeg, tossLeg (the hit/toss side is resolved per serve)
+  ["nose", "neck", "head"], ["leftEar", "nose", "head"], ["rightEar", "nose", "head"],
+  ["neck", "leftShoulder", "trunk"], ["neck", "rightShoulder", "trunk"],
+  ["leftShoulder", "leftElbow", "L-arm"], ["leftElbow", "leftWrist", "L-arm"], ["leftWrist", "leftIndex", "L-arm"],
+  ["rightShoulder", "rightElbow", "R-arm"], ["rightElbow", "rightWrist", "R-arm"], ["rightWrist", "rightIndex", "R-arm"],
+  ["leftShoulder", "leftHip", "trunk"], ["rightShoulder", "rightHip", "trunk"], ["leftHip", "rightHip", "trunk"],
+  ["neck", "pelvis", "trunk"],
+  ["leftHip", "leftKnee", "L-leg"], ["leftKnee", "leftAnkle", "L-leg"], ["leftAnkle", "leftToe", "L-leg"], ["leftAnkle", "leftHeel", "L-leg"],
+  ["rightHip", "rightKnee", "R-leg"], ["rightKnee", "rightAnkle", "R-leg"], ["rightAnkle", "rightToe", "R-leg"], ["rightAnkle", "rightHeel", "R-leg"],
 ];
+// Hitting side and tossing side get different colours; arms are warm/cool light, legs a darker pair, so all four limbs differ.
+const COLORS = { hitArm: "#ffd23f", tossArm: "#19e0c0", hitLeg: "#ff8a3d", tossLeg: "#4aa3ff", trunk: "#eef3fb", head: "#eef3fb" };
+const NAMES = { nose: "nose", leftEar: "left ear", rightEar: "right ear", leftShoulder: "left shoulder", rightShoulder: "right shoulder", leftElbow: "left elbow", rightElbow: "right elbow", leftWrist: "left wrist", rightWrist: "right wrist", leftIndex: "left hand", rightIndex: "right hand", leftHip: "left hip", rightHip: "right hip", leftKnee: "left knee", rightKnee: "right knee", leftAnkle: "left ankle", rightAnkle: "right ankle", leftHeel: "left heel", rightHeel: "right heel", leftToe: "left toe", rightToe: "right toe", neck: "neck", pelvis: "pelvis", chest: "chest", root: "pelvis", head: "head" };
+const BIG = new Set(["leftElbow", "rightElbow", "leftWrist", "rightWrist", "leftKnee", "rightKnee", "leftAnkle", "rightAnkle", "leftShoulder", "rightShoulder", "leftHip", "rightHip"]);
+const VIEWS = { oblique: { yaw: 0.6, pitch: 0.18 }, behind: { yaw: 0, pitch: 0.08 }, side: { yaw: Math.PI / 2, pitch: 0.08 } };
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let player = catalog[0], motion = null, t = 0, playing = !reduced, last = performance.now();
-const cam = { yaw: 0.6, pitch: 0.18, dist: 2.35 };
+let player = catalog[0], entries = [], entry = null, motion = null, t = 0, playing = !reduced, last = performance.now();
+let bad = null, bounds = null;
+const cam = { yaw: VIEWS.oblique.yaw, pitch: VIEWS.oblique.pitch, dist: 2.35 };
 ui("play").textContent = playing ? "Pause" : "Play";
 
+/* What the game plays for a first or second serve is SERVE_MOTIONS[id][role] (stabilised: smoothed, fixed bones, 50 Hz).
+   The catalog entries are the raw package rows; they are shown only for the extra clips. */
+function entriesFor(p) {
+  const slot = (window.SERVE_MOTIONS || {})[p.id] || {};
+  const list = [];
+  p.serves.forEach((s) => {
+    const inGame = (s.role === "first" || s.role === "second") && slot[s.role];
+    if (inGame) list.push({ m: slot[s.role], raw: s, inGame: true, key: p.id + "|slot-" + s.role });
+    // the raw package clip behind a game serve stays reachable (it is where the flagged glitch frames are); a reused copy is not listed twice
+    if (!inGame || !s.reused) list.push({ m: s, raw: s, inGame: false, key: s.id + "|" + s.role, rawOfGame: !!inGame });
+  });
+  if (slot.first && !list.some((e) => e.raw.role === "first" && e.inGame)) list.unshift({ m: slot.first, raw: slot.first, inGame: true, key: p.id + "|slot-first" });
+  return list;
+}
 function fillPlayers() {
   const sel = ui("player");
   catalog.forEach((p, i) => {
@@ -99,57 +148,158 @@ function fillPlayers() {
   sel.onchange = () => { player = catalog[+sel.value]; fillServes(); };
   fillServes();
 }
-function fillServes() {
+function fillServes(want) {
   const sel = ui("serve");
   sel.innerHTML = "";
-  player.serves.forEach((s, i) => {
-    const o = document.createElement("option");
+  entries = entriesFor(player);
+  entries.forEach((e, i) => {
+    const s = e.m, o = document.createElement("option");
     o.value = String(i);
-    const tag = s.role === "first" ? "1st in game" : s.role === "second" ? (s.reused ? "2nd · reused" : "2nd in game") : "extra";
+    const tag = e.inGame ? (s.role === "first" ? "1st in game" : s.reused ? "2nd · reused" : "2nd in game") : (e.rawOfGame ? (s.role === "first" ? "1st · raw package clip (not in game)" : "2nd · raw package clip (not in game)") : "extra clip (raw)");
     o.textContent = tag + " · " + (s.eventYear || "year n/a") + " · " + (s.quality || "");
     sel.appendChild(o);
   });
   sel.onchange = () => pick(+sel.value);
-  const first = Math.max(0, player.serves.findIndex((s) => s.role === "first"));
+  let first = Math.max(0, entries.findIndex((e) => e.m.role === "first"));
+  if (want != null && entries[want]) first = want;
   sel.value = String(first);
   pick(first);
 }
+function dur() { return motion.frames[motion.frames.length - 1].t || 1; }
 function pick(i) {
-  motion = player.serves[i];
+  entry = entries[i]; motion = entry.m;
+  bad = QA && QA[entry.key] ? QA[entry.key] : {};
   t = 0;
+  fitBounds();
+  strip();
   draw();
   notes();
 }
+/* A joint the scan could not trust in frame k is not measured there: drawn nowhere, never smoothed over. */
+function isBad(k, n) {
+  const b = bad[k];
+  if (!b) return false;
+  const has = (j) => b.joints.includes(j);
+  if (has(n)) return true;
+  if (n === "neck") return has("leftShoulder") || has("rightShoulder");
+  if (n === "pelvis" || n === "root") return has("leftHip") || has("rightHip");
+  if (n === "chest") return isBad(k, "neck") || isBad(k, "pelvis");
+  if (n === "head") return has("nose");
+  return false;
+}
 function poseAt(m, time) {
-  const fr = m.frames;
-  if (time <= fr[0].t) return fr[0].joints;
-  if (time >= fr[fr.length - 1].t) return fr[fr.length - 1].joints;
-  let k = 1;
-  while (k < fr.length - 1 && fr[k].t < time) k++;
-  const a = fr[k - 1], c = fr[k];
-  const u = (time - a.t) / ((c.t - a.t) || 1);
-  const out = {};
-  for (const n in c.joints) {
-    const p = a.joints[n] || c.joints[n], q = c.joints[n];
+  const fr = m.frames, out = {}, miss = {};
+  let ia, ic, u;
+  if (time <= fr[0].t) { ia = ic = 0; u = 0; }
+  else if (time >= fr[fr.length - 1].t) { ia = ic = fr.length - 1; u = 0; }
+  else {
+    ic = 1;
+    while (ic < fr.length - 1 && fr[ic].t < time) ic++;
+    ia = ic - 1;
+    u = (time - fr[ia].t) / ((fr[ic].t - fr[ia].t) || 1);
+  }
+  const A = fr[ia].joints, C = fr[ic].joints;
+  for (const n in C) {
+    if (isBad(ia, n) || isBad(ic, n)) { miss[n] = true; continue; }
+    const p = A[n] || C[n], q = C[n];
     out[n] = { x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u, z: p.z + (q.z - p.z) * u };
   }
-  return out;
+  return { J: out, miss, frames: ia === ic ? [ia] : [ia, ic] };
 }
-function project(p, w, h) {
+/* Held pose (viewer only, round 5; the whole-figure hold of round 3). Where the whole frame, or a shoulder or hip, is not measured, the figure
+   would be a head with floating limbs. Then the viewer draws the LAST TRUSTED pose instead: the WHOLE figure is an exact copy of the last frame
+   BEFORE the first flagged frame of this interval that has no flagged joint at all in this serve (no blending, no measured joint mixed in),
+   grey and dashed, labelled. It is an estimate, not data: the frames it stands in for still count as not measured (red strip, counts,
+   serve-qa.js are unchanged). Frames where only limb joints are flagged (wrist, hand, ankle...) are not held: their measured joints are drawn
+   as measured and the flagged joints stay blank. If no earlier trusted frame exists (a flagged run starting at frame 0), nothing is drawn.
+   Source rule: the nearest earlier unflagged frame. (A rule that also skips frames with a steep shoulder line was measured in round 5
+   and not used: see HANDIN-r5.) */
+const HELD_LABEL = "held pose (ESTIMATED), not measured";
+const DERIVED = ["neck", "pelvis", "chest", "root", "head"];
+const HELD_GREY = "#9ca3af";
+const SHOULDER_NOTE = "Shoulder flag (ESTIMATED): the 0.04 BH axis cutoff was tuned on one frame (Shelton 2nd serve f64); frames just below it, and frames next to a flagged run, are drawn as measured, and some flags (Tien f76-79, Zverev f17-18) are not clearly flips.";
+/* The held-pose label: bottom-left of the canvas (clear of the HTML phase chip top-left and the red box top-right), on a dark pill with a thin dashed
+   grey border, near-white 13 px bold text. Its place depends only on the canvas size, never on where the figure is. Neutral colours only. */
+const HELD_LABEL_BOX = { x: 12, fromBottom: 30, h: 24, pad: 10 };
+function heldLabel(w, h, text) {
+  const B = HELD_LABEL_BOX;
+  g.font = "700 13px ui-monospace, Menlo, monospace";
+  const bw = g.measureText(text).width + 2 * B.pad, by = h - B.fromBottom;
+  g.fillStyle = "rgba(10,17,32,0.92)"; g.strokeStyle = HELD_GREY; g.lineWidth = 1; g.setLineDash([4, 3]);
+  g.beginPath(); if (g.roundRect) g.roundRect(B.x, by, bw, B.h, 6); else g.rect(B.x, by, bw, B.h); g.fill(); g.stroke();
+  g.setLineDash([]);
+  g.fillStyle = "#f3f4f6"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(text, B.x + B.pad, by + B.h / 2 + 0.5);
+}
+function trunkLost(P) {
+  const m = P.miss;
+  return !!(m.leftShoulder || m.rightShoulder || m.leftHip || m.rightHip || Object.keys(m).length >= 18);
+}
+function heldFor(P) {   // -> null (not held) or { k: index of the copied frame, or -1 when there is no earlier trusted frame, first: first flagged frame }
+  if (!trunkLost(P)) return null;
+  const flagged = P.frames.filter((k) => bad[k]);
+  const first = flagged.length ? Math.min(...flagged) : Math.min(...P.frames);
+  let k = first - 1;
+  while (k >= 0 && bad[k]) k--;
+  return { k, first };
+}
+/* What a frame draws. Pure: no blending anywhere. A held frame draws an exact copy of one trusted frame (all joints, all grey); nothing if there is none. */
+function composeHeld(P, HP) {
+  if (!HP) return { J: P.J, held: null };
+  return { J: HP.k >= 0 ? motion.frames[HP.k].joints : {}, held: "all" };
+}
+function rot(p) {
   const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
   const x = p.x, y = p.y - 0.95, z = p.z;
   const x1 = cy * x + sy * z, z1 = -sy * x + cy * z;
   const y2 = cp * y - sp * z1, z2 = sp * y + cp * z1 + cam.dist;
-  const f = Math.min(w, h) * 1.25;
-  return { x: w / 2 + x1 / z2 * f, y: h * 0.56 - y2 / z2 * f };
+  return { px: x1 / z2, py: -y2 / z2, z2 };
+}
+/* Fit: the box around every measured joint of every frame of this serve, seen from the current camera, so the figure fills the canvas
+   and stays put while it plays (no zoom pumping). Recomputed when the serve or the camera changes, never per frame. */
+function fitBounds() {
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  motion.frames.forEach((f, k) => {
+    for (const n in f.joints) {
+      if (isBad(k, n)) continue;
+      const r = rot(f.joints[n]);
+      if (r.px < x0) x0 = r.px; if (r.px > x1) x1 = r.px;
+      if (r.py < y0) y0 = r.py; if (r.py > y1) y1 = r.py;
+    }
+  });
+  bounds = x0 > x1 ? null : { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, bw: Math.max(1e-6, x1 - x0), bh: Math.max(1e-6, y1 - y0) };
+}
+function view(w, h) {
+  const b = bounds || { cx: 0, cy: 0, bw: 1, bh: 1 };
+  const mx = 0.1, my = 0.1;   // margins as a share of the canvas
+  const s = Math.min(w * (1 - 2 * mx) / b.bw, h * (1 - 2 * my) / b.bh);
+  return { s, cx: b.cx, cy: b.cy };
+}
+function project(p, w, h, V) {
+  const r = rot(p);
+  return { x: w / 2 + (r.px - V.cx) * V.s, y: h / 2 + (r.py - V.cy) * V.s, z2: r.z2 };
 }
 function phaseName(m, time) {
   const e = m.events;
+  if (!e || e.tossRelease == null) return "";
   if (time < e.tossRelease) return "STANCE";
   if (time < e.trophy) return "TOSS";
   if (time < e.contact) return "TROPHY";
   if (time < e.finish) return "CONTACT";
   return "FINISH";
+}
+function colorOf(group, hit) {
+  const side = group[0] === "L" ? "left" : "right";
+  const mine = side === hit;
+  if (group.endsWith("arm")) return mine ? COLORS.hitArm : COLORS.tossArm;
+  if (group.endsWith("leg")) return mine ? COLORS.hitLeg : COLORS.tossLeg;
+  return COLORS[group];
+}
+function pill(text, x, y, color) {
+  g.font = "600 11px ui-monospace, Menlo, monospace";
+  const w = g.measureText(text).width + 10;
+  g.fillStyle = "rgba(10,17,32,.86)"; g.strokeStyle = color; g.lineWidth = 1;
+  g.beginPath(); if (g.roundRect) g.roundRect(x - w / 2, y - 9, w, 18, 5); else g.rect(x - w / 2, y - 9, w, 18); g.fill(); g.stroke();
+  g.fillStyle = color; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, x, y + 0.5);
 }
 function draw() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -160,48 +310,125 @@ function draw() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
   g.fillStyle = "#0e1729"; g.fillRect(0, 0, w, h);
+  if (!motion) return;
+  const V = view(w, h);
   // ground
   g.strokeStyle = "#24344f"; g.lineWidth = 1;
   for (let i = -2; i <= 2; i++) {
-    const a = project({ x: -1.2, y: 0, z: i * 0.4 }, w, h), b = project({ x: 1.2, y: 0, z: i * 0.4 }, w, h);
+    const a = project({ x: -1.2, y: 0, z: i * 0.4 }, w, h, V), b = project({ x: 1.2, y: 0, z: i * 0.4 }, w, h, V);
     g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
   }
-  if (!motion) return;
-  const J = poseAt(motion, t);
-  const hit = motion.hand === "L" ? "left" : "right";
-  const col = (n) => n.startsWith(hit) ? "#d8ee4c" : n.startsWith(hit === "left" ? "right" : "left") ? "#23b59c" : "#eef3fb";
-  g.lineWidth = 3; g.lineCap = "round";
-  for (const [a, b] of BONES) {
-    if (!J[a] || !J[b]) continue;
-    const A = project(J[a], w, h), B = project(J[b], w, h);
-    g.strokeStyle = col(a);
-    g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke();
+  const P = poseAt(motion, t), HP = heldFor(P);
+  const CH = composeHeld(P, HP), J = CH.J;
+  const isHeld = () => CH.held === "all";   // the whole figure of a held frame is the copy: grey
+  const hand = motion.hand || player.hand;
+  const hit = hand === "L" ? "left" : "right";
+  const proj = {};
+  for (const n in J) proj[n] = project(J[n], w, h, V);
+  // far bones first, so near limbs overlap them
+  const segs = [];
+  for (const [a, b, grp] of BONES) {
+    if (!proj[a] || !proj[b]) continue;
+    segs.push({ A: proj[a], B: proj[b], z: (proj[a].z2 + proj[b].z2) / 2, grp, held: isHeld(a) || isHeld(b) });
   }
-  for (const n in J) {
-    const P = project(J[n], w, h);
-    g.fillStyle = col(n);
-    g.beginPath(); g.arc(P.x, P.y, n === "nose" ? 5 : 3.2, 0, Math.PI * 2); g.fill();
+  segs.sort((p, q) => q.z - p.z);
+  g.lineCap = "round";
+  for (const sgm of segs) {
+    if (sgm.held) {   // any bone with a held (grey) end: grey, thin, dashed; no outline, never a limb colour
+      g.strokeStyle = HELD_GREY; g.lineWidth = 2.5; g.setLineDash([6, 4]);
+      g.beginPath(); g.moveTo(sgm.A.x, sgm.A.y); g.lineTo(sgm.B.x, sgm.B.y); g.stroke();
+      continue;
+    }
+    const c = colorOf(sgm.grp, hit);
+    const limb = sgm.grp.endsWith("arm") || sgm.grp.endsWith("leg");
+    g.strokeStyle = "#0a1120"; g.lineWidth = limb ? 8 : 6;   // dark outline: separates crossing limbs
+    g.beginPath(); g.moveTo(sgm.A.x, sgm.A.y); g.lineTo(sgm.B.x, sgm.B.y); g.stroke();
+    g.strokeStyle = c; g.lineWidth = limb ? 4.5 : 3;
+    g.beginPath(); g.moveTo(sgm.A.x, sgm.A.y); g.lineTo(sgm.B.x, sgm.B.y); g.stroke();
   }
-  const dur = motion.frames[motion.frames.length - 1].t || 1;
-  ui("scrub").value = String(Math.round(t / dur * 1000));
-  ui("clock").textContent = t.toFixed(2) + " / " + dur.toFixed(2) + " s";
-  ui("phase").textContent = phaseName(motion, t);
+  g.setLineDash([]);
+  const order = Object.keys(proj).filter((n) => !["neck", "pelvis", "chest", "root", "head"].includes(n)).sort((a, b) => proj[b].z2 - proj[a].z2);
+  for (const n of order) {
+    const p = proj[n];
+    const grp = n.endsWith("Ear") || n === "nose" ? "head" : /Shoulder|Elbow|Wrist|Index/.test(n) ? (n.startsWith(hit) ? "hitArm" : "tossArm") : /Hip|Knee|Ankle|Heel|Toe/.test(n) ? (n.startsWith(hit) ? "hitLeg" : "tossLeg") : "trunk";
+    if (isHeld(n)) { g.fillStyle = HELD_GREY; g.beginPath(); g.arc(p.x, p.y, BIG.has(n) ? 3.5 : 2.5, 0, Math.PI * 2); g.fill(); continue; }
+    g.fillStyle = COLORS[grp];
+    g.strokeStyle = "#0a1120"; g.lineWidth = 2;
+    g.beginPath(); g.arc(p.x, p.y, n === "nose" ? 6 : BIG.has(n) ? 5 : 3, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+  // toss side and hit side labelled at the wrists
+  for (const [n, txt, col] of [[hit + "Wrist", "HIT", COLORS.hitArm], [(hit === "left" ? "right" : "left") + "Wrist", "TOSS", COLORS.tossArm]]) {
+    if (proj[n] && !isHeld(n)) pill(txt, proj[n].x, proj[n].y - 17, col);   // HIT / TOSS only on measured joints that are drawn, never on a held copy
+  }
+  // the court is +z: arrow on the ground from the feet
+  const fa = J.pelvis || J.root;
+  if (fa) {
+    const o = project({ x: fa.x, y: 0, z: fa.z }, w, h, V), e = project({ x: fa.x, y: 0, z: fa.z + 0.35 }, w, h, V);
+    g.strokeStyle = "#5d7099"; g.fillStyle = "#5d7099"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(o.x, o.y); g.lineTo(e.x, e.y); g.stroke();
+    const ang = Math.atan2(e.y - o.y, e.x - o.x);
+    g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(e.x - 8 * Math.cos(ang - 0.45), e.y - 8 * Math.sin(ang - 0.45)); g.lineTo(e.x - 8 * Math.cos(ang + 0.45), e.y - 8 * Math.sin(ang + 0.45)); g.closePath(); g.fill();
+    g.font = "11px ui-monospace, Menlo, monospace"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText("court", e.x + 8, e.y);
+  }
+  if (HP && HP.k >= 0) heldLabel(w, h, HELD_LABEL);   // drawn last, on top of everything on the canvas
+  // missing joints: say so
+  const names = Object.keys(P.miss);
+  const box = ui("miss");
+  if (names.length) {
+    const all = names.length >= 18;
+    const why = P.frames.map((k) => bad[k] ? "frame " + k + ": " + bad[k].why : null).filter(Boolean).join(" · ");
+    box.hidden = false;
+    const nm = (list) => [...new Set(list.filter((n) => !DERIVED.includes(n)).map((n) => NAMES[n] || n))].join(", ") || "none";
+    const drawnJ = Object.keys(J).filter((n) => !DERIVED.includes(n));
+    const heldTxt = !HP ? "" : HP.k >= 0
+      ? "<br><b>Drawn in grey dashed: " + HELD_LABEL + ".</b> The whole figure (" + drawnJ.length + " joints) is an exact copy of frame " + HP.k + " (the last earlier frame with nothing flagged); none of this frame's joints is measured. Flagged in this frame: " + nm(names) + ". Frames drawn as a held pose still count as not measured."
+      : "<br><b>No earlier trusted frame (the flagged run starts at frame 0): nothing to hold, nothing is drawn.</b> Flagged in this frame: " + nm(names) + ".";
+    const shNote = (P.miss.leftShoulder || P.miss.rightShoulder) ? "<br><span style=\"opacity:.8\">" + SHOULDER_NOTE + "</span>" : "";
+    box.innerHTML = (all ? "<b>NO MEASUREMENT for this frame</b>" : "<b>Not measured here:</b> " + [...new Set(names.filter((n) => !["neck", "pelvis", "chest", "root", "head"].includes(n)).map((n) => NAMES[n] || n))].join(", ")) + "<br><span style=\"opacity:.8\">" + why + "</span>" + heldTxt + shNote;
+  } else box.hidden = true;
+  const d = dur();
+  ui("scrub").value = String(Math.round(t / d * 1000));
+  ui("clock").textContent = t.toFixed(2) + " / " + d.toFixed(2) + " s";
+  const nowK = P.frames.length === 1 ? P.frames[0] : (t - motion.frames[P.frames[0]].t < motion.frames[P.frames[1]].t - t ? P.frames[0] : P.frames[1]);
+  ui("phase").textContent = (phaseName(motion, t) || "—") + " · frame " + nowK + "/" + (motion.frames.length - 1) + " · " + (entry.inGame ? "game data" : "raw clip") + (HP ? " · held pose" : "");
+}
+function strip() {
+  const d = dur(), fr = motion.frames, parts = [];
+  const ks = Object.keys(bad).map(Number).sort((a, b) => a - b);
+  // a bad frame leaves a gap from the last good frame before it to the first good frame after it
+  ks.forEach((k) => {
+    const a = fr[Math.max(0, k - 1)].t / d * 100, c = fr[Math.min(fr.length - 1, k + 1)].t / d * 100;
+    parts.push(`transparent ${a}%, #ff5a70 ${a}%, #ff5a70 ${Math.max(c, a + 0.6)}%, transparent ${Math.max(c, a + 0.6)}%`);
+  });
+  ui("strip").style.background = parts.length ? "linear-gradient(90deg, " + parts.join(", ") + ")" : "";
+  const total = fr.length;
+  ui("stripNote").textContent = QA == null ? "Frame check data (serve-qa.js) did not load: nothing is marked." : ks.length ? "Red = " + ks.length + " of " + total + " frames with a joint the scan could not trust (joint left out and labelled, not smoothed over). Where a shoulder, a hip or the whole frame is flagged, the whole figure is a grey dashed copy of the last unflagged frame (ESTIMATED, no joint of it measured); frames drawn as a held pose still count as not measured." + (ks.some((k) => bad[k].joints.includes("leftShoulder") || bad[k].joints.includes("rightShoulder")) ? " " + SHOULDER_NOTE : "") : "No frame of this serve was flagged by the scan (" + total + " frames).";
+}
+function legend() {
+  const hand = motion ? (motion.hand || player.hand) : "R";
+  const hs = hand === "L" ? "left" : "right", ts = hand === "L" ? "right" : "left";
+  ui("legend").innerHTML = `<span><i style="background:${COLORS.hitArm}"></i>hitting arm (${hs})</span><span><i style="background:${COLORS.tossArm}"></i>tossing arm (${ts})</span><span><i style="background:${COLORS.hitLeg}"></i>${hs} leg</span><span><i style="background:${COLORS.tossLeg}"></i>${ts} leg</span><span><i style="background:${COLORS.trunk}"></i>trunk and head</span><span class="heldkey"><i class="held"></i>grey dashed = held pose (ESTIMATED), not measured</span><span class="muted">+x player's right · +y up · +z into the court</span>`;
 }
 function notes() {
   if (!motion || !player) return;
+  legend();
   const kb = motion.kneeBend == null ? "—" : motion.kneeBend.toFixed(2);
   const ba = motion.backArch == null ? "—" : motion.backArch.toFixed(2);
   const raw = (motion.kneeBendRaw != null && motion.kneeBendRaw !== motion.kneeBend) || (motion.backArchRaw != null && motion.backArchRaw !== motion.backArch);
+  const hz = ((motion.frames.length - 1) / dur()).toFixed(0);
   const flags = [];
   flags.push(`<span class="flag">speed — not measured</span>`);
   flags.push(`<span class="flag">spin — not measured</span>`);
   flags.push(`<span class="flag">type — not classified</span>`);
+  flags.push(entry.inGame ? `<span class="flag">same data as the game · ${hz} Hz</span>` : `<span class="flag warn">raw package clip · ${hz} Hz · not stabilised</span>`);
   if (motion.reused) flags.push(`<span class="flag warn">only one serve · reused for 2nd</span>`);
   if (motion.lowConfidence) flags.push(`<span class="flag warn">low confidence</span>`);
   if (player.hand === "L") flags.push(`<span class="flag">left-handed</span>`);
   if (raw) flags.push(`<span class="flag warn">knee / arch clamped to 0–1</span>`);
   if (player.gap) flags.push(`<span class="flag">thin footage</span>`);
-  const src = motion.source ? `<a href="${motion.source}">source</a>` : "source not listed";
+  const nb = Object.keys(bad).length;
+  if (nb) flags.push(`<span class="flag warn">${nb} frame${nb > 1 ? "s" : ""} partly not measured</span>`);
+  const src = motion.source ? (/^https?:/.test(motion.source) ? `<a href="${motion.source}">source</a>` : motion.source) : "source not listed";
   ui("notes").innerHTML = `
     <div class="flags">${flags.join("")}</div>
     <div><b>${player.name}</b> · ${player.heightM} m · wrist at contact ${motion.hittingWristHeightM == null ? "—" : motion.hittingWristHeightM + " m"} · estimated contact ${motion.estimatedContactHeightM == null ? "—" : motion.estimatedContactHeightM + " m (labeled: wrist + 0.55 m racket)"}</div>
@@ -212,18 +439,23 @@ function notes() {
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (playing && motion) {
-    const dur = motion.frames[motion.frames.length - 1].t || 1;
     t += dt * (+ui("speed").value);
-    if (t > dur) t = 0;
+    if (t > dur()) t = 0;
     draw();
   }
   requestAnimationFrame(frame);
 }
+function setView(name) {
+  const v = VIEWS[name] || VIEWS.oblique;
+  cam.yaw = v.yaw; cam.pitch = v.pitch;
+  ui("view").value = VIEWS[name] ? name : "oblique";
+  if (motion) { fitBounds(); draw(); }
+}
 ui("play").onclick = () => { playing = !playing; ui("play").textContent = playing ? "Pause" : "Play"; };
+ui("view").onchange = () => setView(ui("view").value);
 ui("scrub").oninput = () => {
   if (!motion) return;
-  const dur = motion.frames[motion.frames.length - 1].t || 1;
-  t = +ui("scrub").value / 1000 * dur;
+  t = +ui("scrub").value / 1000 * dur();
   draw();
 };
 let drag = null;
@@ -232,6 +464,7 @@ cv.addEventListener("pointermove", (e) => {
   if (!drag) return;
   cam.yaw = drag.yaw + (e.clientX - drag.x) * 0.01;
   cam.pitch = Math.max(-0.4, Math.min(1.2, drag.pitch + (e.clientY - drag.y) * 0.01));
+  fitBounds();
   draw();
 });
 cv.addEventListener("pointerup", () => { drag = null; });
@@ -239,7 +472,7 @@ addEventListener("keydown", (e) => {
   if (e.key === " " && e.target === document.body) { e.preventDefault(); ui("play").click(); }
   if (!motion) return;
   if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-    t = Math.max(0, t + (e.key === "ArrowRight" ? 0.05 : -0.05));
+    t = Math.max(0, Math.min(dur(), t + (e.key === "ArrowRight" ? 0.05 : -0.05)));
     draw();
   }
 });
@@ -248,6 +481,14 @@ if (!catalog.length) {
   ui("notes").textContent = "Serve data did not load.";
 } else {
   fillPlayers();
+  // Optional deep link, for checking one moment: ?player=shelton&serve=0&speed=0.25&t=0.92&paused=1&view=behind
+  const q = new URLSearchParams(location.search);
+  const pi = catalog.findIndex((p) => p.id === q.get("player"));
+  if (pi >= 0) { player = catalog[pi]; ui("player").value = String(pi); fillServes(q.get("serve") != null ? +q.get("serve") : undefined); }
+  if (q.get("view")) setView(q.get("view"));
+  if (q.get("speed") && [...ui("speed").options].some((o) => o.value === q.get("speed"))) ui("speed").value = q.get("speed");
+  if (q.get("t") != null && isFinite(+q.get("t"))) { t = Math.max(0, Math.min(dur(), +q.get("t"))); draw(); }
+  if (q.get("paused") === "1") { playing = false; ui("play").textContent = "Play"; }
   requestAnimationFrame(frame);
 }
 </script>
