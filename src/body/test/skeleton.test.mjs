@@ -51,9 +51,10 @@ test("one skeleton per player: heightM SOURCED (game value), proportions MEASURE
     for (const k in S.ratio) assert.ok(Math.abs(r[k].ratio - S.ratio[k]) < 5e-4, `${id} ${k} ratio ${r[k].ratio} vs table ${S.ratio[k]}`);
     assert.ok(Math.abs(SK.measureNeckNeutral(ms) - S.neckNeutralDeg) < 0.05);
     assert.ok(Math.abs(SK.measureAnkleNeutral(ms) - S.ankleNeutralDeg) < 0.05);
-    // standing ankle→nose chain = 0.90 H after the ESTIMATED scale anchor
+    // standing ankle→nose chain = 0.87 H after the ESTIMATED scale anchor (Ryan, Dec 2 2026)
     const L = sk.L, chain = L.shank + L.thigh + L.trunk + L.neck * Math.cos(S.neckNeutralDeg * Math.PI / 180);
-    assert.ok(Math.abs(chain / sk.heightM - 0.90) < 1e-9);
+    assert.equal(SK.NOSE_TO_ANKLE_H, 0.87);
+    assert.ok(Math.abs(chain / sk.heightM - 0.87) < 1e-9);
     assert.equal(sk.L.pelvis, S.pelvisM);
   }
 });

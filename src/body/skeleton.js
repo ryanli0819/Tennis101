@@ -34,7 +34,7 @@
      is solved but not measured — see src/body/tools/load-motions.mjs measurementClips), using
      only frames where the bone is within 25° of the image plane (|dz|/L ≤ sin 25°), median of the 3D length,
      both sides pooled (one length per bone: left = right). src/body/test/skeleton.test.mjs re-measures and checks
-     these numbers. Scale: the clip's own body-height unit (nose-to-ankle ≈ 0.90 H normalisation) × heightM; not
+     these numbers. Scale: the clip's own body-height unit (nose-to-ankle = NOSE_TO_ANKLE_H, 0.87 H) × heightM; not
      re-anchored to stature (see BONE_TABLE.md height check). neckNeutralDeg = MEASURED median, same clips. heightM is the value the game uses (index.html PLAYERS @ 4ba74ac), never changed here. */
   const PR42 = "PR #42 BODIES (git show 291918c:src/players/bodies.js), ESTIMATED per datasets/players/BODY_SOURCES.md";
   const SKELETONS = {
@@ -71,10 +71,12 @@
 
   /* SCALE ANCHOR. The clip's body-height unit is not stature (standing nose of the skeleton built from the raw ratios
      would sit at ~0.99 H). The ratios are therefore scaled by one factor k per player so that the standing
-     ankle→nose chain (shank + thigh + trunk + neck·cos(neutral)) = 0.90 H — the capture tool's own normalisation,
-     "nose-to-ankle ≈ 90% of height" (datasets/serves/tools/export_motion.py:76; ESTIMATED there). Proportions stay
-     MEASURED; k is ESTIMATED; heightM is SOURCED. */
-  const NOSE_TO_ANKLE_H = 0.90;
+     ankle→nose chain (shank + thigh + trunk + neck·cos(neutral)) = NOSE_TO_ANKLE_H × H.
+     0.87 H: Ryan's decision, Dec 2 2026 (handoff DECISIONS-LOG #1). ESTIMATED, range 0.86–0.87, from the Anatomy Lab's
+     21 stills of 12 pros and Winter, Biomechanics and Motor Control of Human Movement, Fig 4.1 (SOURCED). It replaces
+     the capture tool's 0.90 H (datasets/serves/tools/export_motion.py:76). Every bone shrinks by 0.87/0.90 (k × 0.96667);
+     ratios, heights and angles are unchanged. Proportions stay MEASURED; k is ESTIMATED; heightM is SOURCED. */
+  const NOSE_TO_ANKLE_H = 0.87;
   function scaleK(S) { const r = S.ratio; return NOSE_TO_ANKLE_H / (r.shank + r.thigh + r.trunk + r.neck * Math.cos(S.neckNeutralDeg * D2R)); }
   function skeletonFor(id) {
     const S = SKELETONS[id];
