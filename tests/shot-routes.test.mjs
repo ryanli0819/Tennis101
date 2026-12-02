@@ -137,7 +137,8 @@ test("4b default ball: shotToTarget's aim is the bounce, and the scripted flight
   const fn = html.match(/function planShot\(hitter, isServe, q, out, sv = null, type = "drive", aim = null\) \{[\s\S]*?\n\}/)[0];
   const ctx = { Math: Object.create(Math), ball: { x: 1.0, y: -11.0, z: 1.0 }, pos: [{ x: 1, y: -11.5 }, { x: 0, y: 12 }],
     BODY: [{ aimBonus: 0, shotBonus: 0, serveBonus: 0 }, { aimBonus: 0, shotBonus: 0, serveBonus: 0 }], PLAYERS: [{ id: "sinner", side: "near" }, { id: "alcaraz", side: "far" }],
-    SURF: () => ({ pace: 1, bounce: 1 }), SERVE_SIDESPIN: {}, handed: () => false, sideSign: i => (i === 0 ? -1 : 1) };
+    SURF: () => ({ pace: 1, bounce: 1 }), SERVE_SIDESPIN: {}, handed: () => false, sideSign: i => (i === 0 ? -1 : 1),
+    clamp: (v, a, c) => Math.max(Math.min(a, c), Math.min(Math.max(a, c), v)) };   // same helper index.html defines; planShot uses it since c378fa5
   ctx.Math.random = mulberry(7); ctx.rand = (a, c) => a + ctx.Math.random() * (c - a);
   vm.createContext(ctx); vm.runInContext(fn, ctx);
   for (const aim of [{ x: -2.9, y: 9.0 }, { x: 3.4, y: 9.0 }, { x: 4.6, y: 8.0 }, { x: 0.3, y: 12.8 }]) {
