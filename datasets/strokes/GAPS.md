@@ -226,3 +226,54 @@ A visual phase label that fell out of order with the new contact was dropped and
 ## recheck42.4 Open (not changed here)
 
 - de-minaur AlmahjLVguM takes are tagged view `behind` but look front-on; djokovic HmwlTzu9GN4 has `front` and `behind` takes in one clip; fils_bh_4 contact label likely early. Single reader; 2-D only; depth, speed, spin, timeScale stay null.
+
+---
+# r4 reopen ( HQ-20261111-008.RD.1; REVIEW-PASS records/2026-11-11/HQ-20261111-008.md event #54, Dec 1, 2026 )
+
+Contact rule (unchanged): contact = ball at or within one ball width of the strings, OR the racket face at the contact point mid-forward-swing; takeback or finish = not contact; otherwise unclear. Contacts are MEASURED from raw video stills. Corrected files were re-exported by the unchanged export_strokes.py from generated r4 inputs (apply_r4.py); nothing hand-edited.
+
+## r4.1 Counts vs 5 per family (all 22 players, after r4)
+
+| Player | FH | BH | Slice | r4 |
+|---|---|---|---|---|
+| alcaraz | 5 | 5 | 3 (gap 2) |  |
+| auger-aliassime | 5 | 4 (gap 1) | GAP 5 |  |
+| cobolli | GAP 5 | GAP 5 | GAP 5 |  |
+| davidovich-fokina | 1 (gap 4) | GAP 5 | GAP 5 |  |
+| de-minaur | 1 (gap 4) | GAP 5 | 1 (gap 4) | changed |
+| djokovic | GAP 5 | GAP 5 | 2 (gap 3) |  |
+| federer | GAP 5 | GAP 5 | 5 |  |
+| fils | 3 (gap 2) | 2 (gap 3) | 1 (gap 4) |  |
+| fritz | 5 | GAP 5 | GAP 5 | changed |
+| jodar | 4 (gap 1) | GAP 5 | GAP 5 | changed |
+| kyrgios | GAP 5 | GAP 5 | 1 (gap 4) | changed |
+| lehecka | GAP 5 | GAP 5 | GAP 5 |  |
+| medvedev | 3 (gap 2) | 3 (gap 2) | GAP 5 |  |
+| mensik | 5 | GAP 5 | GAP 5 |  |
+| nadal | GAP 5 | GAP 5 | GAP 5 |  |
+| nakashima | GAP 5 | GAP 5 | GAP 5 |  |
+| paul | 5 | GAP 5 | GAP 5 |  |
+| shelton | 4 (gap 1) | 3 (gap 2) | GAP 5 |  |
+| sinner | 5 | 3 (gap 2) | GAP 5 | changed |
+| tiafoe | 3 (gap 2) | GAP 5 | GAP 5 |  |
+| tien | 3 (gap 2) | GAP 5 | GAP 5 |  |
+| zverev | 5 | 5 | GAP 5 |  |
+
+Usable motions after r4: FH 57, BH 25, slice 13 = 95 (was 94 after recheck42 / 57a4429; was 113 at d43618f). Every family: takes + documented gap = 5 (verify).
+
+Count changes vs 57a4429: de-minaur FH 0→1 (gap 5→4); fritz FH 4→5 (gap removed, family filled); jodar FH 3→4 (gap 2→1); kyrgios slice 2→1 (gap 3→4); sinner BH 4→3 (gap 1→2). fils SL stays 1 (contact only). fils BH stays 2 (bh_3 not restored). shelton FH 4 / BH 3 unchanged.
+
+## r4.2 Actions (Event 54)
+
+- **Restored:** de-minaur_fh_2 contact **607** MEASURED (low scoop, ±1, medium-high; label 584 was not contact; finish 604 dropped and recomputed). fritz_fh_4 contact **2490** MEASURED (label 2516 was the finish; finish 2540 kept VISUAL; other phases ESTIMATED). jodar_fh_1 contact **1232** MEASURED; **event window moved** so it contains 1232 (old window started at 1256 on a later, different swing; all old phases dropped, start/unitTurn/backswing/forward/finish ESTIMATED around 1232, exported window 1183–1252).
+- **Moved contact:** fils_sl_1 **118→115** MEASURED (118 is late).
+- **Rejected (not invented as a new family):** kyrgios_sl_3 taken out of slice (MEASURED family is forehand; catalog range is approved for slice only). Integer-pose rule for odd video 12133 / pose 6066.5 is proposed, not applied.
+- **Rejected (r2 move reverted):** sinner_bh_6 contact 1751/finish 1771 reverted to 1722/1742; take rejected (UNREADABLE strings contact; ball at hands 1734–1736, never on the strings; 1751 is far from the racket).
+- **Unchanged / not restored:** fils_bh_3 stays rejected (one swing with fils_bh_4; a proposal to move published bh_4 1612→1621 is not applied). shelton_fh_1 stays rejected (identity not established; family not decided).
+- **Flagged, data unchanged:** shelton_fh_2, shelton_fh_3, shelton_fh_4 are from the same clip (`shelton_HI0bvG0pw4w_460-514`) and show the same kit/player as shelton_fh_1 / de-minaur_fh_2. Identity stays with the Scout (Event 52; no deadline before Dec 5). No contact or family change is made to fh_2/3/4 in this commit.
+
+## r4.3 Open (not changed here)
+
+- Proposal A: move published fils_bh_4 contact 1612→1621 (MEASURED; window already contains 1621). For Kyle; not applied.
+- Proposal B: integer pose at stride 2 (kyrgios 12133 → 6066.5). Not applied.
+- Shelton identity on HI0bvG0pw4w (Scout).

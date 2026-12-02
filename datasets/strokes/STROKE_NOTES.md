@@ -342,3 +342,11 @@ Contact rule (written, one read per take): contact = ball at or within one ball 
 Changed takes: 39 of the 42 (the 3 keeps are byte-identical). Files of 12 players change: auger-aliassime, de-minaur, djokovic, federer, fils, fritz, jodar, kyrgios, medvedev, shelton, sinner, zverev; the other 10 are byte-identical.
 Moving a contact re-runs the ~20-keyframe phase resampling, so every exported moved take has a new keyframe set (20 takes; 18–21 real frames each, none interpolated). Per-take rows in the tables above (r1/r2/r3) are superseded for these takes; the files are the source of truth.
 Rejected takes stay in each file's `rejected` with the reason (relabel family, unusable, or QA fail after the move). Family counts and gaps: see GAPS.md § recheck42.1. Usable motions: 94 (was 113).
+
+## r4 reopen ( HQ-20261111-008.RD.1; REVIEW-PASS records/2026-11-11/HQ-20261111-008.md event #54, Dec 1, 2026 )
+
+Contact rule (unchanged): contact = ball at or within one ball width of the strings, OR the racket face at the contact point mid-forward-swing; takeback or finish = not contact; otherwise unclear. Contacts are MEASURED from raw video stills. Corrected files were re-exported by the unchanged export_strokes.py from generated r4 inputs (apply_r4.py); nothing hand-edited.
+
+Changed takes vs 57a4429: de-minaur_fh_2, fritz_fh_4, jodar_fh_1 restored; fils_sl_1 contact moved; kyrgios_sl_3 and sinner_bh_6 rejected (sinner's r2 1751/1771 move reverted). Files of 6 players change: de-minaur, fils, fritz, jodar, kyrgios, sinner; the other 16 are byte-identical to 57a4429 except for GAPS.md / STROKE_NOTES.md (docs). Moving or restoring a contact re-runs the ~20-keyframe phase resampling. Rejected takes stay in each file's `rejected` with the reason. Family counts and gaps: see GAPS.md § r4.1. Usable motions: 95 (was 94).
+
+shelton_fh_2, shelton_fh_3 and shelton_fh_4 are flagged as sharing the shelton_fh_1 identity question (same clip, same kit); their data is unchanged.
