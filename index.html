@@ -253,15 +253,19 @@ const PLAYERS = [];
 
 /* Body-driven movement numbers, relative to a 1.85 m / 75 kg reference athlete.
    Every trait is a trade-off: height buys stride (top speed) and reach but costs first-step quickness. */
+/* PACE (handoff C-03, ORDERS-002 section 0.2; Ryan t190u: "slow them down generally by a bit"). The one speed number:
+   top speed, first step, brake and slide distance all scale by it, so every trade-off between bodies keeps its ratio
+   (time to full speed is unchanged). GAME-DESIGN placeholder: Ryan picks 0.90 / 0.85 / 0.80. */
+const MOVE_PACE = 0.85;
 function bodyStats(P) {
   const h = P.heightM / 1.85, w = P.weightKg / 75;
   return {
-    top: 6.6 * Math.sqrt(h) / Math.pow(w, 0.25),   // m/s: longer stride raises top speed, mass lowers it (raised from 5.3: Ryan wanted faster)
+    top: MOVE_PACE * 6.6 * Math.sqrt(h) / Math.pow(w, 0.25),   // m/s: longer stride raises top speed, mass lowers it (raised from 5.3: Ryan wanted faster)
     // RESPONSE (Ryan, Nov 30: "the player's actions are too lagged, and is hard to control"): at 8.6 / 11 m/s² a player
     // took 0.72 s to reach speed, 0.55 s (2.4 m) to stop and 1.2 s to turn round, like running on ice. Now about 0.25 s,
     // 0.2 s and 0.45 s; the trade-offs between bodies are kept (same ratios: lighter and shorter = quicker).
-    accel: 23 / w / Math.sqrt(h),                  // m/s²: lighter and shorter = quicker first step (was 8.6)
-    brake: 30 / w,                                 // m/s²: stopping or changing direction fights your own mass (was 11)
+    accel: MOVE_PACE * 23 / w / Math.sqrt(h),                  // m/s²: lighter and shorter = quicker first step (was 8.6)
+    brake: MOVE_PACE * 30 / w,                                 // m/s²: stopping or changing direction fights your own mass (was 11)
     reach: 0.44 * P.heightM + 0.69,                // m: arm + racket from body centre
     drain: w                                       // heavier body spends more stamina per effort
   };
@@ -1876,7 +1880,7 @@ function slide(i) {
   let [dx, dy] = i === 0 ? userInput() : [0, 0];
   if (!dx && !dy) { dx = p.vx; dy = p.vy; }           // no key held: slide the way you're running
   const m = Math.hypot(dx, dy); if (m < 0.1) return;
-  const dist = (SLIDE.dist[cfg.surface] || 1.6) * (1 + 0.03 * ((getSkills(PLAYERS[i].id).agility || 10) - 10));
+  const dist = MOVE_PACE * (SLIDE.dist[cfg.surface] || 1.6) * (1 + 0.03 * ((getSkills(PLAYERS[i].id).agility || 10) - 10));
   const v0 = 2 * dist / SLIDE.dur;                    // linear slow-down: distance = v0 × dur / 2
   p.slideV = { x: dx / m * v0, y: dy / m * v0 };
   p.slide = SLIDE.dur; p.slideCD = SLIDE.cooldown;
