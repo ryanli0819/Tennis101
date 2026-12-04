@@ -4,7 +4,9 @@
 //   2. Match        → best of 3 or 5, tiebreak to 7 or 10
 //   3. Court        → grass, red clay or hard
 //   4. Locker room  → pick your pro (Locker Room Designer's module), who serves first → Walk on court
-// Ends by calling window.startMatch({ bestOf, tbTo, surface, playerId, firstServer }).
+//   (Dec 3) after Welcome: Opponent → the computer (any pro, the same one too), THE REAL SINNER (hard AI), or a player
+//   online (create a room and share its code, or join one). Online, the host's match, court and first serve are used.
+// Ends by calling window.startMatch({ bestOf, tbTo, surface, playerId, firstServer, opponentId, mode, net }).
 // =====================================================================
 (function () {
   const css = `
@@ -88,6 +90,14 @@
              font: 600 15px var(--f-name); letter-spacing: .05em; text-transform: uppercase; color: var(--ink); background: var(--panel);
              border: 1px solid var(--line); border-radius: 5px; padding: 7px 12px; cursor: pointer; }
   .sf-exit:focus-visible { outline: 2px solid var(--ball); outline-offset: 2px; }
+  .sf-code { font: 400 clamp(34px, 9vw, 60px)/1 var(--f-pix); letter-spacing: .18em; color: var(--ball); margin: 0; user-select: all; }
+  .sf-room { display: grid; gap: 14px; padding: 24px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; justify-items: start; }
+  .sf-room input { font: 400 28px/1 var(--f-pix); letter-spacing: .2em; text-transform: uppercase; width: 8.5ch; padding: 10px 12px; color: var(--ink);
+      background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; }
+  .sf-room input:focus-visible { outline: 2px solid var(--ball); outline-offset: 2px; }
+  .sf-room .err { color: #ff8a7a; margin: 0; min-height: 1.2em; }
+  .sf-room .wait { color: var(--muted); margin: 0; }
+  .sf-opp select { font: 600 15px var(--f-name); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 6px 10px; }
   .sf-lockerdoor { display: grid; place-items: center; gap: 14px; padding: 34px 16px; background: var(--panel); border: 1px dashed var(--line); border-radius: 10px; text-align: center; }`;
   const style = document.createElement("style"); style.textContent = css; document.head.appendChild(style);
 
@@ -96,9 +106,17 @@
     { id: "clay",  name: "Red clay", say: "Slow and high. Long rallies; you can slide.", colors: ["#c2603d", "#b5583a"] },
     { id: "hard",  name: "Hard", say: "Medium pace, true bounce. The all-rounder.", colors: ["#2b5c90", "#3f74a8"] },
   ];
-  const choice = { bestOf: 3, tbTo: 7, surface: "hard", playerId: "sinner", firstServer: "0" };
+  const choice = { bestOf: 3, tbTo: 7, surface: "hard", playerId: "sinner", firstServer: "0", opponentId: "", mode: "bot", net: "host" };
+  /* ONLINE ROOM: link = Net.host/join handle, conn = the open connection, state = what the room screen shows. */
+  const room = { link: null, conn: null, code: "", state: "", err: "", guestPro: null };
+  const guest = () => choice.mode === "net" && choice.net === "join";
+  function leaveRoom() {
+    if (room.link) room.link.cancel();
+    if (room.conn) { room.conn.onclose = null; room.conn.close(); }
+    Object.assign(room, { link: null, conn: null, code: "", state: "", err: "", guestPro: null });
+  }
   let root, step = 0, onResume = null;                   // onResume: set when a match is under way ("Back to match")
-  const STEPS = ["MATCH", "COURT", "LOCKER ROOM"];
+  const STEPS = ["OPPONENT", "MATCH", "COURT", "LOCKER ROOM"];
 
   function radio(group, opts, key, onPick) {
     group.setAttribute("role", "radiogroup");
@@ -220,10 +238,10 @@
         <div class="sf-scan" aria-hidden="true"></div></div>`;
       lineup(v.querySelector(".sf-line"), tall);
     } else if (n === 1) {
-      v.innerHTML = `${steps(0)}<div><h2>Choose your match</h2><p class="sub">How long do you want to play?</p></div>
+      v.innerHTML = `${steps(1)}<div><h2>Choose your match</h2><p class="sub">How long do you want to play?</p></div>
         <div class="sf-opts" id="sfLen"></div>
         <div class="sf-mini">Tiebreak at 6–6, first to <button type="button" data-tb="7">7</button><button type="button" data-tb="10">10</button> points (win by 2)</div>
-        ${nav("Back", "Choose court")}`;
+        ${nav("Opponent", "Choose court")}`;
       radio(v.querySelector("#sfLen"), [
         { value: 3, html: "<b>Best of 3 sets</b><span>First to win 2 sets. A standard match.</span>" },
         { value: 5, html: "<b>Best of 5 sets</b><span>First to win 3 sets. Grand Slam length; stamina matters.</span>" }], "bestOf");
@@ -232,45 +250,144 @@
         b.onclick = () => { choice.tbTo = +b.dataset.tb; v.querySelectorAll("[data-tb]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); };
       });
     } else if (n === 2) {
-      v.innerHTML = `${steps(1)}<div><h2>Choose your court</h2><p class="sub">The surface changes how fast and how high the ball bounces.</p></div>
+      v.innerHTML = `${steps(2)}<div><h2>Choose your court</h2><p class="sub">The surface changes how fast and how high the ball bounces.</p></div>
         <div class="sf-opts" id="sfCourt"></div>${nav("Match", "Locker room")}`;
       radio(v.querySelector("#sfCourt"), SURFACES.map(s => ({ value: s.id,
         html: `<div class="sf-swatch" style="background:repeating-linear-gradient(90deg,${s.colors[0]} 0 14px,${s.colors[1]} 14px 28px)"></div><b>${s.name}</b><span>${s.say}</span>` })), "surface");
     } else if (n === 3) {
-      v.innerHTML = `${steps(2)}<div><h2>Locker room</h2><p class="sub">Your pro is waiting. Pick who you'll play as.</p></div>
+      v.innerHTML = `${steps(3)}<div><h2>Locker room</h2><p class="sub">Your pro is waiting. Pick who you'll play as.</p></div>
         <div class="sf-lockerdoor"><span class="sf-tag">Two pros are getting ready.</span><button class="btn primary big" type="button" id="sfEnter">Enter the locker room</button></div>
         <div class="sf-row"><button class="btn" type="button" data-go="back">← Court</button></div>`;
       v.querySelector("#sfEnter").onclick = () => show(4);
     } else if (n === 4) {
-      v.innerHTML = `${steps(2)}<div><h2>Locker room</h2><p class="sub">Body and skill points decide how each pro moves and hits. 10 is average; every point above it adds the same step.</p></div>
-        <div id="sfLocker"></div>
-        <div class="sf-mini">First serve: <button type="button" data-fs="0">You</button><button type="button" data-fs="1">Opponent</button><button type="button" data-fs="r">Coin toss</button></div>
-        ${nav("Court", "Walk on court")}`;
+      const R = window.ROSTER || [], name = r => `${r.first} ${cap(r.last)}`;
+      const opp = choice.mode === "pro" ? `<div class="sf-mini sf-opp">Opponent: <b>The real Sinner</b> · hard computer</div>`
+        : choice.mode === "net" ? `<div class="sf-mini sf-opp">Opponent: your friend picks his own pro (the same one is fine).</div>`
+        : `<div class="sf-mini sf-opp"><label>Opponent: <select id="sfOpp"><option value="">Any other pro</option>${R.map(r => `<option value="${r.id}">${name(r)}</option>`).join("")}</select></label></div>`;
+      v.innerHTML = `${steps(3)}<div><h2>Locker room</h2><p class="sub">Body and skill points decide how each pro moves and hits. 10 is average; every point above it adds the same step.</p></div>
+        <div id="sfLocker"></div>${opp}
+        ${guest() ? "" : `<div class="sf-mini">First serve: <button type="button" data-fs="0">You</button><button type="button" data-fs="1">Opponent</button><button type="button" data-fs="r">Coin toss</button></div>`}
+        ${nav(guest() ? "Leave room" : "Court", choice.mode !== "net" ? "Start match" : guest() ? "Ready" : "Create room")}`;
+      const sel = v.querySelector("#sfOpp");
+      if (sel) { sel.value = choice.opponentId || ""; sel.onchange = () => (choice.opponentId = sel.value); }
       window.Lockerroom.render(v.querySelector("#sfLocker"), { roster: window.ROSTER, bodyStats: window.bodyStats, selected: choice.playerId, onSelect: id => (choice.playerId = id) });
       v.querySelectorAll("[data-fs]").forEach(b => {
         b.setAttribute("aria-pressed", String(b.dataset.fs === choice.firstServer));
         b.onclick = () => { choice.firstServer = b.dataset.fs; v.querySelectorAll("[data-fs]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); };
       });
     }
+    else if (n === 10) {
+      v.innerHTML = `${steps(0)}<div><h2>Who do you play?</h2><p class="sub">Every opponent has a real body under the same physics as yours.</p></div>
+        <div class="sf-opts" id="sfMode"></div>
+        <div class="sf-mini" id="sfNetRole" hidden>Online: <button type="button" data-net="host">Create a room</button><button type="button" data-net="join">Join with a code</button></div>
+        ${nav("Back", "Next")}`;
+      const role = v.querySelector("#sfNetRole");
+      const syncRole = () => { role.hidden = choice.mode !== "net"; role.querySelectorAll("[data-net]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.net === choice.net))); };
+      radio(v.querySelector("#sfMode"), [
+        { value: "bot", html: "<b>The computer</b><span>Pick any pro to face, even the same one as you.</span>" },
+        { value: "pro", html: "<b>The real Sinner</b><span>Hard. He reads you fast, splits on time, pulls you wide into the open court and serves at the lines.</span>" },
+        { value: "net", html: "<b>A player online</b><span>A friend on another phone or computer. Both of you control your own pro.</span>" }], "mode", syncRole);
+      role.querySelectorAll("[data-net]").forEach(b => (b.onclick = () => { choice.net = b.dataset.net; syncRole(); }));
+      syncRole();
+    } else if (n === 11) {
+      const host = !guest();
+      v.innerHTML = `${steps(3)}<div><h2>${host ? "Your room" : "Join a room"}</h2><p class="sub">${host
+          ? "Tell your friend this code. On their device: Play now → A player online → Join with a code."
+          : "Type the 5-letter code your friend sees on their screen."}</p></div>
+        <div class="sf-room" id="sfRoom"></div>
+        <div class="sf-row"><button class="btn" type="button" data-go="back">← ${host ? "Locker room" : "Opponent"}</button></div>`;
+      roomView(v.querySelector("#sfRoom"));
+    }
     // EXIT only on side screens (Ryan's rule): the locker room has ✕ Exit back to the welcome page.
     // The welcome page, the match setup steps (they have ← Back) and the match itself have no exit button.
-    if (n >= 3) {
+    if (n >= 3 && n !== 10) {
       const x = document.createElement("button");
       x.type = "button"; x.className = "sf-exit"; x.textContent = "✕ Exit";
       x.setAttribute("aria-label", "Leave the locker room, back to the welcome page");
-      x.onclick = () => show(0);
+      x.onclick = () => { leaveRoom(); show(0); };
       v.appendChild(x);
     }
     const r = v.querySelector("#sfResume"); if (r) r.onclick = resume;
     v.querySelectorAll("[data-go]").forEach(b => (b.onclick = () => go(b.dataset.go)));
-    const first = v.querySelector(n === 0 ? "#sfResume, [data-go=next]" : ".sf-opt, #sfEnter, .lr-card");
+    const first = v.querySelector(n === 0 ? "#sfResume, [data-go=next]" : n === 11 ? "#sfCodeIn, [data-go=back]" : ".sf-opt, #sfEnter, .lr-card");
     first && first.focus({ preventScroll: true });
     root.scrollTop = 0;
   }
   function go(dir) {
-    if (dir === "back") return show(step === 4 ? 2 : step - 1);
-    if (step === 4) { close(); window.startMatch({ ...choice }); return; }
+    if (dir === "back") {
+      if (step === 11 || (step === 4 && guest())) leaveRoom();
+      return show({ 10: 0, 1: 10, 4: guest() ? 10 : 2, 11: guest() ? 10 : 4 }[step] ?? step - 1);
+    }
+    if (step === 0) return show(10);
+    if (step === 10) return show(guest() ? 11 : 1);
+    if (step === 4) {
+      if (choice.mode !== "net") { close(); window.startMatch({ ...choice, net: null }); return; }
+      if (guest()) { room.state = "ready"; room.conn && room.conn.send({ t: "hello", pro: choice.playerId }); return show(11); }
+      return show(11);                                   // host: open the room
+    }
     show(step + 1);
+  }
+  /* The room screen. Host: create the room, show the code, start as soon as the guest is ready. Guest: type the code,
+     connect, pick a pro in the locker room, then wait for the host. */
+  function roomView(box) {
+    const host = !guest(), err = room.err ? `<p class="err" role="alert">${room.err}</p>` : `<p class="err"></p>`;
+    if (host) {
+      if (!room.link && !room.conn) {
+        room.err = ""; room.state = "opening"; room.link = { cancel() {} };   // (set before Net.host can call back)
+        room.link = window.Net.host({
+          onCode: c => { room.code = c; room.state = "waiting"; if (step === 11) roomView(box); },
+          onConnect: conn => {
+            room.conn = conn; room.state = "linked"; if (step === 11) roomView(box);
+            conn.onclose = () => { room.conn = null; room.link = null; room.state = ""; room.err = "Your friend left the room."; if (step === 11) roomView(box); };
+            conn.onmessage = m => { if (m && m.t === "hello") startOnline(m.pro); };
+          },
+          onError: e => { room.err = e; room.state = ""; room.link = null; if (step === 11) roomView(box); },
+        });
+      }
+      box.innerHTML = room.code ? `<p class="sf-code" aria-label="Room code ${room.code.split("").join(" ")}">${room.code}</p>
+          <p class="wait" aria-live="polite">${room.state === "linked" ? "Your friend is in. Waiting for them to pick a pro…" : "Waiting for your friend to join…"}</p>${err}`
+        : `<p class="wait" aria-live="polite">${room.err ? "" : "Opening a room…"}</p>${err}${room.err ? `<button class="btn primary" type="button" id="sfRetry">Try again</button>` : ""}`;
+      const r = box.querySelector("#sfRetry"); if (r) r.onclick = () => { room.err = ""; roomView(box); };
+      return;
+    }
+    if (room.state === "ready") {
+      box.innerHTML = `<p class="wait" aria-live="polite">You are ready. Waiting for your friend to start the match…</p>${err}`;
+      return;
+    }
+    box.innerHTML = `<label for="sfCodeIn">Room code</label><input id="sfCodeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="5" inputmode="text" value="${room.code}">
+      ${err}<button class="btn primary big" type="button" id="sfJoin">${room.state === "joining" ? "Joining…" : "Join"}</button>`;
+    const inp = box.querySelector("#sfCodeIn"), btn = box.querySelector("#sfJoin");
+    inp.oninput = () => { inp.value = window.Net.cleanCode(inp.value); room.code = inp.value; };
+    inp.onkeydown = e => { if (e.key === "Enter") btn.click(); };
+    btn.onclick = () => {
+      if (room.state === "joining") return;
+      room.err = ""; room.state = "joining"; roomView(box);
+      room.link = window.Net.join(room.code, {
+        onConnect: conn => {
+          room.conn = conn; room.state = "linked"; room.err = "";
+          conn.onclose = () => { leaveRoom(); room.err = "The room closed."; if (step === 11 || step === 4) show(11); };
+          conn.onmessage = m => { if (m && m.t === "start") joinOnline(m); };
+          show(4);                                       // pick your pro
+        },
+        onError: e => { room.link = null; room.state = ""; room.err = e; if (step === 11) roomView(box); },
+      });
+    };
+  }
+  function startOnline(guestPro) {                       // host: both ready → the match
+    const conn = room.conn; if (!conn) return;
+    const fs = choice.firstServer === "r" ? (Math.random() < 0.5 ? 0 : 1) : +choice.firstServer;   // 0 = host serves
+    conn.send({ t: "start", bestOf: choice.bestOf, tbTo: choice.tbTo, surface: choice.surface, hostPro: choice.playerId, firstServer: fs });
+    room.link = null; room.conn = null; room.state = ""; room.code = "";
+    close();
+    window.startMatch({ bestOf: choice.bestOf, tbTo: choice.tbTo, surface: choice.surface, playerId: choice.playerId, opponentId: guestPro,
+                        firstServer: String(fs), mode: "net", net: { conn } });
+  }
+  function joinOnline(m) {                               // guest: the host started
+    const conn = room.conn; if (!conn) return;
+    room.link = null; room.conn = null; room.state = ""; room.code = "";
+    close();
+    window.startMatch({ bestOf: m.bestOf, tbTo: m.tbTo, surface: m.surface, playerId: choice.playerId, opponentId: m.hostPro,
+                        firstServer: String(1 - m.firstServer), mode: "net", net: { conn } });
   }
   function resume() { const fn = onResume; close(); fn && fn(); }
   // open(step, resumeFn): step 0 = welcome, 1 = match length. resumeFn is given when a match is under way.

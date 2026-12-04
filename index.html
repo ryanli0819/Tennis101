@@ -227,6 +227,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 <!-- Shot routes (HQ-20261129-003.GP.2, Ball Physicist): pure routesFor / landing model; wrapped below planShot. -->
 <script src="src/ball/routes.js?v=0.15.0"></script>
 <script src="src/walkon/walkon.js?v=0.1.0"></script>
+<script src="src/net/net.js?v=0.1.1"></script>
 <script>
 /* =====================================================================
    PLAYERS — real measurements drive sprite height (and later, physics)
@@ -294,8 +295,8 @@ function handed(P) {
   return l;
 }
 const handSign = P => (handed(P) ? -1 : 1);              // +1 right-handed, −1 left-handed
-function choosePlayers(youId, surface = "hard") {
-  const you = ROSTER.find(r => r.id === youId) || ROSTER[0], opp = ROSTER.find(r => r !== you);
+function choosePlayers(youId, surface = "hard", oppId = null) {   // oppId: any pro, the same one as you too (mirror match)
+  const you = ROSTER.find(r => r.id === youId) || ROSTER[0], opp = (oppId && ROSTER.find(r => r.id === oppId)) || ROSTER.find(r => r !== you);
   const dress = P => ({ ...P, ui: P.shirt, ...(P.outfits && P.outfits[surface] || {}), lefty: handed(P) });   // outfit for this court; ui keeps the signature colour for the HUD
   PLAYERS.splice(0, 2, { ...dress(you), side: "near" }, { ...dress(opp), side: "far" });
   BODY = PLAYERS.map(P => withPower(applySkills(bodyStats(P), getSkills(P.id))));
@@ -452,6 +453,7 @@ const CAMS = {
                            : { back: 19, h: 5, x: 0, anchor: -COURT.L },
 };
 const walkOn = window.WalkOn ? WalkOn.create() : null;
+const WALKON_ON = false;                                 // Ryan, Dec 3: off until Grokbot's film-based walk-on (agents/grokbot/tasks/)
 let walkCam = null;
 const walking = () => !!(walkOn && walkOn.active());
 /* You're serving: from the start of your routine until just after your racket meets the ball. */
@@ -2407,7 +2409,7 @@ function stepMotion(i, dt) {
       ball.x = sv.release.x + (sv.hit.x - sv.release.x) * u;
       ball.y = sv.release.y + (pos[i].y - sideSign(i) * 0.45 - sv.release.y) * u;   // from the hand (ahead of him, side-on), drifting into the court
       ball.z = sv.release.z + sv.vz * tt - 0.5 * 9.81 * tt * tt;
-      if (mo.t >= E.contact) { rally.serve = null; hitBall(i, true); }   // contact: the serve leaves the racket
+      if (mo.t >= E.contact && !(NETPLAY.on && i === 1)) { rally.serve = null; hitBall(i, true); }   // contact: the serve leaves the racket (online: his device sends it)
     }
   }
   if (mo.t >= serveJump(i, m).end) {                     // landed: back to the normal sprite, where he landed
@@ -2467,7 +2469,7 @@ let ACE_CHANCE = { chance: 0, perfect: false, wrongSide: false };
 const SERVE_SIDESPIN = { nadal: 2.2 };   // GAME-DESIGN: how much harder than a normal serve the ball bends sideways
 function planServe(server, no) {
   const B = BODY[server], bx = serviceBox(server), second = no === 2, r = pos[1 - server];
-  const target = server === 0 ? { ...aim } : aiAim(bx, second);
+  const target = server === 0 ? { ...aim } : HARD() ? hardAim(bx, second, r) : aiAim(bx, second);
   const sd = (second ? 0.65 : 1.35) * B.errMul;           // Control tightens the spread; a 2nd serve plays safe (tuned: ~35% 1st-serve faults, few double faults)
   const land = { x: target.x + gauss() * sd, y: target.y + gauss() * sd * 0.8 };
   const net = Math.random() < (second ? 0.04 : 0.09) * B.errMul;
@@ -2498,9 +2500,13 @@ function readyStep(dt) {
   }
   if (nextServe.ready) {
     const u = userInput(); moveBody(0, u[0], u[1], dt);  // WASD: you walk to your spot (serving or receiving)
-    if (S.server === 0) { keepServeStance(0); steerAim(dt); const a = aiInput(); moveBody(1, a[0], a[1], dt); }
+    if (S.server === 0) { keepServeStance(0); steerAim(dt); if (!NETPLAY.on) { const a = aiInput(); moveBody(1, a[0], a[1], dt); } }
   }
-  if (left <= 0) { const no = nextServe.no; nextServe = null; startRally(no); }
+  if (left <= 0) {
+    if (NETPLAY.on && S.server === 1) return;            // ONLINE: wait for your opponent's device to start his serve
+    const no = nextServe.no; nextServe = null; startRally(no);
+    if (NETPLAY.on) netSend({ t: "serve", no });
+  }
 }
 /* A server must stand behind the baseline, between the centre mark and the singles sideline, on the correct side. */
 function keepServeStance(i) {
@@ -2523,7 +2529,7 @@ function stepRoutineServe(dt) {
   const vz = (hitZ - hand.z + 4.905 * T * T) / T;
   Object.assign(ball, { x: hand.x + (p.x + (near ? 0.25 : -0.25) - hand.x) * Math.min(1, tt / T), y: hand.y, z: hand.z + vz * tt - 4.905 * tt * tt });
   swing[i] = Math.max(swing[i], tt > T * 0.7 ? 0.6 : 0);
-  if (tt >= T) { rally.serve = null; hitBall(i, true); }
+  if (tt >= T && !(NETPLAY.on && i === 1)) { rally.serve = null; hitBall(i, true); }
 }
 
 /* =====================================================================
@@ -2717,6 +2723,7 @@ window.routePick = routePick; window.ROUTE_TUNE = ROUTE_TUNE; window.routeStats 
 
 /* Player i strikes the ball. Placeholder hitting (step 4 adds timing + contact point). */
 function hitBall(i, isServe, volley = false) {
+  if (NETPLAY.on && i === 1) return;                     // ONLINE: your opponent's device hits for him (netHit)
   const p = pos[i], B = BODY[i];
   let q = 1, err = 0;
   if (!isServe) {
@@ -2745,20 +2752,23 @@ function hitBall(i, isServe, volley = false) {
     routeStats.contacts++; if (routeSide === (p.strokeSide > 0 ? "fh" : "bh")) routeStats.sideMatched++;   // the set's side vs the stroke side hitBall just set
     if (r.type !== type) { routeStats.typeMismatch++; if (type === "slice") routeStats.driveAsSlice++; }
     rally.shot = shotToTarget(r, q, err);                // rolls its own miss (not Math.random() < err); type = the route's
-  } else rally.shot = planShot(i, isServe, q, Math.random() < shotOutChance(i, q, type === "slice" ? 2 : 1), null, type);   // same table as yours
+  } else if (i === 1 && HARD()) rally.shot = hardShot(q, type, err);   // THE REAL SINNER: deep, into the open court
+  else rally.shot = planShot(i, isServe, q, Math.random() < shotOutChance(i, q, type === "slice" ? 2 : 1), null, type);   // same table as yours
+  if (NETPLAY.on) netSend({ t: "hit", shot: mirrorShot(rally.shot), serve: isServe, type, side: p.strokeSide });
   if (i === 0) routePick.close();                        // locked at contact: a later pick is ignored
   const o = 1 - i, op = pos[o];
   op.contactT = clock; op.contactId++;
-  if (o === 1) op.planSlice = !isServe && Math.random() < 0.15;    // the computer picks a slice early, so you can read its windup
+  if (o === 1 && !NETPLAY.on) op.planSlice = !isServe && Math.random() < (HARD() ? 0.1 : 0.15);    // the computer picks a slice early, so you can read its windup
   gradeSplit(o);
   if (o === 0) {
     openRoutes();                                        // SHOT ROUTES: the pick window opens at the opponent's contact
     if (Math.abs(op.vx) > 1.6 && op.vx * (rally.shot.end.x - op.x) < 0) say(0, "WRONG-FOOTED");
-    ai.target = { x: 0, y: 12.2 }; ai.at = 0;         // AI recovers to the middle
-  } else {
-    const read = isServe ? rand(0.05, 0.12) : rand(0.12, 0.26);    // a returner reads the toss, so reacts sooner to a serve
-    ai.target = null; ai.at = clock + Math.max(0.04, read - BODY[o].reactionCut);   // AI reaction time (Reflexes)
-    if (Math.random() < 0.6) { op.boost = 0.45; op.boostMul = 1.5; }   // AI's own split-step
+    ai.target = HARD() ? { x: clamp(rally.shot.bounce.x * 0.3, -1.6, 1.6), y: 12.0 } : { x: 0, y: 12.2 }; ai.at = 0;   // AI recovers (the real Sinner: to the middle of your angles)
+  } else if (!NETPLAY.on) {
+    const read = HARD() ? (isServe ? rand(0.03, 0.07) : rand(0.06, 0.12)) : isServe ? rand(0.05, 0.12) : rand(0.12, 0.26);   // a returner reads the toss, so reacts sooner to a serve
+    ai.target = null; ai.at = clock + Math.max(0.03, read - BODY[o].reactionCut);   // AI reaction time (Reflexes)
+    if (HARD()) { op.boost = 0.5; op.boostMul = 1.8; }   // the real Sinner splits on time, every time (a PERFECT split's boost)
+    else if (Math.random() < 0.6) { op.boost = 0.45; op.boostMul = 1.5; }   // AI's own split-step
   }
 }
 
@@ -2814,7 +2824,7 @@ function stepRally(dt) {
   const ui = userInput(), ain = aiInput();
   pos[0].precise = nearBallSlow(sh);
   moveBody(0, ui[0], ui[1], dt);
-  moveBody(1, ain[0], ain[1], dt);
+  if (!NETPLAY.on) moveBody(1, ain[0], ain[1], dt);
   syncRoutes();                                          // SHOT ROUTES: recompute on a forehand/backhand or slice flip
   swing = swing.map(v => Math.max(0, v - dt * 4));
 
@@ -2825,6 +2835,7 @@ function stepRally(dt) {
     ball.z = sh.from.z * (1 - u) + sh.arc * u * (1 - u);
     // VOLLEY: once the ball has crossed the net, the receiver may take it out of the air (never a serve)
     const r = pos[sh.recv], B = BODY[sh.recv];
+    if (remoteBall(sh)) return;                         // ONLINE: a ball going to your opponent is his device's call
     if (!sh.isServe && Math.sign(ball.y) === sideSign(sh.recv) && ball.z > 0.2 && ball.z < PLAYERS[sh.recv].heightM * 1.25) {
       const d = Math.hypot(ball.x - r.x, ball.y - r.y), passing = d > sh.prevV;
       sh.prevV = d;
@@ -2832,13 +2843,19 @@ function stepRally(dt) {
     }
     return;
   }
-  if (!sh.bounced) {
+  if (!sh.bounced && !remoteBall(sh)) {
     sh.bounced = true;
     if (sh.serve) {
-      if (sh.serve.fault) return rally.serveNo === 1 ? retakeServe(2, sh.serve.net ? "NET · FAULT" : "FAULT") : endPoint(sh.recv, "DOUBLE FAULT");
-      if (sh.serve.let) return retakeServe(rally.serveNo, "LET · " + (rally.serveNo === 1 ? "FIRST" : "SECOND") + " SERVE");
+      if (sh.serve.fault) return rally.serveNo === 1 ? callRetake(2, sh.serve.net ? "NET · FAULT" : "FAULT") : callPoint(sh.recv, "DOUBLE FAULT");
+      if (sh.serve.let) return callRetake(rally.serveNo, "LET · " + (rally.serveNo === 1 ? "FIRST" : "SECOND") + " SERVE");
     }
-    if (sh.out) return endPoint(sh.recv, "OUT");
+    if (sh.out) return callPoint(sh.recv, "OUT");
+  }
+  if (remoteBall(sh)) {                                  // keep the ball flying until his device's call arrives
+    const u = Math.min(1.6, (sh.t - sh.t1) / sh.t2);
+    ball.x = sh.bounce.x + (sh.end.x - sh.bounce.x) * u + sh.kick.side * u; ball.y = sh.bounce.y + (sh.end.y - sh.bounce.y) * u;
+    ball.z = Math.max(0, sh.end.z * u + 3.6 * SURF().bounce * sh.kick.up * u * (1 - u));
+    return;
   }
   const u = (sh.t - sh.t1) / sh.t2;               // past 1 the ball keeps travelling
   ball.x = sh.bounce.x + (sh.end.x - sh.bounce.x) * u + sh.kick.side * u;   // a kick serve jumps sideways after the bounce
@@ -2854,7 +2871,7 @@ function stepRally(dt) {
   }
   if (u >= 1.28) {                                 // second bounce
     const who = PLAYERS[sh.hitter].last;
-    endPoint(sh.hitter, sh.serve && sh.serve.ace ? `ACE — ${who}` : sh.recv === 0 ? `${who} — OUT OF REACH` : `WINNER — ${who}`);
+    callPoint(sh.hitter, sh.serve && sh.serve.ace ? `ACE — ${who}` : sh.recv === 0 ? `${who} — OUT OF REACH` : `WINNER — ${who}`);
   }
 }
 
@@ -2959,6 +2976,7 @@ function frame(now) {
     if (walking()) stepWalkOn(dt);
     else if (rally) { clock += dt; stepRally(dt); }
     else { pos.forEach(p => { p.moving = false; }); readyStep(dt); }
+    if (NETPLAY.on) netTick(dt);                         // ONLINE: your body out, his body in
     updateCamera(dt);
   }
   if (now - lastDraw < 1000 / fpsTier * 0.9) return;     // adaptive cap: skip the paint only, physics already stepped
@@ -3195,6 +3213,7 @@ function showResult() {
   document.getElementById("result").hidden = false;
 }
 function openSetup(step = 0) {                           // exit to the start flow (welcome → match → court → locker room)
+  netLeave();
   rally = null; cancelServe(); setPaused(false);         // leaving stops the match where it is
   pos.forEach(p => (p.motion = null));
   document.getElementById("result").hidden = true;
@@ -3206,8 +3225,9 @@ function resumeFromMenu() { resetPositions(); renderScore(); queueServe(READY + 
 
 /* PAUSE (Esc): freezes the game clock, the rally and the serve countdown. */
 const pauseEl = document.getElementById("pause");
-function setPaused(on) {
+function setPaused(on, fromNet = false) {
   if (on && (StartFlow.isOpen() || S.over)) return;
+  if (NETPLAY.on && !fromNet && paused !== on) netSend({ t: "pause", on });   // online: a pause stops both devices
   paused = on; pauseEl.hidden = !on; input.keys.clear();
   if (on) {
     document.getElementById("pauseScore").textContent = `${PLAYERS[0].last} ${S.games[0]}–${S.games[1]} ${PLAYERS[1].last} · ${umpireCall()}`;
@@ -3215,9 +3235,12 @@ function setPaused(on) {
   }
 }
 /* Called by the start flow (src/start/flow.js) with everything the player chose. */
-function startMatch({ bestOf, tbTo, surface, playerId, firstServer }) {
+function startMatch({ bestOf, tbTo, surface, playerId, firstServer, opponentId = null, mode = "bot", net = null }) {
   cfg.bestOf = bestOf; cfg.tbTo = tbTo; cfg.surface = surface;
-  choosePlayers(playerId, surface); labelPlayers();
+  netLeave();
+  cfg.opp = mode === "net" && net ? "net" : mode === "pro" ? "pro" : "bot";
+  choosePlayers(playerId, surface, cfg.opp === "pro" ? "sinner" : opponentId); labelPlayers();
+  if (cfg.opp === "net") netJoinMatch(net.conn);
   cfg.firstServer = firstServer === "r" ? (Math.random() < 0.5 ? 0 : 1) : +firstServer;
   S = freshState(); history = []; matchOn = true;
   rally = null; cancelServe(); setPaused(false);
@@ -3227,8 +3250,127 @@ function startMatch({ bestOf, tbTo, surface, playerId, firstServer }) {
     if (firstServer === "r") toast(`Coin toss: ${PLAYERS[cfg.firstServer].last} serves first`);
     queueServe(READY + 1.0, 1);                          // the first serve comes by itself after a short READY
   };
-  if (walkOn) walkOn.start(begin); else begin();
+  if (walkOn && WALKON_ON) walkOn.start(begin); else begin();
 }
+/* =====================================================================
+   OPPONENTS: the computer, THE REAL SINNER (hard AI), or a player online
+   ===================================================================== */
+/* THE REAL SINNER (Ryan, Dec 3: "make the actual AI one really hard"). Same body physics as you (bodyStats, MOVE_PACE,
+   stamina, the same out-chance table); what changes is the head: he reads your shot 2× sooner, splits on time every time,
+   recovers to the middle of your angles, picks the best of the same shot routes you can pick (the open court, the short
+   angle when you are pulled out of position) and serves at the lines away from where you stand. GAME-DESIGN numbers. Measured against a bot that runs to every ball after a
+   0.2 s reaction: see docs/play/OPPONENTS.md. */
+const HARD = () => cfg.opp === "pro";
+function hardShot(q, type, err) {
+  // What makes him hard is the CHOICE, never a better miss table. He weighs the same targets you and the normal computer have:
+  // your shot routes (routesFor, Ball Physicist, their own risk) and the computer's angled ball (risk 1, its usual table),
+  // and takes the one that makes you run furthest to where the ball reaches your contact depth, minus 1.2 m per step of risk.
+  // A touch of randomness so he can't be read.
+  const sh = rally.shot, me = pos[0], from = { x: ball.x, y: ball.y };
+  if (type === "slice") return planShot(1, false, q, Math.random() < shotOutChance(1, q, 2), null, "slice");   // his planned slice
+  let routes = [];
+  try { routes = routesFor(routeCtx(1, sh)); } catch (e) { routes = []; }
+  const away = -Math.sign(me.x || (Math.random() - 0.5)), reachX = (x, y) => {   // where the ball crosses your contact depth
+    const cy = -12.3, k = (cy - from.y) / ((y - from.y) || -1);
+    return clamp(from.x + (x - from.x) * k, -6.5, 6.5);
+  };
+  const cands = routes.map(r => ({ x: r.target.x, y: r.target.y, risk: r.risk | 0, route: r }));
+  for (let n = 0; n < 3; n++) cands.push({ x: away * rand(2.4, 3.4 + BODY[1].aimBonus), y: -rand(6.5, 9.5), risk: 1 });   // the computer's angle, away from you
+  const run = c => Math.abs(reachX(c.x, c.y) - me.x) + Math.max(0, me.y - c.y - 5) * 0.2;
+  const best = cands.map(c => [run(c) - 1.2 * c.risk + rand(0, 0.8), c]).reduce((b, x) => (x[0] > b[0] ? x : b))[1];
+  if (best.route) return shotToTarget(best.route, q, err);
+  const out = Math.random() < shotOutChance(1, q, best.risk);
+  let x = best.x, y = best.y;
+  if (out) { if (Math.random() < 0.5) y = -rand(12.2, 13.2); else x = Math.sign(x) * rand(4.25, 4.9); }
+  return planShot(1, false, q, out, null, "drive", { x, y });
+}
+function hardAim(bx, second, r) {
+  const rWide = Math.abs(r.x - bx.mid) > 0.6 && Math.sign(r.x - bx.mid) === Math.sign(bx.wide);   // you lean to the wide side
+  if (second) return { x: bx.wide * (Math.random() < 0.5 ? 0.62 : 0.3), y: bx.back * 0.8 };      // a kick to the body / backhand, safer
+  const toT = rWide ? Math.random() < 0.8 : Math.random() < 0.3;
+  return { x: toT ? Math.sign(bx.wide) * 0.22 : bx.wide * 0.9, y: bx.back * 0.92 };
+}
+
+/* ONLINE (src/net/net.js). Each device plays the match with its own pro as player 0 on the near side; the other device's
+   world is the same court turned round (x, y → −x, −y). Who decides what, so both scoreboards stay the same:
+   - your body: your device (sent ~30×/s, drawn on the other side as player 1)
+   - your shots and serves: the hitter's device works out the shot and sends it (netHit plays it on the other side)
+   - a ball coming to you: your device calls it (contact, fault, let, out, a second bounce) and sends the call
+   - when a point starts: the server's device. */
+const NETPLAY = { on: false, conn: null, body: null, sendT: 0 };
+const mx = o => o && { ...o, x: -o.x, y: -o.y };
+const remoteBall = sh => NETPLAY.on && sh.recv === 1;
+function netSend(m) { if (NETPLAY.on && NETPLAY.conn) NETPLAY.conn.send(m); }
+function mirrorShot(sh) {
+  return { ...sh, hitter: 1 - sh.hitter, recv: 1 - sh.recv, from: mx(sh.from), bounce: mx(sh.bounce), end: mx(sh.end), curve: -sh.curve,
+           kick: { ...sh.kick, side: -sh.kick.side }, serve: sh.serve && { ...sh.serve, land: mx(sh.serve.land), target: mx(sh.serve.target) },
+           t: 0, bounced: false, prevD: 0, prevV: 0 };
+}
+function callPoint(winner, call) { netSend({ t: "end", w: 1 - winner, call }); endPoint(winner, call); }
+function callRetake(no, call) { netSend({ t: "retake", no, call }); retakeServe(no, call); }
+function netHit(m) {
+  if (!rally) return;
+  const p = pos[1], sh = m.shot;
+  sh.prevD = sh.prevV = Infinity;                       // (JSON has no Infinity)
+  rally.serve = null; rally.shot = sh;
+  if (m.serve) rally.serveClock = clock;
+  ball = { x: sh.from.x, y: sh.from.y, z: sh.from.z };
+  swing[1] = 1;
+  Object.assign(p, { hitT: clock, hitServe: m.serve, strokeType: m.type, hitZ: sh.from.z, strokeSide: m.side || 1 });
+  const op = pos[0]; op.contactT = clock; op.contactId++;
+  gradeSplit(0); openRoutes();
+  if (Math.abs(op.vx) > 1.6 && op.vx * (sh.end.x - op.x) < 0) say(0, "WRONG-FOOTED");
+}
+const BODY_KEYS = ["air", "slide", "plant", "dash", "stam", "cap", "moving"];
+function netTick(dt) {
+  const t = NETPLAY.body, p = pos[1];
+  if (t) {                                              // his body: glide to the last state he sent
+    const k = Math.min(1, dt * 18);
+    p.x += (t.x - p.x) * k; p.y += (t.y - p.y) * k; p.vx = t.vx; p.vy = t.vy;
+    BODY_KEYS.forEach(key => { if (t[key] != null) p[key] = t[key]; });
+    p.run = (p.run || 0) + dt * (0.4 + Math.hypot(p.vx, p.vy) / 3);
+  }
+  NETPLAY.sendT -= dt;
+  if (NETPLAY.sendT <= 0) {                              // your body, ~30 times a second
+    NETPLAY.sendT = 1 / 30;
+    const q = pos[0], m = { t: "b", x: -q.x, y: -q.y, vx: -q.vx, vy: -q.vy };
+    BODY_KEYS.forEach(key => { if (q[key] != null) m[key] = typeof q[key] === "number" ? +q[key].toFixed(3) : q[key]; });
+    netSend(m);
+  }
+}
+function netMessage(m) {
+  if (!m || !NETPLAY.on) return;
+  if (m.t === "b") NETPLAY.body = m;
+  else if (m.t === "serve") { if (!rally && !S.over) { nextServe = null; startRally(m.no); } }
+  else if (m.t === "hit") netHit(m);
+  else if (m.t === "end") { if (rally) endPoint(m.w, m.call); }
+  else if (m.t === "retake") { if (rally) retakeServe(m.no, m.call); }
+  else if (m.t === "pause") setPaused(!!m.on, true);
+  else if (m.t === "bye") netGone();
+}
+function netJoinMatch(conn) {
+  NETPLAY.on = true; NETPLAY.conn = conn; NETPLAY.body = null; NETPLAY.sendT = 0;
+  conn.onmessage = netMessage;
+  conn.onclose = netGone;
+}
+function netGone() {                                     // your opponent left: the computer takes over his pro
+  if (!NETPLAY.on) return;
+  NETPLAY.on = false; NETPLAY.conn = null; NETPLAY.body = null; cfg.opp = "bot";
+  if (rally) { rally = null; resetPositions(); queueServe(BETWEEN_POINTS, 1); }
+  else if (!nextServe && !S.over) queueServe(BETWEEN_POINTS, 1);
+  if (paused) setPaused(false, true);
+  toastAlways("Your opponent left. The computer plays his pro now.");
+}
+function netLeave() {
+  if (!NETPLAY.on) return;
+  const c = NETPLAY.conn; NETPLAY.on = false; NETPLAY.conn = null;
+  if (c) { c.send({ t: "bye" }); c.onclose = null; setTimeout(() => c.close(), 100); }
+}
+function toastAlways(msg) {                              // the one message phones also see: a lost opponent
+  const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 4000);
+}
+
 /* WALK-ON step: your eyes follow the timeline, your opponent walks in through the same body animation as in play. */
 const REDUCED = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const walkG = { get b() { return b; }, proj: (x, y, z) => proj(x, y, z), get PX() { return PX; } };
@@ -3287,6 +3429,7 @@ addEventListener("keydown", e => {
   if (e.target.closest && e.target.closest("button") && e.code === "Space") return;
   if (e.code === "Space") { e.preventDefault(); if (!e.repeat) slide(0); }   // Space = slide (points now serve by themselves)
   else if (e.key === "v" || e.key === "V") { firstPersonServe = !firstPersonServe; toast(firstPersonServe ? "FIRST-PERSON SERVE ON" : "SERVE CAM ON"); }
+  else if (NETPLAY.on) return;                            // online: no test keys
   else if (e.key === "1") manualPoint(0);                 // test keys (A and L now belong to movement)
   else if (e.key === "2") manualPoint(1);
   else if (e.key === "z" || e.key === "Z") undo();
@@ -3383,7 +3526,7 @@ resize(); resetPositions(); renderScore(); requestAnimationFrame(frame);
 </script>
 <!-- Locker room (Locker Room Designer) and the start flow (Start Page Builder) -->
 <script src="src/lockerroom/lockerroom.js?v=0.11.0"></script>
-<script src="src/start/flow.js?v=0.12.0"></script>
+<script src="src/start/flow.js?v=0.13.2"></script>
 <!-- Captured serves. Roster loads first and does not set Alcaraz's first serve.
      alcaraz-poetry.js is the input; alcaraz-tracked.js (generated from it and Ryan's leg-overlay clip) loads last and
      writes SERVE_MOTIONS.alcaraz.first and .second. -->
