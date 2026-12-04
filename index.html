@@ -226,6 +226,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 <script src="src/controls/route-pick.js?v=0.15.0"></script>
 <!-- Shot routes (HQ-20261129-003.GP.2, Ball Physicist): pure routesFor / landing model; wrapped below planShot. -->
 <script src="src/ball/routes.js?v=0.15.0"></script>
+<script src="src/walkon/walkon.js?v=0.1.0"></script>
 <script>
 /* =====================================================================
    PLAYERS — real measurements drive sprite height (and later, physics)
@@ -446,16 +447,27 @@ const CAMS = {
   serve:     () => ({ back: 4.6 - pos[0].y, h: 2.4, x: pos[0].x * 0.8, anchor: pos[0].y }),
   // FIRST PERSON (press V): your own eyes (eye height ≈ 94% of your real height), looking down the court
   pov:       () => ({ back: 0.35 - pos[0].y, h: PLAYERS[0].heightM * 0.94, x: pos[0].x, anchor: null }),
+  // WALK-ON (src/walkon/walkon.js): your eyes on the walk from the tunnel; look > 0 = eyes down (the horizon goes up)
+  walk:      () => walkCam ? { back: -walkCam.y, h: PLAYERS[0].heightM * 0.94 + walkCam.bob, x: walkCam.x, anchor: null, hz: BH * (0.45 - 0.35 * walkCam.look) }
+                           : { back: 19, h: 5, x: 0, anchor: -COURT.L },
 };
+const walkOn = window.WalkOn ? WalkOn.create() : null;
+let walkCam = null;
+const walking = () => !!(walkOn && walkOn.active());
 /* You're serving: from the start of your routine until just after your racket meets the ball. */
 const serveCamWanted = () => S.server === 0 && !S.over && !!rally &&
   (!!rally.serve || (rally.shot && rally.shot.isServe && clock - (rally.serveClock || 0) < 0.35));
 const povWanted = () => serveCamWanted() && firstPersonServe;
 const NET_LINE = -COURT.SVC + 0.4, NET_EXIT = -COURT.SVC - 0.8;   // enter just inside the service line
 let CAM_BACK = 19, CAM_H = 5, CAM_X = 0, camMode = "broadcast";
-const horizonFor = t => t.anchor === null ? BH * 0.45 : BH * 0.76 - F * t.h / (t.anchor + t.back) * 0.97;   // eye level in first person
+const horizonFor = t => t.hz != null ? t.hz : t.anchor === null ? BH * 0.45 : BH * 0.76 - F * t.h / (t.anchor + t.back) * 0.97;   // eye level in first person
 function setHorizon() { HZ = horizonFor(CAMS[camMode]()); }
 function updateCamera(dt) {
+  if (walking() && walkCam) {                            // the walk-on sets your eyes directly (no smoothing: they are already eased)
+    camMode = "walk"; document.getElementById("camTag").hidden = true;
+    const t = CAMS.walk(); CAM_BACK = t.back; CAM_H = t.h; CAM_X = t.x; HZ = horizonFor(t); return;
+  }
+  if (camMode === "walk") camMode = "broadcast";
   const y = pos[0].y;
   if (serveCamWanted()) camMode = firstPersonServe ? "pov" : "serve";
   else if (camMode === "pov" || camMode === "serve") camMode = "broadcast";
@@ -2944,7 +2956,8 @@ function frame(now) {
       canvas.height !== Math.round(innerHeight * Math.min(devicePixelRatio || 1, 2))) resize();
   if (!paused) {                                          // a pause freezes the game clock, the rally and the serve timer
     gameT += dt; runTimers();
-    if (rally) { clock += dt; stepRally(dt); }
+    if (walking()) stepWalkOn(dt);
+    else if (rally) { clock += dt; stepRally(dt); }
     else { pos.forEach(p => { p.moving = false; }); readyStep(dt); }
     updateCamera(dt);
   }
@@ -2952,7 +2965,7 @@ function frame(now) {
   const paintMs = lastDraw ? now - lastDraw : 0;
   lastDraw = now;
   drawCourt();
-  const firstPerson = camMode === "pov";                  // in first person you don't see yourself
+  const firstPerson = camMode === "pov" || camMode === "walk";   // in first person you don't see yourself
   const items = [
     { y: pos[1].y, draw: () => drawPlayer(1, pos[1], swing[1]) },
     { y: 0, draw: drawNet },
@@ -2962,7 +2975,8 @@ function frame(now) {
     { y: -100, draw: drawCompass }                        // SHOT ROUTES: on top
   ];
   if (!firstPerson) items.push({ y: pos[0].y + 0.001, draw: drawReach }, { y: pos[0].y, draw: () => drawPlayer(0, pos[0], swing[0]) });
-  if (ball) items.push({ y: ball.y - 0.01, draw: () => drawBall(ball) });
+  if (ball && !walking()) items.push({ y: ball.y - 0.01, draw: () => drawBall(ball) });
+  if (walking()) WalkOn.drawWorld(walkG, walkOn.time(), items);   // umpire chair, benches, ball kid, the guest for the photo
   actx.setTransform(1, 0, 0, 1, 0, 0); actx.clearRect(0, 0, abuf.width, abuf.height);
   actx.setTransform(AS, 0, 0, AS, 0, 0); actx.imageSmoothingEnabled = false;
   b = actx;                                              // actors go on the finer layer, far to near
@@ -2984,6 +2998,8 @@ function frame(now) {
   drawServeInset();
   renderHud();
   renderReady();
+  if (walking()) WalkOn.drawOverlay({ ctx, W: cssW, H: cssH, kit: { shirt: PLAYERS[0].shirt, shorts: PLAYERS[0].shorts }, skin: PLAYERS[0].skin,
+    racket: RACKET_LOOK[PLAYERS[0].id] || RACKET_LOOK.sinner, lefty: PLAYERS[0].lefty, still: REDUCED(), phone: PHONE.matches }, walkOn.time());
   adaptFps(performance.now() - work0, paintMs);          // only draw frames count toward work/paint p90
 }
 
@@ -3206,8 +3222,23 @@ function startMatch({ bestOf, tbTo, surface, playerId, firstServer }) {
   S = freshState(); history = []; matchOn = true;
   rally = null; cancelServe(); setPaused(false);
   resetBodies(); resetPositions(); renderScore();
-  if (firstServer === "r") toast(`Coin toss: ${PLAYERS[cfg.firstServer].last} serves first`);
-  queueServe(READY + 1.0, 1);                            // the first serve comes by itself after a short READY
+  const begin = () => {                                  // after the walk-on (or at once without it): the match, no warm-up
+    walkCam = null; resetPositions(); renderScore();
+    if (firstServer === "r") toast(`Coin toss: ${PLAYERS[cfg.firstServer].last} serves first`);
+    queueServe(READY + 1.0, 1);                          // the first serve comes by itself after a short READY
+  };
+  if (walkOn) walkOn.start(begin); else begin();
+}
+/* WALK-ON step: your eyes follow the timeline, your opponent walks in through the same body animation as in play. */
+const REDUCED = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const walkG = { get b() { return b; }, proj: (x, y, z) => proj(x, y, z), get PX() { return PX; } };
+function stepWalkOn(dt) {
+  const w = walkOn.step(dt); if (!w) return;
+  const bob = w.walking && !REDUCED() ? 0.022 * Math.sin(walkOn.time() * Math.PI * 2 * 1.8) : 0;
+  walkCam = { x: w.x, y: w.y, look: w.look, bob };
+  Object.assign(pos[0], { x: w.x, y: w.y, vx: 0, vy: 0, moving: false });
+  const o = pos[1], sp = Math.hypot(w.opp.vx, w.opp.vy);
+  Object.assign(o, { x: w.opp.x, y: w.opp.y, vx: w.opp.vx, vy: w.opp.vy, moving: sp > 0.2 });
 }
 window.startMatch = startMatch;
 let toastTimer;
@@ -3240,6 +3271,7 @@ addEventListener("keyup", e => input.keys.delete(keyOf(e)));
 addEventListener("blur", () => input.keys.clear());
 addEventListener("keydown", e => {
   if (StartFlow.isOpen()) return;
+  if (walking()) { e.preventDefault(); if (!e.repeat) walkOn.skip(); return; }   // any key skips the walk-on
   if (e.key === "Escape") {                               // Esc = pause / resume (another open panel closes itself first)
     const other = [...document.querySelectorAll('[role="dialog"]')].some(d => d.offsetParent && !pauseEl.contains(d));
     if (!other && document.getElementById("result").hidden) { e.preventDefault(); setPaused(!paused); }
@@ -3285,6 +3317,7 @@ const gestureMoves = { split: () => splitStep(0, Math.max(0, (performance.now() 
   pickL: () => pickRoute("left"), pickC: () => pickRoute("center"), pickR: () => pickRoute("right") };   // picks do nothing outside the window
 const gestureOn = e => gestures && e.pointerType === "touch" && e.pointerId !== aimDrag;
 canvas.addEventListener("pointerdown", e => {
+  if (walking()) { e.preventDefault(); walkOn.skip(); return; }   // a tap or click skips the walk-on
   if (gestureOn(e) && !aimingNow()) gestures.down(e.pointerId, e.clientX, e.clientY, e.timeStamp);
   if (stickOrigin && e.pointerId !== stickOrigin.id) {           // a second finger never steals the stick
     if (gestureOn(e)) canvas.setPointerCapture(e.pointerId);     // so its lift is seen even off the court
