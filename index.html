@@ -271,6 +271,17 @@ function bodyStats(P) {
     drain: w                                       // heavier body spends more stamina per effort
   };
 }
+/* POWER vs AGILITY (Ryan, Dec 3: "for players like Taylor ... their ball speed is faster than players with more agility,
+   or else the game is not balanced"). The same body that is slow off the mark hits a heavier ball: the less agile you are
+   (first-step accel below the reference 1.85 m / 75 kg body), the more m/s on your groundstrokes and serves; the quicker
+   you are, the less. power = refAccel / accel − 1, clamped; it uses the final accel (body + Agility skill), so Agility
+   points also cost a little pace. GAME-DESIGN numbers, tune by feel. */
+const POWER = { shot: 11, serve: 24, lo: -0.3, hi: 0.35 };
+function withPower(B) {
+  const ref = MOVE_PACE * 23;                                   // bodyStats accel of the 1.85 m / 75 kg reference body
+  const power = Math.max(POWER.lo, Math.min(POWER.hi, ref / B.accel - 1));   // (clamp is defined further down the file)
+  return { ...B, power, shotBonus: (B.shotBonus || 0) + POWER.shot * power, serveBonus: (B.serveBonus || 0) + POWER.serve * power };
+}
 let BODY = [];
 /* You pick a pro in the locker room: they go to the near court, the other pro is your opponent.
    Each body = height/weight physics (bodyStats) + skill points (src/skills/skills.js). */
@@ -286,7 +297,7 @@ function choosePlayers(youId, surface = "hard") {
   const you = ROSTER.find(r => r.id === youId) || ROSTER[0], opp = ROSTER.find(r => r !== you);
   const dress = P => ({ ...P, ui: P.shirt, ...(P.outfits && P.outfits[surface] || {}), lefty: handed(P) });   // outfit for this court; ui keeps the signature colour for the HUD
   PLAYERS.splice(0, 2, { ...dress(you), side: "near" }, { ...dress(opp), side: "far" });
-  BODY = PLAYERS.map(P => applySkills(bodyStats(P), getSkills(P.id)));
+  BODY = PLAYERS.map(P => withPower(applySkills(bodyStats(P), getSkills(P.id))));
 }
 choosePlayers("sinner");
 window.ROSTER = ROSTER;
