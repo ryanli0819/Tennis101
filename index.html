@@ -218,6 +218,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 <!-- Fixed-length 3D skeleton (body-motion-engineer, HQ-20261117-002): limits from datasets/anatomy/joints.json. Off for players without a skeleton. -->
 <script src="src/body/joints.js?v=0.14.0"></script>
 <script src="src/body/skeleton.js?v=0.14.3"></script>
+<script src="src/body/stroke-chain.js?v=0.1.1"></script>
 <!-- Per-segment paint order + near-tie hysteresis (player-artist, HQ-20261117-002.PM.1). HOOK, pinned: SegmentPaint.API === 1 (window.SegmentPaint, v0.14.0-paint.1); drawCapturedFigure uses it only for players with a skeleton and falls back to the old figure without it. -->
 <script src="src/players/segment-paint.js?v=0.14.0"></script>
 <!-- Touch gestures: double-tap = split step, flick down = slide, flick sideways = slice (Controls Designer, HQ-20261118-002.GP.1) -->
@@ -227,7 +228,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 <!-- Shot routes (HQ-20261129-003.GP.2, Ball Physicist): pure routesFor / landing model; wrapped below planShot. -->
 <script src="src/ball/routes.js?v=0.15.0"></script>
 <script src="src/walkon/walkon.js?v=0.1.0"></script>
-<script src="src/net/net.js?v=0.1.1"></script>
+<script src="src/net/net.js?v=0.2.0"></script>
 <script>
 /* =====================================================================
    PLAYERS — real measurements drive sprite height (and later, physics)
@@ -448,6 +449,11 @@ const CAMS = {
   serve:     () => ({ back: 4.6 - pos[0].y, h: 2.4, x: pos[0].x * 0.8, anchor: pos[0].y }),
   // FIRST PERSON (press V): your own eyes (eye height ≈ 94% of your real height), looking down the court
   pov:       () => ({ back: 0.35 - pos[0].y, h: PLAYERS[0].heightM * 0.94, x: pos[0].x, anchor: null }),
+  // SMASH CAM: your own eyes while a lob comes down to you; the view tilts up to keep the ball in sight (horizon lower)
+  // (eyes a little behind the head, so your whole arm and racket fit in view)
+  smash:     () => { const h = PLAYERS[0].heightM * 0.98, back = 0.85 - pos[0].y, t = { back, h, x: pos[0].x, anchor: null };
+                     if (ball) { const d = Math.max(1.5, ball.y + back); t.hz = clamp(BH * 0.3 - (h - ball.z) * F / d, BH * 0.45, BH * 0.72); }   // tilt capped: the far court (your target) stays in view
+                     return t; },
   // WALK-ON (src/walkon/walkon.js): your eyes on the walk from the tunnel; look > 0 = eyes down (the horizon goes up)
   walk:      () => walkCam ? { back: -walkCam.y, h: PLAYERS[0].heightM * 0.94 + walkCam.bob, x: walkCam.x, anchor: null, hz: BH * (0.45 - 0.35 * walkCam.look) }
                            : { back: 19, h: 5, x: 0, anchor: -COURT.L },
@@ -472,12 +478,14 @@ function updateCamera(dt) {
   if (camMode === "walk") camMode = "broadcast";
   const y = pos[0].y;
   if (serveCamWanted()) camMode = firstPersonServe ? "pov" : "serve";
-  else if (camMode === "pov" || camMode === "serve") camMode = "broadcast";
+  else if (smashWindow() || (rally && pos[0].hitSmash && clock - pos[0].hitT < 0.45)) camMode = "smash";   // a lob coming to you: first person, look up, aim, and watch your own smash go down
+  else if (camMode === "pov" || camMode === "serve" || camMode === "smash") camMode = "broadcast";
   else if (camMode === "broadcast" && rally && y > NET_LINE) camMode = "net";
   else if (camMode === "net" && (!rally || y < NET_EXIT)) camMode = "broadcast";
   const tag = document.getElementById("camTag");
-  tag.hidden = camMode === "broadcast";
-  tag.textContent = camMode === "net" ? "NET CAM · VOLLEY" : camMode === "pov" ? "FIRST PERSON · V TO SWITCH" : "SERVE CAM · V FOR FIRST PERSON";
+  tag.hidden = camMode === "broadcast" || (camMode === "smash" && PHONE.matches);   // phones: no small text during play
+  tag.textContent = camMode === "net" ? "NET CAM · VOLLEY" : camMode === "pov" ? "FIRST PERSON · V TO SWITCH"
+                  : camMode === "smash" ? "SMASH · ←↑→ OR TAP TO AIM" : "SERVE CAM · V FOR FIRST PERSON";
   const t = CAMS[camMode](), k = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 1 - Math.exp(-dt * 5);
   CAM_BACK += (t.back - CAM_BACK) * k; CAM_H += (t.h - CAM_H) * k; CAM_X += (t.x - CAM_X) * k;
   HZ += (horizonFor(t) - HZ) * k;
@@ -1427,6 +1435,95 @@ function racketPose(i, p, ago = 0) {
   return out(POSE.ready, false);
 }
 
+/* STROKE CHAIN (src/body/stroke-chain.js): the whole body through each groundstroke, slice, lob and smash, as one jointed
+   skeleton: feet → knees → hips → chest → shoulders → elbows → wrists → racket, every bone its real length (Winter's
+   segment table), the chest never more than 30° round from the hips and no knee or elbow past its limit
+   (datasets/anatomy/joints.json). Timing from film (datasets/anatomy/movements/STROKES-REPORT.md). It is tested for
+   glitches at 240 Hz in src/body/test/stroke-chain.test.html.
+   strokeFK(i, p) → null, or { w, J (world joints), racket {g,u,n}, pelvisYaw, thoraxYaw, two, thr, racketArm }.
+   w eases the chain in from 1.05 s before contact and out by 1.0 s after; drawPlayer blends the sprite toward it by w.
+   The stroke kind is locked from 0.25 s before contact (the pro has committed) until the stroke ends; before that a
+   change of mind (forehand ↔ backhand) blends over 0.25 s. */
+const ONE_HANDED_BH = new Set(["federer", "tsitsipas"]);   // the roster's one-handed backhands (Federer: ATP profile, handedness.js)
+function strokeKind(i, p, fh, slice, lob, smash) {
+  if (smash) return "smash";
+  if (lob) return fh ? "fhLob" : "bhLob";
+  if (slice) return fh ? "fhSlice" : "slice";
+  return fh ? "fh" : (ONE_HANDED_BH.has(PLAYERS[i].id) ? "bh1" : "bh2");
+}
+/* When will player i meet this ball? Fly the ball forward on its own path (stepRally's formulas) from now and return the
+   first moment the hit rule would fire from where he stands (in reach after the bounce, at the ideal point or passing),
+   or the usual estimate if it never comes in reach. Used only to time the swing (no effect on the ball). */
+function contactETA(sh, i) {
+  const r = pos[i], reach = BODY[i].reach * (sh.isServe ? 1.15 : 1), dt = 1 / 60, pace = SURF().bounce;
+  let prevD = Infinity;
+  for (let t = Math.max(sh.t, sh.t1); t < sh.t1 + 1.3 * sh.t2; t += dt) {
+    const u = (t - sh.t1) / sh.t2;
+    const x = sh.bounce.x + (sh.end.x - sh.bounce.x) * u + sh.kick.side * u, y = sh.bounce.y + (sh.end.y - sh.bounce.y) * u;
+    const d = Math.hypot(x - r.x, y - r.y), passing = d > prevD; prevD = d;
+    if (u >= 0.3 && d <= reach && (u >= 0.95 || passing)) return t - sh.t;
+  }
+  return sh.t1 + 0.85 * sh.t2 - sh.t;
+}
+function strokeFK(i, p) {
+  const SC = window.StrokeChain; if (!SC) return null;
+  if ((rally && rally.serve) || p.hitServe || (p.motion && p.motion.world)) { p.sc = null; return null; }
+  const P = PLAYERS[i], R = P.side === "near" ? 1 : -1, RH = R * handSign(P), sh = rally && rally.shot;   // no rally (point over): fade out below
+  let sc = p.sc, tau = null, kind = null, zc = 1;
+  const tt = clock - (p.hitT ?? -9);
+  if (rally && tt >= 0 && tt < 1.0) {                                           // after contact: this stroke's follow-through
+    tau = tt; zc = p.hitZ ?? 1;
+    kind = strokeKind(i, p, (p.strokeSide || 1) > 0, p.strokeType === "slice", !!p.hitLob, !!p.hitSmash);
+  } else if (sh && sh.recv === i && ball) {                                      // the ball is coming: the swing times itself to it
+    let ttc = contactETA(sh, i);
+    if (sh.lob) { const sp = smashSpot(sh, i); if (sp && Math.hypot(sp.x - p.x, sp.y - p.y) < 2.5) ttc = sp.u * sh.t1 - sh.t; }   // smashed out of the air
+    if (ttc < (sc ? 1.4 : 1.1) && ttc > -0.3) {                                  // (hysteresis: once started, it stays started)
+      tau = -ttc; zc = sh.smashZ || sh.end.z;
+      const lat = (sh.end.x - p.x) * RH, wasFh = sc ? !/^(bh|slice$)/.test(sc.kind) : lat >= 0;
+      const fh = Math.abs(lat) < 0.12 ? wasFh : lat >= 0;                        // a ball near the middle keeps the side already chosen
+      const slice = i === 0 ? (input.keys.has("e") || input.slice) : !!p.planSlice;
+      kind = strokeKind(i, p, fh, slice, !!p.planLob, !!sh.smash);
+    }
+  }
+  if (tau == null) {                                                             // fade out, never cut (the last pose moves with him)
+    if (sc && sc.last && sc.w > 0.02) {
+      sc.w *= 0.8; const L = sc.last, ox = p.x - L.px, oy = p.y - L.py, J = {};
+      for (const k in L.J) J[k] = { x: L.J[k].x + ox, y: L.J[k].y + oy, z: L.J[k].z };
+      return Object.assign({}, L, { w: sc.w, J, racket: { ...L.racket, g: { x: L.racket.g.x + ox, y: L.racket.g.y + oy, z: L.racket.g.z } } });
+    }
+    p.sc = null; return null;
+  }
+  const H = visHeight(P), se = SLICE_END[P.id] ?? 4.5, keysOf = k => SC.keysFor(k, { sliceEnd: se });
+  const dt = sc ? Math.max(0, clock - sc.at) : 0;
+  // NEW STROKE or a big jump of the clock: restart. A contact a little early or late is caught up smoothly instead (the
+  // swing speeds up or waits). Every restart and every change of mind cross-fades from the pose that is on screen now,
+  // so the body never pops.
+  if (!sc || Math.abs(tau - (sc.tau + dt)) > (sc.kind === kind ? 0.7 : 0.3)) {
+    const old = sc;
+    sc = p.sc = { tau, at: clock, kind, zc, w: old ? old.w : 0, fromQ: old && old.lastQ, fromAt: clock, fade: 0.2 };
+  } else {
+    const pred = sc.tau + dt;
+    sc.tau = pred + (tau - pred) * Math.min(1, dt * 8); sc.at = clock;         // runs with the clock, eases to the estimate
+    sc.zc += (zc - sc.zc) * Math.min(1, dt * 10);
+    if (kind !== sc.kind && sc.tau < -0.25) { sc.fromQ = sc.lastQ; sc.fromAt = clock; sc.fade = 0.25; sc.kind = kind; }   // a change of mind, early enough
+  }
+  const ctx = { zc: Math.max(0.3, Math.min(2.5, sc.zc)), s: H / 1.85 };   // the sprite's height (visHeight), so joints and sprite agree
+  let q = SC.sample(keysOf(sc.kind), sc.tau, ctx);
+  if (sc.fromQ) {
+    const bw = (clock - sc.fromAt) / sc.fade;
+    if (bw >= 1) sc.fromQ = null; else q = SC.mix(sc.fromQ, q, bw * bw * (3 - 2 * bw));
+  }
+  sc.lastQ = q;
+  const hs = handSign(P), F = SC.pose(q, { H, zc: ctx.zc, hand: hs });
+  const W = a => ({ x: p.x + R * a.x, y: p.y + R * a.y, z: a.z }), D = a => ({ x: R * a.x, y: R * a.y, z: a.z });
+  const J = {}; for (const k in F.J) J[k] = W(F.J[k]);
+  const a = Math.abs(sc.tau), wT = sc.tau < 0 ? Math.max(0, Math.min(1, (1.05 - a) / 0.3)) : Math.max(0, Math.min(1, (1.0 - a) / 0.3));
+  sc.w += (wT - sc.w) * Math.min(1, Math.max(dt, 1 / 60) * 10);                // the blend weight eases too
+  sc.last = { w: sc.w, J, racket: { g: W(F.racket.g), u: D(F.racket.u), n: D(F.racket.n) }, pelvisYaw: F.angles.pelvisYaw * hs, thoraxYaw: F.angles.thoraxYaw * hs,
+              two: q.two, thr: q.thr, racketArm: hs > 0 ? "R" : "L", freeArm: hs > 0 ? "L" : "R", tau: sc.tau, kind: sc.kind, px: p.x, py: p.y };
+  return sc.last;
+}
+
 /* SIGNATURE LOOKS (Appearance Scout → datasets/players/<id>/appearance.json; Ryan's calls for Sinner and Alcaraz).
    The one feature that makes each pro recognisable, exaggerated so it reads even on a small pixel sprite.
    "cap-curls" (Sinner): an oversized cap, bright ginger curls flaring out at the sides and the nape.
@@ -1505,24 +1602,42 @@ function drawPlayer(i, pos, swing) {
   const turn = A.turn || 0, DEP = 0.42;                    // depth → screen height
   const look = RACKET_LOOK[P.id] || RACKET_LOOK.sinner;
   const rp = racketPose(i, pos);
+  // STROKE CHAIN: the jointed body takes over the sprite through a stroke (weight fw), see strokeFK
+  const fk = strokeFK(i, pos), fw = fk ? fk.w : 0, mixN = (a, c, t) => a + (c - a) * t;
+  const mix3 = (a, c, t) => ({ x: mixN(a.x, c.x, t), y: mixN(a.y, c.y, t), z: mixN(a.z, c.z, t) });
+  if (fw > 0) {
+    rp.g = mix3(rp.g, fk.racket.g, fw); rp.u = V3.norm(mix3(rp.u, fk.racket.u, fw)); rp.n = V3.norm(mix3(rp.n, fk.racket.n, fw));
+    if (fw > 0.5) { rp.twoHands = fk.two > 0.5; rp.throat = fk.thr > 0.5 && fk.two <= 0.5; }
+    rp.tilt = (rp.tilt || 0) * (1 - fw); rp.crouch = (rp.crouch || 0) * (1 - fw);
+  }
   /* YAW: how far the body is turned (−1…1, screen sense: + = toward screen right). Running sideways turns the whole
      body (turn); taking the racket back turns the shoulders (the unit turn), so a swing reads as a rotation too.
      Turned sideways = narrower, and the seams, logo and shading slide round the body (see cyl below). */
   const dxR = (rp.g.x - pos.x) * RH, dyR = (rp.g.y - pos.y) * R;
   const twistS = Math.max(0, Math.min(1, -dyR * 2.6)) * Math.sign(dxR) * 0.8 * RH;
-  const yaw = Math.max(-1, Math.min(1, turn + twistS * (1 - Math.abs(turn)))), tw = 1 - 0.36 * Math.abs(yaw);
+  const yaw0 = Math.max(-1, Math.min(1, turn + twistS * (1 - Math.abs(turn))));
+  const clamp1 = v0 => Math.max(-1, Math.min(1, v0));
+  // with the chain: chest yaw for the jersey, hip yaw for the shorts (they turn separately: the X-factor shows)
+  const yaw = fw > 0 ? mixN(yaw0, clamp1(R * fk.thoraxYaw / 95), fw) : yaw0, tw = 1 - 0.36 * Math.abs(yaw);
+  const yawHip = fw > 0 ? mixN(yaw0, clamp1(R * fk.pelvisYaw / 95), fw) : yaw;
   const hop = pos.air > 0 ? h * 0.07 : 0, drop = (A.crouch + (rp.crouch || 0) - A.bob) * h;
   const tiltR = (rp.tilt || 0) * h;                         // + = racket shoulder lower (a slice finishing low), − = higher
-  const x = g.x, y = g.y - hop, lx = A.lean * h, tx = x + lx;
+  const x = g.x, y = g.y - hop, lx = A.lean * h;
+  let tx = x + lx;
+  const FS = {};                                            // the chain's joints on screen (no sprite lean or crouch: they are in it)
+  if (fw > 0) for (const k in fk.J) { const pj = proj(fk.J[k].x, fk.J[k].y, fk.J[k].z); FS[k] = { x: pj.x, y: pj.y - hop }; }
   const Rr = (rx, ry, rw, rh, c) => { b.fillStyle = c; b.fillRect(q(rx), q(ry), Math.max(1 / AS, q(rw)), Math.max(1 / AS, q(rh))); };
   const Ln = (x1, y1, x2, y2, c, lw) => { b.strokeStyle = c; b.lineWidth = Math.max(1 / AS, lw); b.lineCap = "round";
     b.beginPath(); b.moveTo(q(x1), q(y1)); b.lineTo(q(x2), q(y2)); b.stroke(); };
   const behind = rp.g.y + rp.u.y * RACKET.len * 0.7 > pos.y + 0.05;   // head farther than the body?
-  const gs = proj(rp.g.x, rp.g.y, rp.g.z), grip = { x: gs.x + lx * 0.5, y: gs.y - hop + drop };
+  const gs = proj(rp.g.x, rp.g.y, rp.g.z), grip = { x: gs.x + lx * 0.5 * (1 - fw), y: gs.y - hop + drop * (1 - fw) };
 
-  if (behind) drawRacket(rp.g, rp.u, rp.n, look, lx * 0.5, -hop + drop);
+  if (behind) drawRacket(rp.g, rp.u, rp.n, look, lx * 0.5 * (1 - fw), -hop + drop * (1 - fw));
 
-  const hipY = y - h * 0.5 + drop;
+  const hipY = fw > 0 ? mixN(y - h * 0.5 + drop, FS.pelvis.y, fw) : y - h * 0.5 + drop;
+  const hipX = fw > 0 ? mixN(tx, FS.pelvis.x, fw) : tx, shXc = fw > 0 ? mixN(tx, FS.shoulderMid.x, fw) : tx;
+  // legs follow the chain only while the feet are (nearly) planted; running, the stride cycle keeps them
+  const legW = fw * Math.max(0, Math.min(1, 1 - (Math.hypot(pos.vx || 0, pos.vy || 0) - 0.8) / 1.5));
   const lit = litLeft() ? -1 : 1;                          // which screen side faces the sun / main light
   const Lr = (x1, y1, x2, y2, c, lw) => {                  // a ROUND limb: shaded edge, base colour, highlight toward the light
     const o = lit * lw * 0.17;
@@ -1542,14 +1657,21 @@ function drawPlayer(i, pos, swing) {
     b.restore();
   };
   const mark = (beta, half) => { const th = beta + ys * yawA; return Math.cos(th) > 0.12 ? tx + Math.sin(th) * half : null; };
+  const yawHA = yawHip * Math.PI / 2 * 0.85;
+  const markHip = (beta, half) => { const th = beta + ys * yawHA; return Math.cos(th) > 0.12 ? tx + Math.sin(th) * half : null; };
   const mixHex = (a, c, t) => { const A = parseInt(a.slice(1), 16), C = parseInt(c.slice(1), 16), m = sh => Math.round(((A >> sh) & 255) * (1 - t) + ((C >> sh) & 255) * t);
     return "#" + [16, 8, 0].map(sh => m(sh).toString(16).padStart(2, "0")).join(""); };
   // LEGS: thigh and shin (lit and shaded sides), white socks, shoes with a sole and an accent stripe
   const legOrder = [0, 1].sort((a, c) => (A.feet[c].dy || 0) - (A.feet[a].dy || 0));   // the farther leg first
   for (const k of legOrder) {
     const side = k ? 1 : -1, f = A.feet[k], kn = (A.knees || [])[k] || { dx: 0, dy: 0 };
-    const hx = x + side * w * 0.2 * tw + lx * 0.3, fx = x + f.dx * w + lx * 0.1, fy = y - f.lift * h - (f.dy || 0) * h * DEP;
-    const kx = (hx + fx) / 2 + side * w * 0.06 * tw + kn.dx * w, ky = (hipY + fy) / 2 - f.lift * h * 0.6 - kn.dy * h * DEP * 1.6;
+    let hx = x + side * w * 0.2 * tw + lx * 0.3, fx = x + f.dx * w + lx * 0.1, fy = y - f.lift * h - (f.dy || 0) * h * DEP;
+    let kx = (hx + fx) / 2 + side * w * 0.06 * tw + kn.dx * w, ky = (hipY + fy) / 2 - f.lift * h * 0.6 - kn.dy * h * DEP * 1.6;
+    if (legW > 0) {                                                                         // the chain's hip, knee and foot
+      const nm = side * R > 0 ? "R" : "L", an = fk.J["ankle" + nm], gp = proj(an.x, an.y, Math.max(0, an.z - 0.039 * visHeight(P)));
+      hx = mixN(hx, FS["hip" + nm].x, legW); kx = mixN(kx, FS["knee" + nm].x, legW); ky = mixN(ky, FS["knee" + nm].y, legW);
+      fx = mixN(fx, gp.x, legW); fy = mixN(fy, gp.y - hop, legW);
+    }
     Lr(hx, hipY, kx, ky, skin, w * 0.29); Lr(kx, ky, fx, fy - h * 0.06, skin, w * 0.23);    // thigh and shin, round
     if (P.capri) Lr(hx, hipY, kx + (fx - kx) * 0.15, ky + (fy - ky) * 0.15, P.shorts, w * 0.31);   // X8: knee-length "pirate" shorts (Nadal on clay)
     Ln(fx, fy - h * 0.085, fx, fy - h * 0.05, P.socks || "#f1f1ee", w * 0.21);              // sock
@@ -1572,10 +1694,11 @@ function drawPlayer(i, pos, swing) {
       Rr(kx - w * 0.05, ky - h * 0.012, w * 0.1, h * 0.022, skinL);
     }
   }
-  const shY = hipY - h * (0.36 - (A.bend || 0)), shirt = P.shirt;          // bend: tipped forward, shoulders lower
+  const shY = fw > 0 ? mixN(hipY - h * (0.36 - (A.bend || 0)), FS.shoulderMid.y - h * 0.05, fw) : hipY - h * (0.36 - (A.bend || 0)), shirt = P.shirt;          // bend: tipped forward, shoulders lower
   // ARMS: sleeve, upper arm, forearm, wristband, hand. Racket arm reaches the grip; the other swings (or joins a backhand).
-  const arm = (sx, sy, hx2, hy2, out, sleeve) => {
-    const ex = (sx + hx2) / 2 + out * w * 0.18, ey = (sy + hy2) / 2 + h * 0.02;
+  const arm = (sx, sy, hx2, hy2, out, sleeve, el) => {
+    let ex = (sx + hx2) / 2 + out * w * 0.18, ey = (sy + hy2) / 2 + h * 0.02;
+    if (el && fw > 0) { ex = mixN(ex, el.x, fw); ey = mixN(ey, el.y, fw); }                  // the chain's elbow
     Lr(sx, sy, ex, ey, P.armSleeves || skin, w * 0.21); Lr(ex, ey, hx2, hy2, P.armSleeves || sleeve || skin, w * 0.18);   // upper arm, forearm (or sleeves)
     if (!P.sleeveless) Lr(sx, sy, sx + (ex - sx) * 0.45, sy + (ey - sy) * 0.45, shirt, w * 0.28);   // short sleeve (X5: none on a sleeveless top)
     else Ln(sx - out * w * 0.06, sy - h * 0.01, sx - out * w * 0.06, sy + h * 0.04, skinD, 1 / AS);   // armhole edge
@@ -1583,6 +1706,8 @@ function drawPlayer(i, pos, swing) {
     Rr(hx2 - w * 0.08, hy2 - w * 0.08, w * 0.16, w * 0.16, skinL);                           // hand
   };
   const rS = { x: tx + RH * w * 0.5 * tw, y: shY + h * 0.05 + tiltR }, lS = { x: tx - RH * w * 0.5 * tw, y: shY + h * 0.05 - tiltR };   // racket / free shoulder
+  if (fw > 0) { const a0 = FS["shoulder" + fk.racketArm], f0 = FS["shoulder" + fk.freeArm];
+    rS.x = mixN(rS.x, a0.x, fw); rS.y = mixN(rS.y, a0.y, fw); lS.x = mixN(lS.x, f0.x, fw); lS.y = mixN(lS.y, f0.y, fw); }
   const swingDir = A.dir === "right" ? 1 : A.dir === "left" ? -1 : 0, swingUp = A.dir === "away" ? 1 : A.dir === "toward" ? -1 : 0;
   let freeHand = { x: lS.x - RH * w * 0.25 * tw + swingDir * A.arms[0] * w * 0.55,           // the free arm pumps with the legs
                    y: shY + h * 0.33 + A.arms[0] * h * 0.05 - swingUp * A.arms[0] * h * 0.035 - Math.abs(swingDir * A.arms[0]) * h * 0.04 };
@@ -1592,13 +1717,16 @@ function drawPlayer(i, pos, swing) {
     const t = RACKET.handle + 0.06, th = proj(rp.g.x + rp.u.x * t, rp.g.y + rp.u.y * t, rp.g.z + rp.u.z * t);
     freeHand = { x: th.x + lx * 0.5, y: th.y - hop + drop }; freeOnThroat = true;
   }
+  if (fw > 0) { const fh0 = FS["hand" + fk.freeArm]; freeHand = { x: mixN(freeHand.x, fh0.x, fw), y: mixN(freeHand.y, fh0.y, fw) };
+                grip.x = mixN(grip.x, FS["hand" + fk.racketArm].x, fw); grip.y = mixN(grip.y, FS["hand" + fk.racketArm].y, fw); }
   /* DEPTH: a hand in front of the body is hidden by the torso when he's seen from behind, and drawn over the torso
      when he faces you; a hand behind the body is the other way round. So from behind you see his back and the
      arms at his sides, never an arm painted across his back. */
   // an arm that reaches across the body's middle always passes in front of the chest (shoulders can't cross behind the back)
   const crosses = (S0, hand) => Math.sign(hand.x - tx) !== Math.sign(S0.x - tx) && Math.abs(hand.x - tx) > w * 0.08;
   const racketFront = (rp.g.y - pos.y) * R > 0.02 || crosses(rS, grip);
-  const freeFront = rp.twoHands || freeOnThroat ? racketFront || crosses(lS, freeHand)
+  const freeFront = fw > 0.5 ? (fk.J["hand" + fk.freeArm].y - pos.y) * R > 0.02 || crosses(lS, freeHand)
+                  : rp.twoHands || freeOnThroat ? racketFront || crosses(lS, freeHand)
                   : crosses(lS, freeHand) || ((A.kind === "run" || A.kind === "backpedal") && A.arms[0] > 0.2);
   const stub = (S0, hx2, hy2, out, k) => {                   // the top of a hidden arm still shows at the shoulder
     const ex = (S0.x + hx2) / 2 + out * w * 0.18, ey = (S0.y + hy2) / 2 + h * 0.02;
@@ -1607,20 +1735,22 @@ function drawPlayer(i, pos, swing) {
   };
   const drawArms = (front) => {
     const freeHidden = near ? freeFront : !freeFront, racketHidden = near ? racketFront : !racketFront;
-    if (freeHidden !== front) arm(lS.x, lS.y, freeHand.x, freeHand.y, -RH);
+    if (freeHidden !== front) arm(lS.x, lS.y, freeHand.x, freeHand.y, -RH, null, fw > 0 && FS["elbow" + fk.freeArm]);
     else if (front && near) stub(lS, freeHand.x, freeHand.y, -RH, 0.6);
-    if (racketHidden !== front) arm(rS.x, rS.y, grip.x, grip.y, RH, P.sleeve);
+    if (racketHidden !== front) arm(rS.x, rS.y, grip.x, grip.y, RH, P.sleeve, fw > 0 && FS["elbow" + fk.racketArm]);
     else if (front && near) stub(rS, grip.x, grip.y, RH, 0.6);
   };
   drawArms(false);                                                                           // arms hidden behind the torso first
-  b.save(); b.translate(q(tx), 0); b.scale(tw, 1); b.translate(-q(tx), 0);               // turned sideways: the torso narrows
+  b.save();
+  if (fw > 0 && Math.abs(shY - hipY) > 1) { const k = (shXc - hipX) / (shY - hipY); b.transform(1, 0, k, 1, hipX - tx - k * hipY, 0); }   // chest over the hips: sheared from the hip centre to the shoulder centre
+  b.translate(q(tx), 0); b.scale(tw, 1); b.translate(-q(tx), 0);               // turned sideways: the torso narrows
   // SHORTS: round (cylinder shading), a waistband, the split between the legs and a side seam that turn with the hips
   b.beginPath(); b.moveTo(q(tx - w * 0.45), q(hipY - h * 0.06)); b.lineTo(q(tx + w * 0.45), q(hipY - h * 0.06));
   b.lineTo(q(tx + w * 0.47), q(hipY + h * 0.1)); b.lineTo(q(tx - w * 0.47), q(hipY + h * 0.1)); b.closePath();
   cyl(tx - w * 0.47, tx + w * 0.47, hipY - h * 0.06, hipY + h * 0.1, P.shorts);
   Rr(tx - w * 0.45, hipY - h * 0.06, w * 0.9, h * 0.022, shade(P.shorts, -0.24));
-  { const m0 = mark(0, w * 0.45); if (m0 != null) Rr(m0 - 0.5 / AS, hipY + h * 0.045, 1 / AS, h * 0.055, shade(P.shorts, -0.34)); }   // the split
-  for (const sd of [-1, 1]) { const ms = mark(sd * Math.PI / 2 * 0.92, w * 0.46); if (ms != null) Rr(ms - 0.5 / AS, hipY - h * 0.04, 1 / AS, h * 0.13, shade(P.shorts, -0.3)); }   // side seams
+  { const m0 = markHip(0, w * 0.45); if (m0 != null) Rr(m0 - 0.5 / AS, hipY + h * 0.045, 1 / AS, h * 0.055, shade(P.shorts, -0.34)); }   // the split
+  for (const sd of [-1, 1]) { const ms = markHip(sd * Math.PI / 2 * 0.92, w * 0.46); if (ms != null) Rr(ms - 0.5 / AS, hipY - h * 0.04, 1 / AS, h * 0.13, shade(P.shorts, -0.3)); }   // side seams
   // JERSEY: broad round shoulders narrowing to the waist, shaded like a cylinder; the collar, spine seam, side seams and
   // chest logo sit on the body, so they slide round as he turns
   const tR = R > 0 ? tiltR : -tiltR;                        // tilt seen on screen: right corner down by tR, left corner up
@@ -1649,6 +1779,7 @@ function drawPlayer(i, pos, swing) {
   b.restore();
   drawArms(true);                                                                            // then the ones in front of it
   // HEAD: neck, ears, hair with strands (or cap with seams and the hair showing under it); face from the front
+  if (fw > 0) tx = mixN(tx, FS.neck.x, fw);                                                 // the head sits on the chain's neck
   const hw = w * 0.42 * (1 - 0.15 * Math.abs(turn)), hh = h * 0.115,   // smaller heads (Ryan, Nov 29)
         hx0 = tx - hw / 2 + tR * 0.6 + turn * w * 0.06, hy0 = shY - hh - h * 0.015 + Math.abs(tiltR) * 0.3;
   const [hair, hairD, hairL] = HAIR[P.id] || P.hairTone || [P.hair, shade(P.hair, -0.35), shade(P.hair, 0.25)];
@@ -1733,7 +1864,7 @@ function drawPlayer(i, pos, swing) {
     }
   }
   drawSignature(P, near, { hx0, hy0, hw, hh, tx, turn, hair, hairD, hairL, skin, Rr, strands });
-  if (!behind) drawRacket(rp.g, rp.u, rp.n, look, lx * 0.5, -hop + drop);
+  if (!behind) drawRacket(rp.g, rp.u, rp.n, look, lx * 0.5 * (1 - fw), -hop + drop * (1 - fw));
   if (rp.slice && !matchMedia("(prefers-reduced-motion: reduce)").matches) {   // SLICE TRAIL: the head's path, so the high-to-low sweep reads
     for (let k = 1; k <= 5; k++) {
       const o = racketPose(i, pos, k * 0.035), hd = proj(o.g.x + o.u.x * (RACKET.len - 0.16), o.g.y + o.u.y * (RACKET.len - 0.16), o.g.z + o.u.z * (RACKET.len - 0.16));
@@ -2559,9 +2690,61 @@ function resetBodies() {
 }
 
 const rand = (a, c) => a + Math.random() * (c - a);
+/* MOMENTUM and the FLAT LINE DRIVE (Ryan, Dec 4: "when we hit it with momentum, it generates more speed, and depending on
+   how high the ball is, the shot could just be a direct line ... like a hypotenuse going straight from the hitting point to
+   the landing point, which will also cause a really shallow bounce and fast speed").
+   MOMENTUM: your body's speed along the shot's direction at contact (stepping or running INTO the ball) adds m/s to the shot,
+   scaled by √(weight / 75 kg): a heavy body carries more momentum (the same trade-off as POWER: slow to start, heavy ball).
+   Running away from the shot takes a little off. Running fast still costs control (q in hitBall), so it is a trade-off.
+   FLAT: the straight line from the contact point to the bounce crosses the net at some height. The higher the contact, the
+   more room that line has over the net tape, and the flatter the hitter can drive it: the arc shrinks toward the straight
+   line (never below what clears the net), the ball is faster, bends less, bounces low (kick.up) and skids through (t2).
+   A flat ball has less margin: out chance ×(1 + FLAT.risk × flat) (shotOutChance). Slices and serves are never flattened.
+   GAME-DESIGN numbers, tune by feel. */
+const MOMENTUM = { k: 1.1, back: 0.5, max: 6, slice: 0.5 };
+const FLAT = { zLo: 1.1, zHi: 1.8, clear: 1.07, arcLo: 0.35, speed: 7, bounce: 0.6, skid: 0.3, risk: 0.3 };
+function shotMomentum(hitter, from, bx, by, slice) {
+  const p = pos[hitter], dx = bx - from.x, dy = by - from.y, n = Math.hypot(dx, dy) || 1;
+  const along = ((p.vx || 0) * dx + (p.vy || 0) * dy) / n;                     // m/s toward the target (− = moving away)
+  const w = Math.sqrt((PLAYERS[hitter].weightKg || 75) / 75);
+  const mom = clamp(along >= 0 ? MOMENTUM.k * along * w : MOMENTUM.back * along, -2, MOMENTUM.max);
+  if (slice || Math.sign(from.y) === Math.sign(by)) return { mom, flat: 0, arcMin: 0 };
+  const un = from.y / (from.y - by);                                           // fraction of the flight where it crosses the net
+  const lineZ = from.z * (1 - un);                                             // the straight line's height over the net
+  const arcMin = Math.max(0, (FLAT.clear - lineZ) / (un * (1 - un)));          // the least arc that still clears the tape
+  const flat = clamp((from.z - FLAT.zLo) / (FLAT.zHi - FLAT.zLo), 0, 1) * (lineZ >= FLAT.clear - 0.25 ? 1 : 0.5);
+  return { mom, flat, arcMin };
+}
+const flatAt = z => clamp((z - FLAT.zLo) / (FLAT.zHi - FLAT.zLo), 0, 1);         // how flat a ball met at height z can be driven
 /* q (0..1) = how well-set the hitter was: better footwork → faster, wider ball. out = the shot misses. */
 /* aim (optional, HQ-20261129-003.GP.2): {x, y} landing chosen by shotToTarget; replaces only the random bx/by and the random
    out-landing below. Every other line (speed, arc, curve, kick, end, t1, t2) is unchanged. The AI never passes aim. */
+/* POSTURE, LOB AND SMASH (Ryan, Dec 5). GAME-DESIGN numbers, to be tuned by feel and by the Biomechanics Coach's film.
+   POSTURE: how defensive the hitter is at contact, 0 (set, inside the court) … 1 (stretched, late, far behind the baseline).
+     A defensive ball is slower (−3 m/s at 1) and climbs higher over the net (arc × 1.5 at 1), so every ball is different.
+   LOB: from a defensive spot (chance 0.35 × posture, +0.25 if the opponent is at the net) the hitter may throw up a high,
+     slow, deep ball: apex ~8–10 m, ~2.2–2.7 s in the air, a high bounce.
+   SMASH: any ball that comes down above SMASH.zMin and inside your overhead reach (ESTIMATED: hand overhead ≈ 1.25 × height,
+     plus most of the racket) is smashed: fast and steep, a big bounce. You smash a lob in FIRST PERSON (smash cam) and
+     aim it like a serve (←↑→, a flick, or tap the court); the computer aims for the open court. */
+const LOB = { chanceK: 0.35, netBonus: 0.25, arc: [32, 40], t: [2.2, 2.7], deep: [8.6, 10.9], up: 1.25 };
+const SMASH = { zMin: 1.85, speed: 33, racket: 0.55 };
+let shotPosture = 0;                                       // set by hitBall for the shot being planned
+const smashTop = i => PLAYERS[i].heightM * 1.25 + SMASH.racket;
+let smashAim = null;                                       // your smash target (court metres) while a lob comes to you
+const smashWindow = () => !!(rally && rally.shot && rally.shot.type === "lob" && rally.shot.recv === 0 && !paused && !S.over);
+function steerSmash(dt) {
+  if (!smashWindow()) { smashAim = null; return; }
+  const sg = sideSign(1);
+  if (!smashAim) smashAim = { x: 0, y: sg * 7.5 };
+  const [x, y] = aimInput();
+  smashAim.x = clamp(smashAim.x + x * 4.5 * dt, -COURT.SGL + 0.3, COURT.SGL - 0.3);
+  smashAim.y = clamp(smashAim.y + y * 3.5 * dt * sg, sg > 0 ? 2.0 : -11.4, sg > 0 ? 11.4 : -2.0);
+}
+function smashPick(side) {                                   // a flick: left / middle / right of the open court
+  if (!smashWindow()) return false;
+  const sg = sideSign(1); smashAim = { x: side === "left" ? -3.0 : side === "right" ? 3.0 : 0, y: sg * 8.0 }; return true;
+}
 function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null) {
   const slice = !isServe && type === "slice";            // SLICE / drop shot: short, low, dies after the bounce
   const recv = 1 - hitter, sign = sideSign(recv);
@@ -2589,18 +2772,22 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null
   const dist = Math.hypot(bx - from.x, by - from.y);
   // Strength / Serve skills add a constant m/s per point (shared with the Ball Physicist)
   const legs = 0.88 + 0.12 * clamp((pos[hitter].stam ?? 100) / 100, 0, 1);   // tired: up to 12 % slower shots and serves
+  if (!isServe && (type === "lob" || type === "smash")) return planHigh(hitter, q, out, type, aim, from, legs);
+  const dpo = isServe ? 0 : shotPosture;                  // POSTURE: defensive → slower, higher over the net
+  const mo = isServe ? { mom: 0, flat: 0, arcMin: 0 } : shotMomentum(hitter, from, bx, by, slice);   // MOMENTUM + FLAT LINE DRIVE (below)
   const speed = legs * (isServe ? (sv.no === 2 ? 32 : 40) + BODY[hitter].serveBonus
-              : slice ? 10.5 + 2.5 * q + rand(0, 1.5) + BODY[hitter].shotBonus * 0.3   // a slice is clearly slower than a drive: it floats
-              : 19 + 6 * q + rand(0, 3) + BODY[hitter].shotBonus);              // 2nd serves are slower, safer
+              : slice ? 10.5 + 2.5 * q + rand(0, 1.5) + BODY[hitter].shotBonus * 0.3 + mo.mom * MOMENTUM.slice   // a slice is clearly slower than a drive: it floats
+              : 19 + 6 * q + rand(0, 3) + BODY[hitter].shotBonus + mo.mom + FLAT.speed * mo.flat - 3 * dpo);   // 2nd serves are slower, safer
   /* CURVE. arc = how much the ball rises above a straight line (net clearance); curve = sideways bend in flight.
      1st serve: flat-slice — low over the net, bending toward the sideline it's aimed at, skidding low.
      2nd serve: kick — a high, safe arc over the net, bending the other way and jumping up after the bounce.
      Rally shots: topspin — a higher arc and a little sideways drift. */
   const toWide = Math.sign(bx - from.x) || 1;
-  const arc = isServe ? (sv.no === 2 ? 2.7 : 1.25) : slice ? 2.4 : 6;   // slice: low over the net (backspin)
+  const arc = isServe ? (sv.no === 2 ? 2.7 : 1.25) : slice ? 2.4
+            : (6 + (Math.max(FLAT.arcLo, mo.arcMin) - 6) * mo.flat) * (1 + 0.5 * dpo);   // topspin arc (higher when defensive); a high ball hit flat flies the straight line
   const curve = isServe ? (sv.no === 2 ? -toWide * rand(0.2, 0.35) : toWide * rand(0.35, 0.6)) : slice ? toWide * rand(0.2, 0.45) : rand(-0.35, 0.35);
   let kick = isServe ? (sv.no === 2 ? { up: 1.45, side: -toWide * 0.45 } : { up: 0.8, side: toWide * 0.25 })
-             : slice ? { up: 0.4, side: 0 } : { up: 1, side: 0 };   // backspin: the slice stays low and stops
+             : slice ? { up: 0.4, side: 0 } : { up: 1 - FLAT.bounce * mo.flat, side: 0 };   // backspin: the slice stays low and stops; a flat ball skids low
   /* SIDESPIN SERVERS (Ryan, Nov 24: Nadal "more spin, so make sure to add lots of side spin to his serves"). A slice
      bends the way the server's hand sweeps: a left-hander's swings toward his own right (away from a right-handed
      receiver on the ad side). SERVE_SIDESPIN[id] multiplies the bend in flight and the skid after the bounce (GAME-DESIGN). */
@@ -2611,8 +2798,33 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null
     curveS = handDir * Math.abs(curve) * spinK;
     kick = { up: kick.up * (sv.no === 2 ? 1 : 0.85), side: handDir * Math.max(0.35, Math.abs(kick.side)) * spinK };
   }
-  return { hitter, recv, from, bounce: { x: bx, y: by }, end: { x: cx, y: cy, z: slice ? 0.45 : 1.0 }, isServe, serve: sv, arc, curve: curveS, kick, type,
-           t1: dist / speed, t2: (0.42 - 0.08 * q) / SURF().pace * (slice ? 1.5 : 1), t: 0, out, bounced: false, prevD: Infinity, prevV: Infinity };
+  return { hitter, recv, from, bounce: { x: bx, y: by }, end: { x: cx, y: cy, z: slice ? 0.45 : 1.0 - 0.3 * mo.flat }, isServe, serve: sv, arc, curve: curveS * (1 - 0.6 * mo.flat), kick, type,
+           t1: dist / speed, t2: (0.42 - 0.08 * q) / SURF().pace * (slice ? 1.5 : 1) * (1 - FLAT.skid * mo.flat), t: 0, out, bounced: false, prevD: Infinity, prevV: Infinity,
+           speed, mom: mo.mom, flat: mo.flat };
+}
+
+/* LOB and SMASH flights (see LOB / SMASH above). Same shot object as planShot, so stepRally flies them unchanged. */
+function planHigh(hitter, q, out, type, aim, from, legs) {
+  const recv = 1 - hitter, sign = sideSign(recv), lob = type === "lob";
+  let bx, by;
+  if (aim) { bx = aim.x; by = aim.y; }
+  else if (lob) { bx = rand(-2.6, 2.6); by = sign * rand(LOB.deep[0], LOB.deep[1]); }
+  else { const away = -Math.sign(pos[recv].x || (Math.random() - 0.5)); bx = away * rand(1.2, 3.6); by = sign * rand(4.0, 9.5); }   // smash: the open court
+  if (out && !aim) { if (Math.random() < 0.5) by = sign * rand(12.2, 13.2); else bx = Math.sign(bx || 1) * rand(4.25, 4.9); }
+  const dist = Math.hypot(bx - from.x, by - from.y);
+  let t1, arc, speed;
+  if (lob) { t1 = rand(LOB.t[0], LOB.t[1]) * (1 + 0.1 * (1 - q)); arc = rand(LOB.arc[0], LOB.arc[1]); speed = dist / t1; }
+  else {
+    speed = legs * (SMASH.speed + 3 * q + rand(0, 3) + BODY[hitter].shotBonus); t1 = dist / speed;
+    const u0 = clamp((0 - from.y) / (by - from.y), 0.05, 0.95);                  // where it crosses the net
+    arc = Math.max(0.3, (1.05 - from.z * (1 - u0)) / (u0 * (1 - u0)));           // steep, but it clears the tape
+  }
+  const cy = lob ? sign * rand(12.8, 14.2) : by + sign * rand(4.5, 6.5);
+  const k = (cy - from.y) / (by - from.y), cx = Math.max(-6.5, Math.min(6.5, from.x + (bx - from.x) * k));
+  const kick = lob ? { up: LOB.up, side: 0 } : { up: 1.5, side: 0 };
+  return { hitter, recv, from, bounce: { x: bx, y: by }, end: { x: cx, y: cy, z: lob ? 2.3 : 1.7 }, isServe: false, serve: null, arc,
+           curve: rand(-0.15, 0.15), kick, type, t1, t2: (lob ? 1.0 : 0.55) / SURF().pace, t: 0, out, bounced: false, prevD: Infinity, prevV: Infinity,
+           speed, mom: 0, flat: 0, lob, smash: lob, smashZ: lob ? Math.min(2.6, smashTop(recv) * 0.9) : 0 };
 }
 
 /* SHOT ROUTES (HQ-20261129-003.GP.2, Ball Physicist; design.md r2 + manager STEER). routesFor(ctx) → 2–4 routes the hitter
@@ -2665,13 +2877,13 @@ function routesFor(ctx) { return ShotRoutes.routesFor(ctx, routeEnv(ctx.hitter))
    lands in 90–94 % for everyone. TIREDNESS: ×(1 + 1.2 × fatigue), fatigue = 1 − stamina/100, so at half stamina a corner is
    ~85–89 % in and near empty ~80–86 %; tired legs also run slower (moveBody) and hit softer (planShot). GAME-DESIGN numbers. */
 const OUT_BASE = [0.035, 0.05, 0.07];
-function shotOutChance(i, q, risk) {
+function shotOutChance(i, q, risk, flat = 0) {
   const B = BODY[i], p = pos[i], fatigue = 1 - clamp((p.stam ?? 100) / 100, 0, 1);
-  const k = (0.8 + 0.6 * (1 - q)) * (1 + 1.2 * fatigue) * (0.88 + 0.12 * (B.errMul || 1));
+  const k = (0.8 + 0.6 * (1 - q)) * (1 + 1.2 * fatigue) * (0.88 + 0.12 * (B.errMul || 1)) * (1 + FLAT.risk * flat);   // a flat ball has less margin
   return clamp(OUT_BASE[clamp(risk | 0, 0, 2)] * k, 0.02, 0.3);
 }
 function shotToTarget(route, q, err) {
-  const land = ShotRoutes.sampleLanding(route, q, err, Math.random, shotOutChance(route.hitter ?? 0, q, route.risk));   // rolls the miss and the scatter
+  const land = ShotRoutes.sampleLanding(route, q, err, Math.random, shotOutChance(route.hitter ?? 0, q, route.risk, route.type === "slice" ? 0 : flatAt(ball.z)));   // rolls the miss and the scatter
   return planShot(route.hitter ?? 0, false, q, land.out, null, route.type, { x: land.x, y: land.y });
 }
 window.routesFor = routesFor; window.shotToTarget = shotToTarget;
@@ -2722,7 +2934,7 @@ const pickRoute = dir => { if (!paused && routePick.isOpen()) routePick.choose(d
 window.routePick = routePick; window.ROUTE_TUNE = ROUTE_TUNE; window.routeStats = routeStats;
 
 /* Player i strikes the ball. Placeholder hitting (step 4 adds timing + contact point). */
-function hitBall(i, isServe, volley = false) {
+function hitBall(i, isServe, volley = false, smash = false) {
   if (NETPLAY.on && i === 1) return;                     // ONLINE: your opponent's device hits for him (netHit)
   const p = pos[i], B = BODY[i];
   let q = 1, err = 0;
@@ -2731,29 +2943,51 @@ function hitBall(i, isServe, volley = false) {
     const sp = Math.hypot(p.vx, p.vy), stretch = Math.hypot(ball.x - p.x, ball.y - p.y) / reach;
     q = Math.max(0, 1 - Math.max(0, sp / B.top - 0.25) * 1.3) * (stretch > 0.8 ? 0.5 : 1);   // feet set + ball in the zone
     err = (0.04 + (1 - q) * 0.22 + (1 - p.stam / 100) * 0.12) * B.errMul * (volley ? B.volleyErrMul : 1);
-    if (volley) say(i, "VOLLEY");
+    if (volley && !smash) say(i, "VOLLEY");
+    // POSTURE (0 set … 1 defensive): stretched, rushed, or deep behind the baseline
+    const deep = Math.max(0, Math.abs(p.y) - COURT.L) / 3;
+    shotPosture = clamp(Math.max(0, stretch - 0.6) / 0.4 * 0.6 + deep * 0.5 + (1 - q) * 0.4, 0, 1);
+    p.posture = shotPosture;
+    // LOB: a defensive hitter may throw it up (more often when the opponent is at the net); your own route pick wins
+    const oppNet = Math.abs(pos[1 - i].y) < 6.5;
+    if (!(i === 0 && routePick.isOpen()) && !(i === 1 && HARD()) && Math.random() < LOB.chanceK * shotPosture + (oppNet ? LOB.netBonus * shotPosture : 0)) p.planLob = true;
   }
   // SHOT TYPE: you slice by holding E (or the Slice button) as you hit; the computer slices now and then,
   // more when it's stretched. A slice is a touch shot: a bit riskier.
-  const type = isServe ? "drive" : (i === 0 ? (input.keys.has("e") || input.slice) : p.planSlice || (q < 0.6 && Math.random() < 0.12)) ? "slice" : "drive";
+  let type = isServe ? "drive" : (i === 0 ? (input.keys.has("e") || input.slice) : p.planSlice || (q < 0.6 && Math.random() < 0.12)) ? "slice" : "drive";
   p.planSlice = false;
+  if (smash) { type = "smash"; say(i, "SMASH"); }
+  else if (!isServe && type === "drive" && p.planLob) type = "lob";
+  p.planLob = false;
   if (type === "slice") { err *= 1.25; if (i === 0) say(0, "SLICE"); }
   if (i === 0 && input.slice) setSliceArmed(false);   // an armed slice lasts one shot
   swing[i] = 1;
   const Rs = (PLAYERS[i].side === "near" ? 1 : -1) * handSign(PLAYERS[i]);   // + = his forehand side
-  Object.assign(p, { hitT: clock, hitServe: isServe, strokeType: type, hitZ: ball.z, strokeSide: Math.sign((ball.x - p.x) * Rs) || 1 });   // racket follow-through
+  Object.assign(p, { hitT: clock, hitServe: isServe, strokeType: type, hitZ: ball.z, strokeSide: Math.sign((ball.x - p.x) * Rs) || 1,
+                     hitLob: type === "lob", hitSmash: type === "smash" });   // racket follow-through
   if (isServe) {
     const sv = planServe(i, rally.serveNo);
     rally.shot = planShot(i, true, 1, sv.fault, sv);
     rally.serveClock = clock;
     if (i === 0 && ACE_CHANCE.chance > 0) say(0, `${ACE_CHANCE.perfect ? "PERFECT SPOT · " : ""}ACE CHANCE ${Math.round(ACE_CHANCE.chance * 100)}%`);
+  } else if (type === "smash" || type === "lob") {         // LOB / SMASH: their own flights; your smash goes where you aimed it
+    let aimS = null;
+    if (i === 0 && smashAim && type === "smash") {
+      const sd = 0.55 * BODY[0].errMul * (1.3 - 0.3 * q);
+      aimS = { x: smashAim.x + gauss() * sd, y: smashAim.y + gauss() * sd };
+    }
+    const outS = aimS ? Math.abs(aimS.x) > COURT.SGL || Math.abs(aimS.y) > COURT.L || Math.sign(aimS.y) !== sideSign(1) : Math.random() < shotOutChance(i, q, 1, 0);
+    rally.shot = planShot(i, false, q, outS, null, type, aimS);
+    smashAim = null;
   } else if (i === 0 && routePick.isOpen()) {             // SHOT ROUTES: your picked route (or the default) sets where it lands
     const r = routePick.resolve();                       // the window's set as it stands: no recompute at contact (STEER 6)
     routeStats.contacts++; if (routeSide === (p.strokeSide > 0 ? "fh" : "bh")) routeStats.sideMatched++;   // the set's side vs the stroke side hitBall just set
     if (r.type !== type) { routeStats.typeMismatch++; if (type === "slice") routeStats.driveAsSlice++; }
     rally.shot = shotToTarget(r, q, err);                // rolls its own miss (not Math.random() < err); type = the route's
   } else if (i === 1 && HARD()) rally.shot = hardShot(q, type, err);   // THE REAL SINNER: deep, into the open court
-  else rally.shot = planShot(i, isServe, q, Math.random() < shotOutChance(i, q, type === "slice" ? 2 : 1), null, type);   // same table as yours
+  else rally.shot = planShot(i, isServe, q, Math.random() < shotOutChance(i, q, type === "slice" ? 2 : 1, type === "slice" ? 0 : flatAt(ball.z)), null, type);   // same table as yours
+  shotPosture = 0;
+  if (i === 0 && !isServe && rally.shot.flat > 0.6) say(0, "FLAT");   // a high ball driven on the straight line
   if (NETPLAY.on) netSend({ t: "hit", shot: mirrorShot(rally.shot), serve: isServe, type, side: p.strokeSide });
   if (i === 0) routePick.close();                        // locked at contact: a later pick is ignored
   const o = 1 - i, op = pos[o];
@@ -2809,6 +3043,17 @@ function nearBallSlow(sh) {
   const k = NEAR_BALL.minK + (1 - NEAR_BALL.minK) * gap / NEAR_BALL.span;
   return clamp(Math.max(k, need), NEAR_BALL.minK, 1);
 }
+/* Where a lob can be smashed out of the air: the first point on its way down, on the receiver's side, at ~90 % of his
+   overhead reach. null if it never comes down there before the bounce (then he plays it after the bounce). */
+function smashSpot(sh, i) {
+  const top = smashTop(i) * 0.9;
+  for (let u = 0.5; u < 0.99; u += 0.01) {
+    const z = sh.from.z * (1 - u) + sh.arc * u * (1 - u);
+    const y = sh.from.y + (sh.bounce.y - sh.from.y) * u;
+    if (z <= top && Math.sign(y) === sideSign(i)) return { x: sh.from.x + (sh.bounce.x - sh.from.x) * u, y, u };
+  }
+  return null;
+}
 function stepRally(dt) {
   pos.forEach((p, i) => { if (p.motion) stepMotion(i, dt); });
   if (!rally) return;
@@ -2820,8 +3065,9 @@ function stepRally(dt) {
   }
   const sh = rally.shot; if (!sh) return;               // (guard: a point always has a ball in flight here)
   sh.t += dt;
-  if (ai.at && clock >= ai.at) { ai.target = { x: sh.end.x, y: sh.end.y }; ai.at = 0; }
+  if (ai.at && clock >= ai.at) { const sp0 = sh.lob ? smashSpot(sh, 1) : null; ai.target = sp0 || { x: sh.end.x, y: sh.end.y }; ai.at = 0; }
   const ui = userInput(), ain = aiInput();
+  steerSmash(dt); if (smashWindow() && routePick.isOpen()) routePick.close();   // a lob to you: the arrows aim the smash
   pos[0].precise = nearBallSlow(sh);
   moveBody(0, ui[0], ui[1], dt);
   if (!NETPLAY.on) moveBody(1, ain[0], ain[1], dt);
@@ -2836,6 +3082,12 @@ function stepRally(dt) {
     // VOLLEY: once the ball has crossed the net, the receiver may take it out of the air (never a serve)
     const r = pos[sh.recv], B = BODY[sh.recv];
     if (remoteBall(sh)) return;                         // ONLINE: a ball going to your opponent is his device's call
+    if (!sh.isServe && Math.sign(ball.y) === sideSign(sh.recv) && ball.z >= SMASH.zMin && ball.z <= smashTop(sh.recv) && u > 0.5) {   // SMASH out of the air
+      const d = Math.hypot(ball.x - r.x, ball.y - r.y), passing = d > sh.prevV;
+      sh.prevV = d;
+      if (d <= B.reach && (passing || d < 0.5 * B.reach)) return hitBall(sh.recv, false, true, true);
+      return;
+    }
     if (!sh.isServe && Math.sign(ball.y) === sideSign(sh.recv) && ball.z > 0.2 && ball.z < PLAYERS[sh.recv].heightM * 1.25) {
       const d = Math.hypot(ball.x - r.x, ball.y - r.y), passing = d > sh.prevV;
       sh.prevV = d;
@@ -2867,7 +3119,7 @@ function stepRally(dt) {
     const passing = d > sh.prevD;
     sh.prevD = d;
     const reach = BODY[sh.recv].reach * (sh.isServe ? 1.15 : 1);    // returners stretch further for a serve
-    if (d <= reach && (u >= 0.95 || passing)) return hitBall(sh.recv, false);
+    if (d <= reach && (u >= 0.95 || passing)) return hitBall(sh.recv, false, false, !sh.isServe && ball.z >= SMASH.zMin);   // a high bounce is smashed too
   }
   if (u >= 1.28) {                                 // second bounce
     const who = PLAYERS[sh.hitter].last;
@@ -2983,14 +3235,16 @@ function frame(now) {
   const paintMs = lastDraw ? now - lastDraw : 0;
   lastDraw = now;
   drawCourt();
-  const firstPerson = camMode === "pov" || camMode === "walk";   // in first person you don't see yourself
+  const firstPerson = camMode === "pov" || camMode === "walk" || camMode === "smash";   // in first person you don't see yourself
   const items = [
     { y: pos[1].y, draw: () => drawPlayer(1, pos[1], swing[1]) },
     { y: 0, draw: drawNet },
     { y: -99, draw: drawAim },
     { y: 0.3, draw: drawRoutes },                         // SHOT ROUTES: paths just past the net, under the net and both players
     { y: -0.05, draw: drawRouteMarkers },                 // SHOT ROUTES: markers in front of the net band, under your player
-    { y: -100, draw: drawCompass }                        // SHOT ROUTES: on top
+    { y: -100, draw: drawCompass },                       // SHOT ROUTES: on top
+    { y: -99, draw: drawSmashAim },                       // SMASH: your target while a lob comes down
+    { y: -101, draw: drawOwnArm }                         // SMASH CAM: your own arm and racket, in front of everything
   ];
   if (!firstPerson) items.push({ y: pos[0].y + 0.001, draw: drawReach }, { y: pos[0].y, draw: () => drawPlayer(0, pos[0], swing[0]) });
   if (ball && !walking()) items.push({ y: ball.y - 0.01, draw: () => drawBall(ball) });
@@ -3062,6 +3316,26 @@ function drawServeInset() {
 }
 
 /* Your serve target: a ball-yellow cross in the service box while you aim (and while the serve flies). */
+/* SMASH target: the cross where your smash will go (like the serve aim), while a lob comes down to you. */
+function drawSmashAim() {
+  if (!smashWindow() || !smashAim) return;
+  const p = proj(smashAim.x, smashAim.y), r = Math.max(2 * PX, p.s * 0.45);
+  b.strokeStyle = "#d8ee4c"; b.lineWidth = 2 * PX;
+  b.beginPath(); b.moveTo(p.x - r, p.y - r * 0.4); b.lineTo(p.x + r, p.y + r * 0.4); b.moveTo(p.x + r, p.y - r * 0.4); b.lineTo(p.x - r, p.y + r * 0.4); b.stroke();
+}
+/* SMASH CAM: you see your own racket arm (the stroke chain's shoulder, elbow, hand and racket) reach up and swing down. */
+function drawOwnArm() {
+  if (camMode !== "smash") return;
+  const fk = strokeFK(0, pos[0]); if (!fk) return;
+  const P = PLAYERS[0], J = fk.J, a = fk.racketArm, sk = P.skin || "#e1b48b";
+  const S0 = proj(J["shoulder" + a].x, J["shoulder" + a].y, J["shoulder" + a].z), E0 = proj(J["elbow" + a].x, J["elbow" + a].y, J["elbow" + a].z),
+        H0 = proj(J["hand" + a].x, J["hand" + a].y, J["hand" + a].z);
+  const Ln = (p0, p1, c, lw) => { b.strokeStyle = c; b.lineWidth = lw; b.lineCap = "round"; b.beginPath(); b.moveTo(p0.x, p0.y); b.lineTo(p1.x, p1.y); b.stroke(); };
+  const wd = Math.min(BW * 0.06, Math.max(3 * PX, E0.s * 0.09));
+  Ln(S0, E0, shade(sk, -0.2), wd * 1.1); Ln(S0, E0, sk, wd * 0.75); Ln(E0, H0, shade(sk, -0.2), wd); Ln(E0, H0, sk, wd * 0.65);
+  if (!P.sleeveless) Ln(S0, { x: S0.x + (E0.x - S0.x) * 0.4, y: S0.y + (E0.y - S0.y) * 0.4 }, P.shirt, wd * 1.3);
+  drawRacket(fk.racket.g, fk.racket.u, fk.racket.n, RACKET_LOOK[P.id] || RACKET_LOOK.sinner, 0, 0);
+}
 function drawAim() {
   const aiming = S.server === 0 && ((nextServe && nextServe.ready) || (rally && (rally.serve || (rally.shot && rally.shot.isServe && !rally.shot.bounced))));
   if (!aiming) return;
@@ -3279,7 +3553,7 @@ function hardShot(q, type, err) {
   const run = c => Math.abs(reachX(c.x, c.y) - me.x) + Math.max(0, me.y - c.y - 5) * 0.2;
   const best = cands.map(c => [run(c) - 1.2 * c.risk + rand(0, 0.8), c]).reduce((b, x) => (x[0] > b[0] ? x : b))[1];
   if (best.route) return shotToTarget(best.route, q, err);
-  const out = Math.random() < shotOutChance(1, q, best.risk);
+  const out = Math.random() < shotOutChance(1, q, best.risk, flatAt(ball.z));
   let x = best.x, y = best.y;
   if (out) { if (Math.random() < 0.5) y = -rand(12.2, 13.2); else x = Math.sign(x) * rand(4.25, 4.9); }
   return planShot(1, false, q, out, null, "drive", { x, y });
@@ -3312,11 +3586,13 @@ function netHit(m) {
   if (!rally) return;
   const p = pos[1], sh = m.shot;
   sh.prevD = sh.prevV = Infinity;                       // (JSON has no Infinity)
+  const lead = Math.min(0.2, ((NETPLAY.conn && NETPLAY.conn.rtt) || 0) / 2);   // LAG: the shot left his racket one-way delay ago
+  sh.t = lead;
   rally.serve = null; rally.shot = sh;
   if (m.serve) rally.serveClock = clock;
   ball = { x: sh.from.x, y: sh.from.y, z: sh.from.z };
   swing[1] = 1;
-  Object.assign(p, { hitT: clock, hitServe: m.serve, strokeType: m.type, hitZ: sh.from.z, strokeSide: m.side || 1 });
+  Object.assign(p, { hitT: clock - lead, hitServe: m.serve, strokeType: m.type, hitZ: sh.from.z, strokeSide: m.side || 1 });
   const op = pos[0]; op.contactT = clock; op.contactId++;
   gradeSplit(0); openRoutes();
   if (Math.abs(op.vx) > 1.6 && op.vx * (sh.end.x - op.x) < 0) say(0, "WRONG-FOOTED");
@@ -3325,8 +3601,10 @@ const BODY_KEYS = ["air", "slide", "plant", "dash", "stam", "cap", "moving"];
 function netTick(dt) {
   const t = NETPLAY.body, p = pos[1];
   if (t) {                                              // his body: glide to the last state he sent
-    const k = Math.min(1, dt * 18);
-    p.x += (t.x - p.x) * k; p.y += (t.y - p.y) * k; p.vx = t.vx; p.vy = t.vy;
+    // LAG: draw him where he is NOW: his last state + his speed × (age of that state + one-way delay), capped at 0.25 s
+    const ahead = Math.min(0.25, (performance.now() - (t.at || performance.now())) / 1000 + ((NETPLAY.conn && NETPLAY.conn.rtt) || 0) / 2);
+    const k = Math.min(1, dt * 18), tx = t.x + t.vx * ahead, ty = t.y + t.vy * ahead;
+    p.x += (tx - p.x) * k; p.y += (ty - p.y) * k; p.vx = t.vx; p.vy = t.vy;
     BODY_KEYS.forEach(key => { if (t[key] != null) p[key] = t[key]; });
     p.run = (p.run || 0) + dt * (0.4 + Math.hypot(p.vx, p.vy) / 3);
   }
@@ -3340,7 +3618,7 @@ function netTick(dt) {
 }
 function netMessage(m) {
   if (!m || !NETPLAY.on) return;
-  if (m.t === "b") NETPLAY.body = m;
+  if (m.t === "b") { m.at = performance.now(); NETPLAY.body = m; }
   else if (m.t === "serve") { if (!rally && !S.over) { nextServe = null; startRally(m.no); } }
   else if (m.t === "hit") netHit(m);
   else if (m.t === "end") { if (rally) endPoint(m.w, m.call); }
@@ -3457,7 +3735,7 @@ function aimAt(cx, cy) {
    stick finger itself. They call the same moves as the keys: splitStep(0) (Shift), slide(0) (Space), toggleSlice (Slice). */
 const gestures = window.TouchGestures ? TouchGestures.create() : null;
 const gestureMoves = { split: () => splitStep(0, Math.max(0, (performance.now() - gestures.downTime()) / 1000)), slide: () => slide(0), slice: toggleSlice,
-  pickL: () => pickRoute("left"), pickC: () => pickRoute("center"), pickR: () => pickRoute("right") };   // picks do nothing outside the window
+  pickL: () => smashPick("left") || pickRoute("left"), pickC: () => smashPick("center") || pickRoute("center"), pickR: () => smashPick("right") || pickRoute("right") };   // picks do nothing outside the window
 const gestureOn = e => gestures && e.pointerType === "touch" && e.pointerId !== aimDrag;
 canvas.addEventListener("pointerdown", e => {
   if (walking()) { e.preventDefault(); walkOn.skip(); return; }   // a tap or click skips the walk-on
@@ -3465,6 +3743,10 @@ canvas.addEventListener("pointerdown", e => {
   if (stickOrigin && e.pointerId !== stickOrigin.id) {           // a second finger never steals the stick
     if (gestureOn(e)) canvas.setPointerCapture(e.pointerId);     // so its lift is seen even off the court
     return;
+  }
+  if (smashWindow()) {                                    // a lob coming to you: tap or click the court to aim the smash
+    const c = screenToCourt(e.clientX, e.clientY);
+    if (c && Math.sign(c.y) === sideSign(1)) { smashAim = { x: clamp(c.x, -COURT.SGL + 0.3, COURT.SGL - 0.3), y: clamp(c.y, -11.4, 11.4) }; }
   }
   if (aimingNow()) {                                      // serving: click / tap (and drag) to aim; you can't run during the windup anyway
     const c = screenToCourt(e.clientX, e.clientY);

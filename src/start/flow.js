@@ -90,9 +90,10 @@
              font: 600 15px var(--f-name); letter-spacing: .05em; text-transform: uppercase; color: var(--ink); background: var(--panel);
              border: 1px solid var(--line); border-radius: 5px; padding: 7px 12px; cursor: pointer; }
   .sf-exit:focus-visible { outline: 2px solid var(--ball); outline-offset: 2px; }
-  .sf-code { font: 400 clamp(34px, 9vw, 60px)/1 var(--f-pix); letter-spacing: .18em; color: var(--ball); margin: 0; user-select: all; }
+  /* room codes: 4 digits in a plain bold font (in the pixel font 1/7, 5/6, 0/8 blur together, Ryan Dec 5) */
+  .sf-code { font: 800 clamp(44px, 12vw, 76px)/1 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .28em; color: var(--ball); margin: 0; user-select: all; }
   .sf-room { display: grid; gap: 14px; padding: 24px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; justify-items: start; }
-  .sf-room input { font: 400 28px/1 var(--f-pix); letter-spacing: .2em; text-transform: uppercase; width: 8.5ch; padding: 10px 12px; color: var(--ink);
+  .sf-room input { font: 800 40px/1 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .3em; width: 6.2ch; padding: 10px 12px; color: var(--ink);
       background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; }
   .sf-room input:focus-visible { outline: 2px solid var(--ball); outline-offset: 2px; }
   .sf-room .err { color: #ff8a7a; margin: 0; min-height: 1.2em; }
@@ -293,7 +294,7 @@
       const host = !guest();
       v.innerHTML = `${steps(3)}<div><h2>${host ? "Your room" : "Join a room"}</h2><p class="sub">${host
           ? "Tell your friend this code. On their device: Play now → A player online → Join with a code."
-          : "Type the 5-letter code your friend sees on their screen."}</p></div>
+          : "Type the 4-digit code your friend sees on their screen."}</p></div>
         <div class="sf-room" id="sfRoom"></div>
         <div class="sf-row"><button class="btn" type="button" data-go="back">← ${host ? "Locker room" : "Opponent"}</button></div>`;
       roomView(v.querySelector("#sfRoom"));
@@ -354,10 +355,10 @@
       box.innerHTML = `<p class="wait" aria-live="polite">You are ready. Waiting for your friend to start the match…</p>${err}`;
       return;
     }
-    box.innerHTML = `<label for="sfCodeIn">Room code</label><input id="sfCodeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="5" inputmode="text" value="${room.code}">
+    box.innerHTML = `<label for="sfCodeIn">Room code</label><input id="sfCodeIn" autocomplete="off" spellcheck="false" maxlength="4" inputmode="numeric" pattern="[0-9]*" enterkeyhint="go" value="${room.code}">
       ${err}<button class="btn primary big" type="button" id="sfJoin">${room.state === "joining" ? "Joining…" : "Join"}</button>`;
     const inp = box.querySelector("#sfCodeIn"), btn = box.querySelector("#sfJoin");
-    inp.oninput = () => { inp.value = window.Net.cleanCode(inp.value); room.code = inp.value; };
+    inp.oninput = () => { inp.value = window.Net.cleanCode(inp.value); room.code = inp.value; if (inp.value.length === window.Net.CODE_LEN && room.state !== "joining") btn.click(); };   // 4 digits in: join at once
     inp.onkeydown = e => { if (e.key === "Enter") btn.click(); };
     btn.onclick = () => {
       if (room.state === "joining") return;

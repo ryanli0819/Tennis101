@@ -1,0 +1,41 @@
+{
+  "_about": "Biomechanics Coach, strokes film task, watched 2026-12-04 in the hidden built-in browser, nothing downloaded. Times are the YouTube player clock (mm:ss.ss); t_rel_contact_s negative = before contact. Real-speed 60 fps clip; contact read to about +/-0.03 s.",
+  "sources": [
+    { "id": "s4", "url": "https://www.youtube.com/watch?v=G7R7fLmlv2M", "player": "federer", "view": "behind (diagonal, from the back fence; handheld, pans and zooms)", "slowmo": false, "what": "Roger Federer full court-level practice vs Cilic, Geneva Open 2021, '1080p 60fps', clay." }
+  ],
+  "takes": [
+    { "id": "federer_bh1_A", "source": "s4", "contact": "00:45.52", "window": "00:45.20-00:46.00" }
+  ],
+  "chain": [
+    { "segment": "takeback held: racket up behind the left shoulder, left hand on the throat, back to the camera", "t_rel_contact_s": -0.15, "label": "MEASURED (held at least from 00:45.20, -0.32 s, to 00:45.37)", "source": "s4", "time": "00:45.20-00:45.37" },
+    { "segment": "racket drop (racket goes behind/below the body, blurred)", "t_rel_contact_s": -0.07, "label": "MEASURED", "source": "s4", "time": "00:45.43-00:45.47" },
+    { "segment": "left hand releases the throat", "t_rel_contact_s": -0.05, "label": "ESTIMATED (between the last frame with both hands together and the first with them apart)", "source": "s4", "time": "00:45.43-00:45.50" },
+    { "segment": "hips / trunk / elbow / wrist", "t_rel_contact_s": null, "label": null, "source": "s4", "time": null, "reason": "Back view, motion blur at 60 fps; not separable." },
+    { "segment": "arms-apart finish (racket arm up and forward, left arm straight back and down)", "t_rel_contact_s": 0.06, "label": "MEASURED (first frame 00:45.57; held to 00:46.00, +0.48 s)", "source": "s4", "time": "00:45.57-00:46.00" }
+  ],
+  "chain_summary": {
+    "order_seen": "long held takeback with the left hand on the throat -> racket drop (-0.07 s) -> left hand lets go (about -0.05 s) -> contact -> arms fly apart in opposite directions (+0.06 s) and the shape is held about half a second",
+    "leads": "The two arms separate at contact and move in opposite directions (counterbalance); the chest stays sideways to the net longer than in the two-hander."
+  },
+  "stance": [
+    { "kind": "neutral / closed (right foot forward toward the sideline-net)", "count": 1, "ball": "neutral rally ball", "source": "s4", "time": "00:45.33" }
+  ],
+  "momentum_at_contact": [
+    { "player": "federer", "ms": null, "state": "planted", "source": "s4", "time": "00:45.33-00:45.60", "reason": "Wide base, both feet on the ground through contact; the handheld camera moves, so no speed can be read." }
+  ],
+  "contact_height": [
+    { "frac_of_height": 0.5, "shape": "topspin", "path_note": "Ball seen leaving the racket at hip height toward screen-right in the frame after contact; path not followed further.", "source": "s4", "time": "00:45.53", "label": "ESTIMATED: ball height on screen over his on-screen height (knees bent, scaled to standing), +/-0.1" }
+  ],
+  "flat_threshold_frac": null,
+  "flat_threshold_reason": "One take, waist-high, no high ball.",
+  "high_ball": [],
+  "high_ball_reason": "No high one-handed backhand seen.",
+  "follow_through": [
+    { "end": "racket arm high and forward, left arm straight back and down (arms spread like wings), chest still sideways", "recovery_s": null, "source": "s4", "time": "00:45.57-00:46.00" }
+  ],
+  "free_arm_and_head": [
+    { "free_hand_at_contact": "just released from the throat, moving back", "head_still": true, "source": "s4", "time": "00:45.50-00:45.57", "label": "MEASURED (visual): head turned down toward the contact point while the arms open; only 3 frames checked" }
+  ],
+  "confidence": "low",
+  "notes": "Only 1 real-speed take. Repo federer-strokes.js has no one-handed drive takes (GAP there too). Gaps: 4 more takes, a high one-hander, any stepping-in ball."
+}

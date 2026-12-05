@@ -1,0 +1,65 @@
+{
+  "_about": "Biomechanics Coach, strokes film task, watched 2026-12-04 in the hidden built-in browser, nothing downloaded. Times are the YouTube player clock (mm:ss.ss); t_rel_contact_s negative = before contact. Real-speed 60 fps clips; contact read to about +/-0.03 s. Heights are fractions of standing height H.",
+  "sources": [
+    { "id": "s1", "url": "https://www.youtube.com/watch?v=m7VvitGvm40", "player": "sinner", "view": "behind", "slowmo": false, "what": "Sinner vs Norrie court-level practice, Indian Wells, 60 fps real speed. Sinner = striped top, white cap (the right-hander of the pair; ESTIMATED identification)." },
+    { "id": "s2", "url": "https://www.youtube.com/watch?v=bt6dzSemFNM", "player": "alcaraz", "view": "behind", "slowmo": false, "what": "Alcaraz & Ruud practice 2024, Melbourne, court level 4K 60FPS, chapter 'Behind Alcaraz'." },
+    { "id": "s3", "url": "https://www.youtube.com/watch?v=997tjZIy_lg", "player": "shelton", "view": "behind", "slowmo": false, "what": "Ben Shelton court-level practice, Indian Wells 2024, real speed; left-handed, backhand on his right (screen-right from behind). Camera pans with him on this take." },
+    { "id": "s5", "url": "datasets/strokes/STROKE_NOTES.md", "player": "sinner, alcaraz, shelton", "view": "behind", "slowmo": true, "what": "Repo 2-D pose data (Stroke Motion Analyst) from slow-motion clips zIr116qDPus and JWOc8IU0xMM; MEASURED there, SOURCED here." }
+  ],
+  "takes": [
+    { "id": "sinner_bh_A", "source": "s1", "contact": "00:31.40", "window": "00:30.60-00:31.55" },
+    { "id": "alcaraz_bh_A", "source": "s2", "contact": "00:24.80", "window": "00:24.10-00:24.98" },
+    { "id": "shelton_bh_A", "source": "s3", "contact": "01:11.37", "contact_label": "ESTIMATED: ball meets the racket between 01:11.35 and 01:11.40 while the camera pans", "window": "01:11.00-01:11.90" }
+  ],
+  "chain": [
+    { "segment": "unit turn complete (both hands on, racket up on the left, back to the camera)", "t_rel_contact_s": -0.59, "label": "MEASURED", "source": "s1", "time": "00:30.81", "take": "sinner_bh_A" },
+    { "segment": "unit turn complete", "t_rel_contact_s": -0.70, "label": "MEASURED", "source": "s2", "time": "00:24.10", "take": "alcaraz_bh_A" },
+    { "segment": "front (right) foot steps in across", "t_rel_contact_s": -0.21, "label": "MEASURED (between -0.25 and -0.17)", "source": "s2", "time": "00:24.55-00:24.63", "take": "alcaraz_bh_A" },
+    { "segment": "racket drop (lowest, below the hands)", "t_rel_contact_s": -0.08, "label": "MEASURED", "source": "s1", "time": "00:31.30-00:31.35", "take": "sinner_bh_A" },
+    { "segment": "racket drop", "t_rel_contact_s": -0.10, "label": "MEASURED", "source": "s2", "time": "00:24.70", "take": "alcaraz_bh_A" },
+    { "segment": "hips", "t_rel_contact_s": null, "label": null, "source": "s1", "time": null, "reason": "Hip vs shoulder uncoil not separable from behind at this size." },
+    { "segment": "trunk faces the net", "t_rel_contact_s": 0.04, "label": "MEASURED (first frame where the chest is square, just after contact)", "source": "s2", "time": "00:24.84", "take": "alcaraz_bh_A" },
+    { "segment": "elbow / wrist", "t_rel_contact_s": null, "label": null, "source": "s1", "time": null, "reason": "Not resolvable at 60 fps from behind." },
+    { "segment": "finish high over the right shoulder", "t_rel_contact_s": 0.15, "label": "MEASURED", "source": "s1", "time": "00:31.55", "take": "sinner_bh_A" },
+    { "segment": "finish high over the right shoulder", "t_rel_contact_s": 0.09, "label": "MEASURED", "source": "s2", "time": "00:24.88-00:24.91", "take": "alcaraz_bh_A" },
+    { "segment": "finish wrapped over the left shoulder (left-hander)", "t_rel_contact_s": 0.16, "label": "ESTIMATED (contact estimated)", "source": "s3", "time": "01:11.53", "take": "shelton_bh_A" }
+  ],
+  "chain_summary": {
+    "order_seen": "early unit turn with both hands (-0.6 to -0.7 s) -> front-foot step (Alcaraz, -0.2 s) -> racket drop (-0.08 to -0.10 s) -> contact -> chest square to the net (+0.04 s) -> finish over the far shoulder (+0.09 to +0.16 s)",
+    "racket_drop_s": { "range": [-0.10, -0.08], "n": 2, "label": "MEASURED" },
+    "finish_s": { "range": [0.09, 0.16], "n": 3, "label": "MEASURED (2) + ESTIMATED (1)" },
+    "leads": "The backhand unit turn comes earlier than the forehand one (-0.6/-0.7 s vs about -0.5 s). The trunk is still turning at contact (square only just after)."
+  },
+  "stance": [
+    { "kind": "neutral (front foot steps in across)", "count": 1, "ball": "neutral rally ball", "source": "s2", "takes": ["alcaraz_bh_A"] },
+    { "kind": "open (hit on the run, mid-stride)", "count": 1, "ball": "wide ball, moving to his backhand side", "source": "s3", "takes": ["shelton_bh_A"] },
+    { "kind": null, "count": 1, "ball": "neutral rally ball", "source": "s1", "takes": ["sinner_bh_A"], "reason": "Feet partly cropped/overlapping in the frames looked at; stance not judged." }
+  ],
+  "momentum_at_contact": [
+    { "player": "alcaraz", "ms": null, "state": "stepping-in", "source": "s2", "time": "00:24.55-00:24.91", "reason": "Front foot lands about 0.2 s before contact and the back heel comes up through contact (weight moving forward), but the speed is along the camera axis from behind: not measurable." },
+    { "player": "shelton", "ms": null, "state": "moving sideways (running to his backhand side)", "source": "s3", "time": "01:11.00-01:11.40", "reason": "The camera pans with him, so his ground speed cannot be read from screen motion; he keeps shuffling the same way after contact (01:11.75-01:11.90). Lateral, not toward the target." },
+    { "player": "sinner", "ms": null, "state": "planted", "source": "s1", "time": "00:31.15-00:31.55", "reason": "No step seen around contact; depth speed not measurable from behind." }
+  ],
+  "contact_height": [
+    { "frac_of_height": 0.55, "shape": "topspin", "path_note": "Ball at hip-waist meeting a racket that comes from below; finish high over the right shoulder.", "source": "s1", "time": "00:31.40", "label": "ESTIMATED: ball height on screen over the player's on-screen standing height, same depth assumed; +/-0.1" },
+    { "frac_of_height": 0.5, "shape": "topspin", "path_note": "Racket at hip height just before contact; ball already gone in the next frame.", "source": "s2", "time": "00:24.77-00:24.84", "label": "ESTIMATED: from the racket position, ball not visible at contact; +/-0.1" },
+    { "frac_of_height": [0.39, 0.58], "shape": "unknown", "path_note": "Front-hand wrist height at contact, Sinner, 5 takes.", "source": "s5", "time": "zIr116qDPus 0:22-0:55", "label": "SOURCED (repo, MEASURED 2-D pose; wrist, not ball)" },
+    { "frac_of_height": [0.46, 0.63], "shape": "unknown", "path_note": "Wrist height at contact, Alcaraz, 5 takes.", "source": "s5", "time": "zIr116qDPus 1:09-1:46, JWOc8IU0xMM 0:21", "label": "SOURCED (repo, MEASURED 2-D pose)" },
+    { "frac_of_height": [0.48, 0.62], "shape": "unknown", "path_note": "Wrist height at contact, Shelton, 4 takes.", "source": "s5", "time": "zIr116qDPus 3:40-4:19", "label": "SOURCED (repo, MEASURED 2-D pose)" }
+  ],
+  "flat_threshold_frac": null,
+  "flat_threshold_reason": "No high backhand (shoulder height or above) in the watching time, and ball paths after contact were not followed.",
+  "high_ball": [],
+  "high_ball_reason": "No high-ball backhand seen.",
+  "follow_through": [
+    { "end": "over the right shoulder, both hands on", "recovery_s": null, "source": "s1", "time": "00:31.55" },
+    { "end": "over the right shoulder, both hands on, back heel up", "recovery_s": null, "source": "s2", "time": "00:24.88-00:24.98" },
+    { "end": "wrapped over the left shoulder (left-hander), then side shuffle on in the same direction", "recovery_s": null, "source": "s3", "time": "01:11.53-01:11.90" }
+  ],
+  "free_arm_and_head": [
+    { "free_hand_at_contact": "on the racket (two-handed)", "head_still": null, "source": "s2", "time": "00:24.80", "reason_head": "Back of the head only." },
+    { "free_hand_at_contact": "on the racket; repo wrist gap at contact 0.07-0.24 H across Sinner/Alcaraz/Shelton", "head_still": null, "source": "s5", "time": "see STROKE_NOTES.md", "label": "SOURCED (repo, MEASURED 2-D)" }
+  ],
+  "confidence": "low",
+  "notes": "3 real-speed takes (Sinner 1, Alcaraz 1, Shelton 1) plus repo 2-D wrist heights. Far short of 5 per pro. Timings agree with the forehand (drop about -0.1 s, finish about +0.1 s); the backhand turns earlier."
+}

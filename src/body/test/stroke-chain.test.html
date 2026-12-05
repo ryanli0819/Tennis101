@@ -1,0 +1,95 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Stroke chain tests</title>
+<style>body{font:13px/1.45 ui-monospace,Menlo,monospace;background:#0e1420;color:#dfe6ee;padding:16px}b.ok{color:#7fd88f}b.bad{color:#ff7a7a}table{border-collapse:collapse}td,th{padding:2px 10px;border-bottom:1px solid #243049;text-align:right}th:first-child,td:first-child{text-align:left}</style>
+<h1>Stroke chain: glitch tests</h1>
+<p>Every stroke kind, at 240 samples a second from −1.1 s to +1.0 s, for short and tall bodies, right- and left-handed, low to high contact balls, and blends between two strokes that start at least 0.25 s before contact (the game locks the stroke from then on).</p>
+<div id="out">running…</div>
+<script src="../stroke-chain.js"></script>
+<script>
+(function () {
+  const SC = window.StrokeChain, Wt = SC.W, E = SC.EST;
+  const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  const rows = [], fails = [];
+  let checks = 0;
+  const KINDS = ["fh", "bh2", "bh1", "slice", "fhSlice", "smash", "fhLob", "bhLob"];
+  const bodies = [1.70, 1.85, 1.98], hands = [1, -1], zcs = [0.5, 0.8, 1.0, 1.3, 1.7];
+  // segment-to-segment distance helper for the racket-through-body check
+  const segDist = (p, a, b) => { const ab = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z }, ap = { x: p.x - a.x, y: p.y - a.y, z: p.z - a.z };
+    const t = Math.max(0, Math.min(1, (ab.x * ap.x + ab.y * ap.y + ab.z * ap.z) / ((ab.x ** 2 + ab.y ** 2 + ab.z ** 2) || 1)));
+    return d(p, { x: a.x + ab.x * t, y: a.y + ab.y * t, z: a.z + ab.z * t }); };
+  function check(kind, H, hand, zc, poseAt, label) {
+    const L = { thigh: (Wt.hipZ - Wt.kneeZ) * H, shank: (Wt.kneeZ - Wt.ankleZ) * H, upper: Wt.upperArm * H, fore: Wt.forearm * H + E.gripFromWrist * H };
+    let worstBone = 0, worstSep = 0, kneeMax = 0, elbowMax = 0, minZ = 9, maxJ = 0, maxJname = "", racketIn = 0, short = 0, prev = null, armIn = 0, armInAt = "";
+    const dt = 1 / 240;
+    for (let tt = -1.1; tt <= 1.0 + 1e-9; tt += dt) {
+      const t = tt, P = poseAt(t), J = P.J, A = P.angles;
+      const bone = [d(J.hipL, J.kneeL) - L.thigh, d(J.kneeL, J.ankleL) - L.shank, d(J.hipR, J.kneeR) - L.thigh, d(J.kneeR, J.ankleR) - L.shank,
+                    d(J.shoulderR, J.elbowR) - L.upper, d(J.elbowR, J.handR) - L.fore, d(J.shoulderL, J.elbowL) - L.upper, d(J.elbowL, J.handL) - L.fore];
+      worstBone = Math.max(worstBone, ...bone.map(Math.abs));
+      worstSep = Math.max(worstSep, Math.abs(A.sep));
+      kneeMax = Math.max(kneeMax, A.kneeL, A.kneeR); elbowMax = Math.max(elbowMax, A.elbowR, A.elbowL);
+      minZ = Math.min(minZ, J.ankleL.z, J.ankleR.z, J.handR.z, J.handL.z, J.kneeL.z, J.kneeR.z);
+      short = Math.max(short, A.reachShort);
+      // the racket head must stay outside the trunk (a capsule from the pelvis to the shoulders, radius 0.065 H)
+      const r = P.racket;
+      for (const k of [0.35, 0.45, 0.55, 0.65]) {
+        const pt = { x: r.g.x + r.u.x * k, y: r.g.y + r.u.y * k, z: r.g.z + r.u.z * k };
+        if (segDist(pt, J.pelvis, J.shoulderMid) < 0.065 * H) racketIn++;
+      }
+      // ARM THROUGH THE CHEST (Biomechanics Coach's check): upper arm (from 35 % of its length) and forearm sampled against an
+      // elliptic chest from the pelvis to the shoulders, half-width 0.09 H, half-depth 0.06 H (ESTIMATED). depth 0 = surface,
+      // 1 = spine; above 0.3 the arm is through the body (≤ 0.3 = lying on the chest, an arm is ~4 cm thick)
+      { const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }), dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z,
+              nrm = a => { const l = Math.hypot(a.x, a.y, a.z) || 1; return { x: a.x / l, y: a.y / l, z: a.z / l }; };
+        const sp = sub(J.shoulderMid, J.pelvis), Ls = Math.hypot(sp.x, sp.y, sp.z), up = nrm(sp);
+        let ax = sub(J.shoulderR, J.shoulderL); const k0 = dot(ax, up); ax = nrm({ x: ax.x - up.x * k0, y: ax.y - up.y * k0, z: ax.z - up.z * k0 });
+        const fw = { x: up.y * ax.z - up.z * ax.y, y: up.z * ax.x - up.x * ax.z, z: up.x * ax.y - up.y * ax.x };
+        for (const [sh, el, hd] of [[J.shoulderR, J.elbowR, J.handR], [J.shoulderL, J.elbowL, J.handL]])
+          for (const [a, b, f0] of [[sh, el, 0.35], [el, hd, 0]]) for (let k = 0; k <= 5; k++) {
+            const f = f0 + (1 - f0) * k / 5, pt = { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f }, r = sub(pt, J.pelvis);
+            const t = dot(r, up); if (t < 0 || t > Ls) continue;
+            const dep = 1 - Math.hypot(dot(r, ax) / (0.09 * H), dot(r, fw) / (0.06 * H));
+            if (dep > armIn) { armIn = dep; armInAt = tt.toFixed(3); }
+          }
+      }
+      if (prev) for (const n in J) { const sp = d(J[n], prev[n]) / dt; if (sp > maxJ) { maxJ = sp; maxJname = n + " @" + t.toFixed(3); } }
+      prev = J; checks++;
+    }
+    const row = { label, worstBone, worstSep, kneeMax, elbowMax, minZ, maxJ, maxJname, racketIn, short };
+    rows.push(row);
+    const bad = [];
+    if (worstBone > 1e-6) bad.push("bone length off " + worstBone.toExponential(2));
+    if (worstSep > SC.LIM.sep + 1e-6) bad.push("thorax–pelvis twist " + worstSep.toFixed(1) + "°");
+    if (kneeMax > SC.LIM.kneeMax) bad.push("knee " + kneeMax.toFixed(0) + "°");
+    if (elbowMax > SC.LIM.elbowMax) bad.push("elbow " + elbowMax.toFixed(0) + "°");
+    if (minZ < 0) bad.push("joint below the ground " + minZ.toFixed(3));
+    // 22 m/s at 1.85 m, scaled with body size (same joint angular speeds on longer limbs move the joints faster)
+    if (maxJ > 22 * H / 1.85) bad.push("joint jump " + maxJ.toFixed(1) + " m/s (" + maxJname + ")");
+    if (racketIn > 0) bad.push("racket inside the trunk ×" + racketIn);
+    if (armIn > 0.3) bad.push("arm through the chest " + armIn.toFixed(2) + " @" + armInAt);
+    if (bad.length) fails.push(label + ": " + bad.join("; "));
+  }
+  for (const kind of KINDS) for (const H of bodies) for (const hand of hands) for (const zc of (kind === "smash" ? [2.3] : zcs)) {
+    const keys = SC.keysFor(kind, { sliceEnd: 4.5 }), ctx = { zc, s: H / 1.85 };
+    check(kind, H, hand, zc, t => SC.pose(SC.sample(keys, t, ctx), { H, zc, hand }), `${kind} H${H} ${hand > 0 ? "R" : "L"} zc${zc}`);
+  }
+  // blends: a stroke that changes its mind (forehand ↔ backhand, drive ↔ slice ↔ lob) over 0.25 s. The game locks the stroke kind
+  // from 0.25 s before contact (a pro has committed by then), so blends start no later than that.
+  const pairs = [["fh", "bh2"], ["bh2", "fh"], ["fh", "fhLob"], ["bh2", "slice"], ["fh", "smash"], ["bh1", "bh2"]];
+  for (const [a, b] of pairs) for (const t0 of [-0.6, -0.45, -0.3]) {
+    const H = 1.88, zc = 0.95, ctx = { zc, s: H / 1.85 }, A = SC.keysFor(a), B = SC.keysFor(b);
+    check(a + "→" + b, H, 1, zc, t => { const w = Math.max(0, Math.min(1, (t - t0) / 0.25)), ws = w * w * (3 - 2 * w);
+      return SC.pose(SC.mix(SC.sample(A, t, ctx), SC.sample(B, t, ctx), ws), { H, zc, hand: 1 }); }, `blend ${a}→${b} at ${t0}`);
+  }
+  const fmt = (x, n = 2) => (typeof x === "number" ? x.toFixed(n) : x);
+  const html = [`<p><b class="${fails.length ? "bad" : "ok"}">${fails.length ? fails.length + " FAIL" : "ALL PASS"}</b> — ${rows.length} runs, ${checks} poses checked.</p>`];
+  if (fails.length) html.push("<pre>" + fails.slice(0, 60).join("\n") + "</pre>");
+  html.push("<table><tr><th>run</th><th>bone err m</th><th>twist °</th><th>knee °</th><th>elbow °</th><th>min z</th><th>max joint m/s</th><th>where</th><th>racket in trunk</th><th>reach short m</th></tr>");
+  for (const r of rows.filter((_, k) => k % 3 === 0 || fails.some(f => f.startsWith(rows[k].label))))
+    html.push(`<tr><td>${r.label}</td><td>${r.worstBone.toExponential(1)}</td><td>${fmt(r.worstSep, 1)}</td><td>${fmt(r.kneeMax, 0)}</td><td>${fmt(r.elbowMax, 0)}</td><td>${fmt(r.minZ)}</td><td>${fmt(r.maxJ, 1)}</td><td>${r.maxJname}</td><td>${r.racketIn}</td><td>${fmt(r.short, 3)}</td></tr>`);
+  html.push("</table>");
+  document.getElementById("out").innerHTML = html.join("");
+  window.STROKE_TEST = { fails, rows };
+})();
+</script>

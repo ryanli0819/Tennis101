@@ -1,0 +1,93 @@
+{
+  "_about": "Biomechanics Coach, strokes film task (agents/biomechanics-coach/tasks/strokes-film.md), watched 2026-12-04 in the hidden built-in browser, frame by frame, nothing downloaded. Times are the YouTube player clock (mm:ss.ss). t_rel_contact_s = seconds from contact, negative = before. Real-speed 60 fps clips only for seconds; contact is read to about +/-0.03 s (one 0.035-0.05 s sampling step). Heights are fractions of standing height H.",
+  "sources": [
+    { "id": "s1", "url": "https://www.youtube.com/watch?v=m7VvitGvm40", "player": "sinner", "view": "behind", "slowmo": false, "what": "Sinner vs Norrie court-level practice, Indian Wells, '4k 60fps' real speed. Sinner = striped white/navy/yellow top, white cap; identified as the right-hander of the pair (Norrie plays left-handed: ESTIMATED identification by hand)." },
+    { "id": "s2", "url": "https://www.youtube.com/watch?v=bt6dzSemFNM", "player": "alcaraz", "view": "behind", "slowmo": false, "what": "Alcaraz & Ruud practice 2024, Melbourne, court level '4K 60FPS' real speed, chapter 'Behind Alcaraz' (0:00-6:34). Alcaraz = navy shirt with back print, gold shorts." },
+    { "id": "s3", "url": "https://www.youtube.com/watch?v=997tjZIy_lg", "player": "shelton", "view": "behind", "slowmo": false, "what": "Ben Shelton court-level practice, Indian Wells 2024, real speed. Left-handed: forehand on his left (screen-left from behind). Not the mirrored video." },
+    { "id": "s5", "url": "datasets/strokes/STROKE_NOTES.md", "player": "sinner, alcaraz, shelton", "view": "behind", "slowmo": true, "what": "Repo data from the Stroke Motion Analyst: 2-D MediaPipe poses from slow-motion clips (u6lybamSAQ0, qkQmT4fXKD8, HI0bvG0pw4w). Values quoted here are MEASURED there; SOURCED here." }
+  ],
+  "takes": [
+    { "id": "sinner_fh_A", "source": "s1", "contact": "02:41.87", "window": "02:41.05-02:42.03" },
+    { "id": "sinner_fh_B", "source": "s1", "contact": "00:24.15", "window": "00:23.98-00:24.30" },
+    { "id": "sinner_fh_C", "source": "s1", "contact": "02:37.22", "window": "02:36.30-02:37.40" },
+    { "id": "alcaraz_fh_A", "source": "s2", "contact": "00:22.22", "window": "00:21.95-00:22.35" },
+    { "id": "alcaraz_fh_B", "source": "s2", "contact": "00:27.32", "window": "00:27.10-00:27.50" },
+    { "id": "shelton_fh_A", "source": "s3", "contact": "01:08.95", "contact_label": "ESTIMATED: ball not readable, contact set where the racket face passes in front of the body", "window": "01:07.80-01:09.10" }
+  ],
+  "chain": [
+    { "segment": "unit turn starts (shoulders and racket go back together)", "t_rel_contact_s": -0.83, "label": "MEASURED", "source": "s1", "time": "02:36.39", "take": "sinner_fh_C" },
+    { "segment": "unit turn complete (racket back at shoulder height, free arm across)", "t_rel_contact_s": -0.48, "label": "MEASURED", "source": "s1", "time": "02:36.74", "take": "sinner_fh_C" },
+    { "segment": "unit turn complete", "t_rel_contact_s": -0.52, "label": "MEASURED", "source": "s1", "time": "02:41.35", "take": "sinner_fh_A" },
+    { "segment": "unit turn complete, free arm pointing at the ball", "t_rel_contact_s": -0.27, "label": "MEASURED (already complete in the first frame looked at; true value is earlier)", "source": "s2", "time": "00:21.95", "take": "alcaraz_fh_A" },
+    { "segment": "racket held up in takeback (Shelton holds a long laid-back takeback)", "t_rel_contact_s": -1.15, "label": "MEASURED (first frame looked at; hold may start earlier)", "source": "s3", "time": "01:07.80", "take": "shelton_fh_A" },
+    { "segment": "free arm pointing at the ball (fully extended across)", "t_rel_contact_s": -0.17, "label": "MEASURED", "source": "s1", "time": "00:23.98", "take": "sinner_fh_B" },
+    { "segment": "free arm pointing at the ball", "t_rel_contact_s": -0.22, "label": "MEASURED", "source": "s2", "time": "00:27.10", "take": "alcaraz_fh_B" },
+    { "segment": "racket drop (lowest, tip down behind the hip)", "t_rel_contact_s": -0.10, "label": "MEASURED", "source": "s1", "time": "02:41.75-02:41.82", "take": "sinner_fh_A" },
+    { "segment": "racket drop", "t_rel_contact_s": -0.08, "label": "MEASURED", "source": "s1", "time": "00:24.05-00:24.08", "take": "sinner_fh_B" },
+    { "segment": "racket drop", "t_rel_contact_s": -0.10, "label": "MEASURED", "source": "s1", "time": "02:37.10-02:37.15", "take": "sinner_fh_C" },
+    { "segment": "racket drop", "t_rel_contact_s": -0.12, "label": "MEASURED", "source": "s2", "time": "00:22.10", "take": "alcaraz_fh_A" },
+    { "segment": "racket drop", "t_rel_contact_s": -0.12, "label": "MEASURED", "source": "s2", "time": "00:27.20", "take": "alcaraz_fh_B" },
+    { "segment": "racket drop", "t_rel_contact_s": -0.08, "label": "ESTIMATED (contact itself estimated)", "source": "s3", "time": "01:08.85-01:08.90", "take": "shelton_fh_A" },
+    { "segment": "trunk square to the net (back print turns from side view to full view)", "t_rel_contact_s": 0.0, "label": "MEASURED (between -0.10 and 0.00)", "source": "s2", "time": "00:27.20-00:27.30", "take": "alcaraz_fh_B" },
+    { "segment": "hips", "t_rel_contact_s": null, "label": null, "source": "s1", "time": null, "reason": "From behind at this size the hip turn cannot be told apart from the shoulder turn frame by frame. Repo 2-D widths (s5) show the narrowest-shoulder frame before the narrowest-hip frame in 13 of 23 takes: weak, ESTIMATED sign that shoulders lead the coil, nothing about the uncoil." },
+    { "segment": "elbow", "t_rel_contact_s": null, "label": null, "source": "s1", "time": null, "reason": "Elbow extension not resolvable at 60 fps from behind." },
+    { "segment": "wrist", "t_rel_contact_s": null, "label": null, "source": "s1", "time": null, "reason": "Wrist lag/release not resolvable at 60 fps from behind." },
+    { "segment": "finish over the left shoulder (right-hander)", "t_rel_contact_s": 0.09, "label": "MEASURED", "source": "s1", "time": "02:41.96", "take": "sinner_fh_A" },
+    { "segment": "finish over the left shoulder", "t_rel_contact_s": 0.08, "label": "MEASURED", "source": "s1", "time": "02:37.30", "take": "sinner_fh_C" },
+    { "segment": "finish over the left shoulder", "t_rel_contact_s": 0.13, "label": "MEASURED", "source": "s2", "time": "00:22.35", "take": "alcaraz_fh_A" },
+    { "segment": "finish over the left shoulder, then wrapped behind the head", "t_rel_contact_s": 0.08, "label": "MEASURED (wrap at +0.13 to +0.18)", "source": "s2", "time": "00:27.40-00:27.50", "take": "alcaraz_fh_B" },
+    { "segment": "finish over the right shoulder (left-hander)", "t_rel_contact_s": 0.15, "label": "ESTIMATED (contact estimated)", "source": "s3", "time": "01:09.10", "take": "shelton_fh_A" },
+    { "segment": "back leg releases and swings through", "t_rel_contact_s": 0.15, "label": "MEASURED", "source": "s1", "time": "02:37.35-02:37.40", "take": "sinner_fh_C" }
+  ],
+  "chain_summary": {
+    "order_seen": "unit turn (shoulders + racket together) -> free arm points at the ball -> racket drop -> trunk squares to the net -> contact -> finish over the opposite shoulder -> back leg releases",
+    "racket_drop_s": { "mean": -0.10, "range": [-0.12, -0.08], "n": 6, "label": "MEASURED (5) + ESTIMATED (1)" },
+    "finish_s": { "range": [0.08, 0.15], "n": 5, "label": "MEASURED (4) + ESTIMATED (1)" },
+    "unit_turn_complete_s": { "range": [-0.52, -0.27], "n": 3, "label": "MEASURED; Shelton held his takeback >= 1.15 s" },
+    "leads": "The shoulders/racket unit turn leads everything; the free arm then points at the ball; the racket drop is the last visible move before contact. Hip-vs-shoulder order during the uncoil not measurable (null)."
+  },
+  "stance": [
+    { "kind": "semi-open", "count": 2, "ball": "neutral rally ball, waist high", "source": "s1", "takes": ["sinner_fh_A", "sinner_fh_C"] },
+    { "kind": "open (wide base)", "count": 1, "ball": "low, slightly wide ball", "source": "s1", "takes": ["sinner_fh_B"] },
+    { "kind": "open", "count": 2, "ball": "neutral rally ball", "source": "s2", "takes": ["alcaraz_fh_A", "alcaraz_fh_B"] },
+    { "kind": "semi-open", "count": 1, "ball": "neutral rally ball", "source": "s3", "takes": ["shelton_fh_A"] }
+  ],
+  "momentum_at_contact": [
+    { "player": "sinner", "ms": null, "state": "planted", "source": "s1", "time": "02:41.75-02:41.89", "reason": "Both feet stay on the same spots against the baseline through contact; a small hop follows at +0.16 s. Forward (toward the net) speed is along the camera axis from behind and cannot be measured." },
+    { "player": "sinner", "ms": null, "state": "planted, then the back leg swings through", "source": "s1", "time": "02:37.10-02:37.40", "reason": "Feet fixed through contact; the right leg comes round only after contact (+0.13 to +0.18 s). Depth speed not measurable from behind." },
+    { "player": "alcaraz", "ms": null, "state": "planted", "source": "s2", "time": "00:22.10-00:22.35", "reason": "Open stance, both feet fixed; right heel lifts only after contact." },
+    { "player": "alcaraz", "ms": null, "state": "planted", "source": "s2", "time": "00:27.20-00:27.50", "reason": "Same as above." },
+    { "player": "shelton", "ms": null, "state": "planted", "source": "s3", "time": "01:08.65-01:09.10", "reason": "Feet fixed through the swing." }
+  ],
+  "momentum_note": "All six takes are cooperative practice rallies with the hitter set and planted. No stepping-in attack ball and no defensive running forehand was found in the watching time, so no comparison and no m/s number. MOMENTUM.k stays unsupported by film (see STROKES-REPORT.md).",
+  "contact_height": [
+    { "frac_of_height": null, "shape": "topspin", "path_note": "Ball before contact at waist-chest; the ball itself is not readable at the contact frame. Racket at contact about waist height.", "source": "s1", "time": "02:41.82-02:41.89", "label": null, "reason": "No frame with ball and body at the same depth; a perspective-free fraction cannot be read." },
+    { "frac_of_height": 0.45, "shape": "topspin", "path_note": "Low ball, racket comes from below the hip; ball path after contact not followed.", "source": "s1", "time": "00:24.12-00:24.15", "label": "ESTIMATED: ball/racket height on screen over the player's on-screen standing height, same depth assumed; +/-0.1" },
+    { "frac_of_height": 0.65, "shape": "topspin", "path_note": "Ball at chest-waist just before contact, racket brushes up to finish over the left shoulder.", "source": "s1", "time": "02:37.15-02:37.22", "label": "ESTIMATED: same method; ball still in front of the body so read high; +/-0.1" },
+    { "frac_of_height": 0.6, "shape": "topspin", "path_note": "Ball at hip-waist at contact.", "source": "s2", "time": "00:22.20", "label": "ESTIMATED: same method; +/-0.1" },
+    { "frac_of_height": 0.6, "shape": "topspin", "path_note": "Ball at waist at contact.", "source": "s2", "time": "00:27.30", "label": "ESTIMATED: same method; +/-0.1" },
+    { "frac_of_height": [0.51, 0.68], "shape": "unknown", "path_note": "Hitting-wrist height at contact, Sinner, 5 takes (range).", "source": "s5", "time": "u6lybamSAQ0 0:36-1:00, qkQmT4fXKD8 2:30-2:50", "label": "SOURCED (repo, MEASURED 2-D pose; wrist, not ball)" },
+    { "frac_of_height": [0.64, 0.81], "shape": "unknown", "path_note": "Hitting-wrist height at contact, Alcaraz, 5 takes; 0.81 = alcaraz_fh_5 landing from a jump.", "source": "s5", "time": "qkQmT4fXKD8 0:24-0:50", "label": "SOURCED (repo, MEASURED 2-D pose; wrist, not ball)" },
+    { "frac_of_height": [0.42, 0.78], "shape": "unknown", "path_note": "Hitting-wrist height at contact, Shelton, 5 takes.", "source": "s5", "time": "HI0bvG0pw4w 7:43-7:52, u6lybamSAQ0 5:33", "label": "SOURCED (repo, MEASURED 2-D pose; wrist, not ball)" }
+  ],
+  "flat_threshold_frac": null,
+  "flat_threshold_reason": "No take in the watching time had a shoulder-high or higher ball, a 'sky hook' or a jumping forehand with the ball path visible after contact, so the height where pros start to flatten could not be seen. Ball paths after contact were not followed in any take (the ball leaves the crop within 1-2 frames).",
+  "high_ball": [
+    { "jump": true, "lean": "upright, small hop of both feet after contact", "free_arm": "folded into the chest at contact", "source": "s1", "time": "02:41.96-02:42.03", "note": "Not a high ball (waist-chest). The feet leave the ground ~0.16 s after contact: the hop comes from the rotation, not from the ball height." },
+    { "jump": null, "lean": null, "free_arm": null, "source": "s5", "time": "qkQmT4fXKD8 0:48.8-0:50.7", "note": "Repo take alcaraz_fh_5 is marked as landing from a jump (wrist 0.81 H); not re-watched here." }
+  ],
+  "follow_through": [
+    { "end": "over the left shoulder", "recovery_s": null, "source": "s1", "time": "02:41.96", "reason_null": "Next split step not followed." },
+    { "end": "over the left shoulder, back leg swings round and lands ahead", "recovery_s": null, "source": "s1", "time": "02:37.30-02:37.40" },
+    { "end": "over the left shoulder", "recovery_s": 1.1, "label": "MEASURED: contact 00:22.22 to racket back at ready and feet narrow by 00:23.30-00:23.35; a split hop was not seen", "source": "s2", "time": "00:22.35-00:23.35" },
+    { "end": "over the left shoulder then wrapped behind the head", "recovery_s": null, "source": "s2", "time": "00:27.40-00:27.50" },
+    { "end": "over the right shoulder (left-hander)", "recovery_s": null, "source": "s3", "time": "01:09.10" }
+  ],
+  "free_arm_and_head": [
+    { "free_hand_at_contact": "pulled in to the chest after pointing at the ball", "head_still": null, "source": "s1", "time": "00:23.98-00:24.15", "reason_head": "Back of the head only; gaze not visible." },
+    { "free_hand_at_contact": "left arm folding in, elbow lifting beside the body (bent upward at +0.08)", "head_still": null, "source": "s2", "time": "00:22.20-00:22.30" },
+    { "free_hand_at_contact": "right (free) arm across the chest, pointing at the ball until -0.05 s, then folded in", "head_still": null, "source": "s3", "time": "01:08.65-01:08.90" }
+  ],
+  "confidence": "low",
+  "notes": "6 forehand takes (Sinner 3, Alcaraz 2, Shelton 1), all practice rallies from behind at real speed. Racket-drop and finish timings are consistent (drop -0.08..-0.12 s, finish +0.08..+0.15 s). Gaps: 5 takes per pro not reached; no side-on view so no forward speed; no high/flat balls; no hip/elbow/wrist timing; no ball speed in any source."
+}
