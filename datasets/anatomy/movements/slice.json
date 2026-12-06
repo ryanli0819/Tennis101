@@ -1,0 +1,65 @@
+{
+  "_about": "Biomechanics Coach, strokes film task, watched 2026-12-04 in the hidden built-in browser, nothing downloaded. Both slice clips are slow motion with an UNKNOWN slow-motion factor, so no seconds of real time are given: t_rel_contact_s is null and the video times are listed as 'time'. Clock positions are the direction the racket head points from the hand, as seen from behind the player (12 = up, 3 = the player's right, 9 = his left), the convention of index.html's SLICE CLOCK comment.",
+  "sources": [
+    { "id": "s6", "url": "https://www.youtube.com/watch?v=nocXg77xfTs", "player": "federer", "view": "behind", "slowmo": true, "what": "Roger Federer backhand slice, slow motion, court level, US Open practice. Slow-motion factor not stated." },
+    { "id": "s7", "url": "https://www.youtube.com/watch?v=zhY7qi0lGFo", "player": "alcaraz", "view": "behind (camera pans)", "slowmo": true, "what": "Carlos Alcaraz backhand slice slow motion (Cincinnati, orange shirt). Slow-motion factor not stated." },
+    { "id": "s5", "url": "datasets/strokes/STROKE_NOTES.md", "player": "alcaraz, federer", "view": "behind (Alcaraz), front (Federer)", "slowmo": true, "what": "Repo 2-D pose data: alcaraz_sl_1..3 (zhY7qi0lGFo) and federer_sl_1..5 (_YE-k1QwZfg). MEASURED there, SOURCED here." }
+  ],
+  "takes": [
+    { "id": "federer_sl_A", "source": "s6", "contact": "00:10.2-00:10.5 (video time, ball not visible)", "window": "00:09.00-00:14.80" },
+    { "id": "alcaraz_sl_A", "source": "s7", "contact": "00:02.20-00:02.30 (video time, ball hidden)", "window": "00:01.90-00:03.10" }
+  ],
+  "chain": [
+    { "segment": "takeback: racket head up behind the left shoulder, left hand on the throat", "t_rel_contact_s": null, "label": "MEASURED (order only)", "source": "s6", "time": "00:09.00", "clock": 11 },
+    { "segment": "racket at shoulder height pointing back-left", "t_rel_contact_s": null, "label": "MEASURED (order only)", "source": "s6", "time": "00:09.30", "clock": 10 },
+    { "segment": "left hand lets go, racket moves down and forward", "t_rel_contact_s": null, "label": "MEASURED (order only)", "source": "s6", "time": "00:09.60", "clock": 9 },
+    { "segment": "racket head below the hand, open face, at the left hip (contact zone)", "t_rel_contact_s": null, "label": "MEASURED (order only)", "source": "s6", "time": "00:09.90-00:10.50", "clock": 8 },
+    { "segment": "racket crosses in front of the body", "t_rel_contact_s": null, "label": "MEASURED (order only)", "source": "s6", "time": "00:10.80" },
+    { "segment": "racket on the right side at the waist", "t_rel_contact_s": null, "label": "MEASURED (order only)", "source": "s6", "time": "00:11.10", "clock": 4.5 },
+    { "segment": "finish: arm out to the right at chest height, racket nearly level, held", "t_rel_contact_s": null, "label": "MEASURED (order only)", "source": "s6", "time": "00:11.40-00:14.80", "clock": 3.5 },
+    { "segment": "takeback: racket above the left shoulder", "t_rel_contact_s": null, "label": "MEASURED (order only)", "source": "s7", "time": "00:01.90", "clock": 11 },
+    { "segment": "racket at the shoulder, left hand on the throat", "t_rel_contact_s": null, "label": "MEASURED (order only)", "source": "s7", "time": "00:02.05", "clock": 10 },
+    { "segment": "racket head below the hand at the left hip, crossover step (right foot across), front knee deeply bent; contact zone", "t_rel_contact_s": null, "label": "MEASURED (order only)", "source": "s7", "time": "00:02.20", "clock": 7.5 },
+    { "segment": "arms spread: left arm straight back, racket hand at the right waist, racket head pointing down", "t_rel_contact_s": null, "label": "MEASURED (order only)", "source": "s7", "time": "00:02.35", "clock": 5 },
+    { "segment": "finish low on the right side", "t_rel_contact_s": null, "label": "MEASURED (order only)", "source": "s7", "time": "00:02.50-00:02.65", "clock": 5 }
+  ],
+  "chain_reason": "Seconds relative to contact are null: both clips are slow motion with no stated factor (rule: no guessing). Ratio only: Federer takeback (00:09.00) to contact zone (~00:10.35) took about the same video time as contact to the held finish (~00:11.60).",
+  "racket_path_clock": {
+    "seen_from": "behind the player; right-hander's backhand slice",
+    "federer": { "start": 11, "contact": 8, "finish": 3.5, "source": "s6", "time": "00:09.00 / 00:10.2 / 00:11.40-00:14.80", "label": "MEASURED (visual, +/-0.5 h)" },
+    "alcaraz": { "start": 11, "contact": 7.5, "finish": 5, "source": "s7", "time": "00:01.90 / 00:02.20 / 00:02.35-00:02.65", "label": "MEASURED (visual, +/-0.5 h)" },
+    "note": "Start -> contact stays on the backhand side (11 -> 8), as the game's '10 -> 8/7 on the backhand side'. After contact both players carry the racket ACROSS to the other side: Federer finishes high (chest, ~3-4 o'clock), Alcaraz low (waist, ~5 o'clock). Mirrored to the game's forehand-side numbers, that is Alcaraz ending lower and longer than Federer, which matches the direction of SLICE_END (alcaraz 5 > sinner 4) but the film finish is on the far side of the body, not on the hitting side."
+  },
+  "stance": [
+    { "kind": "closed (crossover: right foot steps across toward the ball)", "count": 1, "ball": "neutral/wide ball", "source": "s7", "time": "00:02.20" },
+    { "kind": "closed / neutral (right foot forward)", "count": 1, "ball": "neutral ball", "source": "s6", "time": "00:09.90-00:10.80" }
+  ],
+  "momentum_at_contact": [
+    { "player": "alcaraz", "ms": null, "state": "stepping-in (crossover step lands at contact)", "source": "s7", "time": "00:02.20-00:02.35", "reason": "Slow motion with unknown factor and a panning camera: no speed." },
+    { "player": "federer", "ms": null, "state": "stepping-in (weight onto the front foot, back heel up after contact)", "source": "s6", "time": "00:10.80-00:11.40", "reason": "Slow motion with unknown factor: no speed." }
+  ],
+  "slice_body": [
+    { "player": "alcaraz", "shoulder_tilt": "lead (right) shoulder lower than the left during the takeback and down-swing", "shoulder_tilt_deg": null, "knee_bend": "deep bend of the front knee on the crossover step; back leg long", "weight": "forward onto the front foot", "how_low": "lower than in his drives", "source": "s7", "time": "00:02.05-00:02.35", "label": "MEASURED (visual, no angles)" },
+    { "player": "federer", "shoulder_tilt": "slight, lead shoulder lower in the takeback", "shoulder_tilt_deg": null, "knee_bend": "moderate, both knees bent", "weight": "forward; back heel up after contact", "how_low": "moderate", "source": "s6", "time": "00:09.00-00:11.40", "label": "MEASURED (visual, no angles)" },
+    { "player": "alcaraz", "hip_drop_H": [0.08, 0.10], "min_knee_deg_2d": [105, 116], "wrist_at_contact_H": [0.45, 0.56], "wrist_gap_H": "0.12-0.13 at contact -> 0.62-0.66 at the finish (left arm releases back)", "source": "s5", "time": "zhY7qi0lGFo 0:01.5-0:28", "label": "SOURCED (repo, MEASURED 2-D pose, 3 takes)" },
+    { "player": "federer", "hip_drop_H": [0.01, 0.09], "wrist_at_contact_H": [0.57, 0.80], "source": "s5", "time": "_YE-k1QwZfg 0:06-1:26", "label": "SOURCED (repo, MEASURED 2-D pose, 5 front-view practice takes)" },
+    { "player": "sinner", "shoulder_tilt": null, "knee_bend": null, "weight": null, "how_low": null, "source": null, "time": null, "reason": "No Sinner slice found in the watching time (repo GAP too)." }
+  ],
+  "contact_height": [
+    { "frac_of_height": null, "shape": "slice", "path_note": "Racket hand at the hip in the contact zone; ball not visible.", "source": "s6", "time": "00:09.90-00:10.50", "reason": "Ball not visible." },
+    { "frac_of_height": [0.45, 0.56], "shape": "slice", "path_note": "Alcaraz wrist height at contact, 3 takes.", "source": "s5", "time": "zhY7qi0lGFo", "label": "SOURCED (repo, MEASURED 2-D; wrist, not ball)" }
+  ],
+  "flat_threshold_frac": null,
+  "flat_threshold_reason": "Not applicable to slices (the game never flattens a slice).",
+  "high_ball": [],
+  "follow_through": [
+    { "end": "across the body to the right, arm out at chest height, racket nearly level; left arm straight back", "recovery_s": null, "source": "s6", "time": "00:11.40-00:14.80", "reason_null": "Slow motion, unknown factor." },
+    { "end": "across to the right, low (waist), racket head down; left arm straight back", "recovery_s": null, "source": "s7", "time": "00:02.35-00:02.65" }
+  ],
+  "free_arm_and_head": [
+    { "free_hand_at_contact": "just released from the throat, extending straight back (counterbalance)", "head_still": null, "source": "s7", "time": "00:02.20-00:02.35" },
+    { "free_hand_at_contact": "released, extending back and down", "head_still": null, "source": "s6", "time": "00:09.60-00:11.40" }
+  ],
+  "confidence": "low",
+  "notes": "2 slow-motion takes watched (Federer 1, Alcaraz 1) + repo 2-D data (Alcaraz 3, Federer 5). Clock positions are the solid result; times are order-only. Gaps: Sinner slice, a left-hander's slice (Nadal Ril7Cq2iiK4 in the catalog, not watched), any real-speed slice for seconds."
+}

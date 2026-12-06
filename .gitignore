@@ -30,3 +30,5 @@ datasets/inbox/*
 tools/.venv/
 build/
 tools/models/
+_video-to-drive/
+__pycache__/
