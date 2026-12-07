@@ -164,6 +164,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 @media (pointer: coarse) { .cam-tag { display: none !important; } }
 /* Key hints in the GET SET line are keyboard-only too. */
 .ready .kb-hint { display: inline; margin: 0; font-size: inherit; }
+.ready i.sk { font-style: normal; }   /* the picked serve type, in its colour (desktop line only) */
 @media (pointer: coarse) { .ready .kb-hint { display: none; } }
 /* Phones: no small subtitles (Ryan, Nov 30): pop-up messages, the split-step / shot callouts and the line under READY go. */
 @media (pointer: coarse), (max-width: 760px) { .toast, .callout, .ready span { display: none !important; } }
@@ -214,6 +215,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 <script src="src/skills/skills.js?v=0.11.0"></script>
 <script src="src/animation/run-cycle.js?v=0.12.0"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
+<script src="src/serve/serve-types.js?v=0.2.0"></script>
 <script src="src/players/handedness.js?v=0.14.0"></script>
 <!-- Fixed-length 3D skeleton (body-motion-engineer, HQ-20261117-002): limits from datasets/anatomy/joints.json. Off for players without a skeleton. -->
 <script src="src/body/joints.js?v=0.14.0"></script>
@@ -2376,6 +2378,28 @@ function serveTravel(i, m, t) {
   const u = clamp((t - E.trophy) / ((J.end - E.trophy) || 1), 0, 1);
   return { up, fwd: J.fwd * u * u * (3 - 2 * u) };
 }
+/* TOSS AND REACH BY SERVE TYPE (SERVE TYPES): the same clip, but the toss and the hitting arm go to a different spot.
+   Flat: in front, into the court. Slice: out to his racket side. Kick: further back, over his head, the back arched a little.
+   Offsets in metres (lat = toward his racket side, fwd = into the court, arch = chest/head back). The weight eases in
+   from the trophy to contact and out 0.3 s after, so the arm never jumps; the toss (stepMotion) aims at the moved hand.
+   GAME-DESIGN (coaching consensus, datasets/players/<id>/serve.json form.tossByType). */
+const TOSS_BY_KIND = { flat: { lat: 0.04, fwd: 0.16, arch: 0 }, slice: { lat: 0.24, fwd: 0.05, arch: 0 }, kick: { lat: -0.16, fwd: -0.2, arch: 0.07 } };
+function tossWeight(m, t) {
+  const E = m.events, a = E.trophy ?? E.tossRelease ?? E.contact - 0.4, c = E.contact;
+  if (t <= a) return 0;
+  if (t <= c) { const u = (t - a) / Math.max(0.05, c - a); return u * u * (3 - 2 * u); }
+  const u = Math.min(1, (t - c) / 0.3); return 1 - u * u * (3 - 2 * u);
+}
+function serveKindReach(i, W, m, t, kind) {
+  const T = TOSS_BY_KIND[kind]; if (!T) return;
+  const w = tossWeight(m, t); if (!w) return;
+  const near = PLAYERS[i].side === "near" ? 1 : -1, hs = handSign(PLAYERS[i]);   // his right is +x near, −x far; racket side = his right for a right-hander
+  const hit = m.hand === "L" ? "left" : "right", dx = T.lat * hs * near * w, dy = T.fwd * near * w, back = -T.arch * near * w;
+  const move = (n, k, kb = 0) => { const v = W[n]; if (v) { v.x += dx * k; v.y += dy * k + back * kb; } };
+  for (const n of ["Wrist", "Hand", "Index"]) move(hit + n, 1);
+  move(hit + "Elbow", 0.6); move(hit + "Shoulder", 0.2, 0.6);
+  for (const n of ["head", "nose", "neck", "chest", "leftEar", "rightEar"]) move(n, 0, 1);
+}
 function applyTravel(i, W, m, t) {
   straightArm(i, W, m, t);
   const tr = serveTravel(i, m, t), dir = PLAYERS[i].side === "near" ? 1 : -1;
@@ -2491,6 +2515,7 @@ function stepMotion(i, dt) {
   sideOn(i, W, m, mo.t);
   anatomize(i, W);
   profileTurn(i, W, m);
+  serveKindReach(i, W, m, mo.t, mo.kind);                  // SERVE TYPES: toss and hitting arm to the flat / slice / kick spot
   if (sv && mo.t < b0 && mo.ritual && mo.ritual.length) {   // RITUAL: the free hand visits each target in turn
     const k = (mo.t - mo.t0) / RITUAL_STEP_S, s0 = Math.floor(k), f = k - s0;
     const a = ritualTarget(i, W, mo.ritual[Math.min(s0, mo.ritual.length - 1)], toss);
@@ -2530,6 +2555,7 @@ function stepMotion(i, dt) {
         const C = poseToWorld(i, pos[i], motionPose(m, E.contact), E.contact);
         applyTravel(i, C, m, E.contact);
         anatomize(i, C, E.contact);                      // aim the toss at the corrected racket hand
+        serveKindReach(i, C, m, E.contact, mo.kind);     // ... moved to this serve type's contact spot
         if (window.BodySkeleton) BodySkeleton.fitWorld(i, PLAYERS[i], pos[i], C, mo, { t: E.contact, stateless: true });   // same skeleton as drawn
         const T = Math.max(0.2, E.contact - E.tossRelease);
         sv.release = { ...W[toss + "Wrist"] };
@@ -2538,7 +2564,8 @@ function stepMotion(i, dt) {
       }
       const tt = mo.t - E.tossRelease, span = Math.max(0.2, E.contact - E.tossRelease), u = Math.min(1, tt / span);
       ball.x = sv.release.x + (sv.hit.x - sv.release.x) * u;
-      ball.y = sv.release.y + (pos[i].y - sideSign(i) * 0.45 - sv.release.y) * u;   // from the hand (ahead of him, side-on), drifting into the court
+      const tf = ((TOSS_BY_KIND[mo.kind] || {}).fwd || 0) * -sideSign(i);   // SERVE TYPES: a flat toss further in front, a kick toss behind
+      ball.y = sv.release.y + (pos[i].y - sideSign(i) * 0.45 + tf - sv.release.y) * u;   // from the hand (ahead of him, side-on), drifting into the court
       ball.z = sv.release.z + sv.vz * tt - 0.5 * 9.81 * tt * tt;
       if (mo.t >= E.contact && !(NETPLAY.on && i === 1)) { rally.serve = null; hitBall(i, true); }   // contact: the serve leaves the racket (online: his device sends it)
     }
@@ -2597,13 +2624,109 @@ function aiAim(bx, second) {
    placement (within 45 cm of the T, the sideline or the service line); it's far likelier when the
    receiver is on the wrong side. Serve skill adds a constant step per point; second serves rarely ace. */
 let ACE_CHANCE = { chance: 0, perfect: false, wrongSide: false };
-const SERVE_SIDESPIN = { nadal: 2.2 };   // GAME-DESIGN: how much harder than a normal serve the ball bends sideways
+/* SERVE TYPES (Ryan, Dec 6: "make each pro's serves different": flat, slice, kick, each with its own flight, mixed per pro).
+   Data: window.SERVE_TYPES (src/serve/serve-types.js, generated from datasets/players/<id>/serve.json by
+   datasets/serves/tools/serve_types.py): each pro's SOURCED average 1st / 2nd serve speed (km/h, null where no source),
+   his GAME-DESIGN mix of the three types, and Ryan's per-pro calls (spinK: Nadal's side break; flatLow: Kyrgios's low bounce).
+   SERVE_KIND (GAME-DESIGN, shaped by the sources in serve.json: a flat serve is the fastest and bounces lowest, a slice
+   is a little slower and turns sideways and stays low (tennisnet), a kick crosses the net high and jumps up off the bounce,
+   about 1.4 m at 80 mph (Cross 2011), mostly sidespin):
+     speed1 / speed2: × the pro's average 1st / 2nd serve speed
+     arc: rise over the straight line (net clearance); bend: sideways bend in the air, metres
+     up: bounce (× SURF().bounce); side: sideways jump after the bounce, metres; endZ: height at the receiver; skid: × time after the bounce
+   Direction: the server's swing sweeps the ball one way (a right-hander's slice bends to HIS LEFT, a left-hander's to his
+   right). The slice and the flat bend that way in the air and keep going after the bounce. The kick bends that way a little in
+   the air, then jumps the OTHER way off the bounce (up and toward a right-handed receiver's backhand when a right-hander serves).
+   The path leaves the racket on the other side of the straight line and hooks back onto the bounce, so the bend reads. */
+const SERVE_KIND = {
+  flat:  { speed1: 1.04, speed2: 1.06, arc: 0.9, bend: 0.12, up: 0.5,  side: 0.12, endZ: 0.85, skid: 0.8 },
+  slice: { speed1: 0.93, speed2: 1.0,  arc: 1.5, bend: 0.75, up: 0.7,  side: 0.65, endZ: 0.8,  skid: 0.95 },
+  kick:  { speed1: 0.86, speed2: 1.0,  arc: 3.0, bend: 0.25, up: 1.45, side: 0.75, endZ: 1.25, skid: 1.1 }
+};
+/* Radar speed (km/h, at the racket) → the game's mean flight speed to the bounce (m/s). The ball loses pace to drag on the
+   way; 0.76 keeps the old tuning: the old 40 m/s 1st serve = a 190 km/h radar serve, the tour average (TC: 117.2 mph). GAME-DESIGN. */
+const SERVE_FLIGHT_K = 0.76;
+const serveData = i => (window.SERVE_TYPES || {})[PLAYERS[i].id] || null;
+function serveMix(i, no) {
+  const d = serveData(i);
+  return (d && d.mix && d.mix[no === 2 ? "second" : "first"]) || (no === 2 ? { kick: 0.75, slice: 0.17, flat: 0.08 } : { flat: 0.5, slice: 0.35, kick: 0.15 });
+}
+/* SERVE CAPABILITY and the QUICK PICK (Ryan, Dec 6: "choose the type of serves I want to use ... the players that do kick serve
+   a lot will have more potential power/capability to perform a kick serve than a side spin serve ... a quick selection option
+   before every serve ... spontaneous and not too intentional ... a recommendation ... a slightly different serve position").
+   cap (serve.json "capability", GAME-DESIGN): his use of the type (0.6 × 1st-serve share + 0.4 × 2nd) / his most-used type,
+   1 = his best serve. SERVE_CAP (GAME-DESIGN) turns a weak type (cap 0) into: speed × (1 − 0.08), break and jump × (1 − 0.35),
+   aim scatter × (1 + 0.4) and net faults × (1 + 0.6); in between it scales linearly. It applies to every server (you, the
+   computer, online), so a pro's own picks by his mix hit mostly his strong types.
+   Recommendation: the type he uses most on this serve (1st or 2nd). You pick with F (flat) · C (slice) · R (kick), or a flick
+   (down = flat, sideways = slice, up = kick) from GET SET until the toss leaves the hand; nothing picked = the recommendation.
+   SERVE_SPOT (GAME-DESIGN): where each type is served from, metres along the baseline from the usual spot (0.9 m from the centre
+   mark): a slice from wider (more angle out wide), a kick from closer to the centre mark. The computer walks there; you see a
+   mark at your feet's spot and walk there yourself (no automated movement). */
+const SERVE_CAP = { speed: 0.08, spin: 0.35, scatter: 0.4, net: 0.6, upFloor: 0.5 };
+const SERVE_SPOT = { flat: 0, slice: 0.45, kick: -0.35 };
+const SERVE_COLOR = { flat: "#eef3fb", slice: "#58d0ee", kick: "#d8ee4c" };   // the aim cross and the foot mark take the picked type's colour
+function serveCap(i, kind) {
+  const d = serveData(i), c = d && d.cap && d.cap[kind];
+  return c == null ? 1 : clamp(c, 0, 1);
+}
+function recommendServe(i, no) {
+  const mix = serveMix(i, no);
+  return ["flat", "slice", "kick"].reduce((a, k) => ((mix[k] || 0) > (mix[a] || 0) ? k : a), no === 2 ? "kick" : "flat");
+}
+function serveSpotX(i, kind) {                           // x of the type's serving spot on the current side (deuce / ad)
+  const sx = startPositions()[i].x, side = Math.sign(sx) || 1;
+  return side * Math.max(0.3, Math.abs(sx) + (SERVE_SPOT[kind] || 0));
+}
+/* YOUR QUICK PICK: open from GET SET until the toss leaves the hand (the toss and the arm already ease toward the type). */
+const servePick = { kind: "flat", rec: "flat", no: 1, picked: false };
+function openServePick(no) { Object.assign(servePick, { no, rec: recommendServe(0, no), picked: false }); servePick.kind = servePick.rec; }
+function servePickOpen() {
+  if (S.server !== 0 || paused || S.over) return false;
+  if (nextServe && nextServe.ready && !rally) return true;
+  if (!rally || !rally.serve) return false;
+  const mo = pos[0].motion;
+  return rally.serve.captured ? !!(mo && mo.t < mo.m.events.tossRelease) : rally.serve.t < ROUTINE.seconds;
+}
+function pickServe(kind) {
+  if (!SERVE_KIND[kind] || !servePickOpen()) return false;
+  servePick.kind = kind; servePick.picked = true;
+  if (rally) {                                           // already bouncing the ball: the toss changes with it
+    rally.serveKind = kind;
+    if (pos[0].motion) pos[0].motion.kind = kind;
+    if (NETPLAY.on) netSend({ t: "kind", kind });        // his device tosses it the same way (the flight itself rides in the shot)
+  }
+  buzz(8);
+  return true;
+}
+const SERVE_KEYS = { f: "flat", c: "slice", r: "kick" };                     // keys next to WASD
+const SERVE_FLICK = { slide: "flat", slice: "slice", pickL: "kick", pickC: "kick", pickR: "kick" };   // down / sideways / up
+function pickServeKind(i, no) {
+  const mix = serveMix(i, no);
+  let r = Math.random() * ((mix.flat || 0) + (mix.slice || 0) + (mix.kick || 0));
+  for (const k of ["flat", "slice", "kick"]) { r -= mix[k] || 0; if (r < 0) return k; }
+  return no === 2 ? "kick" : "flat";
+}
+/* m/s of mean flight for this pro's serve of this kind. With no sourced speed: the old body-based speed (40 / 32 m/s + Serve
+   skill + POWER). With one: his radar average × the kind × SERVE_FLIGHT_K, plus only the Serve-skill part of serveBonus. */
+function serveSpeed(i, no, kind) {
+  const B = BODY[i], d = serveData(i), K = SERVE_KIND[kind] || SERVE_KIND.flat;
+  const skill = (B.serveBonus || 0) - POWER.serve * (B.power || 0);
+  const body1 = 40 + B.serveBonus, body2 = 32 + B.serveBonus;          // the old numbers: kept for pros without a source
+  const v1 = d && d.v1 ? d.v1 / 3.6 * SERVE_FLIGHT_K + skill : body1;
+  const v2 = d && d.v2 ? d.v2 / 3.6 * SERVE_FLIGHT_K + skill : d && d.v1 ? v1 * 0.8 : body2;
+  const capK = 1 - SERVE_CAP.speed * (1 - serveCap(i, kind));          // a type he rarely hits is a little slower
+  if (no === 2) return capK * Math.min(v1 * 0.98, v2 * K.speed2);
+  return capK * (kind === "kick" ? Math.max(v1 * K.speed1, v2 * 1.05) : v1 * K.speed1);
+}
 function planServe(server, no) {
   const B = BODY[server], bx = serviceBox(server), second = no === 2, r = pos[1 - server];
+  const kind = (rally && rally.serveKind) || pickServeKind(server, no);   // chosen before the toss (yours: the quick pick)
+  const weak = 1 - serveCap(server, kind);                // SERVE CAPABILITY: a type he rarely hits strays more
   const target = server === 0 ? { ...aim } : HARD() ? hardAim(bx, second, r) : aiAim(bx, second);
-  const sd = (second ? 0.65 : 1.35) * B.errMul;           // Control tightens the spread; a 2nd serve plays safe (tuned: ~35% 1st-serve faults, few double faults)
+  const sd = (second ? 0.65 : 1.35) * B.errMul * (1 + SERVE_CAP.scatter * weak);   // Control tightens the spread; a 2nd serve plays safe (tuned: ~35% 1st-serve faults, few double faults)
   const land = { x: target.x + gauss() * sd, y: target.y + gauss() * sd * 0.8 };
-  const net = Math.random() < (second ? 0.04 : 0.09) * B.errMul;
+  const net = Math.random() < (second ? 0.04 : 0.09) * B.errMul * (1 + SERVE_CAP.net * weak);
   const inBox = land.x >= bx.xlo && land.x <= bx.xhi && land.y >= bx.ylo && land.y <= bx.yhi;
   const fault = net || !inBox;
   const isLet = !fault && Math.random() < (PLAYERS[server].letRate || 0.02);
@@ -2615,7 +2738,7 @@ function planServe(server, no) {
   if (second) chance *= 0.3;
   chance = clamp(chance, 0, 0.4);
   ACE_CHANCE = window.ACE_CHANCE = { server, no, chance: +chance.toFixed(3), perfect, wrongSide, land, target };
-  return { no, land, target, fault, net, let: isLet, ace: !isLet && Math.random() < chance };
+  return { no, kind, land, target, fault, net, let: isLet, ace: !isLet && Math.random() < chance };
 }
 /* The READY time before a serve: the server aims, the receiver gets into position. */
 function readyStep(dt) {
@@ -2623,6 +2746,8 @@ function readyStep(dt) {
   const left = nextServe.at - gameT;
   if (left <= POSITION && !nextServe.ready) {            // GET SET starts: set up once
     nextServe.ready = true;
+    if (S.server === 0) openServePick(nextServe.no);     // your quick pick starts on the recommended type
+    else if (!NETPLAY.on) nextServe.kind = pickServeKind(1, nextServe.no);   // the computer picks by his own mix and walks to that spot
     if (S.server === 0) {
       resetAim();
       const bx = serviceBox(0);                          // the computer receiver stands mid-box, leaning a little one way
@@ -2632,11 +2757,15 @@ function readyStep(dt) {
   if (nextServe.ready) {
     const u = userInput(); moveBody(0, u[0], u[1], dt);  // WASD: you walk to your spot (serving or receiving)
     if (S.server === 0) { keepServeStance(0); steerAim(dt); if (!NETPLAY.on) { const a = aiInput(); moveBody(1, a[0], a[1], dt); } }
+    else if (!NETPLAY.on && nextServe.kind) {            // SERVE_SPOT: the computer steps to his type's spot on the baseline
+      ai.target = { x: serveSpotX(1, nextServe.kind), y: pos[1].y };
+      const a = aiInput(); moveBody(1, a[0], a[1], dt); keepServeStance(1);
+    }
   }
   if (left <= 0) {
     if (NETPLAY.on && S.server === 1) return;            // ONLINE: wait for your opponent's device to start his serve
-    const no = nextServe.no; nextServe = null; startRally(no);
-    if (NETPLAY.on) netSend({ t: "serve", no });
+    const no = nextServe.no, kind = S.server === 0 ? servePick.kind : nextServe.kind; nextServe = null; startRally(no, kind);
+    if (NETPLAY.on) netSend({ t: "serve", no, kind: rally && rally.serveKind });   // the serve type, so his device tosses it the same way
   }
 }
 /* A server must stand behind the baseline, between the centre mark and the singles sideline, on the correct side. */
@@ -2658,7 +2787,8 @@ function stepRoutineServe(dt) {
   }
   const tt = sv.t - ROUTINE.seconds, T = ROUTINE.toss, hitZ = P.heightM * 1.22 + 0.6;   // toss → contact at the top of the reach
   const vz = (hitZ - hand.z + 4.905 * T * T) / T;
-  Object.assign(ball, { x: hand.x + (p.x + (near ? 0.25 : -0.25) - hand.x) * Math.min(1, tt / T), y: hand.y, z: hand.z + vz * tt - 4.905 * tt * tt });
+  const TK = TOSS_BY_KIND[rally.serveKind] || TOSS_BY_KIND.flat, nr = near ? 1 : -1, hx = p.x + nr * (0.25 + TK.lat * handSign(P)), hy = p.y + nr * (0.25 + TK.fwd);
+  Object.assign(ball, { x: hand.x + (hx - hand.x) * Math.min(1, tt / T), y: hand.y + (hy - hand.y) * Math.min(1, tt / T), z: hand.z + vz * tt - 4.905 * tt * tt });
   swing[i] = Math.max(swing[i], tt > T * 0.7 ? 0.6 : 0);
   if (tt >= T && !(NETPLAY.on && i === 1)) { rally.serve = null; hitBall(i, true); }
 }
@@ -2775,31 +2905,32 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null
   if (!isServe && (type === "lob" || type === "smash")) return planHigh(hitter, q, out, type, aim, from, legs);
   const dpo = isServe ? 0 : shotPosture;                  // POSTURE: defensive → slower, higher over the net
   const mo = isServe ? { mom: 0, flat: 0, arcMin: 0 } : shotMomentum(hitter, from, bx, by, slice);   // MOMENTUM + FLAT LINE DRIVE (below)
-  const speed = legs * (isServe ? (sv.no === 2 ? 32 : 40) + BODY[hitter].serveBonus
+  const SK = isServe ? SERVE_KIND[sv.kind] || SERVE_KIND[sv.no === 2 ? "kick" : "flat"] : null;   // SERVE TYPES (above)
+  const speed = legs * (isServe ? serveSpeed(hitter, sv.no, sv.kind || (sv.no === 2 ? "kick" : "flat"))
               : slice ? 10.5 + 2.5 * q + rand(0, 1.5) + BODY[hitter].shotBonus * 0.3 + mo.mom * MOMENTUM.slice   // a slice is clearly slower than a drive: it floats
               : 19 + 6 * q + rand(0, 3) + BODY[hitter].shotBonus + mo.mom + FLAT.speed * mo.flat - 3 * dpo);   // 2nd serves are slower, safer
   /* CURVE. arc = how much the ball rises above a straight line (net clearance); curve = sideways bend in flight.
-     1st serve: flat-slice — low over the net, bending toward the sideline it's aimed at, skidding low.
-     2nd serve: kick — a high, safe arc over the net, bending the other way and jumping up after the bounce.
+     Serves: SERVE_KIND (flat / slice / kick) and the pro's spinK, see SERVE TYPES above.
      Rally shots: topspin — a higher arc and a little sideways drift. */
   const toWide = Math.sign(bx - from.x) || 1;
-  const arc = isServe ? (sv.no === 2 ? 2.7 : 1.25) : slice ? 2.4
+  const arc = isServe ? SK.arc : slice ? 2.4
             : (6 + (Math.max(FLAT.arcLo, mo.arcMin) - 6) * mo.flat) * (1 + 0.5 * dpo);   // topspin arc (higher when defensive); a high ball hit flat flies the straight line
-  const curve = isServe ? (sv.no === 2 ? -toWide * rand(0.2, 0.35) : toWide * rand(0.35, 0.6)) : slice ? toWide * rand(0.2, 0.45) : rand(-0.35, 0.35);
-  let kick = isServe ? (sv.no === 2 ? { up: 1.45, side: -toWide * 0.45 } : { up: 0.8, side: toWide * 0.25 })
-             : slice ? { up: 0.4, side: 0 } : { up: 1 - FLAT.bounce * mo.flat, side: 0 };   // backspin: the slice stays low and stops; a flat ball skids low
-  /* SIDESPIN SERVERS (Ryan, Nov 24: Nadal "more spin, so make sure to add lots of side spin to his serves"). A slice
-     bends the way the server's hand sweeps: a left-hander's swings toward his own right (away from a right-handed
-     receiver on the ad side). SERVE_SIDESPIN[id] multiplies the bend in flight and the skid after the bounce (GAME-DESIGN). */
-  const spinK = isServe ? (SERVE_SIDESPIN[PLAYERS[hitter].id] || 0) : 0;
-  let curveS = curve;
-  if (spinK) {
-    const handDir = (handed(PLAYERS[hitter]) ? 1 : -1) * (PLAYERS[hitter].side === "near" ? 1 : -1);   // + = his right
-    curveS = handDir * Math.abs(curve) * spinK;
-    kick = { up: kick.up * (sv.no === 2 ? 1 : 0.85), side: handDir * Math.max(0.35, Math.abs(kick.side)) * spinK };
+  let curve = slice ? toWide * rand(0.2, 0.45) : rand(-0.35, 0.35);
+  let kick = slice ? { up: 0.4, side: 0 } : { up: 1 - FLAT.bounce * mo.flat, side: 0 };   // backspin: the slice stays low and stops; a flat ball skids low
+  let endZ = slice ? 0.45 : 1.0 - 0.3 * mo.flat;
+  if (isServe) {
+    const d = serveData(hitter) || {}, kind = sv.kind || (sv.no === 2 ? "kick" : "flat");
+    const sweep = (handed(PLAYERS[hitter]) ? 1 : -1) * (PLAYERS[hitter].side === "near" ? 1 : -1);   // world x the swing sweeps the ball: his left (right-hander), his right (lefty)
+    const capS = 1 - SERVE_CAP.spin * (1 - serveCap(hitter, kind));        // SERVE CAPABILITY: less break and jump on a type he rarely hits
+    const spinK = (kind === "flat" ? 1 : (d.spinK || 1)) * capS, j = rand(0.85, 1.15);
+    curve = -sweep * SK.bend * spinK * j;                                  // bulges the other way, hooks onto the bounce moving `sweep`
+    const tall = 1 + 0.6 * (PLAYERS[hitter].heightM - 1.88);              // a taller server hits down more steeply: a slightly higher bounce (CLAUDE.md trait map; GAME-DESIGN)
+    const up = SERVE_CAP.upFloor + (SK.up - SERVE_CAP.upFloor) * capS;    // a weak kick jumps less high
+    kick = { up: up * tall * (kind === "flat" ? (d.flatLow || 1) : 1), side: (kind === "kick" ? -sweep : sweep) * SK.side * spinK * j };
+    endZ = SK.endZ * (kind === "flat" ? (d.flatLow || 1) : 1);
   }
-  return { hitter, recv, from, bounce: { x: bx, y: by }, end: { x: cx, y: cy, z: slice ? 0.45 : 1.0 - 0.3 * mo.flat }, isServe, serve: sv, arc, curve: curveS * (1 - 0.6 * mo.flat), kick, type,
-           t1: dist / speed, t2: (0.42 - 0.08 * q) / SURF().pace * (slice ? 1.5 : 1) * (1 - FLAT.skid * mo.flat), t: 0, out, bounced: false, prevD: Infinity, prevV: Infinity,
+  return { hitter, recv, from, bounce: { x: bx, y: by }, end: { x: cx, y: cy, z: endZ }, isServe, serve: sv, arc, curve: curve * (1 - 0.6 * mo.flat), kick, type,
+           t1: dist / speed, t2: (0.42 - 0.08 * q) / SURF().pace * (slice ? 1.5 : 1) * (1 - FLAT.skid * mo.flat) * (isServe ? SK.skid : 1), t: 0, out, bounced: false, prevD: Infinity, prevV: Infinity,
            speed, mom: mo.mom, flat: mo.flat };
 }
 
@@ -2969,6 +3100,7 @@ function hitBall(i, isServe, volley = false, smash = false) {
     const sv = planServe(i, rally.serveNo);
     rally.shot = planShot(i, true, 1, sv.fault, sv);
     rally.serveClock = clock;
+    if (i === 1 && !sv.fault && !PHONE.matches) say(0, `${sv.kind.toUpperCase()} SERVE`);   // what's coming (desktop only: no callouts on phones)
     if (i === 0 && ACE_CHANCE.chance > 0) say(0, `${ACE_CHANCE.perfect ? "PERFECT SPOT · " : ""}ACE CHANCE ${Math.round(ACE_CHANCE.chance * 100)}%`);
   } else if (type === "smash" || type === "lob") {         // LOB / SMASH: their own flights; your smash goes where you aimed it
     let aimS = null;
@@ -3006,7 +3138,7 @@ function hitBall(i, isServe, volley = false, smash = false) {
   }
 }
 
-function startRally(no = 1) {                            // no = 1st or 2nd serve
+function startRally(no = 1, kind = null) {              // no = 1st or 2nd serve; kind = flat / slice / kick (online: the server's pick)
   if (S.over || rally) return;
   routePick.close();
   const sp = pos[S.server];
@@ -3014,7 +3146,8 @@ function startRally(no = 1) {                            // no = 1st or 2nd serv
   ball = { x: sp.x + 0.35, y: sp.y, z: 1.0 };
   if (no === 1) pos.forEach(p => (p.stamAtStart = p.stam));
   clock = 0;
-  rally = { shot: null, games: gamesPlayed(), sets: S.sets.length, serveNo: no, serve: { t: 0 } };   // every serve: routine → windup → contact
+  rally = { shot: null, games: gamesPlayed(), sets: S.sets.length, serveNo: no, serve: { t: 0 },   // every serve: routine → windup → contact
+            serveKind: SERVE_KIND[kind] ? kind : pickServeKind(S.server, no) };                     // SERVE TYPES: his own mix
   if (capturedServe(S.server)) {                           // the server plays his own serve motion (1st or 2nd)
     const i = S.server, m = motionFor(i, no);
     // the 1st-serve clip includes his real routine; the 2nd doesn't, so he holds his stance while the ball bounces
@@ -3022,7 +3155,7 @@ function startRally(no = 1) {                            // no = 1st or 2nd serv
     const own = m.events.routine != null && bEnd - m.events.routine > 0.8;   // a clip that carries his real bouncing (Sinner's 1st)
     const t0 = own ? m.events.routine : bEnd - ps.ritualS - ps.bounces * bounceS();
     rally.serve.captured = true;
-    pos[i].motion = { t: t0, m, t0, flip: serveFlip(i, m), b0: own ? t0 : t0 + ps.ritualS, nb: own ? ROUTINE.bounces : ps.bounces, ritual: ps.ritual };
+    pos[i].motion = { t: t0, m, t0, flip: serveFlip(i, m), b0: own ? t0 : t0 + ps.ritualS, nb: own ? ROUTINE.bounces : ps.bounces, ritual: ps.ritual, kind: rally.serveKind };
   }
   bug.classList.add("live");                     // scoreboard backing darkens while the point is live (text stays readable)
   renderScore();
@@ -3343,8 +3476,14 @@ function drawAim() {
   b.strokeStyle = "rgba(216,238,76,0.35)"; b.lineWidth = PX;     // the box you must land in
   const c = [proj(bx.xlo, bx.ylo), proj(bx.xhi, bx.ylo), proj(bx.xhi, bx.yhi), proj(bx.xlo, bx.yhi)];
   b.beginPath(); c.forEach((p, i) => (i ? b.lineTo(p.x, p.y) : b.moveTo(p.x, p.y))); b.closePath(); b.stroke();
+  const kind = (rally && rally.serveKind) || servePick.kind, col = SERVE_COLOR[kind] || "#d8ee4c";   // the cross takes the serve type's colour
+  if (servePickOpen()) {                                 // SERVE_SPOT: a short mark on the baseline where this type is served from
+    const fx = serveSpotX(0, kind), fy = sideSign(0) * (COURT.L + 0.25), m0 = proj(fx - 0.22, fy), m1 = proj(fx + 0.22, fy);
+    b.strokeStyle = col; b.lineWidth = 2 * PX; b.globalAlpha = 0.7;
+    b.beginPath(); b.moveTo(Math.round(m0.x), Math.round(m0.y)); b.lineTo(Math.round(m1.x), Math.round(m1.y)); b.stroke(); b.globalAlpha = 1;
+  }
   const p = proj(aim.x, aim.y), r = Math.max(2 * PX, p.s * 0.35);
-  b.strokeStyle = "#d8ee4c"; b.lineWidth = 2 * PX;
+  b.strokeStyle = col; b.lineWidth = 2 * PX;
   b.beginPath(); b.moveTo(p.x - r, p.y - r * 0.4); b.lineTo(p.x + r, p.y + r * 0.4); b.moveTo(p.x + r, p.y - r * 0.4); b.lineTo(p.x - r, p.y + r * 0.4); b.stroke();
 }
 
@@ -3359,7 +3498,11 @@ function renderReady() {
   readyBig.textContent = positioning ? "GET SET" : "";
   // The key hints are keyboard-only: wrapped in .kb-hint, hidden on touch screens (pointer: coarse) by CSS (HQ-20261118-002).
   const hint = S.server === 0 ? (positioning ? "WASD: YOUR SPOT · ARROWS / CLICK: AIM" : "ARROWS / CLICK: AIM · V: FIRST PERSON") : "WASD: MOVE INTO POSITION";
-  const html = `${who} · ${no === 2 ? "2ND" : "1ST"} SERVE<span class="kb-hint"> · ${hint}</span>`;
+  // SERVE PICK (desktop text only; the whole line is hidden on phones, where the aim cross's colour shows the type)
+  const kind = S.server === 0 ? ((rally && rally.serveKind) || servePick.kind) : null, open = kind && servePickOpen();
+  const pick = !kind ? "" : ` · <i class="sk" style="color:${SERVE_COLOR[kind]}">${kind.toUpperCase()}${kind === servePick.rec ? " ★" : ""}</i>` +
+    (open ? `<span class="kb-hint"> · F FLAT · C SLICE · R KICK (★ ${servePick.rec.toUpperCase()})</span>` : "");
+  const html = `${who} · ${no === 2 ? "2ND" : "1ST"} SERVE${pick}<span class="kb-hint"> · ${hint}</span>`;
   if (readySmall.innerHTML !== html) readySmall.innerHTML = html;
 }
 
@@ -3619,7 +3762,8 @@ function netTick(dt) {
 function netMessage(m) {
   if (!m || !NETPLAY.on) return;
   if (m.t === "b") { m.at = performance.now(); NETPLAY.body = m; }
-  else if (m.t === "serve") { if (!rally && !S.over) { nextServe = null; startRally(m.no); } }
+  else if (m.t === "serve") { if (!rally && !S.over) { nextServe = null; startRally(m.no, m.kind); } }
+  else if (m.t === "kind") { if (rally && rally.serve && S.server === 1 && SERVE_KIND[m.kind]) { rally.serveKind = m.kind; if (pos[1].motion) pos[1].motion.kind = m.kind; } }
   else if (m.t === "hit") netHit(m);
   else if (m.t === "end") { if (rally) endPoint(m.w, m.call); }
   else if (m.t === "retake") { if (rally) retakeServe(m.no, m.call); }
@@ -3701,6 +3845,7 @@ addEventListener("keydown", e => {
   if (routePick.isOpen() && ROUTE_KEYS[keyOf(e)]) {      // SHOT ROUTES: arrows pick only while a ball comes to you, one pick per press
     e.preventDefault(); if (!e.repeat) ROUTE_KEYS[keyOf(e)](); return;
   }
+  if (SERVE_KEYS[keyOf(e)] && servePickOpen()) { e.preventDefault(); if (!e.repeat) pickServe(SERVE_KEYS[keyOf(e)]); return; }   // F / C / R: serve type
   if (MOVE_KEYS.includes(keyOf(e))) { e.preventDefault(); input.keys.add(keyOf(e)); return; }
   if (e.key === "Shift") { if (!e.repeat) splitStep(0); return; }
   if (e.key === "q" || e.key === "Q") { if (!e.repeat) dash(0); return; }   // Q = dash the way you're moving
@@ -3739,7 +3884,8 @@ const gestureMoves = { split: () => splitStep(0, Math.max(0, (performance.now() 
 const gestureOn = e => gestures && e.pointerType === "touch" && e.pointerId !== aimDrag;
 canvas.addEventListener("pointerdown", e => {
   if (walking()) { e.preventDefault(); walkOn.skip(); return; }   // a tap or click skips the walk-on
-  if (gestureOn(e) && !aimingNow()) gestures.down(e.pointerId, e.clientX, e.clientY, e.timeStamp);
+  const onBox = aimingNow() && (c0 => c0 && Math.sign(c0.y) === serviceBox(0).sy)(screenToCourt(e.clientX, e.clientY));
+  if (gestureOn(e) && (!aimingNow() || (servePickOpen() && !onBox))) gestures.down(e.pointerId, e.clientX, e.clientY, e.timeStamp);   // serving: a flick picks the type
   if (stickOrigin && e.pointerId !== stickOrigin.id) {           // a second finger never steals the stick
     if (gestureOn(e)) canvas.setPointerCapture(e.pointerId);     // so its lift is seen even off the court
     return;
@@ -3800,7 +3946,7 @@ const ownsStick = e => (stickOrigin && e.pointerId === stickOrigin.id) || e.poin
 canvas.addEventListener("pointerup", e => {
   const move = gestureOn(e) ? gestures.up(e.pointerId, e.clientX, e.clientY, e.timeStamp) : null;
   if (ownsStick(e)) endStick();                          // lifting another finger leaves the stick alone
-  if (move && !paused && !StartFlow.isOpen()) gestureMoves[move]();   // after the stick lets go: slide goes the way you were moving
+  if (move && !paused && !StartFlow.isOpen()) { if (servePickOpen() && SERVE_FLICK[move]) pickServe(SERVE_FLICK[move]); else gestureMoves[move](); }   // after the stick lets go: slide goes the way you were moving
 });
 canvas.addEventListener("pointercancel", e => { if (gestures) gestures.cancel(e.pointerId); if (ownsStick(e)) endStick(); });
 
