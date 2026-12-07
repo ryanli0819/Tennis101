@@ -82,16 +82,57 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 .btn.primary kbd { color: var(--chip-ink); border-color: rgb(10 17 32 / .35); }
 
 .home-btn { position: fixed; z-index: 6; top: calc(12px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); }
-.cam-tag {
-  position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); top: calc(14px + env(safe-area-inset-top, 0px));
-  font-family: var(--f-pix); font-size: 9px; letter-spacing: .1em; color: var(--chip-ink); background: var(--ball); border-radius: 4px; padding: 5px 8px;
-}
 .ready {
   position: fixed; z-index: 6; left: 50%; top: 22%; transform: translateX(-50%); text-align: center; pointer-events: none;
   font-family: var(--f-pix); color: var(--ink); text-shadow: 0 3px 0 rgb(0 0 0 / .45);
 }
 .ready b { display: block; font-size: clamp(28px, 6vw, 54px); font-weight: 400; letter-spacing: .06em; color: var(--ball); }
 .ready span { display: block; font-size: 10px; letter-spacing: .1em; margin-top: 8px; }
+/* ---------- SERVE MENU (Ryan, Dec 6): a cute pixel racket before each of your serves; hover or touch it and three circles fan
+   out (flat, slice, kick); hover one for what it does and how good this pro is at it; click or release on it to choose.
+   The one on-screen control during play (Ryan's call, Dec 6). In your colour (--sig). ---------- */
+.serve-menu { position: fixed; z-index: 7; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  width: 52px; height: 52px; --sig: var(--ball); pointer-events: none; }
+.serve-menu[hidden] { display: none; }
+.sm-racket, .sm-opt { position: absolute; border: 0; padding: 0; cursor: pointer; pointer-events: auto; touch-action: none;
+  -webkit-tap-highlight-color: transparent; }
+.sm-racket { inset: 0; border-radius: 50%; background: rgb(14 22 40 / .82); box-shadow: 0 0 0 2px var(--sig), 0 3px 0 rgb(0 0 0 / .4); }
+.sm-racket img { width: 30px; height: 44px; image-rendering: pixelated; display: block; margin: 4px auto 0; }
+.sm-racket i { position: absolute; right: -3px; top: -3px; width: 16px; height: 16px; border-radius: 50%; background: var(--sig);
+  box-shadow: 0 0 0 2px #0e1628; display: grid; place-items: center; }
+.sm-racket i svg { width: 10px; height: 10px; }
+.sm-opt { width: 44px; height: 44px; left: 4px; top: 4px; border-radius: 50%; background: #0e1628; box-shadow: 0 0 0 2px var(--sig);
+  display: grid; place-items: center; opacity: 0; transform: translate(0, 0) scale(.4); pointer-events: none;
+  transition: transform .16s cubic-bezier(.2, .9, .3, 1.25), opacity .12s; }
+.sm-opt svg { width: 22px; height: 22px; }
+.sm-opt .star { position: absolute; top: -6px; right: -4px; font: 12px/1 var(--f-pix); color: var(--sig); text-shadow: 0 1px 0 #000; }
+.sm-opt.on { background: var(--sig); }
+.sm-opt.on svg { stroke: #0e1628 !important; }
+.sm-opt.hot { box-shadow: 0 0 0 3px #fff; }
+.serve-menu.open .sm-opt { opacity: 1; pointer-events: auto; }
+.serve-menu.open .sm-opt[data-k="flat"]  { transform: translate(-78px, 0) scale(1); }
+.serve-menu.open .sm-opt[data-k="slice"] { transform: translate(-58px, -58px) scale(1); }
+.serve-menu.open .sm-opt[data-k="kick"]  { transform: translate(0, -78px) scale(1); }
+.sm-tip { position: absolute; right: 0; bottom: 140px; width: max-content; max-width: min(240px, 70vw); padding: 8px 10px;
+  background: #0e1628; border: 2px solid var(--sig); border-radius: 6px; color: var(--ink); font: 12px/1.35 var(--f-pix);
+  letter-spacing: .03em; pointer-events: none; }
+.sm-tip b { color: var(--sig); font-weight: 400; display: block; }
+.sm-tip[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .sm-opt { transition: none; } }
+/* ---------- STICKY NOTES (src/hud/sticky-notes.js): the game stops, a paper note points at the thing it explains ---------- */
+.sticky-layer { position: fixed; inset: 0; z-index: 9; background: rgb(6 10 20 / .38); cursor: pointer; }
+.sticky { position: absolute; width: min(260px, calc(100vw - 24px)); padding: 12px 14px 10px; background: #ffe66b; color: #1f1a08;
+  border-radius: 2px 2px 10px 2px; box-shadow: 0 6px 0 rgb(0 0 0 / .35); transform: rotate(-1.5deg); font: 12px/1.45 var(--f-pix); letter-spacing: .02em; }
+.sticky::before { content: ""; position: absolute; top: -7px; left: 50%; width: 46px; height: 14px; margin-left: -23px; background: rgb(255 255 255 / .55); transform: rotate(2deg); }
+.sticky b { display: block; font-weight: 400; font-size: 13px; margin-bottom: 4px; color: #7a2e00; }
+.sticky p { margin: 0 0 6px; }
+.sticky small { display: block; font-size: 10px; opacity: .6; }
+.sticky-arrow { position: absolute; inset: 0; pointer-events: none; }
+/* while a note is up, the thing it points at shows above the dimming but takes no taps */
+body.noting .serve-menu { z-index: 10; }
+body.noting .serve-menu * { pointer-events: none !important; }
+.sticky-arrow line, .sticky-arrow polyline { stroke: #ffe66b; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.sticky-arrow circle { stroke: #ffe66b; stroke-width: 2; fill: none; stroke-dasharray: 4 3; }
 .pause-actions { display: grid; gap: 8px; }
 .pause-actions .btn { justify-content: center; font-size: 17px; padding: 10px; }
 .x-btn { position: absolute; top: 14px; right: 14px; font-family: var(--f-name); font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
@@ -152,20 +193,13 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 #court { touch-action: none; }
 
 @media (max-width: 480px) {
-  .cam-tag { top: calc(56px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); transform: none; font-size: 8px; }
   .btn { font-size: 13px; padding: 6px 9px; }
   .btn kbd { display: none; }
 }
 /* No selectable text, no callouts during play (touch long-press). Menus and overlays (.overlay, the start flow) keep normal text. */
-#court, .scorebug, .stamina, .callout, .ready, .toast, .cam-tag, .stick { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#court, .scorebug, .stamina, .callout, .ready, .toast, .stick, .serve-menu, .sticky { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* HUD text never takes a tap: a drag that starts on the toast or the camera tag still reaches the court. */
-.toast, .cam-tag { pointer-events: none; }
-/* The camera tag's "V" hint is keyboard-only: hide it on touch screens. */
-@media (pointer: coarse) { .cam-tag { display: none !important; } }
-/* Key hints in the GET SET line are keyboard-only too. */
-.ready .kb-hint { display: inline; margin: 0; font-size: inherit; }
-.ready i.sk { font-style: normal; }   /* the picked serve type, in its colour (desktop line only) */
-@media (pointer: coarse) { .ready .kb-hint { display: none; } }
+.toast { pointer-events: none; }
 /* Phones: no small subtitles (Ryan, Nov 30): pop-up messages, the split-step / shot callouts and the line under READY go. */
 @media (pointer: coarse), (max-width: 760px) { .toast, .callout, .ready span { display: none !important; } }
 </style>
@@ -180,8 +214,17 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 </div>
 <div class="callout" id="hudMsg" aria-live="polite"></div>
 <div class="stick" id="stick" hidden><i id="knob"></i></div>
-<div class="cam-tag" id="camTag" hidden>NET CAM · VOLLEY</div>
-<div class="ready" id="ready" hidden aria-live="polite"><b id="readyBig">READY</b><span id="readySmall"></span></div>
+<!-- No text line at the top of the court (Ryan, Dec 6): the camera tag and the line under GET SET are gone for good;
+     what needs explaining is a sticky note on a paused screen (src/hud/sticky-notes.js). -->
+<!-- SERVE MENU (Ryan, Dec 6): shown only before your own serve, until the toss leaves the hand. Keys F / C / R do the same. -->
+<div class="serve-menu" id="serveMenu" hidden>
+  <div class="sm-tip" id="smTip" hidden></div>
+  <button class="sm-opt" type="button" tabindex="-1" data-k="flat" aria-label="Flat serve"></button>
+  <button class="sm-opt" type="button" tabindex="-1" data-k="slice" aria-label="Slice serve"></button>
+  <button class="sm-opt" type="button" tabindex="-1" data-k="kick" aria-label="Kick serve"></button>
+  <button class="sm-racket" type="button" tabindex="-1" id="smRacket" aria-label="Choose your serve: flat, slice or kick"><img alt=""><i></i></button>
+</div>
+<div class="ready" id="ready" hidden aria-live="polite"><b id="readyBig">READY</b></div>
 
 <section class="scorebug" id="scorebug" aria-live="polite" aria-label="Scoreboard"></section>
 
@@ -231,6 +274,8 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 <script src="src/ball/routes.js?v=0.15.0"></script>
 <script src="src/walkon/walkon.js?v=0.1.0"></script>
 <script src="src/net/net.js?v=0.2.0"></script>
+<script src="src/players/colors.js?v=0.1.1"></script>
+<script src="src/hud/sticky-notes.js?v=0.1.1"></script>
 <script>
 /* =====================================================================
    PLAYERS — real measurements drive sprite height (and later, physics)
@@ -302,6 +347,7 @@ function choosePlayers(youId, surface = "hard", oppId = null) {   // oppId: any 
   const you = ROSTER.find(r => r.id === youId) || ROSTER[0], opp = (oppId && ROSTER.find(r => r.id === oppId)) || ROSTER.find(r => r !== you);
   const dress = P => ({ ...P, ui: P.shirt, ...(P.outfits && P.outfits[surface] || {}), lefty: handed(P) });   // outfit for this court; ui keeps the signature colour for the HUD
   PLAYERS.splice(0, 2, { ...dress(you), side: "near" }, { ...dress(opp), side: "far" });
+  if (window.SigColors) [PLAYERS[0].sig, PLAYERS[1].sig] = SigColors.sigPair(PLAYERS[0], PLAYERS[1], surface);   // HUD colour per pro and court (src/players/colors.js)
   BODY = PLAYERS.map(P => withPower(applySkills(bodyStats(P), getSkills(P.id))));
 }
 choosePlayers("sinner");
@@ -404,7 +450,7 @@ function renderScore() {                                  // compact board, top-
     const live = S.over ? "" :
       `<span class="sb-cur">${S.games[i]}</span>` +
       `<span class="sb-pts${pts[i] === "AD" ? " adv" : ""}">${pts[i] || "&nbsp;"}</span>`;
-    return `<div class="sb-p"><span class="sb-serve">${serving ? '<i title="Serving"></i>' : ""}</span><span class="stripe" style="background:${P.ui || P.shirt}"></span><b>${P.last}</b>${setCells}${live}</div>`;
+    return `<div class="sb-p"><span class="sb-serve">${serving ? '<i title="Serving"></i>' : ""}</span><span class="stripe" style="background:${P.sig || P.ui || P.shirt}"></span><b>${P.last}</b>${setCells}${live}</div>`;
   }).join("");
   const serverName = PLAYERS[S.server].first + " " + PLAYERS[S.server].last.charAt(0) + PLAYERS[S.server].last.slice(1).toLowerCase();
   const call = S.over ? `${PLAYERS[S.winner].last} WINS` : umpireCall();
@@ -474,7 +520,7 @@ const horizonFor = t => t.hz != null ? t.hz : t.anchor === null ? BH * 0.45 : BH
 function setHorizon() { HZ = horizonFor(CAMS[camMode]()); }
 function updateCamera(dt) {
   if (walking() && walkCam) {                            // the walk-on sets your eyes directly (no smoothing: they are already eased)
-    camMode = "walk"; document.getElementById("camTag").hidden = true;
+    camMode = "walk";
     const t = CAMS.walk(); CAM_BACK = t.back; CAM_H = t.h; CAM_X = t.x; HZ = horizonFor(t); return;
   }
   if (camMode === "walk") camMode = "broadcast";
@@ -484,10 +530,7 @@ function updateCamera(dt) {
   else if (camMode === "pov" || camMode === "serve" || camMode === "smash") camMode = "broadcast";
   else if (camMode === "broadcast" && rally && y > NET_LINE) camMode = "net";
   else if (camMode === "net" && (!rally || y < NET_EXIT)) camMode = "broadcast";
-  const tag = document.getElementById("camTag");
-  tag.hidden = camMode === "broadcast" || (camMode === "smash" && PHONE.matches);   // phones: no small text during play
-  tag.textContent = camMode === "net" ? "NET CAM · VOLLEY" : camMode === "pov" ? "FIRST PERSON · V TO SWITCH"
-                  : camMode === "smash" ? "SMASH · ←↑→ OR TAP TO AIM" : "SERVE CAM · V FOR FIRST PERSON";
+  // (no camera caption: the top text line is gone for good, Ryan Dec 6; the sticky notes explain V and the smash aim)
   const t = CAMS[camMode](), k = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 1 - Math.exp(-dt * 5);
   CAM_BACK += (t.back - CAM_BACK) * k; CAM_H += (t.h - CAM_H) * k; CAM_X += (t.x - CAM_X) * k;
   HZ += (horizonFor(t) - HZ) * k;
@@ -2665,7 +2708,6 @@ function serveMix(i, no) {
    mark at your feet's spot and walk there yourself (no automated movement). */
 const SERVE_CAP = { speed: 0.08, spin: 0.35, scatter: 0.4, net: 0.6, upFloor: 0.5 };
 const SERVE_SPOT = { flat: 0, slice: 0.45, kick: -0.35 };
-const SERVE_COLOR = { flat: "#eef3fb", slice: "#58d0ee", kick: "#d8ee4c" };   // the aim cross and the foot mark take the picked type's colour
 function serveCap(i, kind) {
   const d = serveData(i), c = d && d.cap && d.cap[kind];
   return c == null ? 1 : clamp(c, 0, 1);
@@ -3100,7 +3142,6 @@ function hitBall(i, isServe, volley = false, smash = false) {
     const sv = planServe(i, rally.serveNo);
     rally.shot = planShot(i, true, 1, sv.fault, sv);
     rally.serveClock = clock;
-    if (i === 1 && !sv.fault && !PHONE.matches) say(0, `${sv.kind.toUpperCase()} SERVE`);   // what's coming (desktop only: no callouts on phones)
     if (i === 0 && ACE_CHANCE.chance > 0) say(0, `${ACE_CHANCE.perfect ? "PERFECT SPOT · " : ""}ACE CHANCE ${Math.round(ACE_CHANCE.chance * 100)}%`);
   } else if (type === "smash" || type === "lob") {         // LOB / SMASH: their own flights; your smash goes where you aimed it
     let aimS = null;
@@ -3356,7 +3397,7 @@ function frame(now) {
   pos.forEach((p, i) => { p.receiving = !!serveComing && i !== S.server && !S.over; });   // the receiver drops into the return stance
   if (canvas.width !== Math.round(innerWidth * Math.min(devicePixelRatio || 1, 2)) ||
       canvas.height !== Math.round(innerHeight * Math.min(devicePixelRatio || 1, 2))) resize();
-  if (!paused) {                                          // a pause freezes the game clock, the rally and the serve timer
+  if (!paused && !Sticky.isOpen()) {                     // a pause (or a sticky note) freezes the game clock, the rally and the serve timer
     gameT += dt; runTimers();
     if (walking()) stepWalkOn(dt);
     else if (rally) { clock += dt; stepRally(dt); }
@@ -3402,7 +3443,7 @@ function frame(now) {
   drawSunlight();
   drawServeInset();
   renderHud();
-  renderReady();
+  renderReady(); smSync(); guideCheck();
   if (walking()) WalkOn.drawOverlay({ ctx, W: cssW, H: cssH, kit: { shirt: PLAYERS[0].shirt, shorts: PLAYERS[0].shorts }, skin: PLAYERS[0].skin,
     racket: RACKET_LOOK[PLAYERS[0].id] || RACKET_LOOK.sinner, lefty: PLAYERS[0].lefty, still: REDUCED(), phone: PHONE.matches }, walkOn.time());
   adaptFps(performance.now() - work0, paintMs);          // only draw frames count toward work/paint p90
@@ -3440,12 +3481,9 @@ function drawServeInset() {
   const W = cssW, H = cssH, ih = Math.round(Math.min(H * 0.36, W * 0.42)), iw = Math.round(ih * IW / IH);
   const x0 = W - iw - 16, y0 = 16;
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = "rgba(8,12,24,0.85)"; ctx.fillRect(x0 - 3, y0 - 3, iw + 6, ih + (PHONE.matches ? 6 : 26));
+  ctx.fillStyle = "rgba(8,12,24,0.85)"; ctx.fillRect(x0 - 3, y0 - 3, iw + 6, ih + 6);
   ctx.drawImage(inset, x0, y0, iw, ih);
-  ctx.strokeStyle = "#d8ee4c"; ctx.lineWidth = 2; ctx.strokeRect(x0 - 1, y0 - 1, iw + 2, ih + 2);
-  if (PHONE.matches) return;                               // phones: no caption under the inset (Ryan, Nov 30)
-  ctx.fillStyle = "#d8ee4c"; ctx.font = "600 12px ui-monospace, Menlo, monospace"; ctx.textBaseline = "middle";
-  ctx.fillText(`${PLAYERS[i].last} · ${rally.serveNo === 2 ? "2ND" : "1ST"} SERVE`, x0 + 4, y0 + ih + 12);
+  ctx.strokeStyle = PLAYERS[i].sig || "#d8ee4c"; ctx.lineWidth = 2; ctx.strokeRect(x0 - 1, y0 - 1, iw + 2, ih + 2);   // framed in his colour; no caption (Ryan, Dec 6)
 }
 
 /* Your serve target: a ball-yellow cross in the service box while you aim (and while the serve flies). */
@@ -3476,34 +3514,186 @@ function drawAim() {
   b.strokeStyle = "rgba(216,238,76,0.35)"; b.lineWidth = PX;     // the box you must land in
   const c = [proj(bx.xlo, bx.ylo), proj(bx.xhi, bx.ylo), proj(bx.xhi, bx.yhi), proj(bx.xlo, bx.yhi)];
   b.beginPath(); c.forEach((p, i) => (i ? b.lineTo(p.x, p.y) : b.moveTo(p.x, p.y))); b.closePath(); b.stroke();
-  const kind = (rally && rally.serveKind) || servePick.kind, col = SERVE_COLOR[kind] || "#d8ee4c";   // the cross takes the serve type's colour
+  const kind = (rally && rally.serveKind) || servePick.kind, col = PLAYERS[0].sig || "#d8ee4c";   // your colour (src/players/colors.js)
   if (servePickOpen()) {                                 // SERVE_SPOT: a short mark on the baseline where this type is served from
     const fx = serveSpotX(0, kind), fy = sideSign(0) * (COURT.L + 0.25), m0 = proj(fx - 0.22, fy), m1 = proj(fx + 0.22, fy);
     b.strokeStyle = col; b.lineWidth = 2 * PX; b.globalAlpha = 0.7;
     b.beginPath(); b.moveTo(Math.round(m0.x), Math.round(m0.y)); b.lineTo(Math.round(m1.x), Math.round(m1.y)); b.stroke(); b.globalAlpha = 1;
   }
-  const p = proj(aim.x, aim.y), r = Math.max(2 * PX, p.s * 0.35);
-  b.strokeStyle = col; b.lineWidth = 2 * PX;
-  b.beginPath(); b.moveTo(p.x - r, p.y - r * 0.4); b.lineTo(p.x + r, p.y + r * 0.4); b.moveTo(p.x + r, p.y - r * 0.4); b.lineTo(p.x - r, p.y + r * 0.4); b.stroke();
+  // AIM HEAD (Ryan, Dec 6: "make the aim mark smaller and ... the head pics of the actual player"): your pixel head, ringed in
+  // your colour, a little smaller than the old cross, standing on a dot at the exact aim point.
+  const p = proj(aim.x, aim.y), d = Math.max(6 * PX, p.s * 0.42), dot = Math.max(PX, d * 0.12);
+  b.fillStyle = col; b.fillRect(Math.round(p.x - dot / 2), Math.round(p.y - dot / 2), dot, dot);
+  const was = b.imageSmoothingEnabled; b.imageSmoothingEnabled = false;
+  b.drawImage(headIcon(PLAYERS[0]), Math.round(p.x - d / 2), Math.round(p.y - d * 1.1), Math.round(d), Math.round(d));
+  b.imageSmoothingEnabled = was;
+}
+/* HEAD ICON: a 20 × 20 pixel portrait of a pro, from the same look data as his sprite (hair, cap, band, beard, long hair,
+   skin) in a ring of his colour. Used by the aim mark and the serve menu. Cached per pro, kit and colour. */
+const headIcons = new Map();
+function headIcon(P) {
+  const key = `${P.id}|${P.cap || ""}|${P.sig || ""}`;
+  if (headIcons.has(key)) return headIcons.get(key);
+  const c = document.createElement("canvas"); c.width = c.height = 20;
+  const g = c.getContext("2d"), R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const ring = P.sig || P.ui || "#d8ee4c";
+  for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) {
+    const dd = Math.hypot(x - 9.5, y - 9.5);
+    if (dd <= 9.6) R(x, y, 1, 1, dd > 8.3 ? ring : "#0e1628");
+  }
+  const H0 = P.hair || "#3a2a1e", [hr, hrD, hrL] = HAIR[P.id] || P.hairTone || [H0, shade(H0, -0.35), shade(H0, 0.25)];
+  const L = lookOf(P), skin = P.skin || "#e1b48b";
+  if (L.long) R(5, 7, 10, 9, hrD);                                     // long hair behind the face
+  R(6, 7, 8, 8, skin); R(7, 15, 6, 1, skin); R(5, 9, 1, 3, skin); R(14, 9, 1, 3, skin);   // face, chin, ears
+  R(7, 3, 6, 1, hr); R(6, 4, 8, 3, hr); R(5, 5, 1, 4, hr); R(14, 5, 1, 4, hr);   // hair
+  if (L.curly) for (let k = 0; k < 5; k++) R(5 + 2 * k, 3 + (k % 2), 1, 1, hrL);
+  else R(8, 4, 3, 1, hrL);
+  if (L.long) { R(5, 7, 1, 8, hr); R(14, 7, 1, 8, hr); }
+  R(8, 10, 1, 1, "#1a1410"); R(11, 10, 1, 1, "#1a1410");             // eyes
+  R(9, 13, 2, 1, shade(skin, -0.3));                                   // mouth
+  if (L.beard) { R(6, 12, 8, 3, hrD); R(7, 15, 6, 1, hrD); R(9, 13, 2, 1, "#b8695a"); }
+  if (L.band) R(6, 6, 8, 1, L.band);
+  if (L.cap) {
+    const cap = P.cap || "#f2f2ef";
+    if (L.flare) { R(3, 7, 2, 2, hr); R(15, 7, 2, 2, hr); R(3, 9, 1, 2, hrL); R(16, 9, 1, 2, hrL); R(4, 6, 1, 1, hrL); R(15, 6, 1, 1, hrL); }   // curls flaring out
+    R(6, 2, 8, 1, cap); R(5, 3, 10, 4, cap); R(4, 7, 12, 1, shade(cap, -0.2));                                   // crown, brim
+  }
+  headIcons.set(key, c);
+  return c;
 }
 
-/* READY countdown before each serve, with what to do. */
-const readyEl = document.getElementById("ready"), readyBig = document.getElementById("readyBig"), readySmall = document.getElementById("readySmall");
+/* =====================================================================
+   SERVE MENU (Ryan, Dec 6: "a starting tennis racquet cute icon for selections of serve, and as I move my mouse on that, I get
+   3 extended selections of the serves ... see the descriptions of each serve and choose it"). Shown only while your quick pick
+   is open (servePickOpen: GET SET until the toss leaves the hand). Mouse: hover the racket → the three circles fan out; hover
+   one → its description; click → chosen. Touch: touch the racket, slide onto a circle, lift → chosen (or tap the racket, then
+   tap a circle). Nothing chosen = the recommended type (★). F / C / R still work. All in your colour (P.sig).
+   ===================================================================== */
+const SERVE_GLYPH = {                                    // 16-unit icons: the ball's path for each type
+  flat:  '<path d="M2 11 L13 5 M10 4 L13 5 L12 8"/>',
+  slice: '<path d="M2 12 C6 12 12 10 13 4 M10 5 L13 4 L14 7"/>',
+  kick:  '<path d="M2 4 L8 13 L13 3 M10 4 L13 3 L14 6"/>'
+};
+const SERVE_WHAT = { flat: "His fastest serve. Low, skidding bounce.", slice: "Curves sideways and stays low. Pulls the receiver wide.",
+                     kick: "High over the net, jumps up and away. The safe 2nd serve." };
+const glyphSvg = (k, col) => `<svg viewBox="0 0 16 16" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="square" shape-rendering="crispEdges">${SERVE_GLYPH[k]}</svg>`;
+function racketIcon(col) {                               // a cute 15 × 22 pixel racket: frame in your colour, strings, two eyes and a smile
+  const c = document.createElement("canvas"); c.width = 15; c.height = 22;
+  const g = c.getContext("2d"), R = (x, y, w, h, k) => { g.fillStyle = k; g.fillRect(x, y, w, h); };
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) {
+    const e = ((x - 7) / 6.6) ** 2 + ((y - 7) / 7.4) ** 2;
+    if (e <= 1) R(x, y, 1, 1, e > 0.62 ? col : (x + y) % 3 === 0 ? "#cfd6e2" : "#26324a");
+  }
+  R(5, 6, 1, 2, "#0e1628"); R(9, 6, 1, 2, "#0e1628");    // eyes
+  R(6, 10, 3, 1, "#0e1628"); R(5, 9, 1, 1, "#0e1628"); R(9, 9, 1, 1, "#0e1628");   // smile
+  R(3, 8, 1, 1, "#ff9aa8"); R(11, 8, 1, 1, "#ff9aa8");   // blush
+  R(6, 15, 3, 2, col); R(6, 17, 3, 5, "#f4f4f0"); R(6, 21, 3, 1, shade(col, -0.3));   // throat, white grip, butt cap
+  return c.toDataURL();
+}
+const SM = { el: document.getElementById("serveMenu"), racket: document.getElementById("smRacket"), tip: document.getElementById("smTip"),
+             opts: [...document.querySelectorAll("#serveMenu .sm-opt")], open: false, hot: null, drag: null, key: "", closeT: 0 };
+const capWord = c => c >= 0.95 ? "his best serve" : c >= 0.75 ? "a strong serve for him" : c >= 0.45 ? "a decent serve for him" : "one he rarely hits";
+function smOpen(on) { SM.open = on; SM.el.classList.toggle("open", on); if (!on) smHot(null); }
+function smHot(k) {
+  SM.hot = k; SM.opts.forEach(o => o.classList.toggle("hot", o.dataset.k === k));
+  if (!k) { SM.tip.hidden = true; return; }
+  const P = PLAYERS[0], no = servePick.no, kmh = Math.round(serveSpeed(0, no, k) / SERVE_FLIGHT_K * 3.6);
+  SM.tip.innerHTML = `<b>${k.toUpperCase()}${k === servePick.rec ? " ★" : ""}</b>${SERVE_WHAT[k]}<br>${P.last.charAt(0) + P.last.slice(1).toLowerCase()}: ${capWord(serveCap(0, k))} · ~${kmh} km/h`;
+  SM.tip.hidden = false;
+}
+function smChoose(k) { if (k && pickServe(k)) smSync(true); smOpen(false); }
+function smSync(force = false) {                         // every frame: show while the pick is open; redraw when something changed
+  const show = servePickOpen() && !StartFlow.isOpen();
+  if (SM.el.hidden === show) SM.el.hidden = !show;
+  if (!show) { if (SM.open) smOpen(false); SM.drag = null; return; }
+  const P = PLAYERS[0], col = P.sig || "#d8ee4c", key = `${P.id}|${col}|${servePick.kind}|${servePick.rec}|${servePick.no}`;
+  if (key === SM.key && !force) return;
+  SM.key = key; SM.el.style.setProperty("--sig", col);
+  SM.racket.querySelector("img").src = racketIcon(col);
+  SM.racket.querySelector("i").innerHTML = glyphSvg(servePick.kind, "#0e1628");
+  SM.opts.forEach(o => { const k = o.dataset.k, on = k === servePick.kind;
+    o.classList.toggle("on", on); o.innerHTML = glyphSvg(k, on ? "#0e1628" : col) + (k === servePick.rec ? '<span class="star">★</span>' : ""); });
+  if (SM.hot) smHot(SM.hot);
+}
+const smOptAt = (x, y) => { const e = document.elementFromPoint(x, y); const o = e && e.closest && e.closest(".sm-opt"); return o && SM.el.classList.contains("open") ? o.dataset.k : null; };
+SM.el.addEventListener("pointerdown", e => e.preventDefault());   // no focus, no text selection, never reaches the court
+SM.racket.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { clearTimeout(SM.closeT); smOpen(true); } });
+SM.el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") SM.closeT = setTimeout(() => smOpen(false), 300); });
+SM.el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") clearTimeout(SM.closeT); }, true);
+SM.racket.addEventListener("pointerdown", e => {
+  if (e.pointerType === "mouse") { smOpen(!SM.open); return; }
+  SM.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, wasOpen: SM.open }; smOpen(true);
+  try { SM.racket.setPointerCapture(e.pointerId); } catch (_) {}
+});
+SM.racket.addEventListener("pointermove", e => { if (SM.drag && e.pointerId === SM.drag.id) smHot(smOptAt(e.clientX, e.clientY)); });
+SM.racket.addEventListener("pointerup", e => {
+  if (!SM.drag || e.pointerId !== SM.drag.id) return;
+  const k = smOptAt(e.clientX, e.clientY), moved = Math.hypot(e.clientX - SM.drag.x, e.clientY - SM.drag.y) > 12, was = SM.drag.wasOpen;
+  SM.drag = null;
+  if (k) smChoose(k); else if (moved || was) smOpen(false);   // a plain tap leaves the fan open for a second tap
+});
+SM.racket.addEventListener("pointercancel", () => { SM.drag = null; smOpen(false); });
+SM.opts.forEach(o => {
+  o.addEventListener("pointerenter", () => smHot(o.dataset.k));
+  o.addEventListener("pointerleave", () => { if (!SM.drag) smHot(null); });
+  o.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") smHot(o.dataset.k); });
+  o.addEventListener("click", () => smChoose(o.dataset.k));
+});
+
+/* GUIDES (Ryan, Dec 6): instead of any text line during play, the first time something needs explaining the game stops and a
+   sticky note points at it (src/hud/sticky-notes.js). Each shows once per browser; Sticky.reset() in the console shows them
+   again. Not online (a note would stop only one of the two games). Words differ for touch and for keys. */
+const TOUCH = matchMedia("(pointer: coarse)");
+const toCss = p => ({ x: p.x / BW * innerWidth, y: p.y / BH * innerHeight });
+function guide(id, title, keys, touch, at) {
+  if (Sticky.seen(id)) return false;
+  input.keys.clear(); if (typeof endStick === "function" && stickOrigin) endStick();
+  return Sticky.show(id, { title, text: TOUCH.matches ? touch : keys, at });
+}
+function guideCheck() {
+  if (Sticky.isOpen() || paused || S.over || NETPLAY.on || StartFlow.isOpen() || walking()) return;
+  if (!SM.el.hidden) {
+    const r = SM.racket.getBoundingClientRect();
+    if (guide("serve-menu", "YOUR SERVE",
+      "Hover the racket: flat, slice and kick fan out. Hover one to read it and see how good he is at it, click to choose. Keys F · C · R. Nothing chosen = ★, his best.",
+      "Touch the racket, slide onto flat, slice or kick and let go. Nothing chosen = ★, his best.",
+      { x: r.left + r.width / 2, y: r.top + r.height / 2 })) return;
+    const p = proj(aim.x, aim.y);
+    if (guide("serve-aim", "YOUR AIM",
+      "Your head marks where the serve goes: arrow keys, or click the service box. The short line on the baseline is where this serve is hit from: walk there with WASD. V = first person.",
+      "Your head marks where the serve goes: tap or drag in the service box. The short line on the baseline is where this serve is hit from: walk there.",
+      toCss(p))) return;
+  }
+  if (S.server === 1 && rally && rally.serve && camMode !== "pov") {
+    const ih = Math.round(Math.min(cssH * 0.36, cssW * 0.42)), iw = Math.round(ih * 60 / 78);
+    if (guide("receive", "HIS SERVE",
+      "Watch his toss in this window. In front = flat: fast and low. Out to his side = slice: it curves. Behind his head = kick: it jumps high.",
+      "Watch his toss in this window. In front = flat: fast and low. Out to his side = slice: it curves. Behind his head = kick: it jumps high.",
+      { x: cssW - 16 - iw / 2, y: 16 + ih / 2 })) return;
+  }
+  if (routePick.isOpen() && rally && rally.shot) {
+    const st = routePick.state(), r = st.routes.find(q => q.id === st.defId) || st.routes[0];
+    if (r && guide("routes", "WHERE TO HIT",
+      "These marks are your shot routes. ← ↑ → picks one before you hit, ↓ goes back. Nothing picked = the middle one.",
+      "These marks are your shot routes. Flick up-left, up or up-right to pick one before you hit. Nothing picked = the middle one.",
+      toCss(proj(r.target.x, r.target.y, 0)))) return;
+  }
+  if (smashWindow()) {
+    const a = smashAim || { x: 0, y: sideSign(1) * 7.5 };
+    if (guide("smash", "SMASH!",
+      "A lob is coming: you look up through your own eyes. Aim with ← ↑ →, or click the court. Get under the ball.",
+      "A lob is coming: you look up through your own eyes. Flick, or tap the court, to aim. Get under the ball.",
+      toCss(proj(a.x, a.y, 0)))) return;
+  }
+}
+
+/* GET SET before each serve: the big word only (the small line under it is gone for good, Ryan Dec 6). */
+const readyEl = document.getElementById("ready"), readyBig = document.getElementById("readyBig");
 function renderReady() {
-  const positioning = nextServe && nextServe.ready && !rally, serving = rally && rally.serve;
-  if (paused || S.over || !(positioning || serving)) { readyEl.hidden = true; return; }
+  const positioning = nextServe && nextServe.ready && !rally;
+  if (paused || S.over || !positioning) { readyEl.hidden = true; return; }
   readyEl.hidden = false;
-  const no = positioning ? nextServe.no : rally.serveNo;
-  const who = S.server === 0 ? "YOUR SERVE" : `${PLAYERS[S.server].last} TO SERVE`;
-  readyBig.textContent = positioning ? "GET SET" : "";
-  // The key hints are keyboard-only: wrapped in .kb-hint, hidden on touch screens (pointer: coarse) by CSS (HQ-20261118-002).
-  const hint = S.server === 0 ? (positioning ? "WASD: YOUR SPOT · ARROWS / CLICK: AIM" : "ARROWS / CLICK: AIM · V: FIRST PERSON") : "WASD: MOVE INTO POSITION";
-  // SERVE PICK (desktop text only; the whole line is hidden on phones, where the aim cross's colour shows the type)
-  const kind = S.server === 0 ? ((rally && rally.serveKind) || servePick.kind) : null, open = kind && servePickOpen();
-  const pick = !kind ? "" : ` · <i class="sk" style="color:${SERVE_COLOR[kind]}">${kind.toUpperCase()}${kind === servePick.rec ? " ★" : ""}</i>` +
-    (open ? `<span class="kb-hint"> · F FLAT · C SLICE · R KICK (★ ${servePick.rec.toUpperCase()})</span>` : "");
-  const html = `${who} · ${no === 2 ? "2ND" : "1ST"} SERVE${pick}<span class="kb-hint"> · ${hint}</span>`;
-  if (readySmall.innerHTML !== html) readySmall.innerHTML = html;
+  readyBig.textContent = "GET SET";
 }
 
 /* Faint ground ring = Sinner's real reach (arm + racket), so you can learn your body */
@@ -3593,7 +3783,7 @@ function renderHud() {
 function labelPlayers() {
   [0, 1].forEach(i => {
     const P = PLAYERS[i];
-    document.getElementById("st" + i).style.background = P.ui || P.shirt;
+    document.getElementById("st" + i).style.background = P.sig || P.ui || P.shirt;
   });
   [["lblA", "dotA"], ["lblB", "dotB"]].forEach(([lbl, dot], i) => {   // Point buttons removed (HQ-20261118-002); null-safe
     const l = document.getElementById(lbl), d = document.getElementById(dot);
@@ -3851,7 +4041,7 @@ addEventListener("keydown", e => {
   if (e.key === "q" || e.key === "Q") { if (!e.repeat) dash(0); return; }   // Q = dash the way you're moving
   if (e.target.closest && e.target.closest("button") && e.code === "Space") return;
   if (e.code === "Space") { e.preventDefault(); if (!e.repeat) slide(0); }   // Space = slide (points now serve by themselves)
-  else if (e.key === "v" || e.key === "V") { firstPersonServe = !firstPersonServe; toast(firstPersonServe ? "FIRST-PERSON SERVE ON" : "SERVE CAM ON"); }
+  else if (e.key === "v" || e.key === "V") { firstPersonServe = !firstPersonServe; }   // no caption (Ryan, Dec 6): the camera itself shows it
   else if (NETPLAY.on) return;                            // online: no test keys
   else if (e.key === "1") manualPoint(0);                 // test keys (A and L now belong to movement)
   else if (e.key === "2") manualPoint(1);
