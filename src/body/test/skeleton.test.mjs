@@ -130,6 +130,35 @@ test("Ryan's case: Alcaraz back (right) leg folded at landing — shank drawn AF
   assert.ok(rows.some(r => Object.values(r.cams).some(c => c.shankProjM < 0.6 * sk.L.shank)));
 });
 
+/* HQ-20261207-001.PM.15 — FRAME 338 PENETRATION FLOOR (Kyle's C2 AMENDMENT, records Event 135, tightened by the PM ruling at 12:58 PM ET). PM.9's "338 = no overlap" is
+   replaced by: over the 12-point sweep (bone x0.99/1.00/1.01 x radii x0.98/1.00/1.01/1.02) the top-down thigh/shank penetration at 338 is at most PEN_FLOOR_M.
+   Penetration = radii sum - closest top-down distance between a thigh sample and a shank sample (10 samples per bone, samples within 1.6 x max(rT, rS) of the knee
+   skipped: the sampling and overlap rule of segmentsInDrawOrder); > 0 = overlap (deepest sample pair), <= 0 = no overlap (minus the margin). Where the graze overlaps it is
+   drawn THIGH over (depth gap about -49 mm, MEASURED) against the capture's calf-over: the amendment accepts that as a sub-pixel graze, and the floor is what accepts it. */
+const PEN_FLOOR_M = 0.004;   // GAME-DESIGN: worst MEASURED 3.153 mm at bone×0.99/radii×1.02 corner; px size ESTIMATED until PM.17 measures it.
+const F333_GUARD_M = 0.0074;   // GAME-DESIGN: minimum MEASURED f333 penetration over the same sweep, 7.968 mm, minus 0.5 mm, rounded DOWN to 0.1 mm (the flat 8 mm applies only if the minimum is >= 8.5 mm)
+const POS_CONTROL_RADII = 1.07;   // GAME-DESIGN: radii x1.07 puts all 12 points over the floor (MEASURED min 5.528 mm, max 14.334 mm)
+const PEN_SWEEP = [[0.99, 0.98], [0.99, 1], [0.99, 1.01], [0.99, 1.02], [1, 0.98], [1, 1], [1, 1.01], [1, 1.02], [1.01, 0.98], [1.01, 1], [1.01, 1.01], [1.01, 1.02]];   // [bone (thigh and shank), radii]
+function topDownGraze(kb, kr, k) {
+  const run = runs.find(r => r.id === "alcaraz" && /poetry/.test(r.clip) && r.mode === "direction"), sk0 = SK.skeletonFor("alcaraz");
+  const cam = SK.orthoCamera([0, -1, 0], [0, 0, 1]), L = { ...sk0.L }; L.thigh *= kb; L.shank *= kb;
+  const sk = Object.create(sk0, { L: { value: Object.freeze(L), enumerable: true } });
+  const radii = { ...sk0.radiiM, thigh: sk0.radiiM.thigh * kr, shank: sk0.radiiM.shank * kr }, rT = radii.thigh, rS = radii.shank;
+  const J = SK.solveMotion(run.m, sk, { mode: "direction" })[k].joints, K = J.rightKnee, lim = 1.6 * Math.max(rT, rS), N = 9;
+  const P = (a, b) => Array.from({ length: N + 1 }, (_, i) => a.map((v, j) => v + (b[j] - v) * i / N));
+  let closest = Infinity, over = 0;
+  for (const a of P(J.rightHip, K)) { if (Math.hypot(...a.map((v, j) => v - K[j])) < lim) continue; const qa = cam.project(a);
+    for (const b of P(K, J.rightAnkle)) { if (Math.hypot(...b.map((v, j) => v - K[j])) < lim) continue; const qb = cam.project(b);
+      const d = Math.hypot(qa.x - qb.x, qa.y - qb.y) / ((qa.s + qb.s) / 2); closest = Math.min(closest, d); if (d < rT + rS) over++; } }
+  const o = SK.segmentsInDrawOrder(J, cam, radii), names = o.order.map(x => x.name);
+  const pair = o.pairs.find(p => [p.far, p.near].includes("rightThigh") && [p.far, p.near].includes("rightShank"));
+  return { kb, kr, overlap: !!pair, pairs: over, penetrationM: (rT + rS) - closest,
+    order: pair ? (names.indexOf("rightShank") > names.indexOf("rightThigh") ? "calf over" : "thigh over") : "no overlap", gapM: pair ? (pair.far === "rightThigh" ? 1 : -1) * pair.meanDepthGap : null };
+}
+const penSweep = (k, kr0 = 1) => PEN_SWEEP.map(([kb, kr]) => topDownGraze(kb, kr * kr0, k));
+const penMm = m => (m * 1000).toFixed(3);
+const penTable = rows => rows.map(r => `bone x${r.kb} radii x${r.kr}: ${r.order}, penetration ${penMm(r.penetrationM)} mm`).join("; ");
+
 test("Ryan's case from ABOVE (r5 re-lock): on every folded frame where thigh and calf overlap top-down, the calf is drawn over the thigh unless the capture's own top-down depth puts the thigh on top (then the capture's order is kept, never forced) — no listed exception (338 retired, r5 / PM.9); Ryan's 330–334 match the capture frame by frame; per-frame result locked", () => {
   /* r4 (HQ-20261117-002.PM.1) re-lock, reason: pelvis-yaw continuity (YAW_RATE_DEG_S = 300°/s, GAME-DESIGN, same rule as
      the pitch). Before r4 the per-frame yaw search jumped δ −10 → −20 → −30 → −45 → −60° over 332–339 (up to 15° in 5.2 ms,
@@ -153,12 +182,30 @@ test("Ryan's case from ABOVE (r5 re-lock): on every folded frame where thigh and
   // Ryan's frames 330–334: same order as the capture on every frame (Kyle: 330–332 stay as the capture shows)
   const at = f => rows.find(r => r.frame === f);
   for (let f = 330; f <= 334; f++) assert.equal(at(f).cams.topDown.result, at(f).captureTopDown.result, "frame " + f + " matches the capture");
-  // 338 is no longer an exception: the capture still has the calf over (0.023 m, MEASURED) and the drawn leg no longer overlaps there, so no thigh-over is drawn against it
+  // 338 (PM.15 r1): the capture still has the calf over (0.023 m, MEASURED); the drawn leg is a sub-pixel thigh-over graze, held by PEN_FLOOR_M (penetration <= 4 mm over the 12-point sweep)
   assert.equal(at(338).captureTopDown.result, "SHANK OVER THIGH", "338: the capture's own depth puts the calf over");
-  assert.equal(at(338).cams.topDown.result, "no overlap", "338: drawn without a top-down overlap (r5); never thigh over against the capture");
-  // regression lock of the r5 top-down result, frames 325–342 (r4 listed 338 as thigh over shank; r5 = no overlap; r2 value in brackets where it changed: 325/326/334 no overlap, 333 SHANK OVER THIGH)
+  // 338 (PM.15, replaces PM.9's "no overlap"): the drawn top-down penetration is at most PEN_FLOOR_M at every point of the 12-point sweep (a sub-pixel graze; where it overlaps it is drawn thigh over)
+  { const rows = penSweep(338), bad = rows.filter(r => r.penetrationM > PEN_FLOOR_M);
+    assert.equal(rows.length, 12, `338: the sweep has ${rows.length} points, expected 12`);
+    for (const r of rows) assert.equal(r.overlap, r.pairs > 0, `bone x${r.kb} radii x${r.kr}: overlap flag of segmentsInDrawOrder agrees with the sample pairs`);
+    assert.equal(bad.length, 0, `338: ${bad.length} of ${rows.length} sweep points exceed the floor ${penMm(PEN_FLOOR_M)} mm — ${penTable(rows)}`); }
+  // regression lock of the r5 top-down result, frames 325–342 (r4 listed 338 as thigh over shank; PM.9/r5 said no overlap, superseded by PM.15: 338 is a sub-pixel thigh-over graze held by PEN_FLOOR_M; r2 value in brackets where it changed: 325/326/334 no overlap, 333 SHANK OVER THIGH)
   const expect = { 325: "thigh over shank", 326: "thigh over shank", 330: "thigh over shank", 331: "thigh over shank", 332: "thigh over shank", 333: "thigh over shank", 334: "thigh over shank" };
-  for (const r of rows) assert.equal(r.cams.topDown.result, expect[r.frame] || "no overlap", "frame " + r.frame);
+  for (const r of rows.filter(r => r.frame !== 338)) assert.equal(r.cams.topDown.result, expect[r.frame] || "no overlap", "frame " + r.frame);   // 338 is held by the penetration floor above, not by "no overlap"
+});
+
+test("338 penetration floor (PM.15): separation guard — Ryan's real f333 overlap stays well above the floor over the same 12-point sweep, so the floor cannot hide a real overlap; POSITIVE CONTROL: inflated radii x1.07 put all 12 of the 338 points over the floor", () => {
+  const real = penSweep(333), min = Math.min(...real.map(r => r.penetrationM));
+  assert.equal(real.length, 12, `f333: the sweep has ${real.length} points, expected 12`);
+  for (const r of real) assert.ok(r.overlap && r.pairs >= 1, `f333 bone x${r.kb} radii x${r.kr}: a real overlap`);
+  assert.ok(min >= F333_GUARD_M, `f333 minimum penetration ${penMm(min)} mm is below the guard ${penMm(F333_GUARD_M)} mm — ${penTable(real)}`);
+  assert.ok(F333_GUARD_M > 1.8 * PEN_FLOOR_M, "the guard sits clearly above the floor (7.4 mm vs 4 mm)");
+  // POSITIVE CONTROL (PM.15 r1, amended by Kyle): a SINGLE control, radii x1.07, must be red at 12 of 12 points (MEASURED min 5.528 mm)
+  const ctl = penSweep(338, POS_CONTROL_RADII), red = ctl.filter(r => r.penetrationM > PEN_FLOOR_M);
+  assert.equal(ctl.length, 12, `control: the sweep has ${ctl.length} points, expected 12`);
+  assert.equal(red.length, 12, `positive control: radii x${POS_CONTROL_RADII} must put 12 of 12 points over the floor (${red.length}); min ${penMm(Math.min(...ctl.map(r => r.penetrationM)))} mm`);
+  const shrunk = penSweep(333, 0.95).filter(r => !(r.penetrationM >= F333_GUARD_M));
+  assert.ok(shrunk.length >= 1, "guard control (PARTIAL: 3 of 12 points; the strong control is the 9 mm guard mutant): radii x0.95 on f333 must fall under the guard at some point (" + shrunk.length + " of 12)");
 });
 
 test("Root cause guard (r2): an airborne back leg keeps the capture's side of the hip — the knee is never swung in front of the hip by IK to an ankle the fixed bones cannot reach", () => {
