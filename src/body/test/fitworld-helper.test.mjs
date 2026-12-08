@@ -27,10 +27,10 @@ const end = side => ({ p: { x: side === "near" ? 0.37 : -0.41, y: side === "near
 function helperW(id, side, m, k, H, W = {}) { const f = m.frames[k], cap = CC.packFrame(f.joints || f.j, H, new Float64Array(CC.LEN), k), T = CC.makeTransform(), out = new Float64Array(CC.LEN);
   CC.transformFor(T, id, side, m.hand, end(side).p.x, end(side).p.y, 1); CC.toCourt(cap, T, out); return { W: CC.courtJoints(out, W, k), court: out, cap }; }
 const objOf = flat => { const o = {}; JN.forEach((n, j) => o[n] = { x: flat[3 * j], y: flat[3 * j + 1], z: flat[3 * j + 2] }); return o; };
-function fitOne(id, side, m0, k, depth, o = {}) {
+function fitOne(id, side, m0, k, depth, o = {}, playerExtra = { lefty: HAND.lefty(id) }) {   // playerExtra: the game's PLAYERS[i].lefty (or a decoy for it)
   const m = Object.create(m0, { measuredDepth: { value: depth } }), H = visHeight(HEIGHT[id]), e = end(side), f = m0.frames[k];
   const { W, court } = helperW(id, side, m0, k, H), capture = objOf(court), mo = { m, t: f.t, flip: serveFlip(id, m0), world: W, id };
-  const delta = SK.fitWorld(e.i, { id, side, heightM: HEIGHT[id], lefty: HAND.lefty(id) }, e.p, W, mo, { H, t: f.t, stateless: true, ...o });
+  const delta = SK.fitWorld(e.i, { id, side, heightM: HEIGHT[id], ...playerExtra }, e.p, W, mo, { H, t: f.t, stateless: true, ...o });
   return { W, capture, delta, H, e, f };
 }
 // PM.12's mirrorClip frame solved on its own (hand L = the lefty's own hand) on the same bones, turned to court by the court end only
@@ -67,20 +67,59 @@ test("double-flip guard: flipAt on helper-space W throws DOUBLE_FLIP with the pl
   assert.equal(flipCalls, 0, "fitWorld called flipAt " + flipCalls + " times");
 });
 
-test("PM.11 name join on PM.12's mirrored Alcaraz f333 (Shelton, Tien, Nadal; both modes, both ends): same-name drawn vs capture <= 1e-9 m; the game's convention is 0.2092 m (knees) / 0.4903 m (wrists) apart per body height", () => {
-  // the game convention (poseToWorld x flipAt = -1: x negated, the CLIP's names kept) vs the helper's capture, one body height (H = 1): the player-artist's MEASURED gaps
-  const k = 333, f = POETRY.frames[k], cap = CC.packFrame(f.joints || f.j, 1, new Float64Array(CC.LEN), k), T = CC.makeTransform(), hel = new Float64Array(CC.LEN);
-  CC.transformFor(T, "shelton", "near", "R", 0, 0, 1); CC.toCourt(cap, T, hel);
-  const g = (A, n, neg) => ({ x: (neg ? -1 : 1) * A[3 * CC.INDEX[n]], y: A[3 * CC.INDEX[n] + (neg ? 2 : 1)], z: A[3 * CC.INDEX[n] + (neg ? 1 : 2)] });
-  assert.equal(d3(g(hel, "leftKnee"), g(cap, "leftKnee", true)).toFixed(4), "0.2092"); assert.equal(d3(g(hel, "leftWrist"), g(cap, "leftWrist", true)).toFixed(4), "0.4903");
-  for (const id of LEFTIES) for (const side of ["near", "far"]) for (const depth of [true, false]) {
-    const { W, capture } = (() => { const H = visHeight(HEIGHT[id]), h = helperW(id, side, POETRY, k, H); return { W: h.W, capture: objOf(h.court) }; })();
-    for (const n of JN) assert.ok(d3(W[n], capture[n]) <= 1e-9, `${id} ${side}: drawn W ${n} is the capture's ${n}`);
-    const fit = fitOne(id, side, POETRY, k, depth), ref = reference(id, side, POETRY, k, depth);
-    let worst = 0, moved = 0; for (const n in ref) { worst = Math.max(worst, d3(fit.W[n], ref[n])); moved = Math.max(moved, d3(fit.W[n], fit.capture[n])); }
-    assert.ok(worst <= 1e-9, `${id} ${side} ${depth ? "direction" : "image"}: fitted same-name vs the PM.12 solve ${worst} m`);
-    assert.ok(moved > 1e-3, "the fit is not a no-op (" + moved + " m)");
-    assert.ok(d3(fit.W.leftKnee, ref.rightKnee) > 0.05, "the partner (other leg) is far: the join compares the same leg"); }
+// ---- r1: POST-FIT name join. The capture's own joint for the PLAYER's left knee is the clip's RIGHT-hand-side knee mirrored, built here from the raw clip, NOT from toCourt
+// (a swap bug inside toCourt would otherwise be on both sides of the comparison). residual(n) = |fitted n - expected n|; other(n) = |fitted n - expected partner(n)|.
+function expectedCapture(id, side, m0, k, H) {   // the player's own-anatomy capture in court metres, from the raw clip: mirrored for a clip of the other hand (swap names, x -> -x), then the court end
+  const J = m0.frames[k].joints || m0.frames[k].j, mir = (m0.hand === "L") !== HAND.lefty(id), e = end(side), out = {};
+  for (const n of JN) { const v = J[mir ? swap(n) : n], lx = (mir ? -v.x : v.x) * H; out[n] = { x: e.p.x + lx * e.near, y: e.p.y + v.z * H * e.near, z: v.y * H }; }
+  return out; }
+const JOIN_SET = ["leftShoulder", "rightShoulder", "leftElbow", "rightElbow", "leftWrist", "rightWrist", "leftHip", "rightHip", "leftKnee", "rightKnee", "leftAnkle", "rightAnkle", "leftToe", "rightToe"];
+const LEG_WRIST = ["leftKnee", "rightKnee", "leftWrist", "rightWrist", "leftAnkle", "rightAnkle"];
+const RESID_MARGIN_M = 0.001;   // GAME-DESIGN: 1 mm, the same bound as the toe-symmetry test. The lefty's solve is the exact mirror of the same-bones right-hander's (PM.12/PM.18, 1e-9 m), so the baseline is met
+                                // to float accuracy; 1 mm is far below the measured same-name residuals (0.1-0.5 m) and the gap to the other leg (>= 0.04 m even at the closest joint), so it cannot hide a swap.
+// own-hand baseline: the SAME bones, the plain (unmirrored) clip, solved as a right-hander (hand R) straight through solveFrame: per-joint max same-name residual over every frame.
+// The lefty's joint n is the mirror image of the plain solve's joint partner(n), so his residual at n is compared with the baseline's at partner(n).
+function baseline(id, depth) { const H = visHeight(HEIGHT[id]), sk = SK.scaledSkeleton(SK.fitSkeletonOf(id), H), mx = {};
+  POETRY.frames.forEach((f, k) => { const J = f.joints || f.j, loc = {}; for (const n in J) loc[n] = [J[n].x * H, J[n].y * H, J[n].z * H];
+    const r = SK.solveFrame(loc, sk, { mode: depth ? "direction" : "image", groundY: 0, prev: null, t: f.t, hand: "R" });
+    for (const n of JOIN_SET) { const q = r.joints[n], c = loc[n], d = Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]); mx[n] = Math.max(mx[n] || 0, d); } });
+  return mx; }
+function postFit(id, side, depth, expect) {   // every frame: per-joint same/other residuals, and the frame sums over the 14 joints
+  const H = visHeight(HEIGHT[id]), st = {}; let sumBad = 0, minGap = Infinity, f333 = {};
+  for (let k = 0; k < POETRY.frames.length; k++) { const fit = fitOne(id, side, POETRY, k, depth), exp = expectedCapture(id, side, POETRY, k, H); let sS = 0, sO = 0;
+    for (const n of JOIN_SET) { const same = d3(fit.W[n], exp[n]), other = d3(fit.W[n], exp[swap(n)]), q = st[n] || (st[n] = { max: 0, min: Infinity, omax: 0, omin: Infinity });
+      q.max = Math.max(q.max, same); q.min = Math.min(q.min, same); q.omax = Math.max(q.omax, other); q.omin = Math.min(q.omin, other); sS += same; sO += other; if (k === 333) f333[n] = { same, other }; }
+    if (!(sS < sO)) sumBad++; minGap = Math.min(minGap, sO - sS); }
+  return { st, sumBad, minGap, f333 }; }
+const POSTFIT = {};   // id -> side|depth -> result, printed by REPORT_RESIDUALS=1
+test("PM.11 name join, POST-FIT, on mirrored Alcaraz (Shelton, Tien, Nadal; both modes, both ends, EVERY frame): the fitted joint is nearer its own-name capture joint than the other leg's, and no worse than the same-bones own-hand baseline + 1 mm", () => {
+  assert.equal(CC.mirrorFor("shelton", "R"), true);
+  for (const id of LEFTIES) for (const depth of [true, false]) { const base = baseline(id, depth);
+    for (const side of ["near", "far"]) { const r = postFit(id, side, depth); POSTFIT[[id, side, depth].join("|")] = r;
+      for (const n of JOIN_SET) assert.ok(r.st[n].max <= base[swap(n)] + RESID_MARGIN_M, `${id} ${side} ${depth ? "direction" : "image"} ${n}: same-name residual max ${r.st[n].max.toFixed(4)} m vs own-hand baseline (the plain clip's ${swap(n)}, which is this joint's mirror image) ${base[swap(n)].toFixed(4)} m + 1 mm`);
+      assert.equal(r.sumBad, 0, `${id} ${side} ${depth ? "direction" : "image"}: ${r.sumBad} frames where the same-name total over the 14 joints is not below the other-leg total`);
+      assert.ok(r.minGap > 1, `${id}: smallest per-frame total gap other - same ${r.minGap.toFixed(3)} m (> 1 m)`);
+      for (const n of LEG_WRIST) assert.ok(r.f333[n].same < r.f333[n].other, `${id} ${side} f333 ${n}: same ${r.f333[n].same.toFixed(4)} < other ${r.f333[n].other.toFixed(4)}`); } }
+  if (process.env.REPORT_RESIDUALS) for (const k in POSTFIT) { const r = POSTFIT[k]; console.log("RESID " + k + " sumBad " + r.sumBad + " minGap " + r.minGap.toFixed(4) + " " + JOIN_SET.map(n => n + " same[" + r.st[n].min.toFixed(4) + "," + r.st[n].max.toFixed(4) + "] other[" + r.st[n].omin.toFixed(4) + "," + r.st[n].omax.toFixed(4) + "]" + (r.f333[n] ? "" : "")).join(" ") + " f333 " + LEG_WRIST.map(n => n + " " + r.f333[n].same.toFixed(4) + "/" + r.f333[n].other.toFixed(4)).join(" ")); }
+});
+
+test("hand comes from HANDEDNESS.lefty(id), never from player.lefty: decoy players (lefty reversed, or missing) fit exactly as the true player, 22 pros, poetry + own clips, both modes; the hand matters on these frames", () => {
+  const ids = HAND.ids, clipsOf = id => [["first", POETRY], ...Object.keys(MOT[id]).map(c => [c, MOT[id][c]])];
+  let n = 0, sens = {};   // sens: per id, the largest change of a solve from hand R to hand L (the positive control: the decoy test could see a hand error)
+  for (const id of ids) for (const [name, m0] of id === "alcaraz" ? clipsOf(id).slice(1) : clipsOf(id)) {   // alcaraz's own first serve IS the poetry clip
+    const side = "near", step = m0 === POETRY ? 2 : 6;
+    for (const depth of [true, false]) for (let k = 0; k < m0.frames.length; k += step) {
+      const want = fitOne(id, side, m0, k, depth, {}, { lefty: HAND.lefty(id) }).W;
+      for (const decoy of [{ lefty: !HAND.lefty(id) }, {}]) {   // reversed, and the property missing
+        const got = fitOne(id, side, m0, k, depth, {}, decoy).W;
+        for (const j of JN) { const d = d3(got[j], want[j]); assert.ok(d <= 1e-9, `${id} ${name} f${k} ${depth ? "direction" : "image"} decoy ${JSON.stringify(decoy)}: ${j} moved ${d} m (the hand came from player.lefty)`); } n++; } } }
+  assert.ok(n > 10000, "fits compared: " + n);
+  for (const id of ids) { const H = visHeight(HEIGHT[id]), sk = SK.scaledSkeleton(SK.fitSkeletonOf(id), H); let mx = 0;
+    for (let k = 0; k < POETRY.frames.length; k++) { const f = POETRY.frames[k], J = f.joints || f.j, loc = {}; for (const q in J) loc[q] = [J[q].x * H, J[q].y * H, J[q].z * H];
+      const a = SK.solveFrame(loc, sk, { mode: "direction", groundY: 0, prev: null, t: f.t, hand: "R" }).joints, b = SK.solveFrame(loc, sk, { mode: "direction", groundY: 0, prev: null, t: f.t, hand: "L" }).joints;
+      for (const q in a) if (a[q] && b[q]) mx = Math.max(mx, Math.hypot(a[q][0] - b[q][0], a[q][1] - b[q][1], a[q][2] - b[q][2])); }
+    sens[id] = mx; }
+  for (const id of ids) assert.ok(sens[id] > 1e-3, `${id}: solving the poetry frames with the wrong hand changes a joint by ${sens[id]} m (positive control: > 1 mm)`);
 });
 
 test("mirrored poetry on the 3 lefties, EVERY frame, both modes, both ends: fitWorld = PM.12's mirrored solve with the lefty's own hand (<= 1e-9 m, every solved joint)", () => {
