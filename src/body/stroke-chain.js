@@ -35,6 +35,36 @@
   const SEGT = root.BodySegments || (typeof require === "function" ? require("./segment-table.js") : null);
   if (!SEGT || !SEGT.STROKE) throw new Error("stroke-chain.js: src/body/segment-table.js (BodySegments) must load first");
   const W = { shoulderZ: SEGT.STROKE.shoulderZ, hipZ: SEGT.STROKE.hipZ, kneeZ: SEGT.STROKE.kneeZ, ankleZ: SEGT.STROKE.ankleZ, upperArm: SEGT.STROKE.upperArm, forearm: 0.146, hand: 0.108, foot: 0.152 };
+  /* PER-PRO BONES (HQ-20261207-001.PM.3 r2, Racket Coach finding 1). Until r2 every pro swung with the same Winter fractions above
+     (W x H), so the per-pro skeleton never reached the stroke: upperArm, trunk, thigh and shank were already the table's values and
+     forearm 0.146 / foot 0.152 were the same for all 22. Now pose() takes opt.id and uses THAT pro's bone fractions, read from the
+     one runtime skeleton (skeleton.js resolveSkeleton, the segment overrides step): fraction = L[bone] / heightM, applied to the
+     H the caller passes (the match passes visHeight, so the body and the sprite stay one size). Bones: upperArm, forearm, trunk,
+     thigh, shank (levels: kneeZ = ankleZ + shank, hipZ = kneeZ + thigh, shoulderZ = hipZ + trunk), foot (ankle -> toe landmark).
+     Built once per pro on its first use and frozen (reading it allocates nothing); a missing pro or bone throws; no fallback to W.
+     Kept generic (labelled): ankleZ 0.039 H (SOURCED), shoulder 0.24 H and hip 0.19 H spacing, grip 0.045 H from the wrist (ESTIMATED;
+     shoulder width stays at main's value, Kyle Dec 8 2026). */
+  const BODY_KEYS = Object.freeze(["upperArm", "forearm", "trunk", "thigh", "shank", "foot"]);
+  const BODIES = Object.create(null);
+  class StrokeChainError extends Error { constructor(code, msg) { super(msg); this.name = "StrokeChainError"; this.code = code; } }
+  function skeletonOfPro(id) {
+    const BS = root.BodySkeleton || (typeof require === "function" ? require("./skeleton.js") : null);
+    if (!BS) throw new StrokeChainError("NO_SKELETON", "stroke-chain.js: src/body/skeleton.js (BodySkeleton) must load first");
+    const sk = BS.skeletonFor(id); if (sk) return sk;
+    const GP = root.GalleryPose || (typeof require === "function" ? require("./gallery-pose.js") : null);
+    if (GP && GP.registeredIds().indexOf(id) >= 0) return GP.skeletonOf(id);
+    throw new StrokeChainError("NO_BODY", "stroke-chain.js: no skeleton for pro " + JSON.stringify(id) + " (neither skeleton.js SKELETONS nor the GalleryPose registry); no fallback");
+  }
+  function bodyOf(id) {
+    const hit = BODIES[id]; if (hit) return hit;
+    if (typeof id !== "string" || !id) throw new StrokeChainError("NO_ID", "StrokeChain.pose: opt.id (the pro) is required; no default body");
+    const sk = skeletonOfPro(id), H = sk.heightM;
+    if (!(H > 0)) throw new StrokeChainError("BAD_BODY", "stroke-chain.js: " + id + " has no heightM");
+    const f = {};
+    for (const k of BODY_KEYS) { const x = sk.L[k] / H; if (!(x > 0 && x < 1)) throw new StrokeChainError("MISSING_KEY", "stroke-chain.js: " + id + " bone " + k + " missing or out of range (" + sk.L[k] + ")"); f[k] = x; }
+    f.ankleZ = W.ankleZ; f.kneeZ = f.ankleZ + f.shank; f.hipZ = f.kneeZ + f.thigh; f.shoulderZ = f.hipZ + f.trunk; f.id = id; f.heightM = H;
+    return (BODIES[id] = Object.freeze(f));
+  }
   const EST = { shoulderW: 0.24, hipW: 0.19, gripFromWrist: 0.045 };                                                                    // ESTIMATED
   const LIM = { sep: 30, pelvisFeet: 45, kneeMax: 137, elbowMax: 145 };                                                                // joints.json (thorax axial ±30 SOURCED; pelvis ±45 ESTIMATED)
 
@@ -274,7 +304,7 @@
                                               yaw: cr(P[0][f].yaw, P[1][f].yaw, P[2][f].yaw, P[3][f].yaw, u), heel: clamp(cr(P[0][f].heel, P[1][f].heel, P[2][f].heel, P[3][f].heel, u), 0, 1) };
     out.zf = clamp(out.zf, 0, 1); out.thr = clamp(out.thr, 0, 1); out.two = clamp(out.two, 0, 1);
     // elbow swivels: each control key solved on its own, angles unwrapped against the segment's start key, then splined
-    const opt = { H: (ctx.s || 1) * 1.85, zc: ctx.zc, hand: 1 };
+    const opt = { id: ctx.id, H: (ctx.s || 1) * 1.85, zc: ctx.zc, hand: 1 };   // ctx.id: the pro (required, r2): each key's elbow bend is solved on HIS bones
     // ELBOW BENDS: each control key's arm is solved on its own and its bend direction (shoulder→hand line → elbow, in the
     // thorax frame) is kept. pose() turns the four into angles round THIS frame's shoulder→hand line, measured from key 1,
     // unwraps and splines them. No fixed reference axis, so no pose of the hand can make the elbow side flip.
@@ -345,22 +375,23 @@
   const flexDeg = (A, B, C) => 180 - Math.acos(clamp(dot(norm(sub(A, B)), norm(sub(C, B))), -1, 1)) / D2R;
 
   /* ---------- the pose ----------
-     opts: { H (m), zc (contact height m), sliceEnd, hand: +1 right-handed / −1 left-handed } → joints in LOCAL metres with
+     opts: { id (the pro, required), H (m, required), zc (contact height m), sliceEnd, hand: +1 right-handed / −1 left-handed } → joints in LOCAL metres with
      ANATOMICAL names (a left-hander's racket arm is his left), racket {g, u, n}, angles, act (muscle activation 0..1). */
   function pose(param, opt) {
-    const H = opt.H || 1.85, s = H / 1.85, zc = opt.zc ?? 1.0, hs = opt.hand || 1;
+    if (!(opt && opt.H > 0)) throw new StrokeChainError("NO_H", "StrokeChain.pose: opt.H is required; no default height");
+    const B = bodyOf(opt.id), H = opt.H, s = H / 1.85, zc = opt.zc ?? 1.0, hs = opt.hand || 1;   // B: this pro's bone fractions (frozen, no allocation)
     const q = param;
     // pelvis and thorax yaw, with the hard limit on the thorax vs pelvis twist
     const pY = q.pY, tY = clamp(q.tY, pY - LIM.sep, pY + LIM.sep);
     const fyaw = (q.fL.yaw + q.fR.yaw) / 2, pYc = clamp(pY, fyaw - LIM.pelvisFeet, fyaw + LIM.pelvisFeet);
     const pf = fwdOf(pYc), pr = rightOf(pYc), tf = fwdOf(tY), trR = rightOf(tY);
     // feet → ankles (heel up raises the ankle a little and points the foot down)
-    const ankH = W.ankleZ * H;
+    const ankH = B.ankleZ * H;
     const foot = f => { const yaw = f.yaw; return { a: v(f.x * s, f.y * s, ankH + 0.06 * s * f.heel), dir: fwdOf(yaw), heel: f.heel }; };
     const FL = foot(q.fL), FR = foot(q.fR);
     // pelvis height: wanted (drop) but never higher than both legs can reach
-    const thigh = (W.hipZ - W.kneeZ) * H, shank = (W.kneeZ - W.ankleZ) * H, hipHalf = EST.hipW * H / 2;
-    const P0 = v(q.sx * s, q.sy * s, W.hipZ * H - q.drop * H);
+    const thigh = B.thigh * H, shank = B.shank * H, hipHalf = EST.hipW * H / 2;
+    const P0 = v(q.sx * s, q.sy * s, B.hipZ * H - q.drop * H);
     const hipL0 = add(P0, mul(pr, -hipHalf)), hipR0 = add(P0, mul(pr, hipHalf));
     const maxZ = (hip, an) => { const dxy = Math.hypot(hip.x - an.a.x, hip.y - an.a.y), Lm = (thigh + shank) * 0.995; return an.a.z + Math.sqrt(Math.max(0, Lm * Lm - dxy * dxy)); };
     const pz = Math.min(P0.z, maxZ(hipL0, FL), maxZ(hipR0, FR));
@@ -368,7 +399,7 @@
     // trunk: lean forward along the thorax facing, tilt sideways (racket shoulder lower for + tilt)
     const lean = q.lean * D2R, tilt = q.tilt * D2R, up = v(0, 0, 1);
     const spine = norm(add(mul(add(mul(up, Math.cos(lean)), mul(tf, Math.sin(lean))), Math.cos(tilt)), mul(trR, Math.sin(tilt))));
-    const trunkL = (W.shoulderZ - W.hipZ) * H;
+    const trunkL = B.trunk * H;
     const S = add(P, mul(spine, trunkL));
     let ax = sub(trR, mul(spine, dot(trR, spine))); ax = norm(ax);
     const shHalf = EST.shoulderW * H / 2, shR = add(S, mul(ax, shHalf)), shL = add(S, mul(ax, -shHalf));
@@ -394,7 +425,7 @@
       const e = clamp(Math.min(t + 0.05 * H, trunkL + 0.03 * H - t) / (0.05 * H), 0, 1), ew = e * e * (3 - 2 * e);   // eased at the trunk's ends
       return add(T, mul(add(mul(ax, (a1 - a) * ra), mul(chestF, (b1 - b) * rb)), ew)); };
     const gT = handOut(keepOut(shR, v(q.hand.x * s, q.hand.y * s, q.hand.z), 0.40 * s));   // hand.z is already metres (resolved in sample)
-    const L1 = W.upperArm * H, L2 = W.forearm * H + EST.gripFromWrist * H;
+    const L1 = B.upperArm * H, L2 = B.forearm * H + EST.gripFromWrist * H;
     /* ELBOW SWIVEL. The elbow's direction around the shoulder→hand line is an ANGLE measured from a frame built on a
        direction the arm never points (into the chest, behind its midline). That frame is continuous for every reachable
        hand, so the elbow can only turn smoothly: no flips. Each key's pole sets its angle; the angles are splined. */
@@ -473,7 +504,7 @@
     const wristOf = (el, hand) => add(hand, mul(norm(sub(el, hand)), EST.gripFromWrist * H));
     const J = {
       pelvis: P, hipL, hipR, kneeL: LL.mid, kneeR: LR.mid, ankleL: LL.end, ankleR: LR.end,
-      toeL: add(LL.end, add(mul(FL.dir, W.foot * H * 0.72), v(0, 0, -FL.heel * 0.04 * s))), toeR: add(LR.end, add(mul(FR.dir, W.foot * H * 0.72), v(0, 0, -FR.heel * 0.04 * s))),
+      toeL: add(LL.end, add(mul(FL.dir, B.foot * H), v(0, 0, -FL.heel * 0.04 * s))), toeR: add(LR.end, add(mul(FR.dir, B.foot * H), v(0, 0, -FR.heel * 0.04 * s))),
       shoulderMid: S, shoulderR: shR, shoulderL: shL, elbowR: AR.mid, elbowL: AF.mid, wristR: wristOf(AR.mid, g), wristL: wristOf(AF.mid, AF.end), handR: g, handL: AF.end,
       neck, head: headC,
     };
@@ -510,5 +541,5 @@
     return o;
   }
 
-  root.StrokeChain = { API: 1, keysFor, sample, resolveZ, mix, pose, activation, CHAIN, KINDS: Object.keys(KINDS).concat(["slice", "fhSlice"]), LIM, W, EST, flexDeg };
+  root.StrokeChain = { API: 2, keysFor, sample, resolveZ, mix, pose, bodyOf, BODY_KEYS, StrokeChainError, activation, CHAIN, KINDS: Object.keys(KINDS).concat(["slice", "fhSlice"]), LIM, W, EST, flexDeg };
 })(typeof window !== "undefined" ? window : globalThis);

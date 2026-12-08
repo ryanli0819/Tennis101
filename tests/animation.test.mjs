@@ -114,6 +114,31 @@ test("stroke chain: its levels and upper arm are the table's (kneeZ 0.285, hipZ 
   assert.equal(SC.W.kneeZ - SC.W.ankleZ, 0.285 - 0.039); assert.equal(SEG.STROKE.upperArm, SEG.fractionsOf("sinner").upperArm);
 });
 
+test("stroke chain r2: every pro swings on HIS bones (StrokeChain.bodyOf = runtime skeleton L / heightM for upperArm, forearm, trunk, thigh, shank, foot), frozen and built once, for all 22", () => {
+  assert.deepEqual([...SC.BODY_KEYS], ["upperArm", "forearm", "trunk", "thigh", "shank", "foot"]);
+  for (const id of ALL) { const b = SC.bodyOf(id), sk = skOf(id);
+    for (const k of SC.BODY_KEYS) assert.ok(Math.abs(b[k] - sk.L[k] / sk.heightM) < 1e-12, id + "." + k);
+    assert.ok(Math.abs(b.kneeZ - (0.039 + b.shank)) < 1e-12 && Math.abs(b.hipZ - (b.kneeZ + b.thigh)) < 1e-12 && Math.abs(b.shoulderZ - (b.hipZ + b.trunk)) < 1e-12, id + " levels");
+    assert.ok(Object.isFrozen(b) && SC.bodyOf(id) === b, id + " frozen, same object every call"); }
+  assert.notEqual(SC.bodyOf("sinner").forearm, SC.bodyOf("tien").forearm, "per-pro, not one generic body");
+});
+
+test("stroke chain r2: the posed bones are the pro's lengths x H (upper arm, forearm + grip, thigh, shank, trunk, ankle->toe) for a right- and a left-hander; no pro / no H throws, no fallback", () => {
+  for (const [id, hs] of [["sinner", 1], ["tien", -1], ["fils", 1]]) { const b = SC.bodyOf(id), H = 1.88 + (b.heightM - 1.88) * 2, zc = 1, keys = SC.keysFor("fh", { sliceEnd: 4.5 });
+    for (const tau of [-0.5, -0.2, 0, 0.1]) { const F = SC.pose(SC.sample(keys, tau, { id, zc, s: H / 1.85 }), { id, H, zc, hand: hs }), J = F.J, d = (a, c) => Math.hypot(a.x - c.x, a.y - c.y, a.z - c.z);
+      for (const sd of ["L", "R"]) { assert.ok(Math.abs(d(J["shoulder" + sd], J["elbow" + sd]) - b.upperArm * H) < 1e-9, id + " upper arm " + sd);
+        assert.ok(Math.abs(d(J["elbow" + sd], J["hand" + sd]) - (b.forearm + SC.EST.gripFromWrist) * H) < 1e-9, id + " forearm " + sd);
+        assert.ok(Math.abs(d(J["hip" + sd], J["knee" + sd]) - b.thigh * H) < 1e-9 && Math.abs(d(J["knee" + sd], J["ankle" + sd]) - b.shank * H) < 1e-9, id + " leg " + sd);
+        assert.ok(Math.abs(Math.hypot(J["toe" + sd].x - J["ankle" + sd].x, J["toe" + sd].y - J["ankle" + sd].y) - b.foot * H) < 1e-9, id + " foot (horizontal ankle->toe) " + sd); }
+      assert.ok(Math.abs(d(J.pelvis, J.shoulderMid) - b.trunk * H) < 1e-9, id + " trunk");
+      assert.ok(F.angles.elbowR <= SC.LIM.elbowMax + 1e-9 && F.angles.elbowL <= SC.LIM.elbowMax + 1e-9 && F.angles.kneeL <= SC.LIM.kneeMax && F.angles.kneeR <= SC.LIM.kneeMax, id + " limits"); } }
+  const keys = SC.keysFor("fh", { sliceEnd: 4.5 }), q = SC.sample(keys, 0, { id: "sinner", zc: 1, s: 1 });
+  assert.throws(() => SC.pose(q, { H: 1.9, zc: 1, hand: 1 }), e => e.code === "NO_ID");
+  assert.throws(() => SC.pose(q, { id: "sinner", zc: 1, hand: 1 }), e => e.code === "NO_H");
+  assert.throws(() => SC.pose(q, { id: "nobody", H: 1.9, zc: 1, hand: 1 }), e => e.code === "NO_BODY");
+  assert.throws(() => SC.sample(keys, 0, { zc: 1, s: 1 }), e => e.code === "NO_ID");
+});
+
 test("walk-on: every pro's figure levels come from the table; figure-to-camera gap |EYE x H - figure eye level| <= 0.10 m for all 22 (EYE 0.94 GAME-DESIGN, eye level SOURCED)", () => {
   const src = readFileSync(rel("src/walkon/walkon.js"), "utf8"); const EYE = +src.match(/const EYE = ([0-9.]+)/)[1]; assert.equal(EYE, 0.94);
   for (const id of ALL) { const w = SEG.walkOf(id), H = SEG.heightOf(id); assert.ok(Math.abs(EYE - w.eye) * H <= 0.10, id + " gap " + Math.abs(EYE - w.eye) * H);
