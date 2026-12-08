@@ -300,7 +300,12 @@
   const yawOf = s => Math.PI * (1 - s);
 
   /* ---------- the pose ---------- */
-  function build(c, t, u, mode) {
+  /* t and u (doubles) reach buildArgs through the preallocated Float64Array ARG: build is far too big for TurboFan to inline into pose (--trace-turbo-inlining: "Cannot consider build for inlining (reason: 5)"),
+     and a double passed to a non-inlined call is boxed, i.e. one HeapNumber per call (HQ-20261207-001.PM.7: 3.9 MB over 600k pose() calls in the gallery-skeletons test context). */
+  const ARG = new Float64Array(2);
+  function build(c, t, u, mode) { ARG[0] = t; ARG[1] = u; return buildArgs(c, mode); }
+  function buildArgs(c, mode) {
+    const t = ARG[0]; let u = ARG[1];
     const L = c.L, out = c.out, sg = c.sigma, P = c.P, sf = -sg, sides = c.sides, ld = c.loaded, fr = c.free;
     u = u < 0 ? 0 : u > 1 ? 1 : u;
     // smoothstep progress per part, inlined (a double passed to / returned from a non-inlined call is boxed = an allocation)
@@ -364,7 +369,8 @@
     const mode = modeOf(poseId);
     if (mode < 0) throw unknownPose(poseId);
     const c = contextFor(playerId);
-    return build(c, +t || 0, t01 == null ? 1 : t01, mode);
+    ARG[0] = +t || 0; ARG[1] = t01 == null ? 1 : t01;
+    return buildArgs(c, mode);
   }
   function turn(t01, playerId) { contextFor(playerId); return yawOf(smooth01(t01)); }
   /* Inverse of turn(): t01 for a pelvis yaw in the same convention (π = back to the camera, 0 = facing).
