@@ -543,9 +543,19 @@
         // HQ-20261207-001.PM.3: lying flat at the captured heading breaks the ankle limit (the longer SOURCED shank puts the ankle
         // nearer the court) -> keep the toe ON the court at the same height and turn the foot about the vertical, by the smallest
         // angle (2-degree steps, up to 90 deg either way) that puts the ankle inside its limit. Only if none exists is it left and logged.
-        const az0 = Math.atan2(f[2], f[0]); let put = null;
-        for (let st = 1; st <= 45 && !put; st++) for (const sg of [1, -1]) { const az = az0 + sg * st * 2 * D2R, d2 = [Math.cos(az) * hm, dy, Math.sin(az) * hm], a2 = angBetween(sub(A, K), d2);
-          if (a2 >= rA[0] - 1e-9 && a2 <= rA[1] + 1e-9) { put = d2; toeTurnDeg[side] = sg * st * 2; break; } }
+        // HQ-20261207-001.PM.18: when BOTH turns of the same size fit, the choice must not depend on which way x points (a mirrored capture
+        // has az -> PI - az, so "try +turn first" picked a different foot for a left-hander's mirror than for the right-hander: up to 0.24 m
+        // at a toe, MEASURED). The tie now goes to the turn that leaves the ankle deeper inside its limit (margin to the nearer end of the
+        // SOURCED shank-foot range), then to the turn whose toe points more forward (+z), then outward (toward the foot's own side).
+        // All three are mirror-invariant (angles, z and the side swap with the mirror). GAME-DESIGN tie order; the step size is unchanged.
+        const az0 = Math.atan2(f[2], f[0]), out = side === "left" ? -1 : 1; let put = null;
+        for (let st = 1; st <= 45 && !put; st++) { let best = null, bm = -Infinity, bsg = 0;
+          for (const sg of [1, -1]) { const az = az0 + sg * st * 2 * D2R, d2 = [Math.cos(az) * hm, dy, Math.sin(az) * hm], a2 = angBetween(sub(A, K), d2);
+            if (!(a2 >= rA[0] - 1e-9 && a2 <= rA[1] + 1e-9)) continue;
+            const m = Math.min(a2 - rA[0], rA[1] - a2);
+            const better = !best || m > bm + 1e-9 || (Math.abs(m - bm) <= 1e-9 && (d2[2] > best[2] + 1e-12 || (Math.abs(d2[2] - best[2]) <= 1e-12 && d2[0] * out > best[0] * out)));
+            if (better) { best = d2; bm = m; bsg = sg; } }
+          if (best) { put = best; toeTurnDeg[side] = bsg * st * 2; } }
         if (put) J[side + "Toe"] = add(A, mul(put, L.foot)); else toeBelow[side] = opts.groundY - T0[1]; } }
     const smL = [sm[0], sm[1] + lift, sm[2]], cL = [c[0], c[1] + lift, c[2]];
     // how far the skeleton moved each joint from the capture (MEASURED): 3D (if captured z) and image-plane
