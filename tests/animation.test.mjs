@@ -15,14 +15,14 @@ const GS = require("../src/body/gallery-skeletons.js");
 const HAND = require("../src/players/handedness.js");
 require("../src/body/stroke-chain.js"); const SC = globalThis.StrokeChain;
 const W = require("../src/walkon/walkon.js");
-const PIN = "0187dbf9aab258c597ba568fe52f56bfb57ad3152546756cf60b83510b36eeba";
+const PIN = "aed9d570e98610084cc4cd32d08b01561def0673ec5bf53e5ccf39ba0645d7a5";
 const ALL = [...Object.keys(BS.SKELETONS), ...GS.order];
 GP._internal.clearRegistry(); GP.registerSkeletons(GS.source, GS.entries);
 const skOf = id => BS.skeletonFor(id) || GP.skeletonOf(id);
 const baseOf = id => BS.SKELETONS[id] || GS.entries[id];
 const D2R = Math.PI / 180;
 
-test("ratio table: segment-ratios.json is RD's table r3 (sha256 pinned), the browser copy is byte-identical, a one-byte change throws", () => {
+test("ratio table: segment-ratios.json is RD's table r4 (sha256 pinned), the browser copy is byte-identical, a one-byte change throws", () => {
   const raw = readFileSync(rel("datasets/anatomy/segment-ratios.json"));
   assert.equal(createHash("sha256").update(raw).digest("hex"), PIN);
   assert.equal(SEG.TABLE_SHA256, PIN); assert.equal(SEG.sha256, PIN);
@@ -34,7 +34,7 @@ test("ratio table: segment-ratios.json is RD's table r3 (sha256 pinned), the bro
   assert.throws(() => SEG.build(""), e => e.code === "NO_TABLE");
 });
 
-test("ratio table r3 values re-asserted: headNeck 0.0906 (ESTIMATED), trunk 0.288, thigh 0.245, shank 0.246, upperArm 0.186 (SOURCED Winter 2009 Fig 4.1) for all 22 pros", () => {
+test("ratio table r4 values re-asserted: headNeck 0.0906 (ESTIMATED), trunk 0.288, thigh 0.245, shank 0.246, upperArm 0.186 (SOURCED Winter 2009 Fig 4.1) for all 22 pros", () => {
   const J = JSON.parse(readFileSync(rel("datasets/anatomy/segment-ratios.json"), "utf8"));
   const want = { headNeck: [0.0906, "ESTIMATED"], trunk: [0.288, "SOURCED"], thigh: [0.245, "SOURCED"], shank: [0.246, "SOURCED"], upperArm: [0.186, "SOURCED"] };
   for (const [k, [v, lab]] of Object.entries(want)) { const s = J.segments.find(x => x.key === k); assert.ok(s, k); assert.equal(s.value, v, k); assert.match(s.label, new RegExp("^" + lab), k + " segment label"); }

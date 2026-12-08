@@ -1,5 +1,5 @@
 /* src/body/segment-table.js — THE ONE SEGMENT OVERRIDES STEP (HQ-20261207-001.PM.3 Phase B, option B). Owner: body-motion-engineer.
-   Source: datasets/anatomy/segment-ratios.json, Anatomy Lab HQ-20261207-001.RD.1 table r3, carried byte for byte by
+   Source: datasets/anatomy/segment-ratios.json, Anatomy Lab HQ-20261207-001.RD.1 table r4, carried byte for byte by
    src/body/segment-ratios.data.js (browser) or read from the dataset file (node). It is hashed at load: any sha256 other than
    TABLE_SHA256 THROWS. Nothing here is fetched, defaulted or guessed.
 
@@ -18,7 +18,7 @@
    MEASURED/SOURCED/ESTIMATED/GAME-DESIGN, a chain outside the band, an unknown id at lookup. No fallbacks, no defaults.
    Works in the browser (window.BodySegments) and in node (module.exports). */
 (function (root) {
-  const TABLE_SHA256 = "0187dbf9aab258c597ba568fe52f56bfb57ad3152546756cf60b83510b36eeba";
+  const TABLE_SHA256 = "aed9d570e98610084cc4cd32d08b01561def0673ec5bf53e5ccf39ba0645d7a5";
   const OVERRIDE_KEYS = Object.freeze([          // key in the table -> bone in skeleton.js L; vertical: the table gives the vertical part of the bone
     Object.freeze({ key: "headNeck", bone: "neck", vertical: true }),
     Object.freeze({ key: "upperArm", bone: "upperArm" }),
@@ -65,7 +65,7 @@
   function build(text) {
     if (typeof text !== "string" || !text) fail("NO_TABLE", "no table text (load src/body/segment-ratios.data.js first)");
     const sha = sha256Ascii(text);
-    if (sha !== TABLE_SHA256) fail("SHA_MISMATCH", "segment-ratios.json sha256 " + sha + " is not the pinned table r3 " + TABLE_SHA256);
+    if (sha !== TABLE_SHA256) fail("SHA_MISMATCH", "segment-ratios.json sha256 " + sha + " is not the pinned table r4 " + TABLE_SHA256);
     let J; try { J = JSON.parse(text); } catch (e) { fail("BAD_JSON", e.message); }
     return fromParsed(J, sha);
   }

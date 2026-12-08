@@ -205,7 +205,7 @@ for (const id of ALL) {
 }
 // HQ-20261207-001.PM.3 option B re-pin: with the neck (headNeck), upper arm, trunk, thigh and shank from the segment table, the neck swap no longer sets a length
 // and Fils has 0 violations with or without it (was 96 violations, 33.57 deg, before the table; d59648c). MEASURED, phaseB/tools/fils-shoulder.mjs.
-test("fils, cause pinned: the delivered table (no neck swap) and the final table both have 0 violations over 601 frames (max adduction 14.44 / 14.51 deg, segment table r3); the limit is not moved", () => {
+test("fils, cause pinned: the delivered table (no neck swap) and the final table both have 0 violations over 601 frames (max adduction 14.44 / 14.51 deg, segment table r4); the limit is not moved", () => {
   const B = JSON.parse(bytes(PATHS.stageB)).skeletons, sk0 = GP._internal.skeletonFromEntry("fils", B.fils, "delivered"), c0 = GP._internal.buildContext(sk0, false), rg0 = BS.ranges(null, "R", sk0);
   let n0 = 0, m0 = 0; for (let i = 0; i <= 600; i++) { const u = i / 600, A = BS.measureAngles(GP._internal.poseWith(c0, POSE, u * GP.TURN_S, u), sk0, { pelvisPitchDeg: 0 }); n0 += BS.violations(A, rg0).length; for (const s of ["left", "right"]) m0 = Math.max(m0, A[s + "Shoulder"].adductionAcross); }
   assert.equal(n0, 0); assert.ok(Math.abs(m0 - 14.442) < 0.01, "delivered max adduction " + m0);

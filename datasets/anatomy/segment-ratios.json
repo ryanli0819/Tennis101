@@ -610,17 +610,25 @@
  "atpHeightChecks": {
   "label": "SOURCED (ATP hero data read via the Internet Archive)",
   "file": "datasets/anatomy/segments/sources/atp_hero_wayback_heights.json",
-  "sha256": "3e37212770a09298613a9a466d2b4263dc26d6c9a7214f0b50e58a65e7cb6ed1",
+  "sha256": "2599135f4037664fd3335ed3a403748fb3a925dd1a39e0b18da6e246b32b5047",
   "checkedByMe": "Dec 8, 2026, 12:26-12:31 AM ET",
   "liveEndpoint": "Cloudflare 403 from the box (www.atptour.com profile and /en/-/www/players/hero/<id>?v=1); bucharest-www mirror: hero endpoint 500",
   "disagreements": [
    {
     "pro": "jodar",
     "currentHeightM": 1.91,
-    "atpHeightM": 1.88,
-    "url": "https://www.atptour.com/en/players/rafael-jodar/j0dz/overview",
-    "snapshot": "Oct 20, 2025 9:51 AM ET",
-    "action": "STOPPED: heightM not changed"
+    "atpHeightM": 1.91,
+    "label": "SOURCED (live ATP hero endpoint)",
+    "liveHeroUrl": "https://www.atptour.com/en/-/www/players/hero/j0dz?v=1",
+    "readByMe": "anatomy-lab, WebFetch: HeightCm 191, 6'3\", Age 20, Dec 8, 2026, 2:15 AM ET",
+    "managerCheck": "RD manager live check of the same endpoint via WebFetch, Dec 8, 2026, 12:37 AM ET: HeightCm 191, 6'3\" (rd1-r3-review.md)",
+    "supersededSnapshot": {
+     "atpHeightCm": 188,
+     "snapshotET": "Oct 20, 2025 9:51 AM ET",
+     "note": "superseded snapshot: the Internet Archive copy of the hero endpoint from Oct 20, 2025 shows 188 cm; the live endpoint shows 191 cm. Kept as history only."
+    },
+    "ruling": "Kyle ruling, Dec 8, 2026, 2:14 AM ET (via the RD manager): Jodar heightM stays 1.91.",
+    "action": "RESOLVED by RD manager live check, heightM unchanged"
    }
   ]
  },
@@ -2005,7 +2013,7 @@
   },
   "jodar": {
    "heightM": 1.91,
-   "heightLabel": "SOURCED: ATP Tour player profile, 191 cm (6'3\" (191 cm)); canonical https://www.atptour.com/en/players/rafael-jodar/j0dz/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/rafael-jodar/j0dz/overview | ATP hero data (HeightCm 188, 6'2\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot Oct 20, 2025 9:51 AM ET: https://web.archive.org/web/20251020135126id_/https://www.atptour.com/en/-/www/players/hero/j0dz?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; DISAGREES with heightM 1.91 (ATP 1.88 m): STOPPED, not changed, listed for the manager",
+   "heightLabel": "SOURCED: ATP Tour player profile, 191 cm (6'3\" (191 cm)); canonical https://www.atptour.com/en/players/rafael-jodar/j0dz/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/rafael-jodar/j0dz/overview | ATP hero data, archived copy (Internet Archive, snapshot Oct 20, 2025 9:51 AM ET: https://web.archive.org/web/20251020135126id_/https://www.atptour.com/en/-/www/players/hero/j0dz?v=1; re-checked by me Dec 8, 2026, 12:26-12:31 AM ET); the live hero endpoint returned a Cloudflare 403 to curl from the box but was read with WebFetch on Dec 8, 2026, 2:15 AM ET; agrees with heightM 1.91: live ATP hero endpoint https://www.atptour.com/en/-/www/players/hero/j0dz?v=1 shows HeightCm 191 (6'3\"), SOURCED (live ATP hero endpoint, read by me via WebFetch), read by me Dec 8, 2026, 2:15 AM ET; RD manager live check of the same endpoint via WebFetch, Dec 8, 2026, 12:37 AM ET: HeightCm 191, 6'3\" (rd1-r3-review.md). The archived 188 cm (snapshot Oct 20, 2025 9:51 AM ET) is a superseded snapshot. RESOLVED by RD manager live check, heightM unchanged",
    "lefty": false,
    "segments": {
     "headNeck": {
