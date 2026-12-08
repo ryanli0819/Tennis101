@@ -29,7 +29,12 @@
    - Every angle not listed above is GAME-DESIGN, set so the chain reads and stays inside the limits. */
 (function (root) {
   const D2R = Math.PI / 180;
-  const W = { shoulderZ: 0.818, hipZ: 0.530, kneeZ: 0.285, ankleZ: 0.039, upperArm: 0.186, forearm: 0.146, hand: 0.108, foot: 0.152 };   // SOURCED (Winter Fig 4.1)
+  /* Body levels and the upper arm come from THE segment overrides step (src/body/segment-table.js, table r2 sha256 fd8ee4a0...,
+     HQ-20261207-001.PM.3 option B): kneeZ = ankleZ + shank, hipZ = kneeZ + thigh, shoulderZ = hipZ + trunk (SOURCED Winter 2009 Fig 4.1),
+     upperArm 0.186 H (SOURCED). No literal fallback: without BodySegments this file throws. forearm, hand, foot, ankleZ: SOURCED (Winter Fig 4.1), unchanged. */
+  const SEGT = root.BodySegments || (typeof require === "function" ? require("./segment-table.js") : null);
+  if (!SEGT || !SEGT.STROKE) throw new Error("stroke-chain.js: src/body/segment-table.js (BodySegments) must load first");
+  const W = { shoulderZ: SEGT.STROKE.shoulderZ, hipZ: SEGT.STROKE.hipZ, kneeZ: SEGT.STROKE.kneeZ, ankleZ: SEGT.STROKE.ankleZ, upperArm: SEGT.STROKE.upperArm, forearm: 0.146, hand: 0.108, foot: 0.152 };
   const EST = { shoulderW: 0.24, hipW: 0.19, gripFromWrist: 0.045 };                                                                    // ESTIMATED
   const LIM = { sep: 30, pelvisFeet: 45, kneeMax: 137, elbowMax: 145 };                                                                // joints.json (thorax axial ±30 SOURCED; pelvis ±45 ESTIMATED)
 

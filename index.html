@@ -263,9 +263,12 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/serve/serve-types.js?v=0.2.0"></script>
 <script src="src/players/handedness.js?v=0.14.0"></script>
 <!-- Fixed-length 3D skeleton (body-motion-engineer, HQ-20261117-002): limits from datasets/anatomy/joints.json. Off for players without a skeleton. -->
+<!-- Segment table r2 (Anatomy Lab, sha256 fd8ee4a0...): ONE overrides step at load for all 22 pros (headNeck, upperArm, trunk, thigh, shank), HQ-20261207-001.PM.3 -->
+<script src="src/body/segment-ratios.data.js?v=r2"></script>
+<script src="src/body/segment-table.js?v=0.1.0"></script>
 <script src="src/body/joints.js?v=0.14.0"></script>
-<script src="src/body/skeleton.js?v=0.14.3"></script>
-<script src="src/body/stroke-chain.js?v=0.1.1"></script>
+<script src="src/body/skeleton.js?v=0.15.0"></script>
+<script src="src/body/stroke-chain.js?v=0.2.0"></script>
 <!-- Per-segment paint order + near-tie hysteresis (player-artist, HQ-20261117-002.PM.1). HOOK, pinned: SegmentPaint.API === 1 (window.SegmentPaint, v0.14.0-paint.1); drawCapturedFigure uses it only for players with a skeleton and falls back to the old figure without it. -->
 <script src="src/players/segment-paint.js?v=0.14.0"></script>
 <!-- Touch gestures: double-tap = split step, flick down = slide, flick sideways = slice (Controls Designer, HQ-20261118-002.GP.1) -->
@@ -276,7 +279,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/ball/routes.js?v=0.15.0"></script>
 <!-- WALK-ON from film (Grokbot, datasets/walkon/walkon.grok.json): the data first, then the scene painter -->
 <script src="src/walkon/walkon-data.js?v=1.0.0"></script>
-<script src="src/walkon/walkon.js?v=1.0.0"></script>
+<script src="src/walkon/walkon.js?v=1.1.0"></script>
 <script src="src/net/net.js?v=0.2.0"></script>
 <script src="src/players/colors.js?v=0.1.1"></script>
 <script src="src/hud/sticky-notes.js?v=0.1.1"></script>
@@ -4194,9 +4197,9 @@ canvas.addEventListener("pointercancel", e => { if (gestures) gestures.cancel(e.
 resize(); resetPositions(); renderScore(); requestAnimationFrame(frame);
 </script>
 <!-- The locker room: the pick-your-pro gallery (its poses, bone tables, venues, accents) and the start flow (Start Page Builder) -->
-<script src="src/body/gallery-pose.js?v=0.2.0"></script>
+<script src="src/body/gallery-pose.js?v=0.3.0"></script>
 <script src="src/body/gallery-skeletons.js?v=0.2.0"></script>
-<script>GalleryPose.registerSkeletons(GallerySkeletons.source, GallerySkeletons.entries);   // gallery-only bone tables (ESTIMATED, low n); the match never reads them</script>
+<script>GalleryPose.registerSkeletons(GallerySkeletons.source, GallerySkeletons.entries); for (const id of GalleryPose.registeredIds()) GalleryPose.skeletonOf(id);   // gallery-only bone tables (ESTIMATED, low n); the match never reads them. The loop runs the segment overrides step ONCE per pro at load (throws for a pro missing from segment-ratios.json)</script>
 <script src="src/lockerroom/venues.js?v=0.1.0"></script>
 <script src="src/lockerroom/gallery-data.js?v=0.1.0"></script>
 <script src="src/lockerroom/gallery.js?v=0.18.0"></script>

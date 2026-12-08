@@ -77,17 +77,43 @@
      the capture tool's 0.90 H (datasets/serves/tools/export_motion.py:76). Every bone shrinks by 0.87/0.90 (k × 0.96667);
      ratios, heights and angles are unchanged. Proportions stay MEASURED; k is ESTIMATED; heightM is SOURCED. */
   const NOSE_TO_ANKLE_H = 0.87;
+  /* scaleK is still the per-player factor for the bones the segment table does NOT set (shoulder, forearm, hand, foot): those stay
+     exactly as before (ratio x k x H). Phase B (HQ-20261207-001.PM.3, option B, Kyle Dec 8 2026) REMOVED the exact lock "chain = 0.87 H":
+     the nose->ankle chain now comes from the table, 0.8696 H = 3 SOURCED segments + 1 ESTIMATED (headNeck), checked in segment-table.js. */
   function scaleK(S) { const r = S.ratio; return NOSE_TO_ANKLE_H / (r.shank + r.thigh + r.trunk + r.neck * Math.cos(S.neckNeutralDeg * D2R)); }
+  const SEG = root.BodySegments || (typeof require === "function" ? require("./segment-table.js") : null);
+  if (!SEG) throw new Error("skeleton.js: src/body/segment-table.js (BodySegments) must load first");
+  /* THE OVERRIDES STEP applied to one base entry (SKELETONS-shaped: heightM, ratio, pelvisM, neckNeutralDeg, ankleNeutralDeg, radiiM).
+     Called ONCE per pro (main SKELETONS at load here; the 20 gallery tables by GalleryPose when they are registered); the result is frozen
+     and returned by reference, so a frame reads it with no allocation. Throws if the pro or a key is missing from the table, if the
+     skeleton's SOURCED height differs from the table's, or if the chain leaves the band. No fallback. */
+  function resolveSkeleton(id, S, source) {
+    const F = SEG.fractionsOf(id), lab = SEG.labelsOf(id);                         // throws MISSING_PRO
+    const H = S.heightM, k = scaleK(S), L = {}, labels = {};
+    if (Math.abs(SEG.heightOf(id) - H) > 1e-9) throw new SEG.SegmentTableError("HEIGHT", "skeleton.js: " + id + " heightM " + H + " differs from segment-ratios.json " + SEG.heightOf(id));
+    for (const key in S.ratio) { L[key] = S.ratio[key] * k * H; labels[key] = "MEASURED ratio " + S.ratio[key] + " x ESTIMATED scale k " + k.toFixed(4) + " x SOURCED heightM " + H; }
+    const cn = Math.cos(S.neckNeutralDeg * D2R);
+    for (const o of SEG.OVERRIDE_KEYS) {
+      if (!(o.bone in L)) throw new SEG.SegmentTableError("MISSING_KEY", "skeleton.js: " + id + " has no bone " + o.bone + " for table key " + o.key);
+      L[o.bone] = o.vertical ? F[o.key] * H / cn : F[o.key] * H;
+      labels[o.bone] = "segment-ratios.json r2 " + o.key + " " + F[o.key] + " H (" + lab[o.key] + ")" + (o.vertical ? " / cos(MEASURED neckNeutral " + S.neckNeutralDeg + " deg)" : "") + " x SOURCED heightM " + H;
+    }
+    L.pelvis = S.pelvisM; labels.pelvis = S.pelvisLabel;
+    const chain = (L.shank + L.thigh + L.trunk + L.neck * cn) / H;
+    if (!(Math.abs(chain - SEG.CHAIN_H) <= SEG.CHAIN_TOL_H)) throw new SEG.SegmentTableError("CHAIN", "skeleton.js: " + id + " chain " + chain + " H");
+    if (source) labels.source = source;
+    const sk = { id, heightM: H, heightLabel: S.heightLabel, scaleK: k, chainH: chain, chainLabel: SEG.CHAIN_LABEL, L: Object.freeze(L), labels: Object.freeze(labels),
+      neckNeutralDeg: S.neckNeutralDeg, ankleNeutralDeg: S.ankleNeutralDeg, radiiM: S.radiiM, base: S };
+    Object.defineProperty(sk, "limits", { enumerable: true, get: LIMT });             // joints.json loads async in the browser: read it live
+    return Object.freeze(sk);
+  }
+  const RESOLVED = Object.create(null);
+  for (const id of Object.keys(SKELETONS)) RESOLVED[id] = resolveSkeleton(id, SKELETONS[id], "main skeleton.js SKELETONS");
   function skeletonFor(id) {
-    const S = SKELETONS[id];
+    const S = Object.prototype.hasOwnProperty.call(SKELETONS, id) ? SKELETONS[id] : null;
     if (!S) return null;
-    const H = S.heightM, L = {}, k = scaleK(S);
-    for (const key in S.ratio) L[key] = S.ratio[key] * k * H;
-    L.pelvis = S.pelvisM;
-    const labels = {};
-    for (const key in S.ratio) labels[key] = "MEASURED ratio " + S.ratio[key] + " × ESTIMATED scale k " + k.toFixed(4) + " × SOURCED heightM " + H;
-    labels.pelvis = S.pelvisLabel;
-    return { id, heightM: H, heightLabel: S.heightLabel, scaleK: k, L, labels, neckNeutralDeg: S.neckNeutralDeg, ankleNeutralDeg: S.ankleNeutralDeg, radiiM: S.radiiM, limits: LIMT() };
+    const r = RESOLVED[id];
+    return r && r.base === S ? r : (RESOLVED[id] = resolveSkeleton(id, S, "main skeleton.js SKELETONS"));   // re-resolved only if a test swaps the entry
   }
 
   /* ---------- vector helpers (arrays [x, y, z]) ---------- */
@@ -716,7 +742,7 @@
     return delta;
   }
 
-  const API = { PELVIS_YAW_TRIES, YAW_COST_PER_M, YAW_COST_PER_DEG, YAW_RATE_DEG_S, PITCH_SPLIT, PITCH_OFFSETS, PITCH_COST_PER_DEG, PITCH_RATE_DEG_S, PELVIS_PITCH_MIN, PELVIS_PITCH_MAX, AIR_LO_M, AIR_HI_M, pelvisFrame, trunkLeanDeg, SKELETONS, NOSE_TO_ANKLE_H, scaleK, BONE_DEFS, SEGMENTS, skeletonFor, solveFrame, solveMotion, measureAngles, ranges, violations, boneLengths, boneKey,
+  const API = { PELVIS_YAW_TRIES, YAW_COST_PER_M, YAW_COST_PER_DEG, YAW_RATE_DEG_S, PITCH_SPLIT, PITCH_OFFSETS, PITCH_COST_PER_DEG, PITCH_RATE_DEG_S, PELVIS_PITCH_MIN, PELVIS_PITCH_MAX, AIR_LO_M, AIR_HI_M, pelvisFrame, trunkLeanDeg, SKELETONS, NOSE_TO_ANKLE_H, scaleK, resolveSkeleton, BodySegments: SEG, BONE_DEFS, SEGMENTS, skeletonFor, solveFrame, solveMotion, measureAngles, ranges, violations, boneLengths, boneKey,
     frameToLocal, measureBoneRatios, measureNeckNeutral, measureAnkleNeutral, segmentsInDrawOrder, orthoCamera, lookAtCamera, gameCamera, fitWorld, UNOBSERVED, limitsTable: LIMT };
   if (typeof module === "object" && module.exports) module.exports = API;
   root.BodySkeleton = API;

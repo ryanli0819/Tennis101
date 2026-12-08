@@ -1,0 +1,125 @@
+// node --test tests/animation.test.mjs — Body Motion Engineer. HQ-20261207-001.PM.3 Phase B (option B): the ONE segment overrides step.
+// Ratio-table tests and the nose->ankle chain test ("3 SOURCED segments + 1 ESTIMATED"; never call it fully SOURCED).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const rel = p => new URL("../" + p, import.meta.url);
+const SEG = require("../src/body/segment-table.js");
+const BS = require("../src/body/skeleton.js");
+const GP = require("../src/body/gallery-pose.js");
+const GS = require("../src/body/gallery-skeletons.js");
+const HAND = require("../src/players/handedness.js");
+require("../src/body/stroke-chain.js"); const SC = globalThis.StrokeChain;
+const W = require("../src/walkon/walkon.js");
+const PIN = "fd8ee4a0a24fd7ee4e87c2490e03aa500074f566a42223c028702e27dbfc2b27";
+const ALL = [...Object.keys(BS.SKELETONS), ...GS.order];
+GP._internal.clearRegistry(); GP.registerSkeletons(GS.source, GS.entries);
+const skOf = id => BS.skeletonFor(id) || GP.skeletonOf(id);
+const baseOf = id => BS.SKELETONS[id] || GS.entries[id];
+const D2R = Math.PI / 180;
+
+test("ratio table: segment-ratios.json is RD's table r2 (sha256 pinned), the browser copy is byte-identical, a one-byte change throws", () => {
+  const raw = readFileSync(rel("datasets/anatomy/segment-ratios.json"));
+  assert.equal(createHash("sha256").update(raw).digest("hex"), PIN);
+  assert.equal(SEG.TABLE_SHA256, PIN); assert.equal(SEG.sha256, PIN);
+  assert.equal(require("../src/body/segment-ratios.data.js"), raw.toString("latin1"), "segment-ratios.data.js carries the exact text");
+  execFileSync(process.execPath, [new URL("../src/body/tools/segment-ratios-data.mjs", import.meta.url).pathname, "--check"]);
+  assert.equal(SEG.sha256Ascii("abc"), createHash("sha256").update("abc").digest("hex"));
+  const text = raw.toString("latin1");
+  assert.throws(() => SEG.build(text.replace('"shank"', '"shank" ')), e => e.code === "SHA_MISMATCH");
+  assert.throws(() => SEG.build(""), e => e.code === "NO_TABLE");
+});
+
+test("ratio table r2 values re-asserted: headNeck 0.0906 (ESTIMATED), trunk 0.288, thigh 0.245, shank 0.246, upperArm 0.186 (SOURCED Winter 2009 Fig 4.1) for all 22 pros", () => {
+  const J = JSON.parse(readFileSync(rel("datasets/anatomy/segment-ratios.json"), "utf8"));
+  const want = { headNeck: [0.0906, "ESTIMATED"], trunk: [0.288, "SOURCED"], thigh: [0.245, "SOURCED"], shank: [0.246, "SOURCED"], upperArm: [0.186, "SOURCED"] };
+  for (const [k, [v, lab]] of Object.entries(want)) { const s = J.segments.find(x => x.key === k); assert.ok(s, k); assert.equal(s.value, v, k); assert.match(s.label, new RegExp("^" + lab), k + " segment label"); }
+  assert.deepEqual(SEG.ids().sort(), [...ALL].sort(), "22 pros, the same ids as the skeleton tables");
+  for (const id of ALL) for (const [k, [v]] of Object.entries(want)) assert.equal(SEG.fractionsOf(id)[k], v, id + "." + k);
+});
+
+test("one key list: OVERRIDE_KEYS = headNeck, upperArm, trunk, thigh, shank (frozen); shoulderWidth is NOT in it (held, Kyle Dec 8 2026); every row names a skeleton bone", () => {
+  assert.deepEqual(SEG.OVERRIDE_KEYS.map(o => o.key), ["headNeck", "upperArm", "trunk", "thigh", "shank"]);
+  assert.ok(Object.isFrozen(SEG.OVERRIDE_KEYS) && SEG.OVERRIDE_KEYS.every(Object.isFrozen));
+  assert.ok(!SEG.OVERRIDE_KEYS.some(o => o.key === "shoulderWidth" || o.bone === "shoulder"));
+  for (const o of SEG.OVERRIDE_KEYS) assert.ok(o.bone in BS.skeletonFor("sinner").L, o.bone);
+});
+
+test("nose->ankle chain (3 SOURCED segments + 1 ESTIMATED) is 0.8696 H +- 0.001 for all 22 pros, on the skeleton the game builds (no fallback)", () => {
+  assert.equal(SEG.CHAIN_H, 0.8696); assert.equal(SEG.CHAIN_TOL_H, 0.001); assert.match(SEG.CHAIN_LABEL, /3 SOURCED segments .*\+ 1 ESTIMATED/); assert.doesNotMatch(SEG.CHAIN_LABEL, /fully SOURCED/);
+  assert.equal(BS.NOSE_TO_ANKLE_H, 0.87, "the 0.87 constant is unchanged (it still scales the bones the table does not set)");
+  for (const id of ALL) {
+    const sk = skOf(id), L = sk.L, c = (L.shank + L.thigh + L.trunk + L.neck * Math.cos(sk.neckNeutralDeg * D2R)) / sk.heightM;
+    assert.ok(Math.abs(c - 0.8696) <= 0.001, id + " chain " + c); assert.ok(Math.abs(sk.chainH - c) < 1e-12);
+  }
+});
+
+test("overrides applied for all 22: upperArm/trunk/thigh/shank = table x H, neck = headNeck x H / cos(neckNeutral); shoulder, forearm, hand, foot, pelvis exactly as on d59648c (ratio x k x H)", () => {
+  for (const id of ALL) {
+    const sk = skOf(id), S = baseOf(id), H = S.heightM, k = BS.scaleK(S), F = SEG.fractionsOf(id);
+    for (const b of ["upperArm", "trunk", "thigh", "shank"]) assert.ok(Math.abs(sk.L[b] - F[b] * H) < 1e-12, id + " " + b);
+    assert.ok(Math.abs(sk.L.neck - F.headNeck * H / Math.cos(S.neckNeutralDeg * D2R)) < 1e-12, id + " neck");
+    for (const b of ["shoulder", "forearm", "hand", "foot"]) assert.equal(sk.L[b], S.ratio[b] * k * H, id + " " + b + " unchanged");
+    assert.equal(sk.L.pelvis, S.pelvisM);
+    assert.match(sk.labels.upperArm, /SOURCED/); assert.match(sk.labels.neck, /ESTIMATED/);
+  }
+});
+
+test("missing pro or key throws, no fallback: unknown id at every lookup, a table without a key, a value that is not a fraction, a bad label, a height that differs", () => {
+  for (const f of ["fractionsOf", "labelsOf", "heightOf", "walkOf"]) assert.throws(() => SEG[f]("nobody"), e => e.code === "MISSING_PRO", f);
+  assert.throws(() => BS.resolveSkeleton("nobody", BS.SKELETONS.sinner), e => e.code === "MISSING_PRO");
+  assert.equal(BS.skeletonFor("nobody"), null, "skeletonFor keeps its contract (null = no skeleton in the match)");
+  assert.throws(() => GP.skeletonOf("nobody"), e => e.code === "NO_BONE_TABLE");
+  const J = () => JSON.parse(readFileSync(rel("datasets/anatomy/segment-ratios.json"), "utf8"));
+  const bad = (mut, code) => { const j = J(); mut(j); assert.throws(() => SEG._internal.fromParsed(j, "test"), e => e.code === code, code); };
+  bad(j => { delete j.perPro.fils.segments.shank; }, "MISSING_KEY");
+  bad(j => { j.perPro.fils.segments.upperArm.value = null; }, "BAD_VALUE");
+  bad(j => { j.perPro.fils.segments.upperArm.value = 1.86; }, "BAD_VALUE");
+  bad(j => { j.perPro.fils.segments.trunk.label = "GUESS"; }, "BAD_LABEL");
+  bad(j => { j.perPro.fils.segments.trunk.value = 0.30; }, "CHAIN");
+  bad(j => { j.schema = "x"; }, "BAD_SCHEMA");
+  const S = JSON.parse(JSON.stringify(BS.SKELETONS.sinner)); S.heightM = 1.9;
+  assert.throws(() => BS.resolveSkeleton("sinner", S), e => e.code === "HEIGHT");
+  const T = JSON.parse(JSON.stringify(BS.SKELETONS.sinner)); delete T.ratio.trunk;
+  assert.throws(() => BS.resolveSkeleton("sinner", T), e => e.code === "MISSING_KEY");
+});
+
+test("heights SOURCED (ATP profile): the roster the match uses equals the table for all 22 (mensik 1.96 m, davidovich-fokina 1.80 m)", () => {
+  const src = readFileSync(rel("src/serve/motion/roster-serves.js"), "utf8") + readFileSync(rel("index.html"), "utf8");
+  for (const id of ALL) {
+    const m = src.match(new RegExp(`id: "${id}",[^\\n]*\\n?[^\\n]*?heightM: ([0-9.]+)`)); assert.ok(m, id);
+    assert.equal(+m[1], SEG.heightOf(id), id + " roster height = table"); assert.equal(baseOf(id).heightM, SEG.heightOf(id), id + " skeleton height = table");
+  }
+  assert.equal(SEG.heightOf("mensik"), 1.96); assert.equal(SEG.heightOf("davidovich-fokina"), 1.8);
+});
+
+test("precomputed once, 0 per-frame allocation: skeletonFor / skeletonOf return the same frozen object every call; table views are frozen", () => {
+  for (const id of ALL) { const a = skOf(id); assert.equal(skOf(id), a, id); assert.ok(Object.isFrozen(a) && Object.isFrozen(a.L), id); assert.ok(Object.isFrozen(SEG.walkOf(id)) && Object.isFrozen(SEG.fractionsOf(id))); }
+  assert.ok(Object.isFrozen(SEG.STROKE));
+  assert.equal(BS.skeletonFor("alcaraz").limits, BS.limitsTable(), "limits are read live (joints.json loads async in the browser)");
+});
+
+test("lefties are exactly Shelton, Tien and Nadal (HANDEDNESS); the table agrees; lengths do not depend on the hand", () => {
+  assert.deepEqual(ALL.filter(HAND.lefty).sort(), ["nadal", "shelton", "tien"]);
+  const J = JSON.parse(readFileSync(rel("datasets/anatomy/segment-ratios.json"), "utf8"));
+  for (const id of ALL) assert.equal(J.perPro[id].lefty, HAND.lefty(id), id);
+});
+
+test("stroke chain: its levels and upper arm are the table's (kneeZ 0.285, hipZ 0.530, shoulderZ 0.818, upperArm 0.186 H), byte-equal to the Winter literals it had", () => {
+  assert.deepEqual({ kneeZ: SC.W.kneeZ, hipZ: SC.W.hipZ, shoulderZ: SC.W.shoulderZ, ankleZ: SC.W.ankleZ, upperArm: SC.W.upperArm }, { kneeZ: 0.285, hipZ: 0.53, shoulderZ: 0.818, ankleZ: 0.039, upperArm: 0.186 });
+  assert.equal(SC.W.kneeZ - SC.W.ankleZ, 0.285 - 0.039); assert.equal(SEG.STROKE.upperArm, SEG.fractionsOf("sinner").upperArm);
+});
+
+test("walk-on: every pro's figure levels come from the table; figure-to-camera gap |EYE x H - figure eye level| <= 0.10 m for all 22 (EYE 0.94 GAME-DESIGN, eye level SOURCED)", () => {
+  const src = readFileSync(rel("src/walkon/walkon.js"), "utf8"); const EYE = +src.match(/const EYE = ([0-9.]+)/)[1]; assert.equal(EYE, 0.94);
+  for (const id of ALL) { const w = SEG.walkOf(id), H = SEG.heightOf(id); assert.ok(Math.abs(EYE - w.eye) * H <= 0.10, id + " gap " + Math.abs(EYE - w.eye) * H);
+    assert.ok(Math.abs(w.shoulder - 0.818) < 1e-9 && Math.abs(w.hip - 0.53) < 1e-9 && Math.abs(w.nose - 0.9086) < 1e-9 && w.eye === 0.936, id); }
+  const P = id => ({ id, shirt: "#111", shorts: "#222", lefty: HAND.lefty(id), heightM: SEG.heightOf(id) });
+  const c = W.prepare({ you: P("sinner"), opp: P("shelton"), venue: "wimbledon", session: "day", look: () => ({ skin: "#c", hair: ["#1", "#2", "#3"], L: {}, racket: { frame: "#f", accent: "#a" } }) });
+  assert.ok(Object.isFrozen(c.opp.lv) && c.opp.lv.hip > 11 && c.opp.lv.hip < 11.5, "levels computed once at prepare (21.4-unit figure)");
+  assert.throws(() => W.prepare({ you: P("sinner"), opp: { ...P("shelton"), id: "nobody" }, venue: "wimbledon", session: "day", look: () => ({ skin: "#c", hair: ["#1", "#2", "#3"], L: {}, racket: { frame: "#f", accent: "#a" } }) }), /no row for pro|nobody/);
+});
