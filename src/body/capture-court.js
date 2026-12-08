@@ -21,7 +21,8 @@
    RELATION TO THE GAME'S flipAt: the game's mirror (mo.flip = -1) negates x only and KEEPS the clip's joint names (fitWorld undoes it before solving).
    This file's mirror is the same positions with the L/R names swapped to the player's own anatomy: mine[partner(n)] === game[n].
    Kyle's ruling (PM.16 deviation 3): this helper is the SINGLE flip for capture-driven draws, L/R name swap included; a double flip (this mirror on
-   joints poseToWorld has already flipped) must throw, with no fallback. That detection is NOT implemented here yet (nothing calls this file).
+   joints poseToWorld has already flipped) must throw, with no fallback. PM.17a: that guard is guardFlip() below, on joint objects tagged by
+   courtJoints(); BodySkeleton.fitWorld accepts only such a W (index.html is re-keyed to it separately).
    ZERO ALLOCATION: toCourt and toCapture read and write numbers and typed arrays only (no literals, closures, spread or calls that return objects);
    the caller supplies `out`, and the transform is a preallocated object (pass it, never fresh doubles through a call in a hot loop: V8 boxes those).
    `cap` and `out` must be different arrays (the mirror reads partners). Errors throw; there is no fallback.
@@ -106,7 +107,33 @@
     return out;
   }
 
-  const CC = Object.freeze({ API, VERSION, JOINT_NAMES, N, LEN, INDEX, PARTNER, makeTransform, setTransform, yawForSide, mirrorFor, transformFor, packFrame, toCourt, toCapture, CaptureCourtError });
+  /* ---- HQ-20261207-001.PM.17a: helper-space joint OBJECTS (the game's W shape: {name: {x, y, z}}) and the double-flip guard ----
+     courtJoints(court, W, frameIndex): writes a toCourt result into W (one {x, y, z} per joint, created only the first time W is
+     filled; afterwards the same objects are overwritten, so a reused W allocates nothing per frame) and TAGS W as helper space
+     (a WeakSet: no property on W, no per-frame allocation; the frame index lives in a WeakMap under the same key).
+     isCourtJoints(W): true only for a W written by courtJoints. A W from the game's poseToWorld (flipAt, clip names) is not.
+     guardFlip(W, id): the double-flip guard (Kyle's ruling, PM.16 deviation 3). Helper-space W has had its ONE flip already (toCourt:
+     the court end's turn and, for a mirrored clip, x -> -x with the L/R names swapped), so the game's flipAt must never run on it:
+     guardFlip THROWS CaptureCourtError DOUBLE_FLIP with the player id and the frame index for such a W. No fallback. */
+  const COURT_W = new WeakSet(), COURT_FRAME = new WeakMap();
+  function courtJoints(court, W, frameIndex) {
+    if (!Number.isInteger(frameIndex) || frameIndex < 0) throw new CaptureCourtError("BAD_FRAME_INDEX", "capture-court.js: courtJoints needs the frame index (an integer >= 0), got " + frameIndex);
+    if (!W || typeof W !== "object") throw new CaptureCourtError("BAD_OUT", "capture-court.js: courtJoints needs a joint object W to write into");
+    if (!court || court.length < LEN) throw new CaptureCourtError("BAD_LENGTH", "capture-court.js: a joint set is 3 x " + N + " numbers");
+    for (let j = 0, o = 0; j < N; j++, o += 3) { const name = JOINT_NAMES[j]; let v = W[name];
+      if (!v || typeof v !== "object") v = W[name] = { x: 0, y: 0, z: 0 };
+      v.x = court[o]; v.y = court[o + 1]; v.z = court[o + 2]; }
+    COURT_W.add(W); COURT_FRAME.set(W, frameIndex);
+    return W;
+  }
+  function isCourtJoints(W) { return !!W && typeof W === "object" && COURT_W.has(W); }
+  function frameOf(W) { return isCourtJoints(W) ? COURT_FRAME.get(W) : undefined; }
+  function guardFlip(W, id) {
+    if (isCourtJoints(W)) throw new CaptureCourtError("DOUBLE_FLIP", "capture-court.js: flipAt must not run on helper-space joints (they are already flipped once by toCourt): player " + id + ", frame " + COURT_FRAME.get(W));
+    return W;
+  }
+
+  const CC = Object.freeze({ API, VERSION, JOINT_NAMES, N, LEN, INDEX, PARTNER, makeTransform, setTransform, yawForSide, mirrorFor, transformFor, packFrame, toCourt, toCapture, courtJoints, isCourtJoints, frameOf, guardFlip, CaptureCourtError });
   if (typeof module === "object" && module.exports) module.exports = CC;
   root.CaptureCourt = CC;
 })(typeof window !== "undefined" ? window : globalThis);
