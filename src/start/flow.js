@@ -8,7 +8,7 @@
 //                     (opponent and first serve sit on the same screen)
 //   (Dec 3) after Welcome: Opponent → the computer (any pro, the same one too), THE REAL SINNER (hard AI), or a player
 //   online (create a room and share its code, or join one). Online, the host's match, court and first serve are used.
-// Ends by calling window.startMatch({ bestOf, tbTo, surface, playerId, firstServer, opponentId, mode, net }).
+// Ends by calling window.startMatch({ bestOf, tbTo, surface, venue, playerId, firstServer, opponentId, mode, net }).
 // =====================================================================
 (function () {
   const css = `
@@ -397,17 +397,17 @@
   function startOnline(guestPro) {                       // host: both ready → the match
     const conn = room.conn; if (!conn) return;
     const fs = choice.firstServer === "r" ? (Math.random() < 0.5 ? 0 : 1) : +choice.firstServer;   // 0 = host serves
-    conn.send({ t: "start", bestOf: choice.bestOf, tbTo: choice.tbTo, surface: choice.surface, hostPro: choice.playerId, firstServer: fs });
+    conn.send({ t: "start", bestOf: choice.bestOf, tbTo: choice.tbTo, surface: choice.surface, venue: choice.venue, hostPro: choice.playerId, firstServer: fs });
     room.link = null; room.conn = null; room.state = ""; room.code = "";
     close();
-    window.startMatch({ bestOf: choice.bestOf, tbTo: choice.tbTo, surface: choice.surface, playerId: choice.playerId, opponentId: guestPro,
+    window.startMatch({ bestOf: choice.bestOf, tbTo: choice.tbTo, surface: choice.surface, venue: choice.venue, playerId: choice.playerId, opponentId: guestPro,
                         firstServer: String(fs), mode: "net", net: { conn } });
   }
   function joinOnline(m) {                               // guest: the host started
     const conn = room.conn; if (!conn) return;
     room.link = null; room.conn = null; room.state = ""; room.code = "";
     close();
-    window.startMatch({ bestOf: m.bestOf, tbTo: m.tbTo, surface: m.surface, playerId: choice.playerId, opponentId: m.hostPro,
+    window.startMatch({ bestOf: m.bestOf, tbTo: m.tbTo, surface: m.surface, venue: m.venue, playerId: choice.playerId, opponentId: m.hostPro,
                         firstServer: String(1 - m.firstServer), mode: "net", net: { conn } });
   }
   function resume() { const fn = onResume; close(); fn && fn(); }

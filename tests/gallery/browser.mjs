@@ -13,7 +13,7 @@ try {
     const { page } = await openHarness(browser, s.url, { w: 400, h: 800, dpr: 1 });
     const r = await page.evaluate(async () => {
       let adds = 0, raf = 0, timers = 0; const A = EventTarget.prototype.addEventListener, R = window.requestAnimationFrame, T = window.setTimeout;
-      EventTarget.prototype.addEventListener = function (...a) { adds++; return A.apply(this, a); }; window.requestAnimationFrame = function (f) { raf++; return R.call(window, f); }; window.setTimeout = function (...a) { timers++; return T.apply(window, a); };
+      EventTarget.prototype.addEventListener = function (...a) { adds++; return A.apply(this, a); }; window.requestAnimationFrame = function (f) { if (/gallery\.js/.test(new Error().stack)) raf++; return R.call(window, f); };  /* only calls gallery.js itself makes: the page's own loop also asks for frames */ window.setTimeout = function (...a) { timers++; return T.apply(window, a); };
       const before = { nodes: document.querySelectorAll("*").length, sheets: document.styleSheets.length, keys: Object.keys(window).length };
       await new Promise((res, rej) => { const el = document.createElement("script"); el.src = "../../src/lockerroom/gallery.js?again=1"; el.onload = res; el.onerror = rej; document.head.appendChild(el); });
       const after = { nodes: document.querySelectorAll("*").length, sheets: document.styleSheets.length, keys: Object.keys(window).length };

@@ -202,6 +202,8 @@ body.noting .serve-menu * { pointer-events: none !important; }
 .toast { pointer-events: none; }
 /* Phones: no small subtitles (Ryan, Nov 30): pop-up messages, the split-step / shot callouts and the line under READY go. */
 @media (pointer: coarse), (max-width: 760px) { .toast, .callout, .ready span { display: none !important; } }
+/* WALK-ON: nothing over the walk-on scene (no scoreboard, captions or controls until the match starts; KYL-21) */
+body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .serve-menu, body.walkon .stick, body.walkon .toast, body.walkon .sticky, body.walkon .stamina { display: none !important; }
 </style>
 
 <canvas id="court" aria-label="Pixel tennis court: Jannik Sinner near side, Carlos Alcaraz far side"></canvas>
@@ -272,7 +274,9 @@ body.noting .serve-menu * { pointer-events: none !important; }
 <script src="src/controls/route-pick.js?v=0.15.0"></script>
 <!-- Shot routes (HQ-20261129-003.GP.2, Ball Physicist): pure routesFor / landing model; wrapped below planShot. -->
 <script src="src/ball/routes.js?v=0.15.0"></script>
-<script src="src/walkon/walkon.js?v=0.1.0"></script>
+<!-- WALK-ON from film (Grokbot, datasets/walkon/walkon.grok.json): the data first, then the scene painter -->
+<script src="src/walkon/walkon-data.js?v=1.0.0"></script>
+<script src="src/walkon/walkon.js?v=1.0.0"></script>
 <script src="src/net/net.js?v=0.2.0"></script>
 <script src="src/players/colors.js?v=0.1.1"></script>
 <script src="src/hud/sticky-notes.js?v=0.1.1"></script>
@@ -506,14 +510,13 @@ const CAMS = {
   smash:     () => { const h = PLAYERS[0].heightM * 0.98, back = 0.85 - pos[0].y, t = { back, h, x: pos[0].x, anchor: null };
                      if (ball) { const d = Math.max(1.5, ball.y + back); t.hz = clamp(BH * 0.3 - (h - ball.z) * F / d, BH * 0.45, BH * 0.72); }   // tilt capped: the far court (your target) stays in view
                      return t; },
-  // WALK-ON (src/walkon/walkon.js): your eyes on the walk from the tunnel; look > 0 = eyes down (the horizon goes up)
-  walk:      () => walkCam ? { back: -walkCam.y, h: PLAYERS[0].heightM * 0.94 + walkCam.bob, x: walkCam.x, anchor: null, hz: BH * (0.45 - 0.35 * walkCam.look) }
-                           : { back: 19, h: 5, x: 0, anchor: -COURT.L },
 };
-const walkOn = window.WalkOn ? WalkOn.create() : null;
-const WALKON_ON = false;                                 // Ryan, Dec 3: off until Grokbot's film-based walk-on (agents/grokbot/tasks/)
-let walkCam = null;
-const walking = () => !!(walkOn && walkOn.active());
+/* WALK-ON (src/walkon/walkon.js, built from film by Grokbot): it paints its own pixel scene over the whole canvas, so the
+   court, the camera and the bodies are not touched while it plays. Offline matches only (vs the computer or the real Sinner):
+   online, two devices walking on at their own pace would start the first point apart (GAME-DESIGN). */
+const walkOn = WalkOn.create();
+const WALKON_ON = true;
+const walking = () => walkOn.active();
 /* You're serving: from the start of your routine until just after your racket meets the ball. */
 const serveCamWanted = () => S.server === 0 && !S.over && !!rally &&
   (!!rally.serve || (rally.shot && rally.shot.isServe && clock - (rally.serveClock || 0) < 0.35));
@@ -523,11 +526,6 @@ let CAM_BACK = 19, CAM_H = 5, CAM_X = 0, camMode = "broadcast";
 const horizonFor = t => t.hz != null ? t.hz : t.anchor === null ? BH * 0.45 : BH * 0.76 - F * t.h / (t.anchor + t.back) * 0.97;   // eye level in first person
 function setHorizon() { HZ = horizonFor(CAMS[camMode]()); }
 function updateCamera(dt) {
-  if (walking() && walkCam) {                            // the walk-on sets your eyes directly (no smoothing: they are already eased)
-    camMode = "walk";
-    const t = CAMS.walk(); CAM_BACK = t.back; CAM_H = t.h; CAM_X = t.x; HZ = horizonFor(t); return;
-  }
-  if (camMode === "walk") camMode = "broadcast";
   const y = pos[0].y;
   if (serveCamWanted()) camMode = firstPersonServe ? "pov" : "serve";
   else if (smashWindow() || (rally && pos[0].hitSmash && clock - pos[0].hitT < 0.45)) camMode = "smash";   // a lob coming to you: first person, look up, aim, and watch your own smash go down
@@ -3403,7 +3401,7 @@ function frame(now) {
       canvas.height !== Math.round(innerHeight * Math.min(devicePixelRatio || 1, 2))) resize();
   if (!paused && !Sticky.isOpen()) {                     // a pause (or a sticky note) freezes the game clock, the rally and the serve timer
     gameT += dt; runTimers();
-    if (walking()) stepWalkOn(dt);
+    if (walking()) walkOn.step(dt);
     else if (rally) { clock += dt; stepRally(dt); }
     else { pos.forEach(p => { p.moving = false; }); readyStep(dt); }
     if (NETPLAY.on) netTick(dt);                         // ONLINE: your body out, his body in
@@ -3412,8 +3410,9 @@ function frame(now) {
   if (now - lastDraw < 1000 / fpsTier * 0.9) return;     // adaptive cap: skip the paint only, physics already stepped
   const paintMs = lastDraw ? now - lastDraw : 0;
   lastDraw = now;
+  if (walking()) { walkOn.draw(ctx, canvas.width, canvas.height); return; }   // the walk-on owns the frame (not counted for the FPS tier)
   drawCourt();
-  const firstPerson = camMode === "pov" || camMode === "walk" || camMode === "smash";   // in first person you don't see yourself
+  const firstPerson = camMode === "pov" || camMode === "smash";   // in first person you don't see yourself
   const items = [
     { y: pos[1].y, draw: () => drawPlayer(1, pos[1], swing[1]) },
     { y: 0, draw: drawNet },
@@ -3425,8 +3424,7 @@ function frame(now) {
     { y: -101, draw: drawOwnArm }                         // SMASH CAM: your own arm and racket, in front of everything
   ];
   if (!firstPerson) items.push({ y: pos[0].y + 0.001, draw: drawReach }, { y: pos[0].y, draw: () => drawPlayer(0, pos[0], swing[0]) });
-  if (ball && !walking()) items.push({ y: ball.y - 0.01, draw: () => drawBall(ball) });
-  if (walking()) WalkOn.drawWorld(walkG, walkOn.time(), items);   // umpire chair, benches, ball kid, the guest for the photo
+  if (ball) items.push({ y: ball.y - 0.01, draw: () => drawBall(ball) });
   actx.setTransform(1, 0, 0, 1, 0, 0); actx.clearRect(0, 0, abuf.width, abuf.height);
   actx.setTransform(AS, 0, 0, AS, 0, 0); actx.imageSmoothingEnabled = false;
   b = actx;                                              // actors go on the finer layer, far to near
@@ -3448,8 +3446,6 @@ function frame(now) {
   drawServeInset();
   renderHud();
   renderReady(); smSync(); guideCheck();
-  if (walking()) WalkOn.drawOverlay({ ctx, W: cssW, H: cssH, kit: { shirt: PLAYERS[0].shirt, shorts: PLAYERS[0].shorts }, skin: PLAYERS[0].skin,
-    racket: RACKET_LOOK[PLAYERS[0].id] || RACKET_LOOK.sinner, lefty: PLAYERS[0].lefty, still: REDUCED(), phone: PHONE.matches }, walkOn.time());
   adaptFps(performance.now() - work0, paintMs);          // only draw frames count toward work/paint p90
 }
 
@@ -3894,8 +3890,9 @@ function setPaused(on, fromNet = false) {
   }
 }
 /* Called by the start flow (src/start/flow.js) with everything the player chose. */
-function startMatch({ bestOf, tbTo, surface, playerId, firstServer, opponentId = null, mode = "bot", net = null }) {
-  cfg.bestOf = bestOf; cfg.tbTo = tbTo; cfg.surface = surface;
+function startMatch({ bestOf, tbTo, surface, venue, playerId, firstServer, opponentId = null, mode = "bot", net = null }) {
+  if (!WalkOnData.venueFor(surface).includes(venue)) throw new Error(`startMatch: venue "${venue}" is not a venue of the ${surface} court`);
+  cfg.bestOf = bestOf; cfg.tbTo = tbTo; cfg.surface = surface; cfg.venue = venue;
   netLeave();
   cfg.opp = mode === "net" && net ? "net" : mode === "pro" ? "pro" : "bot";
   choosePlayers(playerId, surface, cfg.opp === "pro" ? "sinner" : opponentId); labelPlayers();
@@ -3905,11 +3902,14 @@ function startMatch({ bestOf, tbTo, surface, playerId, firstServer, opponentId =
   rally = null; cancelServe(); setPaused(false);
   resetBodies(); resetPositions(); renderScore();
   const begin = () => {                                  // after the walk-on (or at once without it): the match, no warm-up
-    walkCam = null; resetPositions(); renderScore();
+    document.body.classList.remove("walkon"); resetPositions(); renderScore();
     if (firstServer === "r") toast(`Coin toss: ${PLAYERS[cfg.firstServer].last} serves first`);
     queueServe(READY + 1.0, 1);                          // the first serve comes by itself after a short READY
   };
-  if (walkOn && WALKON_ON) walkOn.start(begin); else begin();
+  if (WALKON_ON && cfg.opp !== "net") {
+    document.body.classList.add("walkon");               // the scoreboard and HUD hide while you walk on (CSS)
+    walkOn.start(begin, { you: PLAYERS[0], opp: PLAYERS[1], venue, session: SCENES[surface].lights ? "night" : "day", look: walkLook, still: REDUCED() });
+  } else begin();
 }
 /* =====================================================================
    OPPONENTS: the computer, THE REAL SINNER (hard AI), or a player online
@@ -4035,16 +4035,15 @@ function toastAlways(msg) {                              // the one message phon
   clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 4000);
 }
 
-/* WALK-ON step: your eyes follow the timeline, your opponent walks in through the same body animation as in play. */
 const REDUCED = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const walkG = { get b() { return b; }, proj: (x, y, z) => proj(x, y, z), get PX() { return PX; } };
-function stepWalkOn(dt) {
-  const w = walkOn.step(dt); if (!w) return;
-  const bob = w.walking && !REDUCED() ? 0.022 * Math.sin(walkOn.time() * Math.PI * 2 * 1.8) : 0;
-  walkCam = { x: w.x, y: w.y, look: w.look, bob };
-  Object.assign(pos[0], { x: w.x, y: w.y, vx: 0, vy: 0, moving: false });
-  const o = pos[1], sp = Math.hypot(w.opp.vx, w.opp.vy);
-  Object.assign(o, { x: w.opp.x, y: w.opp.y, vx: w.opp.vx, vy: w.opp.vy, moving: sp > 0.2 });
+/* WALK-ON LOOK: the same look data the head icon and the sprite use (skin from looks.js, hair tones, lookOf, the racket of
+   his contract). No skin or racket entry = an error, not a default. */
+function walkLook(P) {
+  if (!P.skin) throw new Error(`walk-on: no skin tone for ${P.id} (src/players/looks.js)`);
+  if (!RACKET_LOOK[P.id]) throw new Error(`walk-on: no racket for ${P.id} (src/players/rackets.js)`);
+  const H0 = P.hair, hair = HAIR[P.id] || P.hairTone || (H0 ? [H0, shade(H0, -0.35), shade(H0, 0.25)] : null);
+  if (!hair) throw new Error(`walk-on: no hair colour for ${P.id}`);
+  return { skin: P.skin, hair, L: lookOf(P), racket: RACKET_LOOK[P.id] };
 }
 window.startMatch = startMatch;
 let toastTimer;
