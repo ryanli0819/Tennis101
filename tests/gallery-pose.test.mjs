@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-import { PerformanceObserver } from "node:perf_hooks";
+import { PerformanceObserver } from "node:perf_hooks"; import v8 from "node:v8";
 const require = createRequire(import.meta.url);
 const BS = require("../src/body/skeleton.js");
 const HAND = require("../src/players/handedness.js");
@@ -252,14 +252,18 @@ test("no per-frame allocation: pose() reuses one preallocated output; no GC even
   // Constant (literal) arguments: a fresh double passed by the CALLER to a non-inlined function is boxed by the engine (16 B per double argument,
   // measured 31 B for pose(t, u) with two fresh doubles), which is the caller's cost, not pose()'s. pose() itself measured 0.0 B/call (v8 used_heap_size, 256 MB semi-space).
   const gcCount = async fn => { let n = 0; const ob = new PerformanceObserver(l => { n += l.getEntries().length; }); ob.observe({ entryTypes: ["gc"] });
-    fn(); await new Promise(r => setTimeout(r, 50)); ob.disconnect(); return n; };
+    fn(); await new Promise(r => setTimeout(r, 50)); n += ob.takeRecords().length; ob.disconnect(); return n; };
   for (const id of IDS) GP.prepare(id);
   const a = GP.pose(POSE, 0, "sinner", 0.5), b = GP.pose(POSE, 9, "sinner", 0.2), c = GP.pose(POSE, 0, "alcaraz", 0.5);
   assert.equal(a, b, "same output object for the same player"); assert.notEqual(a, c); assert.equal(a.leftWrist, b.leftWrist);
   const run = n => { let s = 0; for (let i = 0; i < n; i++) { const k = i & 7;
     s += GP.pose(POSE, 0.5, "sinner", 0.25).nose[0] + GP.pose(POSE, 1.5, "alcaraz", 0.5).nose[0] + GP.pose(POSE, 2, "sinner", 0.75).leftWrist[0] + GP.pose(POSE, k, "alcaraz", 1).rightAnkle[0] + GP.pose(POSE, 3, "sinner", 0).rightToe[0]; } return s; };
   run(20000);   // warm-up (JIT)
-  const control = await gcCount(() => { let s = 0; for (let i = 0; i < 300000; i++) { const v = [i, i + 1, i + 2, i + 3]; s += v[1]; } return s; });
+  // HQ-20261207-001.PM.7 (Kyle signed off). Two flake causes, both in the harness, none in pose(): (1) the control's arrays never escaped, so once TurboFan optimizes the pass, escape analysis removes the allocation (MEASURED 5 KB/pass warm vs 24.4 MB with the escaping store below) and a large young generation absorbs what is left, so the control read 0; (2) gc entries can still be queued when the 50 ms wait ends, and were then dropped by disconnect() or delivered to the NEXT window's observer: takeRecords() in gcCount flushes them.
+  // The control now allocates by construction: same 300k-array pass, arrays kept in a 1024-slot ring (they escape), repeated until a GC has been seen or it has allocated 4x the current new space (PASS_BYTES = 24e6, MEASURED 24.4 MB/pass by the sampling heap profiler, 26.3 MB by scavenges x semi-space). The assertion is still control > 0; 300k pose() calls, events === 0 and best-of-5 are unchanged.
+  const KEEP = new Array(1024), PASS_BYTES = 24e6, newSpaceBytes = () => v8.getHeapSpaceStatistics().find(sp => sp.space_name === "new_space").space_size;
+  let control = 0, allocated = 0;
+  do { control += await gcCount(() => { let s = 0; for (let i = 0; i < 300000; i++) { const v = [i, i + 1, i + 2, i + 3]; KEEP[i & 1023] = v; s += v[1]; } return s; }); allocated += PASS_BYTES; } while (control === 0 && allocated < 4 * newSpaceBytes());
   // another test's garbage can trigger one scavenge inside the window; a function that allocates never reaches 0, so take the best of 5 windows
   let events = Infinity; for (let k = 0; k < 5 && events > 0; k++) events = Math.min(events, await gcCount(() => run(60000)));   // 300k pose() calls per window
   assert.ok(control > 0, "positive control: the observer sees GC when the loop allocates (" + control + ")");

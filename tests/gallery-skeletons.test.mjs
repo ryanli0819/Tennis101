@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { PerformanceObserver } from "node:perf_hooks";
+import { PerformanceObserver } from "node:perf_hooks"; import v8 from "node:v8";
 const require = createRequire(import.meta.url);
 const BS = require("../src/body/skeleton.js"), HAND = require("../src/players/handedness.js"), GP = require("../src/body/gallery-pose.js"), GS = require("../src/body/gallery-skeletons.js");
 const { generate, PINS, PATHS } = await import("../src/body/tools/gallery-skeletons/generate.mjs");
@@ -218,12 +218,16 @@ test("fils, cause pinned: the delivered table (no neck swap) and the final table
   assert.equal(n2, 0); assert.equal(v.entries.fils.ratio.hand, 0.0479, "the hand swap stays");
 });
 test("no per-frame allocation with registered tables: no GC event over 300k pose() calls on shelton, nadal, fils, zverev (positive control allocates)", async () => {
-  const gcCount = async fn => { let n = 0; const ob = new PerformanceObserver(l => { n += l.getEntries().length; }); ob.observe({ entryTypes: ["gc"] }); fn(); await new Promise(r => setTimeout(r, 50)); ob.disconnect(); return n; };
+  const gcCount = async fn => { let n = 0; const ob = new PerformanceObserver(l => { n += l.getEntries().length; }); ob.observe({ entryTypes: ["gc"] }); fn(); await new Promise(r => setTimeout(r, 50)); n += ob.takeRecords().length; ob.disconnect(); return n; };
   const ids = ["shelton", "nadal", "fils", "zverev"]; for (const id of ids) GP.prepare(id);
   const outs = ids.map(id => GP.pose(POSE, 0, id, 0.5)); assert.equal(GP.pose(POSE, 9, "shelton", 0.2), outs[0], "same preallocated output per player"); assert.notEqual(outs[0], outs[1]);
   const run = n => { let s = 0; for (let i = 0; i < n; i++) { const k = i & 7; s += GP.pose(POSE, 0.5, "shelton", 0.25).nose[0] + GP.pose(POSE, 1.5, "nadal", 0.5).nose[0] + GP.pose(POSE, 2, "fils", 0.75).leftWrist[0] + GP.pose(POSE, k, "zverev", 1).rightAnkle[0] + GP.pose(POSE, 3, "shelton", 0).rightToe[0]; } return s; };
   run(20000);
-  const control = await gcCount(() => { let s = 0; for (let i = 0; i < 300000; i++) { const v = [i, i + 1, i + 2, i + 3]; s += v[1]; } return s; });
+  // HQ-20261207-001.PM.7 (Kyle signed off). Two flake causes, both in the harness, none in pose(): (1) the control's arrays never escaped, so once TurboFan optimizes the pass, escape analysis removes the allocation (MEASURED 5 KB/pass warm vs 24.4 MB with the escaping store below) and a large young generation absorbs what is left, so the control read 0; (2) gc entries can still be queued when the 50 ms wait ends, and were then dropped by disconnect() or delivered to the NEXT window's observer: takeRecords() in gcCount flushes them.
+  // The control now allocates by construction: same 300k-array pass, arrays kept in a 1024-slot ring (they escape), repeated until a GC has been seen or it has allocated 4x the current new space (PASS_BYTES = 24e6, MEASURED 24.4 MB/pass by the sampling heap profiler, 26.3 MB by scavenges x semi-space). The assertion is still control > 0; 300k pose() calls, events === 0 and best-of-5 are unchanged.
+  const KEEP = new Array(1024), PASS_BYTES = 24e6, newSpaceBytes = () => v8.getHeapSpaceStatistics().find(sp => sp.space_name === "new_space").space_size;
+  let control = 0, allocated = 0;
+  do { control += await gcCount(() => { let s = 0; for (let i = 0; i < 300000; i++) { const v = [i, i + 1, i + 2, i + 3]; KEEP[i & 1023] = v; s += v[1]; } return s; }); allocated += PASS_BYTES; } while (control === 0 && allocated < 4 * newSpaceBytes());
   let events = Infinity; for (let k = 0; k < 5 && events > 0; k++) events = Math.min(events, await gcCount(() => run(60000)));
   assert.ok(control > 0); assert.equal(events, 0, "GC events during 300k pose() calls");
 });
