@@ -632,13 +632,24 @@
     ["rightUpperArm", "rightShoulder", "rightElbow", "upperArm"], ["rightForearm", "rightElbow", "rightWrist", "forearm"], ["rightHand", "rightWrist", "rightIndex", "hand"],
     ["neck", "shoulderMid", "nose", "neck"],
   ];
-  /* segmentsInDrawOrder(J, camera, radiiM) → { order: [{ name, from, to, midDepth }], pairs: [...] } far → near.
+  /* segmentsInDrawOrder(J, camera, radiiM, opts) → { order: [{ name, from, to, midDepth }], pairs: [...] } far → near.
      Pairwise rule: where two segments overlap on screen (sample points closer than the sum of their projected
      radii, ignoring the shared joint), the one whose overlapping part is farther is drawn first. The torso is a
      slab (shoulder/hip quad, thickness radiiM.torsoDepth); a limb point that lands inside the torso's outline is
      behind it if it is farther than the torso's mid-surface there. No overlap → midpoint depth decides.
-     Every segment is returned (hidden ones too: drawn first, never deleted). */
-  function segmentsInDrawOrder(Jin, camera, radiiM = {}) {
+     Every segment is returned (hidden ones too: drawn first, never deleted).
+     CAPTURE-DEPTH TIE-BREAK (HQ-20261207-001.PM.11, Kyle's order 12/8 10:08 AM ET): opts.capture = the capture's own joints for
+     this frame, in the same space as J (e.g. frameToLocal(frame, heightM) next to the solved joints). For a THIGH/SHANK pair
+     (any side: leftThigh/rightThigh × leftShank/rightShank; never keyed on handedness) whose drawn mean depth gap over the
+     overlap is under TIE_DEPTH_M, the capture's own order for the same pair and camera is followed: the same overlap rule on
+     the capture's geometry, or, if the capture's pair does not overlap, the capture's depths at the drawn overlapping sample
+     pairs. It is a tie-break only: at or above TIE_DEPTH_M, without opts.capture, or with no capture opinion (missing joints,
+     a capture gap that is itself under TIE_DEPTH_M), the drawn depth decides exactly as before. A pair it decided carries tieBreak: { drawnGapM (signed A − B drawn mean depth gap over the overlap, m, in the pair's SEGMENTS order
+     A = earlier item in SEGMENTS), captureGapM (the capture's signed A − B gap, m), from ("capture overlap" | "capture depth at the
+     drawn overlap"), flipped (true if the capture's order differs from the drawn order, i.e. the tie-break changed this pair) }. */
+  const TIE_DEPTH_M = 0.005;   // GAME-DESIGN (Kyle "about 5 mm"): see the PM.11 REPORT for the measured gaps it is sized against
+  const isTieSeg = n => /^(left|right)(Thigh|Shank)$/.test(n);
+  function drawItems(Jin, camera, radiiM) {
     const J = {}; for (const n in Jin) { const v = Jin[n]; if (v) J[n] = Array.isArray(v) ? v : [v.x, v.y, v.z]; }
     if (J.leftShoulder && J.rightShoulder) J.shoulderMid = mid(J.leftShoulder, J.rightShoulder);
     const items = [];
@@ -650,31 +661,59 @@
     }
     // torso slab
     const corners = ["leftShoulder", "rightShoulder", "rightHip", "leftHip"];
-    let torso = null;
     if (corners.every(n => J[n])) {
       const pts = []; const M = 6;
       for (let i = 0; i <= M; i++) for (let k = 0; k <= M; k++) {
         const top = add(J.leftShoulder, mul(sub(J.rightShoulder, J.leftShoulder), k / M)), bot = add(J.leftHip, mul(sub(J.rightHip, J.leftHip), k / M));
         const p = add(top, mul(sub(bot, top), i / M)); pts.push({ p, q: camera.project(p), u: 0.5 });
       }
-      torso = { name: "torso", from: "shoulders", to: "hips", r: (radiiM.torsoDepth || 0.24) / 2, pts, mid: camera.project(mid(mid(J.leftShoulder, J.rightShoulder), mid(J.leftHip, J.rightHip))).depth, ends: corners, torso: true };
-      items.push(torso);
+      items.push({ name: "torso", from: "shoulders", to: "hips", r: (radiiM.torsoDepth || 0.24) / 2, pts, mid: camera.project(mid(mid(J.leftShoulder, J.rightShoulder), mid(J.leftHip, J.rightHip))).depth, ends: corners, torso: true });
     }
+    return { J, items, corners };
+  }
+  // overlap of A and B: sum of (A depth − B depth) over overlapping sample pairs, n pairs; hit(a, b) is called per pair if given
+  function pairOverlap(A, B, J, corners, hit) {
+    const shared = A.ends.filter(e => B.ends.includes(e)).concat(A.torso || B.torso ? (A.torso ? [B.from] : [A.from]).filter(e => corners.includes(e) || e === "shoulderMid") : []);
+    const near = p => shared.some(e => J[e] && len(sub(p, J[e])) < 1.6 * Math.max(A.r, B.r));
+    let sum = 0, n = 0;
+    for (const a of A.pts) { if (near(a.p)) continue;
+      for (const b of B.pts) { if (near(b.p)) continue;
+        const dpx = Math.hypot(a.q.x - b.q.x, a.q.y - b.q.y), lim = (A.torso || B.torso) ? (A.torso ? B.r * a.q.s + 0.6 * A.r * a.q.s : A.r * b.q.s + 0.6 * B.r * b.q.s) : A.r * a.q.s + B.r * b.q.s;
+        if (dpx < lim) { sum += a.q.depth - b.q.depth; n++; if (hit) hit(a, b); } } }
+    return { sum, n };
+  }
+  // the capture's own signed gap (A depth − B depth) for the pair A/B; null = no capture opinion
+  function captureGap(cap, A, B, drawn, camera) {
+    const CA = cap.items.find(x => x.name === A.name), CB = cap.items.find(x => x.name === B.name);
+    if (!CA || !CB) return null;
+    const own = pairOverlap(CA, CB, cap.J, cap.corners);
+    if (own.n) return { gapM: own.sum / own.n, from: "capture overlap" };
+    let sum = 0, n = 0;   // capture's pair does not overlap: its depths at the drawn overlapping sample pairs (same u along each bone)
+    const at = (S, u) => camera.project(add(cap.J[S.from], mul(sub(cap.J[S.to], cap.J[S.from]), u))).depth;
+    pairOverlap(A, B, drawn.J, drawn.corners, (a, b) => { sum += at(CA, a.u) - at(CB, b.u); n++; });
+    return n ? { gapM: sum / n, from: "capture depth at the drawn overlap" } : null;
+  }
+  function segmentsInDrawOrder(Jin, camera, radiiM = {}, opts = {}) {
+    const drawn = drawItems(Jin, camera, radiiM), { J, items, corners } = drawn;
+    let cap;   // built on first need only
     const pairs = [], before = items.map(() => new Set()), indeg = items.map(() => 0);
     for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
       const A = items[i], B = items[j];
-      const shared = A.ends.filter(e => B.ends.includes(e)).concat(A.torso || B.torso ? (A.torso ? [B.from] : [A.from]).filter(e => corners.includes(e) || e === "shoulderMid") : []);
-      const near = p => shared.some(e => J[e] && len(sub(p, J[e])) < 1.6 * Math.max(A.r, B.r));
-      let sum = 0, n = 0;
-      for (const a of A.pts) { if (near(a.p)) continue;
-        for (const b of B.pts) { if (near(b.p)) continue;
-          const dpx = Math.hypot(a.q.x - b.q.x, a.q.y - b.q.y), lim = (A.torso || B.torso) ? (A.torso ? B.r * a.q.s + 0.6 * A.r * a.q.s : A.r * b.q.s + 0.6 * B.r * b.q.s) : A.r * a.q.s + B.r * b.q.s;
-          if (dpx < lim) { sum += a.q.depth - b.q.depth; n++; } } }
+      const { sum, n } = pairOverlap(A, B, J, corners);
       if (!n) continue;
-      const farI = sum / n > 0;   // A's overlapping part farther → A drawn first
+      let farI = sum / n > 0;   // A's overlapping part farther → A drawn first
+      let tieBreak = null;
+      if (opts && opts.capture && Math.abs(sum / n) < TIE_DEPTH_M && isTieSeg(A.name) && isTieSeg(B.name) && A.name.slice(-5) !== B.name.slice(-5)) {
+        if (!cap) cap = drawItems(opts.capture, camera, radiiM);
+        const g = captureGap(cap, A, B, drawn, camera);
+        // r2 (red-team): a capture gap that is itself under the band is a tie too, not an opinion → keep the drawn depth
+        if (g && Math.abs(g.gapM) >= TIE_DEPTH_M) { tieBreak = { drawnGapM: sum / n, captureGapM: g.gapM, from: g.from, flipped: (g.gapM > 0) !== farI }; farI = g.gapM > 0; }
+      }
       const [f, nr] = farI ? [i, j] : [j, i];
       before[nr].add(f); indeg[nr]++;
-      pairs.push({ far: items[f].name, near: items[nr].name, meanDepthGap: Math.abs(sum / n), samples: n });
+      const pr = { far: items[f].name, near: items[nr].name, meanDepthGap: Math.abs(sum / n), samples: n };
+      if (tieBreak) pr.tieBreak = tieBreak;
+      pairs.push(pr);
     }
     // Kahn topological sort; among ready items, the farthest midpoint first. Cycles: break by midpoint depth.
     const done = new Array(items.length).fill(false), order = [];
@@ -775,7 +814,7 @@
   }
 
   const API = { PELVIS_YAW_TRIES, YAW_COST_PER_M, YAW_COST_PER_DEG, YAW_RATE_DEG_S, PITCH_SPLIT, PITCH_OFFSETS, PITCH_COST_PER_DEG, PITCH_RATE_DEG_S, PELVIS_PITCH_MIN, PELVIS_PITCH_MAX, AIR_LO_M, AIR_HI_M, pelvisFrame, trunkLeanDeg, SKELETONS, NOSE_TO_ANKLE_H, scaleK, resolveSkeleton, BodySegments: SEG, BONE_DEFS, SEGMENTS, skeletonFor, solveFrame, solveMotion, measureAngles, ranges, violations, boneLengths, boneKey,
-    frameToLocal, measureBoneRatios, measureNeckNeutral, measureAnkleNeutral, segmentsInDrawOrder, orthoCamera, lookAtCamera, gameCamera, fitWorld, scaledSkeleton, fitSkeletonOf, UNOBSERVED, limitsTable: LIMT };
+    frameToLocal, measureBoneRatios, measureNeckNeutral, measureAnkleNeutral, segmentsInDrawOrder, TIE_DEPTH_M, orthoCamera, lookAtCamera, gameCamera, fitWorld, scaledSkeleton, fitSkeletonOf, UNOBSERVED, limitsTable: LIMT };
   if (typeof module === "object" && module.exports) module.exports = API;
   root.BodySkeleton = API;
 })(typeof window !== "undefined" ? window : globalThis);
