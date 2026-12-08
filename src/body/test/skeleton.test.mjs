@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 import { measurementClips } from "../tools/load-motions.mjs";
 import { solveAll, lengthAndLimits, ryanCase, depthSignAudit, RYAN_FRAMES } from "../tools/evidence.mjs";
 const require = createRequire(import.meta.url);
@@ -246,4 +247,105 @@ test("left-handers: every live serve mirrored (x → −x, left ↔ right, hand 
   const rg = SK.ranges(null, "L", SK.skeletonFor("alcaraz"));
   assert.ok(frames > 400);
   assert.deepEqual([rg.leftShoulder.rotation[1], rg.rightShoulder.rotation[1]], [BJ.table.dominantShoulderER.deg, 90], "left-hander: LEFT shoulder dominant 105.4, right 90");
+});
+
+/* HQ-20261207-001.PM.11 — capture-depth tie-break in segmentsInDrawOrder (TIE_DEPTH_M, GAME-DESIGN). Ryan's 333 is drawn with a thigh/calf
+   depth gap of 0.52 mm top-down (MEASURED) and flipped to calf-over at ±0.5 % bone length before the tie-break (manager's sweep). With the
+   frame's capture passed, a gap under TIE_DEPTH_M follows the capture's own order (thigh over, −31.1 mm), at every sweep point. */
+test("capture-depth tie-break (PM.11): Ryan's 333 keeps the capture's thigh-over at bone ±0.5 %/±1 % and radii ×0.99/×1.01/×1.02; no capture = old rule", () => {
+  const run = runs.find(r => r.id === "alcaraz" && /poetry/.test(r.clip) && r.mode === "direction"), sk0 = SK.skeletonFor("alcaraz");
+  const cam = SK.orthoCamera([0, -1, 0], [0, 0, 1]);
+  assert.equal(SK.TIE_DEPTH_M, 0.005);
+  const leg = o => { const p = o.pairs.find(p => [p.far, p.near].sort().join() === "rightShank,rightThigh"), n = o.order.map(x => x.name);
+    return p ? { r: n.indexOf("rightShank") > n.indexOf("rightThigh") ? "S" : "T", p } : { r: "-" }; };
+  const pts = [[1, 1, 1], [0.99, 0.99, 1], [1.01, 1.01, 1], [0.99, 1, 1], [1.01, 1, 1], [1, 0.99, 1], [1, 1.01, 1], [0.995, 1, 1], [1.005, 1, 1], [1, 0.995, 1], [1, 1.005, 1],
+    [0.995, 0.995, 1], [1.005, 1.005, 1], [1, 1, 0.99], [1, 1, 1.01], [1, 1, 1.02]];
+  let flippedBefore = 0;
+  for (const [kT, kS, rk] of pts) {
+    const L = { ...sk0.L }; L.thigh *= kT; L.shank *= kS;
+    const sk = Object.create(sk0, { L: { value: Object.freeze(L), enumerable: true } }), radii = Object.fromEntries(Object.entries(sk0.radiiM).map(([k, v]) => [k, v * rk]));
+    const res = SK.solveMotion(run.m, sk, { mode: "direction" }), J = res[333].joints;
+    const C = Object.fromEntries(Object.entries(SK.frameToLocal(run.m.frames[333], sk.heightM)).filter(([, v]) => v));
+    const cap = leg(SK.segmentsInDrawOrder(C, cam, radii)), plain = leg(SK.segmentsInDrawOrder(J, cam, radii)), tb = leg(SK.segmentsInDrawOrder(J, cam, radii, { capture: C }));
+    const tag = `bones thigh×${kT} shank×${kS}, radii×${rk}`;
+    assert.equal(cap.r, "T", tag + ": the capture has the thigh over");
+    assert.ok(plain.p && plain.p.meanDepthGap < SK.TIE_DEPTH_M, tag + ": drawn gap inside the band (" + (plain.p && plain.p.meanDepthGap) + ")");
+    assert.equal(tb.r, "T", tag + ": with the capture, 333 follows the capture");
+    assert.ok(tb.p.tieBreak && tb.p.tieBreak.captureGapM < 0, tag + ": decided by the tie-break");
+    if (plain.r !== "T") flippedBefore++;
+  }
+  assert.ok(flippedBefore >= 3, "the sweep really exercises the flip (without the capture 333 flips at " + flippedBefore + " points)");
+});
+
+test("capture-depth tie-break (PM.11): follows the capture only inside the band, never outside; mirror-symmetric (left-handers); no capture or no opinion = unchanged", () => {
+  const run = runs.find(r => r.id === "alcaraz" && /poetry/.test(r.clip) && r.mode === "direction"), sk = SK.skeletonFor("alcaraz");
+  const cam = SK.orthoCamera([0, -1, 0], [0, 0, 1]), flipY = J => Object.fromEntries(Object.entries(J).map(([k, v]) => [k, [v[0], -v[1], v[2]]]));
+  const swap = k => k.startsWith("left") ? "right" + k.slice(4) : k.startsWith("right") ? "left" + k.slice(5) : k;
+  const mir = J => Object.fromEntries(Object.entries(J).map(([k, v]) => [swap(k), [-v[0], v[1], v[2]]]));
+  const leg = (o, s = "right") => { const p = o.pairs.find(p => [p.far, p.near].sort().join() === `${s}Shank,${s}Thigh`), n = o.order.map(x => x.name);
+    return p ? { r: n.indexOf(s + "Shank") > n.indexOf(s + "Thigh") ? "S" : "T", p, n: n.join() } : { r: "-" }; };
+  const J333 = run.res[333].joints, J332 = run.res[332].joints;
+  // a capture with every depth reversed and stretched ×20 about the right knee (same top-down outline, opposite order, 333 gap 0.52 → 10.4 mm) puts the calf over
+  const flip20 = J => { const yk = J.rightKnee[1]; return Object.fromEntries(Object.entries(J).map(([k, v]) => [k, [v[0], yk - 20 * (v[1] - yk), v[2]]])); };
+  // r2: a capture whose own gap is also under the band (plain y → −y keeps 0.52 mm) is no opinion: the drawn order stands
+  assert.deepEqual(SK.segmentsInDrawOrder(J333, cam, sk.radiiM, { capture: flipY(J333) }), SK.segmentsInDrawOrder(J333, cam, sk.radiiM), "a sub-band capture gap is not followed");
+  const in333 = leg(SK.segmentsInDrawOrder(J333, cam, sk.radiiM, { capture: flip20(J333) }));
+  assert.equal(in333.r, "S", "333 (gap " + in333.p.meanDepthGap + " m < TIE_DEPTH_M): the capture's order is followed");
+  assert.ok(in333.p.tieBreak.flipped);
+  const out332 = leg(SK.segmentsInDrawOrder(J332, cam, sk.radiiM, { capture: flip20(J332) })), plain332 = leg(SK.segmentsInDrawOrder(J332, cam, sk.radiiM));
+  assert.ok(out332.p.meanDepthGap >= SK.TIE_DEPTH_M, "332 gap " + out332.p.meanDepthGap + " m is outside the band");
+  assert.equal(out332.r, "T"); assert.equal(out332.n, plain332.n, "outside the band the capture never overrides"); assert.ok(!out332.p.tieBreak);
+  // no capture, or a capture without the leg joints (no opinion): exactly the old result
+  const plain333 = SK.segmentsInDrawOrder(J333, cam, sk.radiiM);
+  assert.deepEqual(SK.segmentsInDrawOrder(J333, cam, sk.radiiM, {}), plain333);
+  const noLeg = Object.fromEntries(Object.entries(J333).filter(([k]) => !/Knee|Ankle/.test(k)));
+  assert.deepEqual(SK.segmentsInDrawOrder(J333, cam, sk.radiiM, { capture: noLeg }), plain333);
+  // mirror image (how a left-hander's frame looks): the LEFT leg gets the same decision; nothing reads handedness
+  const m333 = leg(SK.segmentsInDrawOrder(mir(J333), cam, sk.radiiM, { capture: mir(flip20(J333)) }), "left");
+  assert.equal(m333.r, "S"); assert.ok(m333.p.tieBreak && m333.p.tieBreak.flipped, "mirrored: decided by the tie-break on the left leg");
+  assert.ok(Math.abs(m333.p.meanDepthGap - in333.p.meanDepthGap) < 1e-12, "mirrored gap identical");
+});
+
+/* HQ-20261207-001.PM.11 r1 (RETURN fix 1 + 4). FALLBACK: when the capture's own thigh/shank pair does not overlap in this camera, the capture's
+   order is read from its depths at the DRAWN overlapping sample pairs. Real roster frame sinner first (roster-serves.js), direction solve, frame 7,
+   top-down: drawn rightThigh/leftShank gap 4.008 mm (MEASURED), the capture's own left-shank/right-thigh pair does not overlap, capture depths
+   at the drawn overlap 22.92 mm (MEASURED) → leftShank is drawn before rightThigh. Removing that fallback keeps the drawn order (test red). */
+const rosterMotions = (() => { const c = { window: { ROSTER: [] } }; c.window.window = c.window; vm.createContext(c);
+  for (const f of ["sinner-serve.js", "roster-serves.js", "alcaraz-poetry.js"]) vm.runInContext(readFileSync(new URL("../../serve/motion/" + f, import.meta.url), "utf8"), c);
+  return c.window.SERVE_MOTIONS; })();
+
+test("capture-depth tie-break FALLBACK (PM.11 r1): sinner first dir f7 top-down — the capture's own pair does not overlap, so its depth at the drawn overlap decides (leftShank before rightThigh)", () => {
+  const sk = SK.skeletonFor("sinner"), m = rosterMotions.sinner.first, k = 7;
+  const J = SK.solveMotion(m, sk, { mode: "direction" })[k].joints;
+  const C = Object.fromEntries(Object.entries(SK.frameToLocal(m.frames[k], sk.heightM)).filter(([, v]) => v));
+  const cam = SK.orthoCamera([0, -1, 0], [0, 0, 1]);
+  const has = (o, a, b) => o.pairs.some(p => [p.far, p.near].includes(a) && [p.far, p.near].includes(b));
+  const capOwn = SK.segmentsInDrawOrder(C, cam, sk.radiiM);
+  assert.ok(!has(capOwn, "rightThigh", "leftShank"), "the capture's own left-shank/right-thigh pair does not overlap here (fallback needed)");
+  const plain = SK.segmentsInDrawOrder(J, cam, sk.radiiM), tb = SK.segmentsInDrawOrder(J, cam, sk.radiiM, { capture: C });
+  const pr = o => o.pairs.find(p => [p.far, p.near].includes("rightThigh") && [p.far, p.near].includes("leftShank"));
+  assert.equal(pr(plain).far, "rightThigh", "drawn depth: rightThigh farther (gap " + pr(plain).meanDepthGap + " m)");
+  assert.ok(pr(plain).meanDepthGap < SK.TIE_DEPTH_M && pr(plain).meanDepthGap > 0.003, "inside the band, near 4 mm");
+  assert.ok(pr(tb).tieBreak, "decided by the tie-break");
+  assert.equal(pr(tb).tieBreak.from, "capture depth at the drawn overlap", "via the fallback path");
+  assert.equal(pr(tb).tieBreak.flipped, true);
+  assert.ok(pr(tb).tieBreak.captureGapM > SK.TIE_DEPTH_M, "capture gap " + pr(tb).tieBreak.captureGapM + " m is a confident opinion");
+  assert.equal(pr(tb).far, "leftShank", "leftShank drawn before rightThigh, as the capture's depth at the drawn overlap says");
+  const n = tb.order.map(x => x.name); assert.ok(n.indexOf("leftShank") < n.indexOf("rightThigh"), n.join(","));
+});
+
+test("capture-depth tie-break SAME-SEGMENT GUARD (PM.11 r1): a thigh/thigh (or shank/shank) pair is never decided by the tie-break, even in the band — sinner first dir f24 side view", () => {
+  const sk = SK.skeletonFor("sinner"), m = rosterMotions.sinner.first, k = 24;
+  const J = SK.solveMotion(m, sk, { mode: "direction" })[k].joints;
+  const C = Object.fromEntries(Object.entries(SK.frameToLocal(m.frames[k], sk.heightM)).filter(([, v]) => v));
+  // MEASURED: drawn rightThigh/leftThigh gap 0.28 mm (right thigh farther); the capture's own order is leftThigh over rightThigh (14.2 mm)
+  const pr = o => o.pairs.find(p => [p.far, p.near].includes("leftThigh") && [p.far, p.near].includes("rightThigh"));
+  { const cm = SK.orthoCamera([-1, 0, 0]);   // side view from his right: in this camera the capture puts the left thigh farther
+    const capOwn = pr(SK.segmentsInDrawOrder(C, cm, sk.radiiM)), plain = pr(SK.segmentsInDrawOrder(J, cm, sk.radiiM)), tb = pr(SK.segmentsInDrawOrder(J, cm, sk.radiiM, { capture: C }));
+    assert.equal(capOwn.far, "leftThigh", "capture: leftThigh farther");
+    assert.ok(plain.meanDepthGap < SK.TIE_DEPTH_M, "drawn thigh/thigh gap " + plain.meanDepthGap + " m is in the band");
+    assert.equal(plain.far, "rightThigh");
+    assert.ok(!tb.tieBreak, "thigh/thigh is not a tie-break pair");
+    assert.equal(tb.far, "rightThigh", "drawn order kept: the capture never decides a same-segment pair");
+  }
 });
