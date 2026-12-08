@@ -2,6 +2,30 @@
 
 The Controls Designer writes here at the end of every run: what is done, open problems, and the exact next step.
 
+## 2026-12-08 · HQ-20261207-002.GP.1 r4 · controls overhaul: split-step bonus, receiver reaction hold, Reflexes on serve returns, E-only slice serve
+Task: HQ-20261207-002.GP.1
+briefSeen: GP v1 (agents/supervisors.json, gameplay briefVersion 1)
+
+Why: Ryan's order HQ-20261207-002 (controls overhaul). Kyle's rulings: split +5 uncapped on the first push-off; RECEIVER_REACT_S stays 0.18 s; AI serve returns start at hold end + max(0, read − reactionCut) with no 0.03 floor; C is removed and only E picks the slice serve (keyboard).
+
+Done (one squashed commit on `agent/controls-designer-20261207-002-r4`, on the body-scale base 123f1fb8 = d59648c + PM's final patch; not pushed):
+- `src/skills/split-step.js` (GP.2, Skills & Progression Coach) and `src/serve/control/receiver-hold.js` (GP.3, Serve Controller), both reviewed, wired into index.html: first-step accel bonus after a well-timed split (+5 Agility points on the first push-off, uncapped), receiver cannot translate for 0.18 s after serve contact (both seats, online too; slide and dash are gated, the split hop is not).
+- AI serve return: `ai.at = ReceiverHold.earliest(...) + Math.max(0, read − BODY[o].reactionCut)`; rally shots unchanged (`clock + max(0.03, read − cut)`). reactionCut = 0.006 × (Reflexes − 10) is the existing `src/skills/skills.js:60` (n = points above BASE 10, :46); Reflexes now moves serve returns (before, the 0.18 s hold always won).
+- C removed from `SERVE_KEYS`; all 5 player-visible C mentions now say F · E · R (tooltip "Keys F · E · R."); a test fails if "F · C · R" or "C (slice)" reappears anywhere in index.html or src/. Touch sideways flick and the mouse racket menu still pick the slice serve (Kyle: "only E" is keyboard-only).
+- r4 fix (GP manager review of r3): `startRally` resets `p.landT = -9` and `p.gradedFor = -1` for both seats (the split state `SS[i]` was already reset there). The rally clock restarts at 0 every point, so a landing from point 1 was re-graded against every later serve contact: a free PERFECT / GOOD SPLIT, the ×1.8 / ×1.45 boost and (with GP.2) the +5 push-off. This was already on main; GP.2 made it worse. New test: one real split, then points with no Shift give no callout, no armed split, no boost, base accel.
+- Tests: `tests/game-page-rig.mjs` (whole page in a node vm) + `tests/controls-overhaul.test.mjs` (19) + the GP.2/GP.3 module tests. Plain `node --test`: main at 123f1fb8 275 / 267 pass / 7 fail / 1 todo; this change 321 / 313 / 7 / 1; the same 7 failing names (none in controls).
+- p95 (measured by the GP manager, 6 gated ABBA passes, 123f1fb8 vs r3): pooled 13.4 ms vs 14.2 ms, Δ +0.8 ms (within the +1 ms gate); per-pass Δ ranged −3.7 to +5.1, so noise-level.
+- CLAUDE.md controls bullets and CHANGELOG updated; `docs/controls/receiver-reaction-hold.md` added.
+
+Decisions: no `CONTROL_SCHEMES` or gamepad code exists on main, so none was added (named gap). No movement-physics constant changed.
+
+Open problems:
+- Gallery test "no per-frame allocation … no GC event over 300k pose() calls" fails sometimes in the full suite (CPU-load sensitive; also fails on main under load). Not changed here.
+- Gamepad: not supported. On-screen touch UI is not scheme-gated (the stick shows on mouse drags too; coarse-pointer only switches sticky-note text).
+- Touch is checked headless only (touch emulation), not on a real phone. The visible-desktop video (1280×800, 30 fps) was recorded with scripted keys (real xdotool keys timed from read-only game state), so it shows the controls respond, not that a human can hit those timings.
+
+Next step: Gameplay & Physics Manager reviews r4; then Kyle, then Ryan; only then push `agent/controls-designer-20261207-002-r4` and open the one PR. A later task builds `CONTROL_SCHEMES` / `getMoveInput()` / `setScheme()` with scheme-gated UI and a gamepad.
+
 ## 2026-11-18 · HQ-20261118-002.GP.1 · touch gestures for Slide, Split step and Slice
 briefSeen: 1 (Gameplay & Physics)
 
