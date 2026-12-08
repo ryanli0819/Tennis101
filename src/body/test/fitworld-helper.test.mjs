@@ -1,4 +1,5 @@
 // HQ-20261207-001.PM.17a — fitWorld on HELPER-SPACE W (Kyle's ruling A, skeleton.js half). Run: node --test src/body/test/fitworld-helper.test.mjs
+// r2: criterion 2: per-joint ≤ baseline + 1 mm (GAME-DESIGN), every frame, primary gate; per-frame 14-joint total and f333 per-joint are secondary. The baseline is the same frame's own-hand (plain clip, hand R, same bones) residual at the partner joint.
 // fitWorld takes only joints written by CaptureCourt (packFrame with the clip's real frame index, toCourt, courtJoints): the ONE flip is the helper's,
 // fitWorld never calls flipAt, and the solve's hand is HANDEDNESS.lefty(id), not the clip's tag. Lefties come ONLY from HANDEDNESS.lefty.
 // The game's flipAt is emulated as index.html's (mo.flip) PLUS the double-flip guard (CaptureCourt.guardFlip on mo.world, which is W in stepMotion),
@@ -25,7 +26,7 @@ globalThis.flipAt = (i, mo, t) => { flipCalls++; CC.guardFlip(mo.world, mo.id); 
 const end = side => ({ p: { x: side === "near" ? 0.37 : -0.41, y: side === "near" ? -11.885 : 11.885 }, near: side === "near" ? 1 : -1, i: side === "near" ? 0 : 1 });
 // helper-space W for frame k of clip m drawn for player id at a court end (the real frame index goes to packFrame and courtJoints)
 function helperW(id, side, m, k, H, W = {}) { const f = m.frames[k], cap = CC.packFrame(f.joints || f.j, H, new Float64Array(CC.LEN), k), T = CC.makeTransform(), out = new Float64Array(CC.LEN);
-  CC.transformFor(T, id, side, m.hand, end(side).p.x, end(side).p.y, 1); CC.toCourt(cap, T, out); return { W: CC.courtJoints(out, W, k), court: out, cap }; }
+  CC.transformFor(T, id, side, m.hand, end(side).p.x, end(side).p.y, 1); CC.toCourt(cap, T, out); return { W: CC.courtJoints(out, W, k, id), court: out, cap }; }
 const objOf = flat => { const o = {}; JN.forEach((n, j) => o[n] = { x: flat[3 * j], y: flat[3 * j + 1], z: flat[3 * j + 2] }); return o; };
 function fitOne(id, side, m0, k, depth, o = {}, playerExtra = { lefty: HAND.lefty(id) }) {   // playerExtra: the game's PLAYERS[i].lefty (or a decoy for it)
   const m = Object.create(m0, { measuredDepth: { value: depth } }), H = visHeight(HEIGHT[id]), e = end(side), f = m0.frames[k];
@@ -77,42 +78,46 @@ const JOIN_SET = ["leftShoulder", "rightShoulder", "leftElbow", "rightElbow", "l
 const LEG_WRIST = ["leftKnee", "rightKnee", "leftWrist", "rightWrist", "leftAnkle", "rightAnkle"];
 const RESID_MARGIN_M = 0.001;   // GAME-DESIGN: 1 mm, the same bound as the toe-symmetry test. The lefty's solve is the exact mirror of the same-bones right-hander's (PM.12/PM.18, 1e-9 m), so the baseline is met
                                 // to float accuracy; 1 mm is far below the measured same-name residuals (0.1-0.5 m) and the gap to the other leg (>= 0.04 m even at the closest joint), so it cannot hide a swap.
-// own-hand baseline: the SAME bones, the plain (unmirrored) clip, solved as a right-hander (hand R) straight through solveFrame: per-joint max same-name residual over every frame.
-// The lefty's joint n is the mirror image of the plain solve's joint partner(n), so his residual at n is compared with the baseline's at partner(n).
-function baseline(id, depth) { const H = visHeight(HEIGHT[id]), sk = SK.scaledSkeleton(SK.fitSkeletonOf(id), H), mx = {};
+// own-hand baseline (r2): the SAME bones, the plain (unmirrored) clip, solved as a right-hander (hand R) straight through solveFrame, PER FRAME.
+// The lefty's joint n at frame k is the mirror image of the plain solve's joint partner(n) at the SAME frame k, so the residual is compared frame by frame
+// (r1 compared the per-joint maximum over frames with the baseline's maximum over frames).
+function baselineFrames(id, depth) { const H = visHeight(HEIGHT[id]), sk = SK.scaledSkeleton(SK.fitSkeletonOf(id), H), per = [];
   POETRY.frames.forEach((f, k) => { const J = f.joints || f.j, loc = {}; for (const n in J) loc[n] = [J[n].x * H, J[n].y * H, J[n].z * H];
-    const r = SK.solveFrame(loc, sk, { mode: depth ? "direction" : "image", groundY: 0, prev: null, t: f.t, hand: "R" });
-    for (const n of JOIN_SET) { const q = r.joints[n], c = loc[n], d = Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]); mx[n] = Math.max(mx[n] || 0, d); } });
-  return mx; }
-function postFit(id, side, depth, expect) {   // every frame: per-joint same/other residuals, and the frame sums over the 14 joints
-  const H = visHeight(HEIGHT[id]), st = {}; let sumBad = 0, minGap = Infinity, f333 = {};
+    const r = SK.solveFrame(loc, sk, { mode: depth ? "direction" : "image", groundY: 0, prev: null, t: f.t, hand: "R" }).joints, row = {};
+    for (const n of JOIN_SET) { const q = r[n], c = loc[n]; row[n] = Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]); } per.push(row); });
+  return per; }
+function postFit(id, side, depth, base) {   // every frame: per-joint same/other residuals vs the SAME frame's baseline, and the frame sums over the 14 joints
+  const H = visHeight(HEIGHT[id]), st = {}; let sumBad = 0, minGap = Infinity, f333 = {}, gateBad = 0, worstExcess = -Infinity, worstAt = "", maxExcess = -Infinity;
   for (let k = 0; k < POETRY.frames.length; k++) { const fit = fitOne(id, side, POETRY, k, depth), exp = expectedCapture(id, side, POETRY, k, H); let sS = 0, sO = 0;
     for (const n of JOIN_SET) { const same = d3(fit.W[n], exp[n]), other = d3(fit.W[n], exp[swap(n)]), q = st[n] || (st[n] = { max: 0, min: Infinity, omax: 0, omin: Infinity });
-      q.max = Math.max(q.max, same); q.min = Math.min(q.min, same); q.omax = Math.max(q.omax, other); q.omin = Math.min(q.omin, other); sS += same; sO += other; if (k === 333) f333[n] = { same, other }; }
+      q.max = Math.max(q.max, same); q.min = Math.min(q.min, same); q.omax = Math.max(q.omax, other); q.omin = Math.min(q.omin, other); sS += same; sO += other; if (k === 333) f333[n] = { same, other };
+      const ex = same - base[k][swap(n)];   // same frame, the plain clip's partner joint
+      if (ex > maxExcess) maxExcess = ex;
+      if (ex > RESID_MARGIN_M) { gateBad++; if (ex > worstExcess) { worstExcess = ex; worstAt = `f${k} ${n}`; } } }
     if (!(sS < sO)) sumBad++; minGap = Math.min(minGap, sO - sS); }
-  return { st, sumBad, minGap, f333 }; }
+  return { st, sumBad, minGap, f333, gateBad, worstExcess, worstAt, maxExcess }; }
 const POSTFIT = {};   // id -> side|depth -> result, printed by REPORT_RESIDUALS=1
-test("PM.11 name join, POST-FIT, on mirrored Alcaraz (Shelton, Tien, Nadal; both modes, both ends, EVERY frame): the fitted joint is nearer its own-name capture joint than the other leg's, and no worse than the same-bones own-hand baseline + 1 mm", () => {
+test("PM.11 name join, POST-FIT, on mirrored Alcaraz (Shelton, Tien, Nadal; both modes, both ends). CRITERION 2: per-joint ≤ baseline + 1 mm (GAME-DESIGN), every frame, primary gate; per-frame 14-joint total and f333 per-joint are secondary.", () => {
   assert.equal(CC.mirrorFor("shelton", "R"), true);
-  for (const id of LEFTIES) for (const depth of [true, false]) { const base = baseline(id, depth);
-    for (const side of ["near", "far"]) { const r = postFit(id, side, depth); POSTFIT[[id, side, depth].join("|")] = r;
-      for (const n of JOIN_SET) assert.ok(r.st[n].max <= base[swap(n)] + RESID_MARGIN_M, `${id} ${side} ${depth ? "direction" : "image"} ${n}: same-name residual max ${r.st[n].max.toFixed(4)} m vs own-hand baseline (the plain clip's ${swap(n)}, which is this joint's mirror image) ${base[swap(n)].toFixed(4)} m + 1 mm`);
-      assert.equal(r.sumBad, 0, `${id} ${side} ${depth ? "direction" : "image"}: ${r.sumBad} frames where the same-name total over the 14 joints is not below the other-leg total`);
-      assert.ok(r.minGap > 1, `${id}: smallest per-frame total gap other - same ${r.minGap.toFixed(3)} m (> 1 m)`);
-      for (const n of LEG_WRIST) assert.ok(r.f333[n].same < r.f333[n].other, `${id} ${side} f333 ${n}: same ${r.f333[n].same.toFixed(4)} < other ${r.f333[n].other.toFixed(4)}`); } }
-  if (process.env.REPORT_RESIDUALS) for (const k in POSTFIT) { const r = POSTFIT[k]; console.log("RESID " + k + " sumBad " + r.sumBad + " minGap " + r.minGap.toFixed(4) + " " + JOIN_SET.map(n => n + " same[" + r.st[n].min.toFixed(4) + "," + r.st[n].max.toFixed(4) + "] other[" + r.st[n].omin.toFixed(4) + "," + r.st[n].omax.toFixed(4) + "]" + (r.f333[n] ? "" : "")).join(" ") + " f333 " + LEG_WRIST.map(n => n + " " + r.f333[n].same.toFixed(4) + "/" + r.f333[n].other.toFixed(4)).join(" ")); }
+  for (const id of LEFTIES) for (const depth of [true, false]) { const base = baselineFrames(id, depth);
+    for (const side of ["near", "far"]) { const r = postFit(id, side, depth, base); POSTFIT[[id, side, depth].join("|")] = r;
+      assert.equal(r.gateBad, 0, `${id} ${side} ${depth ? "direction" : "image"}: PRIMARY GATE: ${r.gateBad} (frame, joint) cases exceed the same-frame own-hand baseline + 1 mm; worst excess ${(r.worstExcess * 1000).toFixed(1)} mm at ${r.worstAt}`);
+      assert.equal(r.sumBad, 0, `${id} ${side} ${depth ? "direction" : "image"}: secondary: ${r.sumBad} frames where the same-name total over the 14 joints is not below the other-leg total`);
+      assert.ok(r.minGap > 1, `${id}: secondary: smallest per-frame total gap other - same ${r.minGap.toFixed(3)} m (> 1 m)`);
+      for (const n of LEG_WRIST) assert.ok(r.f333[n].same < r.f333[n].other, `${id} ${side} f333 secondary: ${n}: same ${r.f333[n].same.toFixed(4)} < other ${r.f333[n].other.toFixed(4)}`); } }
+  if (process.env.REPORT_RESIDUALS) for (const k in POSTFIT) { const r = POSTFIT[k]; console.log("RESID " + k + " gateBad " + r.gateBad + " maxExcess(mm) " + (r.maxExcess * 1000).toFixed(4) + " sumBad " + r.sumBad + " minGap " + r.minGap.toFixed(4) + " " + JOIN_SET.map(n => n + " same[" + r.st[n].min.toFixed(4) + "," + r.st[n].max.toFixed(4) + "] other[" + r.st[n].omin.toFixed(4) + "," + r.st[n].omax.toFixed(4) + "]").join(" ") + " f333 " + LEG_WRIST.map(n => n + " " + r.f333[n].same.toFixed(4) + "/" + r.f333[n].other.toFixed(4)).join(" ")); }
 });
 
-test("hand comes from HANDEDNESS.lefty(id), never from player.lefty: decoy players (lefty reversed, or missing) fit exactly as the true player, 22 pros, poetry + own clips, both modes; the hand matters on these frames", () => {
+test("hand comes from HANDEDNESS.lefty(id), never from player.lefty: decoy players (lefty reversed, or missing) fit exactly as the true player, 22 pros, poetry + own clips, both modes, BOTH COURT ENDS; the hand matters on these frames", () => {
   const ids = HAND.ids, clipsOf = id => [["first", POETRY], ...Object.keys(MOT[id]).map(c => [c, MOT[id][c]])];
   let n = 0, sens = {};   // sens: per id, the largest change of a solve from hand R to hand L (the positive control: the decoy test could see a hand error)
   for (const id of ids) for (const [name, m0] of id === "alcaraz" ? clipsOf(id).slice(1) : clipsOf(id)) {   // alcaraz's own first serve IS the poetry clip
-    const side = "near", step = m0 === POETRY ? 2 : 6;
-    for (const depth of [true, false]) for (let k = 0; k < m0.frames.length; k += step) {
+    const step = m0 === POETRY ? 2 : 6;
+    for (const side of ["near", "far"]) for (const depth of [true, false]) for (let k = 0; k < m0.frames.length; k += step) {
       const want = fitOne(id, side, m0, k, depth, {}, { lefty: HAND.lefty(id) }).W;
       for (const decoy of [{ lefty: !HAND.lefty(id) }, {}]) {   // reversed, and the property missing
         const got = fitOne(id, side, m0, k, depth, {}, decoy).W;
-        for (const j of JN) { const d = d3(got[j], want[j]); assert.ok(d <= 1e-9, `${id} ${name} f${k} ${depth ? "direction" : "image"} decoy ${JSON.stringify(decoy)}: ${j} moved ${d} m (the hand came from player.lefty)`); } n++; } } }
+        for (const j of JN) { const d = d3(got[j], want[j]); assert.ok(d <= 1e-9, `${id} ${name} ${side} f${k} ${depth ? "direction" : "image"} decoy ${JSON.stringify(decoy)}: ${j} moved ${d} m (the hand came from player.lefty)`); } n++; } } }
   assert.ok(n > 10000, "fits compared: " + n);
   for (const id of ids) { const H = visHeight(HEIGHT[id]), sk = SK.scaledSkeleton(SK.fitSkeletonOf(id), H); let mx = 0;
     for (let k = 0; k < POETRY.frames.length; k++) { const f = POETRY.frames[k], J = f.joints || f.j, loc = {}; for (const q in J) loc[q] = [J[q].x * H, J[q].y * H, J[q].z * H];

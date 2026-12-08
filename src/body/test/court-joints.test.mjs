@@ -1,4 +1,4 @@
-// HQ-20261207-001.PM.17a r1 — CaptureCourt.courtJoints rejects non-finite numbers, tags nothing when it throws, and allocates nothing per call.
+// HQ-20261207-001.PM.17a r1/r2 — CaptureCourt.courtJoints rejects non-finite numbers and (r2) a missing or empty player id, tags nothing when it throws, and allocates nothing per call.
 // Run: node --test src/body/test/court-joints.test.mjs
 // The allocation check follows src/body/test/capture-court.test.mjs (d): a child node with --single-threaded --min/--max-semi-space-size=1 --expose-gc, GC 'gc' PerformanceObserver entries,
 // best of 5 windows, a positive control that allocates, checksums kept in a Float64Array.
@@ -26,7 +26,7 @@ test("non-finite numbers (NaN, +Infinity, -Infinity) in any of the 78 slots thro
   assert.throws(() => CC.courtJoints(court, W, 7, "alcaraz"), e => e.code === "NON_FINITE" && /player alcaraz, frame 7, joint nose y/.test(e.message));
   assert.equal(CC.isCourtJoints(W), false);
   // no id given: the message says so (the id is a label, not a switch)
-  assert.throws(() => CC.courtJoints(Float64Array.from(sample(), (x, i) => i === 5 ? NaN : x), {}, 2), e => e.code === "NON_FINITE" && /player \(not given\), frame 2, joint leftEar z/.test(e.message));
+  assert.throws(() => CC.courtJoints(Float64Array.from(sample(), (x, i) => i === 5 ? NaN : x), {}, 2), e => e.code === "BAD_ID", "r2: a missing id is BAD_ID, even with a bad number in the frame");
 });
 
 test("a rejected fill leaves a reused W exactly as it was: the same joint objects, the same numbers, still tagged with its earlier frame; a good fill after it works", () => {
@@ -38,6 +38,22 @@ test("a rejected fill leaves a reused W exactly as it was: the same joint object
   const ok = sample().map(x => x + 1); CC.courtJoints(ok, W, 12, "nadal"); assert.equal(CC.frameOf(W), 12); assert.equal(W.nose.x, ok[0]);
   // the other argument checks are unchanged
   assert.throws(() => CC.courtJoints(good, {}, -1, "x"), e => e.code === "BAD_FRAME_INDEX"); assert.throws(() => CC.courtJoints(good.subarray(0, 77), {}, 0, "x"), e => e.code === "BAD_LENGTH");
+});
+
+test("r2: the player id is REQUIRED: courtJoints(court, W, frameIndex, id) throws BAD_ID when id is missing, '', null, a number, an object, an array, a boolean or a symbol, BEFORE anything is written or tagged", () => {
+  const good = sample();
+  for (const id of [undefined, "", null, 0, 7, NaN, {}, [], true, false, Symbol("x")]) { const W = {};
+    assert.throws(() => CC.courtJoints(good, W, 5, id), e => e instanceof CC.CaptureCourtError && e.code === "BAD_ID" && /frame 5/.test(e.message), "bad id: " + String(typeof id === "symbol" ? "symbol" : JSON.stringify(id)));
+    assert.equal(CC.isCourtJoints(W), false, "a W rejected for its id is not helper space"); assert.deepEqual(W, {}, "nothing was written"); }
+  // a reused W keeps its numbers, objects and earlier frame index after a rejected fill; a 3-argument call (the r1 form) throws too
+  const W = CC.courtJoints(good, {}, 10, "nadal"), objs = CC.JOINT_NAMES.map(n => W[n]), snap = JSON.stringify(W);
+  for (const id of [undefined, "", 3]) assert.throws(() => CC.courtJoints(good.map(x => x + 1), W, 11, id), e => e.code === "BAD_ID");
+  assert.equal(JSON.stringify(W), snap); assert.equal(CC.frameOf(W), 10); CC.JOINT_NAMES.forEach((n, j) => assert.equal(W[n], objs[j], n));
+  // order: a bad frame index is reported first; a bad id is reported before a bad number in the frame
+  const bad = sample(); bad[0] = NaN;
+  assert.throws(() => CC.courtJoints(bad, {}, 5), e => e.code === "BAD_ID", "BAD_ID is checked before the finite check");
+  assert.throws(() => CC.courtJoints(good, {}, -1), e => e.code === "BAD_FRAME_INDEX");
+  { const G = CC.courtJoints(good, {}, 1, "shelton"); assert.equal(CC.isCourtJoints(G), true); assert.equal(CC.frameOf(G), 1); }
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------

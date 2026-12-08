@@ -120,11 +120,14 @@
     if (!Number.isInteger(frameIndex) || frameIndex < 0) throw new CaptureCourtError("BAD_FRAME_INDEX", "capture-court.js: courtJoints needs the frame index (an integer >= 0), got " + frameIndex);
     if (!W || typeof W !== "object") throw new CaptureCourtError("BAD_OUT", "capture-court.js: courtJoints needs a joint object W to write into");
     if (!court || court.length < LEN) throw new CaptureCourtError("BAD_LENGTH", "capture-court.js: a joint set is 3 x " + N + " numbers");
+    /* PM.17a r2: the player id is REQUIRED (a non-empty string), checked before anything is written or tagged: it names the player in every error message.
+       typeof on a string allocates nothing. */
+    if (typeof id !== "string" || id.length === 0) throw new CaptureCourtError("BAD_ID", "capture-court.js: courtJoints needs the player id (a non-empty string) as its 4th argument, got " + (typeof id === "string" ? '""' : typeof id) + " (frame " + frameIndex + ")");
     /* PM.17a r1: every one of the 78 numbers must be finite BEFORE anything is written or tagged. A NaN or +-Infinity throws NON_FINITE with the player id
-       (optional label: the caller's id; "(not given)" if omitted), the frame index and the joint name and axis. W is left exactly as it was (not written, not newly tagged).
+       (required, r2), the frame index and the joint name and axis. W is left exactly as it was (not written, not newly tagged).
        The string is built only on the throw path: the loop allocates nothing. */
     for (let i = 0; i < LEN; i++) if (!Number.isFinite(court[i]))
-      throw new CaptureCourtError("NON_FINITE", "capture-court.js: courtJoints got a non-finite number (" + court[i] + ") for player " + (id === undefined ? "(not given)" : id) + ", frame " + frameIndex + ", joint " + JOINT_NAMES[(i / 3) | 0] + " " + "xyz"[i % 3]);
+      throw new CaptureCourtError("NON_FINITE", "capture-court.js: courtJoints got a non-finite number (" + court[i] + ") for player " + id + ", frame " + frameIndex + ", joint " + JOINT_NAMES[(i / 3) | 0] + " " + "xyz"[i % 3]);
     for (let j = 0, o = 0; j < N; j++, o += 3) { const name = JOINT_NAMES[j]; let v = W[name];
       if (!v || typeof v !== "object") v = W[name] = { x: 0, y: 0, z: 0 };
       v.x = court[o]; v.y = court[o + 1]; v.z = court[o + 2]; }
