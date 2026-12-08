@@ -129,7 +129,7 @@ test("stroke chain r2: the posed bones are the pro's lengths x H (upper arm, for
       for (const sd of ["L", "R"]) { assert.ok(Math.abs(d(J["shoulder" + sd], J["elbow" + sd]) - b.upperArm * H) < 1e-9, id + " upper arm " + sd);
         assert.ok(Math.abs(d(J["elbow" + sd], J["hand" + sd]) - (b.forearm + SC.EST.gripFromWrist) * H) < 1e-9, id + " forearm " + sd);
         assert.ok(Math.abs(d(J["hip" + sd], J["knee" + sd]) - b.thigh * H) < 1e-9 && Math.abs(d(J["knee" + sd], J["ankle" + sd]) - b.shank * H) < 1e-9, id + " leg " + sd);
-        assert.ok(Math.abs(Math.hypot(J["toe" + sd].x - J["ankle" + sd].x, J["toe" + sd].y - J["ankle" + sd].y) - b.foot * H) < 1e-9, id + " foot (horizontal ankle->toe) " + sd); }
+        assert.ok(Math.abs(d(J["ankle" + sd], J["toe" + sd]) - b.foot * H) < 1e-9, id + " foot (3D ankle->toe, rigid foot pitched about the ankle) " + sd); }
       assert.ok(Math.abs(d(J.pelvis, J.shoulderMid) - b.trunk * H) < 1e-9, id + " trunk");
       assert.ok(F.angles.elbowR <= SC.LIM.elbowMax + 1e-9 && F.angles.elbowL <= SC.LIM.elbowMax + 1e-9 && F.angles.kneeL <= SC.LIM.kneeMax && F.angles.kneeR <= SC.LIM.kneeMax, id + " limits"); } }
   const keys = SC.keysFor("fh", { sliceEnd: 4.5 }), q = SC.sample(keys, 0, { id: "sinner", zc: 1, s: 1 });
@@ -137,6 +137,28 @@ test("stroke chain r2: the posed bones are the pro's lengths x H (upper arm, for
   assert.throws(() => SC.pose(q, { id: "sinner", zc: 1, hand: 1 }), e => e.code === "NO_H");
   assert.throws(() => SC.pose(q, { id: "nobody", H: 1.9, zc: 1, hand: 1 }), e => e.code === "NO_BODY");
   assert.throws(() => SC.sample(keys, 0, { zc: 1, s: 1 }), e => e.code === "NO_ID");
+});
+
+const d3 = (a, c) => Math.hypot(a.x - c.x, a.y - c.y, a.z - c.z);
+test("stroke chain r3: the foot pitches rigidly about the ankle (toe = ankle + foot x (dir cos phi, -sin phi), phi from heel): 3D ankle->toe = foot x H within 0.1 % for all 22 pros x fh/bh2/bh1/slice, both feet, every sample; heel up sends the toe DOWN (never above the ankle); toe height >= 0", () => {
+  const worst = { dev: 0, toe: 9 }; let tracks = 0, lifted = 0;
+  for (const id of ALL) { const b = SC.bodyOf(id), h = b.heightM, L = b.foot * h, hs = HAND.lefty(id) ? -1 : 1;
+    for (const kind of ["fh", "bh2", "bh1", "slice"]) { const keys = SC.keysFor(kind, { sliceEnd: 4.5 });
+      for (const sd of ["L", "R"]) { tracks++; let mx = 0;
+        for (let i = 0; i <= 240; i++) { const tau = -1 + i * (2 / 240), q = SC.sample(keys, tau, { id, zc: 1, s: h / 1.85 }), J = SC.pose(q, { id, H: h, zc: 1, hand: hs }).J;
+          const A = J["ankle" + sd], T = J["toe" + sd], dev = Math.abs(d3(A, T) / L - 1); mx = Math.max(mx, dev);
+          assert.ok(T.z <= A.z + 1e-12, id + " " + kind + " toe " + sd + " above the ankle at tau " + tau.toFixed(3));
+          assert.ok(T.z >= 0, id + " " + kind + " toe " + sd + " below the court at tau " + tau.toFixed(3));
+          worst.toe = Math.min(worst.toe, T.z);
+          const heel = (hs < 0 ? (sd === "L" ? q.fR : q.fL) : q["f" + sd]).heel; if (heel > 0.05) { lifted++; assert.ok(T.z < A.z, id + " heel up but toe not below the ankle"); } }
+        assert.ok(mx <= 0.001, id + " " + kind + " " + sd + " ankle->toe deviates " + (mx * 100).toFixed(4) + " %"); worst.dev = Math.max(worst.dev, mx); } } }
+  assert.equal(tracks, 176); assert.ok(lifted > 0, "the sweep must include heel-up frames");
+  // phi itself: at full heel (1) the toe drop is the old heel term 0.04 s (s = H / 1.85), so the toe z is unchanged from r2
+  const k = SC.keysFor("fh", { sliceEnd: 4.5 });
+  for (const id of ["sinner", "nakashima", "shelton"]) { const h = SC.bodyOf(id).heightM, s = h / 1.85;
+    for (let i = 0; i <= 60; i++) { const q = SC.sample(k, -1 + i / 30, { id, zc: 1, s }), J = SC.pose(q, { id, H: h, zc: 1, hand: HAND.lefty(id) ? -1 : 1 }).J;
+      const m = HAND.lefty(id) ? { L: "R", R: "L" } : { L: "L", R: "R" };   // the mirror swaps foot names for a lefty
+      for (const sd of ["L", "R"]) assert.ok(Math.abs((J["ankle" + sd].z - J["toe" + sd].z) - q["f" + m[sd]].heel * 0.04 * s) < 1e-12, id + " toe drop " + sd); } }
 });
 
 test("walk-on: every pro's figure levels come from the table; figure-to-camera gap |EYE x H - figure eye level| <= 0.10 m for all 22 (EYE 0.94 GAME-DESIGN, eye level SOURCED)", () => {

@@ -374,6 +374,9 @@
   }
   const flexDeg = (A, B, C) => 180 - Math.acos(clamp(dot(norm(sub(A, B)), norm(sub(C, B))), -1, 1)) / D2R;
 
+  // toe of a foot pitched about the ankle by φ (see FOOT PITCH below): ankle + foot · (dir · cos φ, −sin φ); builds one vector, where the old toe line built four
+  const pitchToe = (ankle, F, footL, s) => { const sn = clamp(F.heel * 0.04 * s / footL, -1, 1), cs = Math.sqrt(1 - sn * sn);
+    return v(ankle.x + F.dir.x * footL * cs, ankle.y + F.dir.y * footL * cs, ankle.z - footL * sn); };
   /* ---------- the pose ----------
      opts: { id (the pro, required), H (m, required), zc (contact height m), sliceEnd, hand: +1 right-handed / −1 left-handed } → joints in LOCAL metres with
      ANATOMICAL names (a left-hander's racket arm is his left), racket {g, u, n}, angles, act (muscle activation 0..1). */
@@ -504,7 +507,9 @@
     const wristOf = (el, hand) => add(hand, mul(norm(sub(el, hand)), EST.gripFromWrist * H));
     const J = {
       pelvis: P, hipL, hipR, kneeL: LL.mid, kneeR: LR.mid, ankleL: LL.end, ankleR: LR.end,
-      toeL: add(LL.end, add(mul(FL.dir, B.foot * H), v(0, 0, -FL.heel * 0.04 * s))), toeR: add(LR.end, add(mul(FR.dir, B.foot * H), v(0, 0, -FR.heel * 0.04 * s))),
+      // FOOT PITCH (Player Artist sweep, round 2): the foot is rigid, so it pitches about the ankle by φ, sin φ = heel · 0.04 · s / (foot · H).
+      // The toe drops by the same heel · 0.04 · s as before (heel 0..1 = heel up, −sin φ sends the toe down), and ankle→toe stays foot · H.
+      toeL: pitchToe(LL.end, FL, B.foot * H, s), toeR: pitchToe(LR.end, FR, B.foot * H, s),
       shoulderMid: S, shoulderR: shR, shoulderL: shL, elbowR: AR.mid, elbowL: AF.mid, wristR: wristOf(AR.mid, g), wristL: wristOf(AF.mid, AF.end), handR: g, handL: AF.end,
       neck, head: headC,
     };
