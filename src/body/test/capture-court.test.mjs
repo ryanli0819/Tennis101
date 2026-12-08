@@ -41,7 +41,10 @@ test("layout: the 26 joints are the game's SERVE_JOINTS in order; the L/R partne
 
 // r3: the script-tag order of index.html (path can be given in CC_INDEX_HTML for a mutant copy). Returns the document positions of the three tags.
 const INDEX_HTML = process.env.CC_INDEX_HTML ? process.env.CC_INDEX_HTML : new URL("../../../index.html", import.meta.url);
-const scriptPos = (html, file) => { const re = new RegExp('<script\\s[^>]*src="' + file.replace(/[.]/g, "\\.") + '(\\?[^"]*)?"', "g"), out = []; let m; while ((m = re.exec(html)) !== null) out.push(m.index); return out; };
+// r3 r1: HTML comments are blanked first (a tag inside <!-- ... --> is not loaded by the browser; multi-line comments too): every character of a comment is replaced by a space,
+// newlines kept, so the positions below are still positions in the original document.
+const stripComments = html => html.replace(/<!--[\s\S]*?-->/g, c => c.replace(/[^\n]/g, " "));
+const scriptPos = (html, file) => { const re = new RegExp('<script\\s[^>]*src="' + file.replace(/[.]/g, "\\.") + '(\\?[^"]*)?"', "g"), out = [], doc = stripComments(html); let m; while ((m = re.exec(doc)) !== null) out.push(m.index); return out; };
 function scriptOrder(html) { const h = scriptPos(html, "src/players/handedness.js"), c = scriptPos(html, "src/body/capture-court.js"), k = scriptPos(html, "src/body/skeleton.js");
   return { h, c, k, ok: h.length === 1 && c.length === 1 && k.length === 1 && h[0] < c[0] && c[0] < k[0] }; }
 test("BAD_TRANSFORM names the player: transformFor(T, id, ...) with a NaN or +-Infinity position, lift or yaw throws BAD_TRANSFORM with \"(player <id>)\" in the message; the transform is not written", () => {
@@ -56,6 +59,10 @@ test("BAD_TRANSFORM names the player: transformFor(T, id, ...) with a NaN or +-I
 test("script order: index.html loads capture-court.js AFTER handedness.js and BEFORE skeleton.js (one tag each); the file reads no clock, no random, no page globals but its UMD root and HANDEDNESS, and names no player", () => {
   const o = scriptOrder(readFileSync(INDEX_HTML, "utf8"));
   assert.ok(o.ok, `script order in ${INDEX_HTML}: handedness.js at ${JSON.stringify(o.h)}, capture-court.js at ${JSON.stringify(o.c)}, skeleton.js at ${JSON.stringify(o.k)} (need exactly one of each, in that order)`);
+  // r3 r1: restores the r3-dropped check. src/players/segment-paint.js must not name capture-court or CaptureCourt (MEASURED on r3r1 + 17b: 0 mentions).
+  const SEG_PAINT = process.env.CC_SEGMENT_PAINT ? process.env.CC_SEGMENT_PAINT : new URL("../../players/segment-paint.js", import.meta.url);
+  const segSrc = readFileSync(SEG_PAINT, "utf8"), segHits = (segSrc.match(/capture-court|CaptureCourt/g) || []).length;
+  assert.equal(segHits, 0, `${SEG_PAINT}: src/players/segment-paint.js must not name capture-court or CaptureCourt (${segHits} mentions)`);
   const src = readFileSync(new URL("../capture-court.js", import.meta.url), "utf8"), code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   for (const bad of [/\bDate\b/, /Math\.random/, /performance\.now/, /document\./, /setTimeout|setInterval|requestAnimationFrame/, /\bwindow\.(?!SERVE)/]) assert.ok(!bad.test(code), String(bad));
   for (const id of HAND.ids) assert.ok(!new RegExp('["\']' + id + '["\']').test(code), "no player id in the code: " + id);
