@@ -42,8 +42,8 @@
 
   /* ---- setup (allocates; call once, not per frame) ---- */
   function makeTransform() { return { x: 0, y: 0, z: 0, yaw: 0, scale: 1, mirror: false, c: 1, s: 0, k: 1, ik: 1, identity: true }; }
-  function setTransform(T, x, y, yaw, scale, mirror, z = 0) {
-    if (![x, y, z, yaw].every(Number.isFinite)) throw new CaptureCourtError("BAD_TRANSFORM", "capture-court.js: position and yaw must be finite numbers");
+  function setTransform(T, x, y, yaw, scale, mirror, z = 0, id) {   // id (r3, optional label): the player, named in a BAD_TRANSFORM message
+    if (![x, y, z, yaw].every(Number.isFinite)) throw new CaptureCourtError("BAD_TRANSFORM", "capture-court.js: position and yaw must be finite numbers" + (id === undefined ? "" : " (player " + id + ")"));
     if (!(scale > 0) || !Number.isFinite(scale)) throw new CaptureCourtError("BAD_SCALE", "capture-court.js: scale must be a finite number > 0, got " + scale);
     if (typeof mirror !== "boolean") throw new CaptureCourtError("BAD_MIRROR", "capture-court.js: mirror must be true or false (see mirrorFor), got " + mirror);
     let c = Math.cos(yaw), s = Math.sin(yaw);
@@ -61,7 +61,7 @@
     return (clipHand === "L") !== HAND.lefty(id);
   }
   /* the whole transform of one player: his id, court end, the clip's hand tag, court position (m), scale */
-  function transformFor(T, id, side, clipHand, x, y, scale = 1, z = 0) { return setTransform(T, x, y, yawForSide(side), scale, mirrorFor(id, clipHand), z); }
+  function transformFor(T, id, side, clipHand, x, y, scale = 1, z = 0) { return setTransform(T, x, y, yawForSide(side), scale, mirrorFor(id, clipHand), z, id); }
   /* a capture frame's joints ({name: [x,y,z] | {x,y,z}}, as in roster clips / skeleton.js frameToLocal, in body heights or metres) times H into the flat layout.
      frameIndex is the frame's index in its clip (for the error message). Every one of the 26 joints with finite x, y and z, or it throws: no 0, no NaN, no fallback. */
   function packFrame(joints, H, out, frameIndex) {
