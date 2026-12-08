@@ -532,20 +532,27 @@
     // GROUND: a longer fixed bone must not push a foot through the court. Only lift (rigid translation, lengths kept).
     // First the ankles: if one is below the court the whole body is lifted (rigid). Then a toe below the court is
     // turned up about its ankle to lie on the court, only if that keeps the ankle inside its limit (else it stays, logged).
-    let lift = 0; const toeBelow = {};
+    let lift = 0; const toeBelow = {}, toeTurnDeg = {};
     if (opts.groundY != null) { let lo = Infinity; for (const n of ["leftAnkle", "rightAnkle"]) if (J[n]) lo = Math.min(lo, J[n][1]);
       if (lo < opts.groundY) { lift = opts.groundY - lo; for (const n in J) J[n] = [J[n][0], J[n][1] + lift, J[n][2]]; }
       const rA = rg.ankle.shankFootAngle;
       for (const side of ["left", "right"]) { const A = J[side + "Ankle"], T0 = J[side + "Toe"], K = J[side + "Knee"]; if (!A || !T0 || T0[1] >= opts.groundY) continue;
         const f = sub(T0, A), hz = Math.hypot(f[0], f[2]) || 1, dy = clamp((opts.groundY - A[1]) / L.foot, -1, 1), hm = Math.sqrt(1 - dy * dy);
         const nd = [f[0] / hz * hm, dy, f[2] / hz * hm], ang = angBetween(sub(A, K), nd);
-        if (ang >= rA[0] - 1e-9 && ang <= rA[1] + 1e-9) J[side + "Toe"] = add(A, mul(nd, L.foot)); else toeBelow[side] = opts.groundY - T0[1]; } }
+        if (ang >= rA[0] - 1e-9 && ang <= rA[1] + 1e-9) { J[side + "Toe"] = add(A, mul(nd, L.foot)); continue; }
+        // HQ-20261207-001.PM.3: lying flat at the captured heading breaks the ankle limit (the longer SOURCED shank puts the ankle
+        // nearer the court) -> keep the toe ON the court at the same height and turn the foot about the vertical, by the smallest
+        // angle (2-degree steps, up to 90 deg either way) that puts the ankle inside its limit. Only if none exists is it left and logged.
+        const az0 = Math.atan2(f[2], f[0]); let put = null;
+        for (let st = 1; st <= 45 && !put; st++) for (const sg of [1, -1]) { const az = az0 + sg * st * 2 * D2R, d2 = [Math.cos(az) * hm, dy, Math.sin(az) * hm], a2 = angBetween(sub(A, K), d2);
+          if (a2 >= rA[0] - 1e-9 && a2 <= rA[1] + 1e-9) { put = d2; toeTurnDeg[side] = sg * st * 2; break; } }
+        if (put) J[side + "Toe"] = add(A, mul(put, L.foot)); else toeBelow[side] = opts.groundY - T0[1]; } }
     const smL = [sm[0], sm[1] + lift, sm[2]], cL = [c[0], c[1] + lift, c[2]];
     // how far the skeleton moved each joint from the capture (MEASURED): 3D (if captured z) and image-plane
     const moved = {};
     for (const n in J) { const C = get(n); if (!C) continue;
       moved[n] = { xy: Math.hypot(J[n][0] - C[0], J[n][1] - C[1]), xyz: C[2] == null ? null : Math.hypot(J[n][0] - C[0], J[n][1] - C[1], J[n][2] - C[2]) }; }
-    return { joints: J, clamps, moved, signs, front, hipMid: cL, shoulderMid: smL, lift, toeBelow, pelvisPitchDeg: P.pitchDeg, legSolve, picks };
+    return { joints: J, clamps, moved, signs, front, hipMid: cL, shoulderMid: smL, lift, toeBelow, toeTurnDeg, pelvisPitchDeg: P.pitchDeg, legSolve, picks };
   }
 
   /* boneLengths of a pose: { boneName: metres } */
