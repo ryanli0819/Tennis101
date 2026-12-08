@@ -13,7 +13,7 @@ Visual style: pixel art ("pixelized"). Long-term camera goal: first-person view 
 5. Returns (read the serve; a wrong guess costs you)
 6. Rally
 7. Volleys
-8. Home page ← first version done: `src/start/flow.js` (Welcome → Match → Court → Locker room), Ryan moved it up
+8. Home page ← first version done: `src/start/flow.js` (Welcome → Opponent → Match → Court (venue) → Locker room (the pick-your-pro gallery)), Ryan moved it up
 
 Real physics engine covers three things: **ball** (spin, speed, bounce), **players** (body-driven movement and reach), **courts** (surface changes bounce and footing).
 
@@ -35,7 +35,7 @@ Sections in the script, top to bottom:
 
 ## Players, skills and the start flow
 - `ROSTER` in `index.html` lists the pros. `choosePlayers(id)` puts your pick in `PLAYERS[0]` (near court), and the other pro in `PLAYERS[1]`. `BODY[i] = applySkills(bodyStats(P), getSkills(P.id))`.
-- Skill points: `src/skills/skills.js` (8 skills, 1–20, 10 = neutral, a constant step per point). The locker room is `src/lockerroom/lockerroom.js`; the start flow is `src/start/flow.js`.
+- Skill points: `src/skills/skills.js` (8 skills, 1–20, 10 = neutral, a constant step per point). The locker room is the pick-your-pro gallery `src/lockerroom/gallery.js` (one canvas, own rAF only while open; the venue's room from `src/lockerroom/venues.js`, accents from `src/lockerroom/gallery-data.js`, figures from `src/body/gallery-pose.js` + the gallery-only bone tables `src/body/gallery-skeletons.js`); the start flow is `src/start/flow.js`.
 - Volleys: the ball can be hit before it bounces once it's on your side and inside your reach (`Net play` widens it). Serves must bounce.
 
 ## Data, motion capture and presentation

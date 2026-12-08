@@ -22,7 +22,6 @@ Each agent has its own folder: `agents/<name>/PROMPT.md` (instructions) and `age
 | 9 | Start Page Builder | `agent/start-page-builder` | `src/start/` | 8 AM |
 | 10 | Guide Writer | `agent/guide-writer` | `src/guide/` | 9 AM |
 | 11 | Skills Coach | `agent/skills-coach` | `src/skills/` | 10 AM |
-| 12 | Locker Room Designer | `agent/locker-room-designer` | `src/lockerroom/` | 12 PM |
 | 13 | First-Person Camera | `agent/pov-camera` | `src/camera/` | 1 PM |
 | 14 | Animator | `agent/animator` | `src/animation/` | 2 PM |
 | 15 | Footage Scout | `agent/footage-scout` | `datasets/footage/` | 3 PM |
@@ -52,7 +51,6 @@ Keep these stable. Change one only in your own PR, and say so in its description
 
 **Skills (Skills Coach).** `src/skills/skills.js` exports `SKILLS` (8 skills, each with its constant `step` per point), `getSkills(id)` (1–20, 10 = neutral, saved overrides in `tennis101.profile`) and `applySkills(body, skills)`. That adds to the body: `top`, `accel`, `brake`, `drain`, `recoverMul`, `shotBonus` / `serveBonus` (m/s, shared with the Ball Physicist), `errMul`, `aimBonus`, `splitPerfect` / `splitGood`, `reactionCut`, `volleyReach`, `volleyErrMul`. The game uses these in `BODY[i]`.
 
-**Locker room (Locker Room Designer).** `Lockerroom.render(el, { roster, bodyStats, selected, onSelect })`, called by the start flow after the match and court choices.
 
 **Serving (Serve Controller · first version in `index.html`).** The game serves by itself about 4 s after each point (`BETWEEN_POINTS`), with a 2 s READY countdown (`READY`), and 2.5 s after a fault or let. `planServe(server, no)` returns `{ land, target, fault, net, let, ace }`. `ACE_CHANCE` stores the last serve's ace probability: near zero unless the placement is perfect (within 45 cm of a line), and much higher when the receiver is on the wrong side. Per-player `letRate` is in `ROSTER`. Second serves use that player's `SERVE_MOTIONS[id].second`. When a player has only one captured serve, that same motion is reused and marked `reused`. Speed, spin and serve type stay the game's own numbers.
 
@@ -74,7 +72,7 @@ Keep these stable. Change one only in your own PR, and say so in its description
 
 **Shot types.** `planShot(..., type)` with `type` = `"drive"` or `"slice"`. You slice by holding **E** as you hit; the computer slices sometimes, more when stretched. A slice lands short (2–4.8 m past the net), low and clearly slower than a drive (≈11–15 m/s against 19–28), and barely carries after the bounce, so the receiver has to come forward.
 
-**Match setup (Start Page Builder).** `src/start/flow.js`: Welcome → Match (best of 3 / 5, tiebreak 7 / 10) → Court (grass / red clay / hard) → Locker room → `startMatch({ bestOf, tbTo, surface, playerId, firstServer })`. Add a `controls` field when the Controls Designer is ready.
+**Match setup (Start Page Builder).** `src/start/flow.js`: Welcome → Opponent (computer / the real Sinner / online) → Match (best of 3 / 5, tiebreak 7 / 10) → Court (the venue: Wimbledon grass, Roland-Garros clay, US Open or Australian Open hard) → Locker room (the pick-your-pro gallery, `Gallery.open({ venue, seats, selected, extra, onPick, onBack, onExit })`, in that venue's room) → `startMatch({ bestOf, tbTo, surface, playerId, firstServer, opponentId, mode, net })`. Add a `controls` field when the Controls Designer is ready.
 
 **Guide (Guide Writer)** builds its key list from `CONTROL_SCHEMES`, so it never goes out of date.
 

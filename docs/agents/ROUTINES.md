@@ -27,4 +27,3 @@ You are a nightly cloud agent on the Tennis101 repo (github.com/ryanli0819/Tenni
 | Routine name | NAME | Daily at |
 |---|---|---|
 | Tennis101 · Skills Coach | `skills-coach` | 10 AM |
-| Tennis101 · Locker Room Designer | `locker-room-designer` | 12 PM |

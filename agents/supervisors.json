@@ -49,11 +49,10 @@
       "mode": "split",
       "members": [
         "start-page-builder",
-        "locker-room-designer",
         "guide-writer",
         "version-keeper"
       ],
-      "mission": "Everything around the match: start flow, locker room, guide and versions. Each agent keeps its own part.",
+      "mission": "Everything around the match: start flow, pick-your-pro gallery, guide and versions. Each agent keeps its own part.",
       "brief": "• main must always be playable (GitHub Pages deploys it).\n• A version is published only when 5+ changes wait in contemporary/.\n• Exit buttons only on side screens (locker room, help), never on the welcome page or during a match.",
       "briefVersion": 1
     }
@@ -76,12 +75,6 @@
       "b": "start-page-builder",
       "kind": "feeds",
       "note": "drawCourt(surface) · drawNet · drawBall"
-    },
-    {
-      "a": "player-artist",
-      "b": "locker-room-designer",
-      "kind": "feeds",
-      "note": "draws getPose(i) + racket"
     },
     {
       "a": "player-artist",
@@ -163,12 +156,6 @@
     },
     {
       "a": "skills-coach",
-      "b": "locker-room-designer",
-      "kind": "feeds",
-      "note": "getSkills(id) · applySkills(body, skills)"
-    },
-    {
-      "a": "skills-coach",
       "b": "serve-controller",
       "kind": "feeds",
       "note": "getSkills(id) · applySkills(body, skills)"
@@ -178,12 +165,6 @@
       "b": "ball-physicist",
       "kind": "feeds",
       "note": "getSkills(id) · applySkills(body, skills)"
-    },
-    {
-      "a": "locker-room-designer",
-      "b": "start-page-builder",
-      "kind": "feeds",
-      "note": "Lockerroom.render(el, …)"
     },
     {
       "a": "animator",
