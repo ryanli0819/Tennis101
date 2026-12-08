@@ -650,7 +650,7 @@
     },
     {
       id: "mensik", name: "Jakub Mensik", hand: "R",
-      heightM: 1.93, weightKg: 86, lefty: false,
+      heightM: 1.96, weightKg: 86, lefty: false,
       first: "Jakub", last: "MENSIK", code: "CZE",
       gap: "", defaultId: "mensik_YwBC3QeCnvc_serve01",
       serves: [
@@ -708,7 +708,7 @@
     },
     {
       id: "davidovich-fokina", name: "Alejandro Davidovich Fokina", hand: "R",
-      heightM: 1.83, weightKg: 79, lefty: false,
+      heightM: 1.80, weightKg: 79, lefty: false,
       first: "Alejandro", last: "DAVIDOVICH FOKINA", code: "ESP",
       gap: "", defaultId: "davidovich-fokina_src_VGGNcvuFjJo_serve01",
       serves: [

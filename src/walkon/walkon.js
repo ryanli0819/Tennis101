@@ -12,6 +12,13 @@
 (function (root) {
   const D = root.WalkOnData || (typeof require === "function" ? require("./walkon-data.js") : null);
   if (!D) throw new Error("WalkOn: src/walkon/walkon-data.js must load first");
+  /* Body levels for the two pros' figures come from THE segment overrides step (src/body/segment-table.js, table r4 sha256 aed9d570...,
+     HQ-20261207-001.PM.3 option B): knee, hip, shoulder from shank/thigh/trunk (SOURCED Winter 2009 Fig 4.1), eye level SOURCED
+     (Winter, eye-to-ankle 0.897 H + ankle 0.039 H), upper arm 0.186 H (SOURCED). A pro missing from the table throws (no fallback).
+     Officials, ball kids, guards and photographers are not pros and keep the block template (GAME-DESIGN). */
+  const SEGT = root.BodySegments || (typeof require === "function" ? require("../body/segment-table.js") : null);
+  if (!SEGT) throw new Error("WalkOn: src/body/segment-table.js (BodySegments) must load first");
+  const FOREARM_H = 0.146;                           // SOURCED (Winter 2009 Fig 4.1), the stroke chain's forearm; not overridden by the table
   const { BEATS, T_END } = D;
   const ART = 180;                                   // art pixels on the short side of the screen (GAME-DESIGN)
   const EYE = 0.94;                                  // eye height = 94 % of the pro's height (the game's POV camera)
@@ -82,7 +89,12 @@
     const lk = c.look(P);
     for (const k of ["skin", "hair", "L", "racket"]) need(lk, k, `${who} look`);
     for (const k of ["shirt", "shorts"]) need(P, k, who);
-    return { P, lk, carry: D.carry(P.id), lefty: !!need(P, "lefty", who) === true, heightM: need(P, "heightM", who) };
+    return { P, lk, carry: D.carry(P.id), lefty: !!need(P, "lefty", who) === true, heightM: need(P, "heightM", who), lv: levelsOf(P.id) };
+  }
+  /* the pro's figure levels in the figure's 21.4 body units (shoes to top of the hair = H), computed ONCE per walk-on (prepare), never per frame */
+  function levelsOf(id) {
+    const w = SEGT.walkOf(id), U = 21.4;
+    return Object.freeze({ hip: w.hip * U, shoulder: w.shoulder * U, eye: w.eye * U, top: w.top * U, arm: (w.upperArm + FOREARM_H) * U, headScale: (w.top - w.shoulder) * U / 4.1 });
   }
   function prepare(c) {
     for (const k of ["you", "opp", "venue", "session", "look"]) need(c, k, "walk-on config");
@@ -204,11 +216,14 @@
     } else if (sp.pose === "crouch") {                // photographer down on one knee
       B(-1.8, 0, 1.6, 1, sp.shoes); B(-1.6, 1, 1.2, 4, legs); B(0.4, 0, 1.4, 4, legs); B(-1.8, 4, 3.6, 2.4, lower);
     } else {
+      const lv = sp.lv, legH = lv ? lv.hip - 3.2 - 1 + 0.2 : 5.4, shortsY = lv ? lv.hip - 3.2 : 6.2;   // pros: shorts (3.2 units, GAME-DESIGN) end at the SOURCED hip level
       B(-1.6 + step * 0.4, 0, 1.4, 1, sp.shoes); B(0.3 - step * 0.4, 0, 1.4, 1, sp.shoes);
-      B(-1.3 + step * 0.3, 1, 1.1, 5.4, legs); B(0.3 - step * 0.3, 1, 1.1, 5.4, legs);
-      B(-1.8, 6.2, 3.6, 3.2, lower);
+      B(-1.3 + step * 0.3, 1, 1.1, legH, legs); B(0.3 - step * 0.3, 1, 1.1, legH, legs);
+      B(-1.8, shortsY, 3.6, 3.2, lower);
     }
-    const top = sp.pose === "crouch" ? 6.2 : sp.pose === "seated" ? 9 : 9.2, torso = 5.4;
+    const lv = sp.pose === "crouch" || sp.pose === "seated" ? null : sp.lv;
+    const top = sp.pose === "crouch" ? 6.2 : sp.pose === "seated" ? 9 : lv ? lv.hip : 9.2, torso = lv ? lv.shoulder - lv.hip : 5.4;
+    const arm = lv ? lv.arm : torso, armUpL = lv ? lv.arm : 5.6;     // hanging sleeve length (shoulder to wrist) and a raised arm
     B(-2.2, top, 4.4, torso, sp.shirt);
     if (sp.stripe && sp.stripe !== sp.shirt) for (let k = 1; k < 5; k += 2) B(-2.2, top + k * 1.0, 4.4, 0.5, sp.stripe);   // striped kit (Wimbledon BBGs)
     if (sp.lapel) B(-0.5, top + 2.6, 1.0, torso - 2.6, sp.lapel);                                                              // shirt under a blazer
@@ -217,12 +232,13 @@
     const armL = sp.armUp === "left" || sp.wave === "left", armR = sp.armUp === "right" || sp.wave === "right";
     if (sp.pose === "camera") { B(-3.0, top + 2.4, 6.0, 1.2, sl); B(-1.6, top + 3.2, 3.2, 2.4, "#16161a"); B(-0.6, top + 3.8, 1.2, 1.2, "#4a6a8a"); }
     else {
-      if (armL) { const wv = sp.wave === "left" ? Math.sin(sp.t * 9) * 0.6 : 0; B(-3.2 + wv, top + torso - 0.4, 1.0, 5.6, sl); B(-3.4 + wv, top + torso + 5.0, 1.4, 1.4, sp.skin);
-                  if (sp.armUp === "left") ball(cx + (-2.7) * u, base - (top + torso + 7.2) * u, u); }
-      else B(-3.1, top + 0.6, 0.9, torso - 0.6, sl), B(-3.1, top - 0.6, 0.9, 1.2, sp.skin);
-      if (armR) { const wv = sp.wave === "right" ? Math.sin(sp.t * 9) * 0.6 : 0; B(2.2 + wv, top + torso - 0.4, 1.0, 5.6, sl); B(2.0 + wv, top + torso + 5.0, 1.4, 1.4, sp.skin);
-                  if (sp.armUp === "right") ball(cx + 2.7 * u, base - (top + torso + 7.2) * u, u); }
-      else B(2.2, top + 0.6, 0.9, torso - 0.6, sl), B(2.2, top - 0.6, 0.9, 1.2, sp.skin);
+      const shY = top + torso, wr = shY - arm;          // shoulder level and the hanging wrist level
+      if (armL) { const wv = sp.wave === "left" ? Math.sin(sp.t * 9) * 0.6 : 0; B(-3.2 + wv, shY - 0.4, 1.0, armUpL, sl); B(-3.4 + wv, shY + armUpL - 0.6, 1.4, 1.4, sp.skin);
+                  if (sp.armUp === "left") ball(cx + (-2.7) * u, base - (shY + armUpL + 1.6) * u, u); }
+      else B(-3.1, wr + 0.6, 0.9, arm - 0.6, sl), B(-3.1, wr - 0.6, 0.9, 1.2, sp.skin);
+      if (armR) { const wv = sp.wave === "right" ? Math.sin(sp.t * 9) * 0.6 : 0; B(2.2 + wv, shY - 0.4, 1.0, armUpL, sl); B(2.0 + wv, shY + armUpL - 0.6, 1.4, 1.4, sp.skin);
+                  if (sp.armUp === "right") ball(cx + 2.7 * u, base - (shY + armUpL + 1.6) * u, u); }
+      else B(2.2, wr + 0.6, 0.9, arm - 0.6, sl), B(2.2, wr - 0.6, 0.9, 1.2, sp.skin);
       if (sp.other === "front" && sp.armUp) B(-0.6, top + 0.4, 1.2, 1.2, "#d8ee4c");          // other hand in front of the hip, showing a ball (s13)
     }
     if (sp.bag) {                                      // racket bag on one shoulder: strap across, bag at the hip, handles out the top
@@ -234,18 +250,18 @@
     }
     if (sp.coin) B(1.8, top + torso + 1.0, 0.9, 0.9, "#e8d27a");
     // head and hair from the pro's look (lookOf in index.html) or a plain head for officials and kids
-    const hy0 = top + torso;
-    B(-0.4, hy0, 0.8, 0.6, sp.skin);                                   // neck
-    B(-1.5, hy0 + 0.5, 3.0, 3.2, sp.skin);                             // face
+    const hy0 = top + torso, hs = lv ? lv.headScale : 1;            // pros: the head fills shoulder level to H (SOURCED levels), scaled once
+    B(-0.4, hy0, 0.8, 0.6 * hs, sp.skin);                                   // neck
+    B(-1.5, hy0 + 0.5 * hs, 3.0, (3.2) * hs, sp.skin);                             // face
     const L = sp.L || {}, hr = sp.hair[0], hrD = sp.hair[1], hrL = sp.hair[2];
-    if (L.long) { B(-1.8, hy0 + 0.9, 0.6, 2.8, hrD); B(1.2, hy0 + 0.9, 0.6, 2.8, hrD); }
-    B(-1.6, hy0 + 3.1, 3.2, 1.0, hr);
-    if (L.curly) { B(-1.8, hy0 + 3.5, 0.6, 0.6, hrL); B(-0.2, hy0 + 3.9, 0.6, 0.5, hrL); B(1.2, hy0 + 3.5, 0.6, 0.6, hrL); }
-    if (L.beard) B(-1.3, hy0 + 0.5, 2.6, 1.1, hrD);
-    if (u > 0.9) { B(-0.9, hy0 + 2.0, 0.45, 0.45, "#1a1410"); B(0.45, hy0 + 2.0, 0.45, 0.45, "#1a1410"); }   // eyes when close
-    if (L.band) B(-1.6, hy0 + 2.8, 3.2, L.thick ? 0.6 : 0.4, L.band);
-    if (L.cap) { const cc = sp.cap || "#f2f2ef"; B(-1.7, hy0 + 3.0, 3.4, 1.2, cc); B(L.cap === "back" ? -2.4 : -2.2, hy0 + 3.0, 4.4, 0.4, sh(cc, -0.2));
-                 if (L.flare) { B(-2.1, hy0 + 2.2, 0.5, 0.8, hr); B(1.6, hy0 + 2.2, 0.5, 0.8, hr); } }
+    if (L.long) { B(-1.8, hy0 + 0.9 * hs, 0.6, (2.8) * hs, hrD); B(1.2, hy0 + 0.9 * hs, 0.6, (2.8) * hs, hrD); }
+    B(-1.6, hy0 + 3.1 * hs, 3.2, (1.0) * hs, hr);
+    if (L.curly) { B(-1.8, hy0 + 3.5 * hs, 0.6, (0.6) * hs, hrL); B(-0.2, hy0 + 3.9 * hs, 0.6, (0.5) * hs, hrL); B(1.2, hy0 + 3.5 * hs, 0.6, (0.6) * hs, hrL); }
+    if (L.beard) B(-1.3, hy0 + 0.5 * hs, 2.6, (1.1) * hs, hrD);
+    if (u > 0.9) { const ey = lv ? lv.eye - 0.225 : hy0 + 2.0; B(-0.9, ey, 0.45, 0.45, "#1a1410"); B(0.45, ey, 0.45, 0.45, "#1a1410"); }   // pros: eyes centred on the SOURCED eye level   // eyes when close
+    if (L.band) B(-1.6, hy0 + 2.8 * hs, 3.2, (L.thick ? 0.6 : 0.4) * hs, L.band);
+    if (L.cap) { const cc = sp.cap || "#f2f2ef"; B(-1.7, hy0 + 3.0 * hs, 3.4, (1.2) * hs, cc); B(L.cap === "back" ? -2.4 : -2.2, hy0 + 3.0 * hs, 4.4, (0.4) * hs, sh(cc, -0.2));
+                 if (L.flare) { B(-2.1, hy0 + 2.2 * hs, 0.5, (0.8) * hs, hr); B(1.6, hy0 + 2.2 * hs, 0.5, (0.8) * hs, hr); } }
   }
   function ball(x, y, u) { const r = Math.max(1, Math.round(u * 0.7)); R(x - r, y - r, 2 * r, 2 * r, "#d8ee4c"); if (r > 1) R(x - r, y - r, r, 1, "#f2ff9a"); }
 
@@ -505,7 +521,7 @@
     if (v.ballKids.walkOn === "wall" || v.ballKids.walkOn === "behind") for (const [x, y] of PLACES.wallKids) add(x, y, kid);
     // the opponent in his kit, look and racket bag (until he leaves it at his chair)
     const O = c.opp, ok = kitOf(O.P);
-    add(opp.x, opp.y, { h: O.heightM, skin: O.lk.skin, hair: O.lk.hair, L: O.lk.L, cap: ok.cap, shirt: ok.shirt, shorts: ok.shorts, shoes: ok.shoes, sleeveless: ok.sleeveless,
+    add(opp.x, opp.y, { h: O.heightM, lv: O.lv, skin: O.lk.skin, hair: O.lk.hair, L: O.lk.L, cap: ok.cap, shirt: ok.shirt, shorts: ok.shorts, shoes: ok.shoes, sleeveless: ok.sleeveless,
                         walk: opp.moving, t, bag: t < 10.2 ? O.carry.bag : null, bagCol: "#1c1d22", racket: O.lk.racket });
     // AO: the trophy on its plinth and flags by the mouth (s9 01:09-01:13), then at the net for the photo (s9 03:36)
     if (v.bowl.trophy) {

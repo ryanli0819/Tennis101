@@ -77,17 +77,43 @@
      the capture tool's 0.90 H (datasets/serves/tools/export_motion.py:76). Every bone shrinks by 0.87/0.90 (k × 0.96667);
      ratios, heights and angles are unchanged. Proportions stay MEASURED; k is ESTIMATED; heightM is SOURCED. */
   const NOSE_TO_ANKLE_H = 0.87;
+  /* scaleK is still the per-player factor for the bones the segment table does NOT set (shoulder, forearm, hand, foot): those stay
+     exactly as before (ratio x k x H). Phase B (HQ-20261207-001.PM.3, option B, Kyle Dec 8 2026) REMOVED the exact lock "chain = 0.87 H":
+     the nose->ankle chain now comes from the table, 0.8696 H = 3 SOURCED segments + 1 ESTIMATED (headNeck), checked in segment-table.js. */
   function scaleK(S) { const r = S.ratio; return NOSE_TO_ANKLE_H / (r.shank + r.thigh + r.trunk + r.neck * Math.cos(S.neckNeutralDeg * D2R)); }
+  const SEG = root.BodySegments || (typeof require === "function" ? require("./segment-table.js") : null);
+  if (!SEG) throw new Error("skeleton.js: src/body/segment-table.js (BodySegments) must load first");
+  /* THE OVERRIDES STEP applied to one base entry (SKELETONS-shaped: heightM, ratio, pelvisM, neckNeutralDeg, ankleNeutralDeg, radiiM).
+     Called ONCE per pro (main SKELETONS at load here; the 20 gallery tables by GalleryPose when they are registered); the result is frozen
+     and returned by reference, so a frame reads it with no allocation. Throws if the pro or a key is missing from the table, if the
+     skeleton's SOURCED height differs from the table's, or if the chain leaves the band. No fallback. */
+  function resolveSkeleton(id, S, source) {
+    const F = SEG.fractionsOf(id), lab = SEG.labelsOf(id);                         // throws MISSING_PRO
+    const H = S.heightM, k = scaleK(S), L = {}, labels = {};
+    if (Math.abs(SEG.heightOf(id) - H) > 1e-9) throw new SEG.SegmentTableError("HEIGHT", "skeleton.js: " + id + " heightM " + H + " differs from segment-ratios.json " + SEG.heightOf(id));
+    for (const key in S.ratio) { L[key] = S.ratio[key] * k * H; labels[key] = "MEASURED ratio " + S.ratio[key] + " x ESTIMATED scale k " + k.toFixed(4) + " x SOURCED heightM " + H; }
+    const cn = Math.cos(S.neckNeutralDeg * D2R);
+    for (const o of SEG.OVERRIDE_KEYS) {
+      if (!(o.bone in L)) throw new SEG.SegmentTableError("MISSING_KEY", "skeleton.js: " + id + " has no bone " + o.bone + " for table key " + o.key);
+      L[o.bone] = o.vertical ? F[o.key] * H / cn : F[o.key] * H;
+      labels[o.bone] = "segment-ratios.json r4 " + o.key + " " + F[o.key] + " H (" + lab[o.key] + ")" + (o.vertical ? " / cos(MEASURED neckNeutral " + S.neckNeutralDeg + " deg)" : "") + " x SOURCED heightM " + H;
+    }
+    L.pelvis = S.pelvisM; labels.pelvis = S.pelvisLabel;
+    const chain = (L.shank + L.thigh + L.trunk + L.neck * cn) / H;
+    if (!(Math.abs(chain - SEG.CHAIN_H) <= SEG.CHAIN_TOL_H)) throw new SEG.SegmentTableError("CHAIN", "skeleton.js: " + id + " chain " + chain + " H");
+    if (source) labels.source = source;
+    const sk = { id, heightM: H, heightLabel: S.heightLabel, scaleK: k, chainH: chain, chainLabel: SEG.CHAIN_LABEL, L: Object.freeze(L), labels: Object.freeze(labels),
+      neckNeutralDeg: S.neckNeutralDeg, ankleNeutralDeg: S.ankleNeutralDeg, radiiM: S.radiiM, base: S };
+    Object.defineProperty(sk, "limits", { enumerable: true, get: LIMT });             // joints.json loads async in the browser: read it live
+    return Object.freeze(sk);
+  }
+  const RESOLVED = Object.create(null);
+  for (const id of Object.keys(SKELETONS)) RESOLVED[id] = resolveSkeleton(id, SKELETONS[id], "main skeleton.js SKELETONS");
   function skeletonFor(id) {
-    const S = SKELETONS[id];
+    const S = Object.prototype.hasOwnProperty.call(SKELETONS, id) ? SKELETONS[id] : null;
     if (!S) return null;
-    const H = S.heightM, L = {}, k = scaleK(S);
-    for (const key in S.ratio) L[key] = S.ratio[key] * k * H;
-    L.pelvis = S.pelvisM;
-    const labels = {};
-    for (const key in S.ratio) labels[key] = "MEASURED ratio " + S.ratio[key] + " × ESTIMATED scale k " + k.toFixed(4) + " × SOURCED heightM " + H;
-    labels.pelvis = S.pelvisLabel;
-    return { id, heightM: H, heightLabel: S.heightLabel, scaleK: k, L, labels, neckNeutralDeg: S.neckNeutralDeg, ankleNeutralDeg: S.ankleNeutralDeg, radiiM: S.radiiM, limits: LIMT() };
+    const r = RESOLVED[id];
+    return r && r.base === S ? r : (RESOLVED[id] = resolveSkeleton(id, S, "main skeleton.js SKELETONS"));   // re-resolved only if a test swaps the entry
   }
 
   /* ---------- vector helpers (arrays [x, y, z]) ---------- */
@@ -506,20 +532,27 @@
     // GROUND: a longer fixed bone must not push a foot through the court. Only lift (rigid translation, lengths kept).
     // First the ankles: if one is below the court the whole body is lifted (rigid). Then a toe below the court is
     // turned up about its ankle to lie on the court, only if that keeps the ankle inside its limit (else it stays, logged).
-    let lift = 0; const toeBelow = {};
+    let lift = 0; const toeBelow = {}, toeTurnDeg = {};
     if (opts.groundY != null) { let lo = Infinity; for (const n of ["leftAnkle", "rightAnkle"]) if (J[n]) lo = Math.min(lo, J[n][1]);
       if (lo < opts.groundY) { lift = opts.groundY - lo; for (const n in J) J[n] = [J[n][0], J[n][1] + lift, J[n][2]]; }
       const rA = rg.ankle.shankFootAngle;
       for (const side of ["left", "right"]) { const A = J[side + "Ankle"], T0 = J[side + "Toe"], K = J[side + "Knee"]; if (!A || !T0 || T0[1] >= opts.groundY) continue;
         const f = sub(T0, A), hz = Math.hypot(f[0], f[2]) || 1, dy = clamp((opts.groundY - A[1]) / L.foot, -1, 1), hm = Math.sqrt(1 - dy * dy);
         const nd = [f[0] / hz * hm, dy, f[2] / hz * hm], ang = angBetween(sub(A, K), nd);
-        if (ang >= rA[0] - 1e-9 && ang <= rA[1] + 1e-9) J[side + "Toe"] = add(A, mul(nd, L.foot)); else toeBelow[side] = opts.groundY - T0[1]; } }
+        if (ang >= rA[0] - 1e-9 && ang <= rA[1] + 1e-9) { J[side + "Toe"] = add(A, mul(nd, L.foot)); continue; }
+        // HQ-20261207-001.PM.3: lying flat at the captured heading breaks the ankle limit (the longer SOURCED shank puts the ankle
+        // nearer the court) -> keep the toe ON the court at the same height and turn the foot about the vertical, by the smallest
+        // angle (2-degree steps, up to 90 deg either way) that puts the ankle inside its limit. Only if none exists is it left and logged.
+        const az0 = Math.atan2(f[2], f[0]); let put = null;
+        for (let st = 1; st <= 45 && !put; st++) for (const sg of [1, -1]) { const az = az0 + sg * st * 2 * D2R, d2 = [Math.cos(az) * hm, dy, Math.sin(az) * hm], a2 = angBetween(sub(A, K), d2);
+          if (a2 >= rA[0] - 1e-9 && a2 <= rA[1] + 1e-9) { put = d2; toeTurnDeg[side] = sg * st * 2; break; } }
+        if (put) J[side + "Toe"] = add(A, mul(put, L.foot)); else toeBelow[side] = opts.groundY - T0[1]; } }
     const smL = [sm[0], sm[1] + lift, sm[2]], cL = [c[0], c[1] + lift, c[2]];
     // how far the skeleton moved each joint from the capture (MEASURED): 3D (if captured z) and image-plane
     const moved = {};
     for (const n in J) { const C = get(n); if (!C) continue;
       moved[n] = { xy: Math.hypot(J[n][0] - C[0], J[n][1] - C[1]), xyz: C[2] == null ? null : Math.hypot(J[n][0] - C[0], J[n][1] - C[1], J[n][2] - C[2]) }; }
-    return { joints: J, clamps, moved, signs, front, hipMid: cL, shoulderMid: smL, lift, toeBelow, pelvisPitchDeg: P.pitchDeg, legSolve, picks };
+    return { joints: J, clamps, moved, signs, front, hipMid: cL, shoulderMid: smL, lift, toeBelow, toeTurnDeg, pelvisPitchDeg: P.pitchDeg, legSolve, picks };
   }
 
   /* boneLengths of a pose: { boneName: metres } */
@@ -716,7 +749,7 @@
     return delta;
   }
 
-  const API = { PELVIS_YAW_TRIES, YAW_COST_PER_M, YAW_COST_PER_DEG, YAW_RATE_DEG_S, PITCH_SPLIT, PITCH_OFFSETS, PITCH_COST_PER_DEG, PITCH_RATE_DEG_S, PELVIS_PITCH_MIN, PELVIS_PITCH_MAX, AIR_LO_M, AIR_HI_M, pelvisFrame, trunkLeanDeg, SKELETONS, NOSE_TO_ANKLE_H, scaleK, BONE_DEFS, SEGMENTS, skeletonFor, solveFrame, solveMotion, measureAngles, ranges, violations, boneLengths, boneKey,
+  const API = { PELVIS_YAW_TRIES, YAW_COST_PER_M, YAW_COST_PER_DEG, YAW_RATE_DEG_S, PITCH_SPLIT, PITCH_OFFSETS, PITCH_COST_PER_DEG, PITCH_RATE_DEG_S, PELVIS_PITCH_MIN, PELVIS_PITCH_MAX, AIR_LO_M, AIR_HI_M, pelvisFrame, trunkLeanDeg, SKELETONS, NOSE_TO_ANKLE_H, scaleK, resolveSkeleton, BodySegments: SEG, BONE_DEFS, SEGMENTS, skeletonFor, solveFrame, solveMotion, measureAngles, ranges, violations, boneLengths, boneKey,
     frameToLocal, measureBoneRatios, measureNeckNeutral, measureAnkleNeutral, segmentsInDrawOrder, orthoCamera, lookAtCamera, gameCamera, fitWorld, UNOBSERVED, limitsTable: LIMT };
   if (typeof module === "object" && module.exports) module.exports = API;
   root.BodySkeleton = API;

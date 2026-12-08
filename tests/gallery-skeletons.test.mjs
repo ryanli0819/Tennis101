@@ -81,7 +81,11 @@ test("Fils: k from the final ratios at the 0.87 anchor is 0.9545 (0.9874 at 0.90
   const r = GS.entries.fils.ratio, rawChain = r.shank + r.thigh + r.trunk + r.neck * Math.cos(GS.entries.fils.neckNeutralDeg * Math.PI / 180);
   assert.ok(Math.abs(rawChain - 0.9115) < 5e-5, "RD's rawChain 0.9115 with the neck swap: " + rawChain); assert.ok(Math.abs(0.87 / rawChain - after) < 1e-12);
   const sk0 = GP._internal.skeletonFromEntry("fils", B.skeletons.fils, "delivered"), sk1 = skOf("fils");
+  // HQ-20261207-001.PM.3 option B: bones in the segment table's OVERRIDE_KEYS are table fraction x H (the same for the delivered and the final table);
+  // the others keep the swap-adjusted ratio x k x H rule.
+  const OV = Object.fromEntries(BS.BodySegments.OVERRIDE_KEYS.map(o => [o.bone, o])), FR = BS.BodySegments.fractionsOf("fils");
   for (const k of ["trunk", "neck", "shoulder", "upperArm", "forearm", "hand", "thigh", "shank", "foot"]) {
+    if (OV[k]) { for (const [sk, S] of [[sk0, B.skeletons.fils], [sk1, GS.entries.fils]]) assert.ok(Math.abs(sk.L[k] - FR[OV[k].key] * S.heightM / (OV[k].vertical ? Math.cos(S.neckNeutralDeg * Math.PI / 180) : 1)) < 1e-12, "fils " + k + " = table"); continue; }
     const dRatio = k === "neck" ? GS.entries.fils.ratio.neck / B.skeletons.fils.ratio.neck : k === "hand" ? GS.entries.fils.ratio.hand / B.skeletons.fils.ratio.hand : 1;
     assert.ok(Math.abs(sk1.L[k] / sk0.L[k] - dRatio * after / before) < 1e-12, "fils " + k);
   }
@@ -199,12 +203,14 @@ for (const id of ALL) {
       for (const n of GP._internal.JOINT_NAMES) for (let k = 0; k < 3; k++) assert.ok(Math.abs(l[swap(n)][k] - (k === 0 ? -r[n][k] : r[n][k])) < 1e-9, `${id} t=${t} ${n}`); }
   });
 }
-test("fils, cause pinned: the delivered table (no neck swap) has 0 violations (max adduction 28.45 deg at the 0.87 anchor, 23.3 at 0.90); only the neck swap pushes it over 30 deg; the limit is not moved", () => {
+// HQ-20261207-001.PM.3 option B re-pin: with the neck (headNeck), upper arm, trunk, thigh and shank from the segment table, the neck swap no longer sets a length
+// and Fils has 0 violations with or without it (was 96 violations, 33.57 deg, before the table; d59648c). MEASURED, phaseB/tools/fils-shoulder.mjs.
+test("fils, cause pinned: the delivered table (no neck swap) and the final table both have 0 violations over 601 frames (max adduction 14.44 / 14.51 deg, segment table r4); the limit is not moved", () => {
   const B = JSON.parse(bytes(PATHS.stageB)).skeletons, sk0 = GP._internal.skeletonFromEntry("fils", B.fils, "delivered"), c0 = GP._internal.buildContext(sk0, false), rg0 = BS.ranges(null, "R", sk0);
   let n0 = 0, m0 = 0; for (let i = 0; i <= 600; i++) { const u = i / 600, A = BS.measureAngles(GP._internal.poseWith(c0, POSE, u * GP.TURN_S, u), sk0, { pelvisPitchDeg: 0 }); n0 += BS.violations(A, rg0).length; for (const s of ["left", "right"]) m0 = Math.max(m0, A[s + "Shoulder"].adductionAcross); }
-  assert.equal(n0, 0); assert.ok(Math.abs(m0 - 28.452) < 0.01, "delivered max adduction " + m0);
+  assert.equal(n0, 0); assert.ok(Math.abs(m0 - 14.442) < 0.01, "delivered max adduction " + m0);
   const sk1 = skOf("fils"), rg1 = BS.ranges(null, "R", sk1); let n1 = 0, m1 = 0; for (let i = 0; i <= 600; i++) { const u = i / 600, A = BS.measureAngles(GP.pose(POSE, u * GP.TURN_S, "fils", u), sk1, { pelvisPitchDeg: 0 }); n1 += BS.violations(A, rg1).length; for (const s of ["left", "right"]) m1 = Math.max(m1, A[s + "Shoulder"].adductionAcross); }
-  assert.equal(n1, 96); assert.ok(Math.abs(m1 - 33.570) < 0.01, "overridden max adduction " + m1); assert.equal(rg1.rightShoulder.adductionAcross[1] ?? JSON.stringify(rg1.rightShoulder.adductionAcross), 30);
+  assert.equal(n1, 0); assert.ok(Math.abs(m1 - 14.506) < 0.01, "overridden max adduction " + m1); assert.equal(rg1.rightShoulder.adductionAcross[1] ?? JSON.stringify(rg1.rightShoulder.adductionAcross), 30);
   // removing only the neck line (one overrides line) restores 0 violations
   const lines = readFileSync(rel(PATHS.overrides), "utf8").split("\n").filter(l => l.trim()).filter(l => !(l.includes('"fils"') && l.includes('ratio.neck'))), v = generate({ overridesText: lines.join("\n") + "\n" }).data;
   const sk2 = GP._internal.skeletonFromEntry("fils", v.entries.fils, "no neck swap"), c2 = GP._internal.buildContext(sk2, false), rg2 = BS.ranges(null, "R", sk2); let n2 = 0;

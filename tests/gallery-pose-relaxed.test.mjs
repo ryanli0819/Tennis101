@@ -14,7 +14,9 @@ const REL = "arms_relaxed_hang", CROSS = "arms_crossed_shrug", ALL = ["sinner", 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = a => Math.hypot(a[0], a[1], a[2]), mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
 const skOf = id => GP._internal.contextFor(id).sk, U601 = Array.from({ length: 601 }, (_, i) => i / 600);
 // arms_crossed_shrug pinned bitwise: sha256 over 22 pros x 601 samples x 17 joints (scripts: stage2/scripts/crossed-digest.mjs), measured on the stage-1 code (0.87) and on 189cd2c (0.90)
-const CROSSED_SHA = { "0.87": "84f1d5de8bf321f23589ce8cfc55b03783b03b7ccf0090092c50d652a0b48c9f", "0.9": "9383061518e41e8e7f8db7239447ce3da1c35617f8244daee8684ea510b62178" };
+// Re-pinned for HQ-20261207-001.PM.3 option B (segment table r4 aed9d570...: headNeck/upperArm/trunk/thigh/shank from the table, bones change by design).
+// Was 84f1d5de...48c9f at 0.87 before the table (d59648c). The 0.9 pin predates the 0.87 anchor and is kept as history only.
+const CROSSED_SHA = { "0.87": "33b380d3aa3dfbbe72d4ed9d1f70afd835fcd6d24c1e7b73daf1fa937e98a59f", "0.9": "9383061518e41e8e7f8db7239447ce3da1c35617f8244daee8684ea510b62178" };
 
 test("POSES keys: exactly the default and the relaxed pose; TURN_S unchanged; an unknown id throws UNKNOWN_POSE with no default (pose, poseWith)", () => {
   assert.deepEqual(Object.keys(GP.POSES), [CROSS, REL]); assert.equal(GP.TURN_S, 0.9); assert.ok(Object.isFrozen(GP.POSES));

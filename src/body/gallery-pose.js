@@ -249,12 +249,11 @@
     for (const k of RADII_KEYS) if (M.radiiM[k] !== S.radiiM[k]) return false;
     return true;
   }
-  function skeletonFromEntry(id, S, source) {   // same arithmetic as skeleton.js skeletonFor() (l.79-89)
-    const H = S.heightM, k = BS.scaleK(S), L = {};
-    for (const key in S.ratio) L[key] = S.ratio[key] * k * H;
-    L.pelvis = S.pelvisM;
-    return { id, heightM: H, heightLabel: S.heightLabel, scaleK: k, L, labels: { source }, neckNeutralDeg: S.neckNeutralDeg, ankleNeutralDeg: S.ankleNeutralDeg, radiiM: S.radiiM, limits: BS.limitsTable() };
-  }
+  /* The gallery-only tables go through THE SAME overrides step as main (BodySkeleton.resolveSkeleton, HQ-20261207-001.PM.3 option B):
+     L = ratio x k x heightM for the bones the segment table does not set, table fraction x heightM for headNeck/upperArm/trunk/thigh/shank.
+     Built ONCE per pro and cached on the registry row (r.sk); a pro missing from segment-ratios.json throws (no fallback). */
+  function skeletonFromEntry(id, S, source) { return BS.resolveSkeleton(id, S, source); }
+  function resolvedOf(id, r) { return r.sk || (r.sk = skeletonFromEntry(id, r.S, r.source)); }
   function registerSkeletons(source, entries) {
     if (typeof source !== "string" || !source) throw new GalleryPoseError("BAD_TABLE", "GalleryPose.registerSkeletons: a source label is required");
     if (!entries || typeof entries !== "object") throw new GalleryPoseError("BAD_TABLE", "GalleryPose.registerSkeletons: entries must be an object keyed by player id");
@@ -277,7 +276,7 @@
      the same arithmetic; neither throws NO_BONE_TABLE. Allocates (called once per pro when the gallery opens, never per frame). */
   function skeletonOf(playerId) {
     const sk = BS.skeletonFor(playerId); if (sk) return sk;
-    const r = REG[playerId]; if (r) return skeletonFromEntry(playerId, r.S, r.source);
+    const r = REG[playerId]; if (r) return resolvedOf(playerId, r);
     throw new GalleryPoseError("NO_BONE_TABLE", "GalleryPose: no bone table for player id " + JSON.stringify(playerId));
   }
   function clearRegistry() { for (const id of Object.keys(REG)) { delete REG[id]; delete CACHE[id]; } }
@@ -285,10 +284,10 @@
   function contextFor(playerId) {
     const hit = CACHE[playerId];
     if (hit) return hit;
-    let sk = BS.skeletonFor(playerId);
     const r = REG[playerId];
-    if (sk && r && !sameAsMain(playerId, r.S)) throw new GalleryPoseError("TABLE_CONFLICT", "GalleryPose: " + JSON.stringify(playerId) + " now has a different table on main than the registered one; main wins, remove the registry entry");
-    if (!sk && r) sk = skeletonFromEntry(playerId, r.S, r.source);
+    if (BS.SKELETONS[playerId] && r && !sameAsMain(playerId, r.S)) throw new GalleryPoseError("TABLE_CONFLICT", "GalleryPose: " + JSON.stringify(playerId) + " now has a different table on main than the registered one; main wins, remove the registry entry");
+    let sk = BS.skeletonFor(playerId);
+    if (!sk && r) sk = resolvedOf(playerId, r);
     if (!sk) throw new GalleryPoseError("NO_BONE_TABLE", "GalleryPose: no bone table for player id " + JSON.stringify(playerId) +
       " (neither in src/body/skeleton.js SKELETONS nor registered through registerSkeletons); no fallback, no default — ask the Anatomy Lab for the bone table");
     const c = buildContext(sk, HAND.lefty(playerId));   // throws (named, console.error) for an id without sourced handedness
