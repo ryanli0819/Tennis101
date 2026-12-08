@@ -63,6 +63,8 @@
     const f = {};
     for (const k of BODY_KEYS) { const x = sk.L[k] / H; if (!(x > 0 && x < 1)) throw new StrokeChainError("MISSING_KEY", "stroke-chain.js: " + id + " bone " + k + " missing or out of range (" + sk.L[k] + ")"); f[k] = x; }
     f.ankleZ = W.ankleZ; f.kneeZ = f.ankleZ + f.shank; f.hipZ = f.kneeZ + f.thigh; f.shoulderZ = f.hipZ + f.trunk; f.id = id; f.heightM = H;
+    // headNeck: the table's VERTICAL shoulder-level -> nose fraction (ESTIMATED, segment-ratios.json r4), for the match sprite's head (src/body/sprite-rig.js, HQ-20261207-001.PM.6); not a bone of the chain
+    f.headNeck = SEGT.fractionsOf(id).headNeck;
     return (BODIES[id] = Object.freeze(f));
   }
   const EST = { shoulderW: 0.24, hipW: 0.19, gripFromWrist: 0.045 };                                                                    // ESTIMATED

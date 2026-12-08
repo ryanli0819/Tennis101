@@ -170,3 +170,50 @@ test("walk-on: every pro's figure levels come from the table; figure-to-camera g
   assert.ok(Object.isFrozen(c.opp.lv) && c.opp.lv.hip > 11 && c.opp.lv.hip < 11.5, "levels computed once at prepare (21.4-unit figure)");
   assert.throws(() => W.prepare({ you: P("sinner"), opp: { ...P("shelton"), id: "nobody" }, venue: "wimbledon", session: "day", look: () => ({ skin: "#c", hair: ["#1", "#2", "#3"], L: {}, racket: { frame: "#f", accent: "#a" } }) }), /no row for pro|nobody/);
 });
+
+/* HQ-20261207-001.PM.6: the match sprite (src/body/sprite-rig.js) is one 3D figure on THIS pro's bones x H. The full drawn-joint sweep
+   (index.html in a vm, every run-cycle kind, stroke, serve, both ends, 22 pros) is the work dir's tools/measure-segments.mjs; this test
+   is the rig alone on seeded random targets, some out of reach. */
+const SR = require("../src/body/sprite-rig.js");
+test("sprite rig: every bone = bodyOf(id) x H (1e-9), knees only fold forward (<= 137 deg), elbows <= 145 deg, for all 22 pros, both ends, both hands, targets in and out of reach; no id / H / build or an unknown pro throws", () => {
+  let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const V = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z], L = a => Math.hypot(...a), dotp = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const ang = (a, m, c) => { const u = V(a, m), w = V(c, m); return 180 - Math.acos(Math.max(-1, Math.min(1, dotp(u, w) / (L(u) * L(w))))) / D2R; };
+  let n = 0;
+  for (const id of ALL) {
+    const b = SC.bodyOf(id), H = 1.7 + rnd() * 0.4;
+    for (const R of [1, -1]) for (const RH of [1, -1]) for (let s = 0; s < 40; s++) {
+      const far = s % 4 === 3;   // every 4th sample: feet and hand far out of reach
+      const foot = () => ({ dx: (rnd() - 0.5) * (far ? 6 : 1.2), dy: (rnd() - 0.5) * (far ? 2 : 0.5), lift: rnd() * (far ? 0.6 : 0.1), sole: rnd() });
+      const A = { bob: rnd() * 0.03, lean: (rnd() - 0.5) * 0.3, crouch: rnd() * 0.15, bend: rnd() * 0.1, feet: [foot(), foot()], knees: [{ dx: (rnd() - 0.5) * 0.4, dy: (rnd() - 0.5) * 0.1 }, { dx: (rnd() - 0.5) * 0.4, dy: (rnd() - 0.5) * 0.1 }], arms: [rnd(), rnd()] };
+      const grip = { x: (rnd() - 0.5) * (far ? 4 : 1.2), y: R * -11 + (rnd() - 0.5) * (far ? 4 : 0.8), z: 0.3 + rnd() * (far ? 3 : 1.4) };
+      const r = SR.solve({ id, H, build: 0.9 + rnd() * 0.2, x: 0, y: R * -11, R, RH, A, yawT: (rnd() - 0.5) * 2, yawH: (rnd() - 0.5) * 2, tilt: (rnd() - 0.5) * 0.05, grip, free: { mode: "swing", dir: rnd() - 0.5, up: rnd() - 0.5, arm: rnd() } });
+      const bl = SR.boneLengths(r), want = { Thigh: b.thigh, Shank: b.shank, Foot: b.foot };
+      for (const k of ["screenL", "screenR"]) for (const s2 in want) assert.ok(Math.abs(bl[k + s2] / (want[s2] * H) - 1) < 1e-9, `${id} ${k}${s2} ${bl[k + s2]} vs ${want[s2] * H}`);
+      for (const [key, f] of [["trunk", b.trunk], ["headNeck", b.headNeck], ["racketUpperArm", b.upperArm], ["freeUpperArm", b.upperArm], ["racketForearm", b.forearm], ["freeForearm", b.forearm]])
+        assert.ok(Math.abs(bl[key] / (f * H) - 1) < 1e-9, `${id} ${key} ${bl[key]} vs ${f * H}`);
+      for (let k = 0; k < 2; k++) {
+        assert.ok(ang(r.hip[k], r.knee[k], r.ankle[k]) <= SC.LIM.kneeMax + 1e-6, `${id} knee flex`);
+        const ax = V(r.ankle[k], r.hip[k]), kv = V(r.knee[k], r.hip[k]), t = dotp(kv, ax) / dotp(ax, ax), pp = kv.map((c, j) => c - ax[j] * t);
+        { const fv = dotp(pp, [r.fwdH.x, r.fwdH.y, r.fwdH.z]); assert.ok(fv >= -1e-9, `${id} knee folds backward (R ${R}, sample ${s}) fwd ${fv} off ${L(pp)} flex ${ang(r.hip[k], r.knee[k], r.ankle[k])} short ${r.short.leg} hipAnkle ${JSON.stringify(ax)} fwdH ${JSON.stringify(r.fwdH)}`); }
+      }
+      for (const a of [r.racket, r.free]) assert.ok(ang(a.shoulder, a.elbow, a.wrist) <= SC.LIM.elbowMax + 1e-6, `${id} elbow flex`);
+      n++;
+    }
+  }
+  assert.equal(n, ALL.length * 160);
+  const ok = { id: "sinner", H: 1.9, build: 1, x: 0, y: -11, R: 1, RH: 1, A: { feet: [{ dx: -0.2 }, { dx: 0.2 }], knees: [] }, grip: { x: 0.3, y: -11, z: 1 } };
+  assert.doesNotThrow(() => SR.solve(ok));
+  for (const bad of [{ id: undefined }, { id: "" }, { H: 0 }, { H: undefined }, { build: 0 }]) assert.throws(() => SR.solve({ ...ok, ...bad }), SR.SpriteRigError);
+  assert.throws(() => SR.solve({ ...ok, id: "no-such-pro" }));
+});
+test("serve figure true scale: fitSkeletonOf fits all 22 pros (no fallback), scaledSkeleton(sk, H) = every bone x H / heightM, frozen, the same object every call", () => {
+  for (const id of ALL) {
+    const sk = BS.fitSkeletonOf(id); assert.ok(sk && sk.L, id + " has a fit skeleton");
+    const H = sk.heightM + 0.07, s2 = BS.scaledSkeleton(sk, H);
+    for (const bn in sk.L) assert.ok(Math.abs(s2.L[bn] / sk.L[bn] - H / sk.heightM) < 1e-12, id + " " + bn);
+    assert.equal(s2.heightM, H); assert.ok(Object.isFrozen(s2) && Object.isFrozen(s2.L)); assert.equal(BS.scaledSkeleton(sk, H), s2);
+    assert.equal(BS.scaledSkeleton(sk, sk.heightM), sk);
+  }
+  assert.equal(BS.fitSkeletonOf("no-such-pro"), null);
+});
