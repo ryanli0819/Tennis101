@@ -129,26 +129,34 @@ test("Ryan's case: Alcaraz back (right) leg folded at landing — shank drawn AF
   assert.ok(rows.some(r => Object.values(r.cams).some(c => c.shankProjM < 0.6 * sk.L.shank)));
 });
 
-test("Ryan's case from ABOVE (r4 re-lock): on every folded frame where thigh and calf overlap top-down, the calf is drawn over the thigh unless the capture's own top-down depth puts the thigh on top (then the capture's order is kept, never forced) — one listed exception, 338; Ryan's 330–334 match the capture frame by frame; per-frame result locked", () => {
+test("Ryan's case from ABOVE (r5 re-lock): on every folded frame where thigh and calf overlap top-down, the calf is drawn over the thigh unless the capture's own top-down depth puts the thigh on top (then the capture's order is kept, never forced) — no listed exception (338 retired, r5 / PM.9); Ryan's 330–334 match the capture frame by frame; per-frame result locked", () => {
   /* r4 (HQ-20261117-002.PM.1) re-lock, reason: pelvis-yaw continuity (YAW_RATE_DEG_S = 300°/s, GAME-DESIGN, same rule as
      the pitch). Before r4 the per-frame yaw search jumped δ −10 → −20 → −30 → −45 → −60° over 332–339 (up to 15° in 5.2 ms,
      ≈ 2900°/s), which is what made 333 calf-over (gap 0.004 m) against the capture. With the rate limit δ moves ≤ 1.56°/frame
      there, so 330–334 now follow the capture (thigh over, MEASURED: see r4/evidence/ryan-topdown.json) and 325/326 overlap.
      EXCEPTION, listed not hidden: frame 338 is drawn thigh over (gap 0.063 m) while the capture puts the calf over (gap
      0.023 m). The capture's landing turns the legs against the hip line faster than the pelvis may now follow; the right hip
-     rotation is clamped (−104.2° → −45°, SOURCED limit) and the bone directions move with it. Reported in the r4 HANDIN for a decision. */
+     rotation is clamped (−104.2° → −45°, SOURCED limit) and the bone directions move with it. Reported in the r4 HANDIN for a decision.
+     r5 re-lock (HQ-20261207-001.PM.9): exception 338 NO LONGER APPLIES, so it is retired, not widened. Two commits moved the drawn leg
+     (git bisect, MEASURED): 4f7dfd8 (0.87 H anchor: every bone × 0.9667, the knee and ankle slide toward the hip along the same
+     directions) made 337 overlap thigh-over (the capture agrees, 0.028 m: legal) and left 338 thigh over (0.062 m); f2beed9 (true-scale bones,
+     Alcaraz shank 0.4255 → 0.4502 m, thigh unchanged 0.4484) moved the ankle out so that at 337 and 338 no thigh/shank sample pair is
+     within the radii sum (0.098 + 0.0586 m) top-down any more (338: closest 0.1582 m, margin +0.0016 m). Where nothing overlaps no order is drawn,
+     so there is nothing to force; the capture's calf-over at 338 (gap 0.023 m) is unchanged. Every listed exception is gone: any frame drawn
+     thigh-over must now have the capture's own depth putting the thigh on top (per-frame values: PM.9 REPORT.md). */
   const rows = ryanCase(runs);
-  const EXCEPT = { 338: "thigh over shank" };
   for (const r of rows.filter(r => r.folded && r.cams.topDown.overlap)) {
     if (r.cams.topDown.shankOverThigh) continue;
-    if (EXCEPT[r.frame]) { assert.equal(r.cams.topDown.result, EXCEPT[r.frame]); assert.ok(r.captureTopDown.shankOverThigh, "338 is listed because the capture has the calf over"); continue; }
     assert.ok(r.captureTopDown.overlap && !r.captureTopDown.shankOverThigh, `frame ${r.frame}: thigh drawn on top from above although the capture does not put it there`);
   }
   // Ryan's frames 330–334: same order as the capture on every frame (Kyle: 330–332 stay as the capture shows)
   const at = f => rows.find(r => r.frame === f);
   for (let f = 330; f <= 334; f++) assert.equal(at(f).cams.topDown.result, at(f).captureTopDown.result, "frame " + f + " matches the capture");
-  // regression lock of the r4 top-down result, frames 325–342 (r2 value in brackets where it changed: 325/326/334/338 no overlap, 333 SHANK OVER THIGH)
-  const expect = { 325: "thigh over shank", 326: "thigh over shank", 330: "thigh over shank", 331: "thigh over shank", 332: "thigh over shank", 333: "thigh over shank", 334: "thigh over shank", 338: "thigh over shank" };
+  // 338 is no longer an exception: the capture still has the calf over (0.023 m, MEASURED) and the drawn leg no longer overlaps there, so no thigh-over is drawn against it
+  assert.equal(at(338).captureTopDown.result, "SHANK OVER THIGH", "338: the capture's own depth puts the calf over");
+  assert.equal(at(338).cams.topDown.result, "no overlap", "338: drawn without a top-down overlap (r5); never thigh over against the capture");
+  // regression lock of the r5 top-down result, frames 325–342 (r4 listed 338 as thigh over shank; r5 = no overlap; r2 value in brackets where it changed: 325/326/334 no overlap, 333 SHANK OVER THIGH)
+  const expect = { 325: "thigh over shank", 326: "thigh over shank", 330: "thigh over shank", 331: "thigh over shank", 332: "thigh over shank", 333: "thigh over shank", 334: "thigh over shank" };
   for (const r of rows) assert.equal(r.cams.topDown.result, expect[r.frame] || "no overlap", "frame " + r.frame);
 });
 
