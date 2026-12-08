@@ -272,6 +272,8 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/body/stroke-chain.js?v=0.4.0"></script>
 <!-- Match sprite on true-scale bones (body-motion-engineer, HQ-20261207-001.PM.6): drawPlayer's hip, knee, ankle, toe, shoulder, elbow, wrist, hand and head from StrokeChain.bodyOf(id) x H, IK, no fallback body -->
 <script src="src/body/sprite-rig.js?v=0.1.0"></script>
+<!-- Racket targets in the pro's own reach (racket-coach, HQ-20261207-001.PM.10 r1): racketPose's guard, RacketReach.fit (translation only) on the rig's lean- and turn-aware shoulders (spriteShoulders), bodyOf(id) x H; racketPose throws without it -->
+<script src="src/racket/reach.js?v=0.4.0"></script>
 <!-- Per-segment paint order + near-tie hysteresis (player-artist, HQ-20261117-002.PM.1). HOOK, pinned: SegmentPaint.API === 1 (window.SegmentPaint, v0.14.0-paint.1); drawCapturedFigure uses it only for players with a skeleton and falls back to the old figure without it. -->
 <script src="src/players/segment-paint.js?v=0.14.0"></script>
 <!-- Touch gestures: double-tap = split step, flick down = slide, flick sideways = slice (Controls Designer, HQ-20261118-002.GP.1) -->
@@ -1437,18 +1439,105 @@ function poseTrack(keys, t) {                              // keys: [[time, pose
   return { g: v("g"), u: V3.norm(v("u")), n: V3.norm(v("n")), tilt: num("tilt"), crouch: num("crouch"),
            throat: u < 0.5 ? P[1].throat : P[2].throat, slice: P[1].slice || P[2].slice };
 }
+/* RACKET TARGETS PER PRO (racket-coach, HQ-20261207-001.PM.10 r1). The POSE table below is written in court metres for ONE body: the
+   old stretching sprite (index.html at 2ab1abe, drawPlayer) at the reference height RP_REF.H. Its racket shoulder sat 0.15 x build x h
+   to the racket side (rS = tx + RH x w x 0.5, w = 0.30 x build x h) at 0.81 h (hip 0.5 h, shY + 0.05 h = hip - 0.31 h), and its arm
+   stretched to every grip. On the true-scale rig (src/body/sprite-rig.js) an arm is (upperArm + forearm + gripFromWrist) x bodyOf(id) x H.
+   So every grip is re-targeted to THIS pro: its offset from the reference shoulder is scaled by k = his reach / RP_REF.reach and laid
+   off from HIS shoulder (0.15 x build x H to his racket side, B.shoulderZ x H up). The two poses the free hand holds by the throat
+   (ready, return stance) are bound by the FREE arm, so there the throat (drawPlayer's free-hand target, grip + u x (RACKET.handle + 0.06))
+   is re-targeted the same way from his FREE shoulder and the grip sits the shaft below it (Wt). Then RacketReach.fit (src/racket/reach.js) only
+   guards what the rig's turn, lean and bend still leave out of reach: it MOVES the racket (translation, u and n untouched) so the racket
+   hand and, when the free hand is on it (throat or two hands), the free hand reach their shoulders. r2: those shoulders are the ones the
+   rig builds THIS frame from drawPlayer's own inputs (run-cycle frame A via RP_A: lean, turn, bend, crouch, bob, feet; racketPose's tilt and
+   crouch; hop), restated in RacketReach.spriteShoulders and tested equal to the rig's to 1e-9 m; the hand targets are the ones drawPlayer
+   hands the rig (off3; the throat only outside run / backpedal). No second SpriteRig.solve. Without RacketReach racketPose throws.
+   RP_REF.H 1.88 m: ESTIMATED (the table was tuned on Sinner and Alcaraz, visHeight 1.94 and 1.78, and 1.88 is visHeight's pivot).
+   RP_REF.reach 0.9447 m: MEASURED from code: the longest hand reach the old sprite drew in a pose it holds without the stroke chain =
+   its free shoulder to the return stance's throat (W(0.22, 0.42, 0.8) + u x (RACKET.handle + 0.06)) at RP_REF.H (tests/racket-reach.test.mjs
+   recomputes it). shoulder 0.81 H and 0.15 H: MEASURED from that code. GUARD MARGIN 0.995: GAME-DESIGN (src/racket/reach.js).
+   CONTACT IS UNCHANGED: the re-targeting fades out as the stroke chain takes over, by the chain weight of the frame before (p.sc.w,
+   eased at <= 1/6 per 60 Hz frame, so a frame drawn at chain weight >= 0.98 has p.sc.w >= 0.976 > RP_FADE.hi): e = 0 there and every
+   target is the table's own number, bit for bit. Hand: RH (handSign -> HANDEDNESS.lefty); nothing is mirrored here. */
+const RP_REF = Object.freeze({ H: 1.88, shoulderX: 0.15, shoulderZ: 0.81, reach: 0.9447 });
+const RP_FADE = Object.freeze({ lo: 0.5, hi: 0.95 });        // GAME-DESIGN: full re-target at chain weight <= 0.5, none at >= 0.95
+const RP_E = [1, 1];                                         // per player: this frame's fade (set by the ago = 0 call, reused by the trail)
+/* ALLOCATION RULE (r3, Kyle's publish bar: zero new per-frame allocations from this change): racketPoseScale, rpW, rpWt and rpGuard below,
+   and RacketReach.fitInto / spriteShoulders, allocate nothing: per-player scratch objects made once, scalars, x ** 0.5 and ternaries instead of Math.hypot / sqrt / min / max /
+   sign (MEASURED: those box their doubles in the test rig's vm page), the grip moved in place (every POSE entry is built fresh inside each racketPose call, so none is shared across calls). */
+const RP_SCL = [0, 1].map(() => ({ e: 1, k: 1, sx: 0, sz: 0, H: 0, build: 1, id: "", rx: RP_REF.shoulderX * RP_REF.H, rz: RP_REF.shoulderZ * RP_REF.H }));
+let RP_I = 0;                                                // the player racketPose is running for (module state: no closure captures i)
+function racketPoseScale(i, p, ago) {
+  const P = PLAYERS[i], H = visHeight(P), B = StrokeChain.bodyOf(P.id), S = RP_SCL[i];
+  if (ago === 0) { const w = p.sc ? p.sc.w || 0 : 0, y = (RP_FADE.hi - w) / (RP_FADE.hi - RP_FADE.lo), x = y < 0 ? 0 : y > 1 ? 1 : y; RP_E[i] = x * x * (3 - 2 * x); }
+  S.e = RP_E[i]; S.k = (B.upperArm + B.forearm + StrokeChain.EST.gripFromWrist) * H / RP_REF.reach; if (S.id !== P.id) S.build = buildWidth(P);   // (Math.pow / min / max inside: once per pro, not per call)
+  S.sx = 0.15 * S.build * H; S.sz = B.shoulderZ * H; S.H = H; S.id = P.id;
+  return S;
+}
+const RP_A = [null, null];                                   // per player: this frame's run-cycle frame (drawPlayer sets it from its Anim.frame just before racketPose; the trail reuses it)
+const RP_SH = { R: { x: 0, y: 0, z: 0 }, F: { x: 0, y: 0, z: 0 } };
+const RP_G = [0, 1].map(() => ({ sh: { id: "", H: 0, build: 0, x: 0, y: 0, R: 1, RH: 1, A: null, crouchX: 0, tilt: 0, yawT: 0, yawH: 0, hop: 0 },
+  fa: { id: "", H: 0, shoulderR: RP_SH.R, shoulderF: RP_SH.F, grip: { x: 0, y: 0, z: 0 }, hasFree: false, free: { x: 0, y: 0, z: 0 } }, t: { x: 0, y: 0, z: 0 } }));
+// a grip at (dx to his racket side, dy forward, z up) in the table's metres -> this pro's (faded by e; e = 0 is the table exactly)
+function rpW(p, R, RH, dx, dy, z) {
+  const S = RP_SCL[RP_I], e = S.e;
+  if (!(e > 0)) return { x: p.x + RH * dx, y: p.y + R * dy, z };
+  const sx = S.sx + (dx - S.rx) * S.k, sy = dy * S.k, sz = S.sz + (z - S.rz) * S.k;
+  return { x: p.x + RH * (dx + (sx - dx) * e), y: p.y + R * (dy + (sy - dy) * e), z: z + (sz - z) * e };
+}
+/* a pose the FREE hand holds by the throat (ready, return stance): its binding reach is the free arm to the throat, so the THROAT
+   (grip + u x (RACKET.handle + 0.06), as drawPlayer's free-hand target) is re-targeted from the free shoulder, and the grip sits
+   that same shaft length below it (u, the racket's direction, is the table's own). ux, uy, uz: the table's (unnormalised) D() args. */
+function rpWt(p, R, RH, dx, dy, z, ux, uy, uz) {
+  const S = RP_SCL[RP_I], e = S.e;
+  if (!(e > 0)) return { x: p.x + RH * dx, y: p.y + R * dy, z };
+  const ul = (ux * ux + uy * uy + uz * uz) ** 0.5, th = RACKET.handle + 0.06, ax = ux / ul * th, ay = uy / ul * th, az = uz / ul * th;
+  const tx = -S.sx + (dx + ax + S.rx) * S.k, ty = (dy + ay) * S.k, tz = S.sz + (z + az - S.rz) * S.k;   // throat, from his free shoulder
+  const gx = tx - ax, gy = ty - ay, gz = tz - az;
+  return { x: p.x + RH * (dx + (gx - dx) * e), y: p.y + R * (dy + (gy - dy) * e), z: z + (gz - z) * e };
+}
+/* the reach guard (see RACKET TARGETS PER PRO): moves o.g IN PLACE (translation) so both hands reach it. */
+function rpGuard(o, p, R, RH) {
+  const i = RP_I, S = RP_SCL[i], e = S.e, Af = RP_A[i], G = RP_G[i], sh = G.sh, fa = G.fa, t = G.t;
+  if (!Af) throw new Error("racketPose: no run-cycle frame for player " + i + " (drawPlayer sets RP_A[i] from Anim.frame); no unguarded fallback");
+  /* r2: the shoulders as the rig will build them THIS frame (lean, turn, bend, crouch, tilt, hop: RacketReach.spriteShoulders), and the
+     hand targets as drawPlayer will hand them to the rig (off3: the sprite's lean / crouch carry the grip; throat only when drawPlayer
+     puts the free hand there, i.e. not in run / backpedal). Chain weight: the frame before (p.sc.w, as the fade). yaw as drawPlayer's
+     yaw0 = turn + the take-back twist from the grip, which the guard's own move changes, so it is solved up to 3 times (MEASURED converged). */
+  const w = p.sc ? p.sc.w || 0 : 0, Hv = S.H, dropF = Af.crouch + (o.crouch || 0) - Af.bob, th = RACKET.handle + 0.06, turn = Af.turn || 0;
+  const ox = 0.5 * Af.lean * Hv * (1 - w), oz = -dropF * Hv * (1 - w), onRacket = o.twoHands || (o.throat && Af.kind !== "run" && Af.kind !== "backpedal");
+  const og = o.g, g = fa.grip, fr = fa.free;
+  sh.id = S.id; sh.H = Hv; sh.build = S.build; sh.x = p.x; sh.y = p.y; sh.R = R; sh.RH = RH; sh.A = Af; sh.crouchX = (o.crouch || 0) * (1 - w); sh.tilt = (o.tilt || 0) * (1 - w); sh.hop = p.air > 0 ? 0.07 * Hv : 0;
+  fa.id = S.id; fa.H = Hv; fa.hasFree = !!onRacket;
+  let tx = 0, ty = 0, tz = 0;
+  for (let it = 0; it < 3; it++) {
+    const dxR = (og.x + tx - p.x) * RH, dyR = (og.y + ty - p.y) * R;
+    // twistS = clamp(-dyR x 2.6, 0, 1) x sign(dxR) x 0.8 x RH, yaw = clamp(turn + twistS x (1 - |turn|), -1, 1), as drawPlayer's yaw0 (ternaries: Math.min / max / sign box their doubles)
+    const q = -dyR * 2.6, q01 = q < 0 ? 0 : q > 1 ? 1 : q, sgn = dxR > 0 ? 1 : dxR < 0 ? -1 : 0, at = turn < 0 ? -turn : turn, yv = turn + q01 * sgn * 0.8 * RH * (1 - at), yaw = yv < -1 ? -1 : yv > 1 ? 1 : yv;
+    sh.yawT = yaw; sh.yawH = yaw; RacketReach.spriteShoulders(sh, RP_SH);
+    g.x = og.x + ox; g.y = og.y; g.z = og.z + oz;
+    if (onRacket) { if (o.twoHands) { fr.x = g.x; fr.y = g.y; fr.z = g.z - 0.02 * Hv; } else { fr.x = g.x + o.u.x * th; fr.y = g.y + o.u.y * th; fr.z = g.z + o.u.z * th; } }
+    RacketReach.fitInto(fa, t);
+    const ddx = t.x - tx, ddy = t.y - ty, ddz = t.z - tz;
+    tx = t.x; ty = t.y; tz = t.z;
+    if (ddx * ddx + ddy * ddy + ddz * ddz < 1e-12) break;   // |dt| < 1e-6 m
+  }
+  if (tx || ty || tz) { og.x += tx * e; og.y += ty * e; og.z += tz * e; }
+}
 function racketPose(i, p, ago = 0) {
+  if (!window.RacketReach) throw new Error("racketPose: src/racket/reach.js (RacketReach) must load first; no unguarded fallback");
   const R = PLAYERS[i].side === "near" ? 1 : -1;        // near player's right is +x and forward is +y; far is the mirror
   const RH = R * handSign(PLAYERS[i]);                   // his racket side: his right, or his left for a left-hander
-  const W = (dx, dy, z) => ({ x: p.x + RH * dx, y: p.y + R * dy, z });
+  RP_I = i; racketPoseScale(i, p, ago);                  // RP_SCL[i]: this pro's scale and this frame's fade e (module scratch, rpW / rpWt / rpGuard read it)
+  const W = (dx, dy, z) => rpW(p, R, RH, dx, dy, z);
   const D = (dx, dy, dz) => V3.norm({ x: RH * dx, y: R * dy, z: dz });
   const clk = (c, fwd) => D(Math.sin(c * Math.PI / 6), fwd, Math.cos(c * Math.PI / 6));   // racket top pointing at c o'clock
   const hz = Math.max(0.45, Math.min(1.75, p.hitZ ?? 1.0));                              // contact height of the last ball
   const se = SLICE_END[PLAYERS[i].id] ?? 4.5;
   const POSE = {
     ready:  p.receiving
-          ? { g: W(0.22, 0.42, 0.8), u: D(0.12, 0.62, 0.78), n: D(0.9, 0, -0.1), throat: true }   // return stance: racket out in front, head up, both hands on it
-          : { g: W(0.40, 0.18, 0.96), u: D(0.34, 0.30, 0.89), n: D(0.6, -0.8, 0), throat: true },  // head up beside the right side, strings toward the back
+          ? { g: rpWt(p, R, RH, 0.22, 0.42, 0.8, 0.12, 0.62, 0.78), u: D(0.12, 0.62, 0.78), n: D(0.9, 0, -0.1), throat: true }   // return stance: racket out in front, head up, both hands on it
+          : { g: rpWt(p, R, RH, 0.40, 0.18, 0.96, 0.34, 0.30, 0.89), u: D(0.34, 0.30, 0.89), n: D(0.6, -0.8, 0), throat: true },  // head up beside the right side, strings toward the back
     fhBack: { g: W(0.55, -0.15, 1.15), u: D(0.45, -0.55, 0.62), n: D(0, 1, 0.35) },
     fhLoop: { g: W(0.62, -0.25, 0.85), u: D(0.55, -0.70, -0.20), n: D(0, 1, 0.1) },                 // racket drops below the ball before the swing up
     fhHit:  { g: W(0.60, 0.40, hz), u: D(0.90, 0.45, 0.10), n: D(0, 1, 0) },
@@ -1470,7 +1559,11 @@ function racketPose(i, p, ago = 0) {
     srvHit: { g: W(0.15, 0.25, 2.30), u: D(0.05, 0.25, 0.97), n: D(0, 1, 0.1), tilt: -0.02 },
     srvEnd: { g: W(-0.30, 0.25, 0.85), u: D(-0.35, -0.20, -0.90), n: D(0.8, 0, 0.2), tilt: 0.03, crouch: 0.05 },
   };
-  const out = (pose, twoHands) => ({ ...pose, twoHands, throat: !twoHands && !!pose.throat });
+  const out = (pose, twoHands) => {
+    const o = { ...pose, twoHands, throat: !twoHands && !!pose.throat };
+    if (RP_SCL[RP_I].e > 0) rpGuard(o, p, R, RH);        // move the racket so both hands reach it (module function: no closure, no allocation)
+    return o;
+  };
   const tt = (rally ? clock - (p.hitT ?? -9) : 9) - ago, fh = (p.strokeSide || 1) > 0;
   if (rally && rally.serve && S.server === i && !rally.serve.captured) {          // serve routine: bounce, toss, trophy, drop, hit
     const k = (rally.serve.t - ago - ROUTINE.seconds) / ROUTINE.toss;
@@ -1667,6 +1760,7 @@ function drawPlayer(i, pos, swing) {
   const A = Anim.frame(pos, BODY[i], near, P.id);
   const turn = A.turn || 0;
   const look = RACKET_LOOK[P.id] || RACKET_LOOK.sinner;
+  RP_A[i] = A;                                              // racketPose's reach guard builds the rig's shoulders from this frame (racket-coach, PM.10 r2)
   const rp = racketPose(i, pos);
   // STROKE CHAIN: the jointed body takes over the sprite through a stroke (weight fw), see strokeFK
   const fk = strokeFK(i, pos), fw = fk ? fk.w : 0, mixN = (a, c, t) => a + (c - a) * t;
