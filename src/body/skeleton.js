@@ -96,7 +96,7 @@
     for (const o of SEG.OVERRIDE_KEYS) {
       if (!(o.bone in L)) throw new SEG.SegmentTableError("MISSING_KEY", "skeleton.js: " + id + " has no bone " + o.bone + " for table key " + o.key);
       L[o.bone] = o.vertical ? F[o.key] * H / cn : F[o.key] * H;
-      labels[o.bone] = "segment-ratios.json r2 " + o.key + " " + F[o.key] + " H (" + lab[o.key] + ")" + (o.vertical ? " / cos(MEASURED neckNeutral " + S.neckNeutralDeg + " deg)" : "") + " x SOURCED heightM " + H;
+      labels[o.bone] = "segment-ratios.json r3 " + o.key + " " + F[o.key] + " H (" + lab[o.key] + ")" + (o.vertical ? " / cos(MEASURED neckNeutral " + S.neckNeutralDeg + " deg)" : "") + " x SOURCED heightM " + H;
     }
     L.pelvis = S.pelvisM; labels.pelvis = S.pelvisLabel;
     const chain = (L.shank + L.thigh + L.trunk + L.neck * cn) / H;

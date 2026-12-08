@@ -238,7 +238,43 @@
    "value": 0.259,
    "label": "SOURCED",
    "basis": "printed (half-width 0.129H from the midline also printed: 2 x 0.129 = 0.258) (Winter 2009 Fig 4.1, p. 83, https://courses.grainger.illinois.edu/me481/sp2021/Anthro-Winter.pdf)",
-   "alsoSourced": null
+   "alsoSourced": null,
+   "application": {
+    "status": "OPEN GAP: not applied",
+    "applied": false,
+    "appliesTo": "shoulderWidth (table value 0.259 H kept as printed in Fig 4.1 and kept out of this change; main's shoulder width stays as it is)",
+    "reason": "The span check fails against both sourced span-to-height ratios and no sourced acromion-to-joint-centre inset closes the gap, so the shoulder-width value is not applied to any skeleton; it waits for a decision.",
+    "spanSources": [
+     {
+      "which": "primary (tennis)",
+      "value": 1.0179,
+      "cite": "Raschka C, Schmidt K. Sports anthropological and somatotypical comparison between higher class male and female badminton and tennis players. Papers on Anthropology XXII, 2013, pp. 153-161. DOI 10.12697/poa.2013.22.17",
+      "table": "Table 1",
+      "page": 157,
+      "url": "https://ojs.utlib.ee/index.php/PoA/article/download/poa.2013.22.17/1102"
+     },
+     {
+      "which": "secondary (ANSUR II men, general adult)",
+      "value": 1.033,
+      "cite": "Monson TA, Brasil MF, Hlusko LJ. Allometric variation in modern humans and the relationship between body proportions and elite athletic success. J Anthropol Sport Phys Educ 2(3), 2018, pp. 3-8",
+      "table": "Table 2",
+      "page": 4,
+      "url": "https://jaspe.ucg.ac.me/clanci/JASPE_July_2018_Monson_3-8.pdf"
+     }
+    ],
+    "residuals": {
+     "vsTennis": {
+      "H": 0.1211,
+      "pct": 11.9
+     },
+     "vsAnsur": {
+      "H": 0.106,
+      "pct": 10.26
+     }
+    },
+    "residualText": "+11.9 % / +0.1211 H vs tennis (Raschka & Schmidt 2013); +10.26 % / +0.106 H vs ANSUR (Monson 2018)",
+    "flagMeaning": "audit flags for shoulderWidth are recorded as 'open gap, not applied'; they are not an instruction to apply the table value"
+   }
   },
   {
    "key": "upperArm",
@@ -532,10 +568,66 @@
   },
   "handEndpoint": "Hand 0.108 H runs from the wrist circle to the fingertip (wrist 0.485 H minus fingertip 0.377 H on the figure's own levels), so the span built from the figure is fingertip to fingertip, the same ends as a measured arm span (Monson 2018 p. 3-4 definition). The engine's hand bone ends at the index landmark, shorter than that."
  },
+ "openGaps": {
+  "shoulderWidth": {
+   "status": "OPEN GAP: not applied",
+   "applied": false,
+   "appliesTo": "shoulderWidth (table value 0.259 H kept as printed in Fig 4.1 and kept out of this change; main's shoulder width stays as it is)",
+   "reason": "The span check fails against both sourced span-to-height ratios and no sourced acromion-to-joint-centre inset closes the gap, so the shoulder-width value is not applied to any skeleton; it waits for a decision.",
+   "spanSources": [
+    {
+     "which": "primary (tennis)",
+     "value": 1.0179,
+     "cite": "Raschka C, Schmidt K. Sports anthropological and somatotypical comparison between higher class male and female badminton and tennis players. Papers on Anthropology XXII, 2013, pp. 153-161. DOI 10.12697/poa.2013.22.17",
+     "table": "Table 1",
+     "page": 157,
+     "url": "https://ojs.utlib.ee/index.php/PoA/article/download/poa.2013.22.17/1102"
+    },
+    {
+     "which": "secondary (ANSUR II men, general adult)",
+     "value": 1.033,
+     "cite": "Monson TA, Brasil MF, Hlusko LJ. Allometric variation in modern humans and the relationship between body proportions and elite athletic success. J Anthropol Sport Phys Educ 2(3), 2018, pp. 3-8",
+     "table": "Table 2",
+     "page": 4,
+     "url": "https://jaspe.ucg.ac.me/clanci/JASPE_July_2018_Monson_3-8.pdf"
+    }
+   ],
+   "residuals": {
+    "vsTennis": {
+     "H": 0.1211,
+     "pct": 11.9
+    },
+    "vsAnsur": {
+     "H": 0.106,
+     "pct": 10.26
+    }
+   },
+   "residualText": "+11.9 % / +0.1211 H vs tennis (Raschka & Schmidt 2013); +10.26 % / +0.106 H vs ANSUR (Monson 2018)",
+   "flagMeaning": "audit flags for shoulderWidth are recorded as 'open gap, not applied'; they are not an instruction to apply the table value"
+  }
+ },
+ "heightSourceNote": "Where sources disagree on a pro's height, the ATP profile wins. heightM is not changed by this round; any disagreement is listed (not applied) for the manager.",
+ "atpHeightChecks": {
+  "label": "SOURCED (ATP hero data read via the Internet Archive)",
+  "file": "datasets/anatomy/segments/sources/atp_hero_wayback_heights.json",
+  "sha256": "3e37212770a09298613a9a466d2b4263dc26d6c9a7214f0b50e58a65e7cb6ed1",
+  "checkedByMe": "Dec 8, 2026, 12:26-12:31 AM ET",
+  "liveEndpoint": "Cloudflare 403 from the box (www.atptour.com profile and /en/-/www/players/hero/<id>?v=1); bucharest-www mirror: hero endpoint 500",
+  "disagreements": [
+   {
+    "pro": "jodar",
+    "currentHeightM": 1.91,
+    "atpHeightM": 1.88,
+    "url": "https://www.atptour.com/en/players/rafael-jodar/j0dz/overview",
+    "snapshot": "Oct 20, 2025 9:51 AM ET",
+    "action": "STOPPED: heightM not changed"
+   }
+  ]
+ },
  "perPro": {
   "shelton": {
    "heightM": 1.93,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 193 cm (6'4\" (193 cm)); canonical https://www.atptour.com/en/players/ben-shelton/s0s1/...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 193 cm (6'4\" (193 cm)); canonical https://www.atptour.com/en/players/ben-shelton/s0s1/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/ben-shelton/s0s1/overview | ATP hero data (HeightCm 193, 6'4\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot Jul 31, 2026 10:26 PM ET: https://web.archive.org/web/20260801022617id_/https://www.atptour.com/en/-/www/players/hero/s0s1?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.93",
    "lefty": true,
    "segments": {
     "headNeck": {
@@ -545,8 +637,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to shelton)",
-     "metres": 0.4999
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for shelton; OPEN GAP: not applied",
+     "metres": 0.4999,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -710,7 +803,7 @@
   },
   "tien": {
    "heightM": 1.8,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 180 cm (5'11\" (180 cm)); canonical https://www.atptour.com/en/players/learner-tien/t0h...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 180 cm (5'11\" (180 cm)); canonical https://www.atptour.com/en/players/learner-tien/t0ha/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/learner-tien/t0ha/overview | ATP hero data (HeightCm 180, 5'11\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot Jan 16, 2025 11:09 AM ET: https://web.archive.org/web/20250116160947id_/https://www.atptour.com/en/-/www/players/hero/t0ha?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.8",
    "lefty": true,
    "segments": {
     "headNeck": {
@@ -720,8 +813,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to tien)",
-     "metres": 0.4662
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for tien; OPEN GAP: not applied",
+     "metres": 0.4662,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -842,7 +936,7 @@
   },
   "nadal": {
    "heightM": 1.85,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 185 cm (6'1\" (185 cm)); canonical https://www.atptour.com/en/players/rafael-nadal/n409...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 185 cm (6'1\" (185 cm)); canonical https://www.atptour.com/en/players/rafael-nadal/n409/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/rafael-nadal/n409/overview | ATP hero data (HeightCm 185, 6'1\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot May 24, 2026 10:11 PM ET: https://web.archive.org/web/20260525021109id_/https://www.atptour.com/en/-/www/players/hero/n409?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.85",
    "lefty": true,
    "segments": {
     "headNeck": {
@@ -852,8 +946,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to nadal)",
-     "metres": 0.4792
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for nadal; OPEN GAP: not applied",
+     "metres": 0.4792,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -1017,7 +1112,7 @@
   },
   "zverev": {
    "heightM": 1.98,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 198 cm (6'6\" (198 cm)); canonical https://www.atptour.com/en/players/alexander-zverev/...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 198 cm (6'6\" (198 cm)); canonical https://www.atptour.com/en/players/alexander-zverev/z355/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/alexander-zverev/z355/overview | ATP hero data (HeightCm 198, 6'6\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot May 15, 2026 5:28 PM ET: https://web.archive.org/web/20260515212801id_/https://www.atptour.com/en/-/www/players/hero/z355?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.98",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -1027,8 +1122,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to zverev)",
-     "metres": 0.5128
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for zverev; OPEN GAP: not applied",
+     "metres": 0.5128,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -1181,7 +1277,7 @@
   },
   "medvedev": {
    "heightM": 1.98,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 198 cm (6'6\" (198 cm)); canonical https://www.atptour.com/en/players/daniil-medvedev/m...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 198 cm (6'6\" (198 cm)); canonical https://www.atptour.com/en/players/daniil-medvedev/mm58/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/daniil-medvedev/mm58/overview | ATP hero data (HeightCm 198, 6'6\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot May 24, 2026 10:11 PM ET: https://web.archive.org/web/20260525021129id_/https://www.atptour.com/en/-/www/players/hero/mm58?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.98",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -1191,8 +1287,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to medvedev)",
-     "metres": 0.5128
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for medvedev; OPEN GAP: not applied",
+     "metres": 0.5128,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -1356,7 +1453,7 @@
   },
   "cobolli": {
    "heightM": 1.83,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 183 cm (6'0\" (183 cm)); canonical https://www.atptour.com/en/players/flavio-cobolli/c0...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 183 cm (6'0\" (183 cm)); canonical https://www.atptour.com/en/players/flavio-cobolli/c0e9/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/flavio-cobolli/c0e9/overview | ATP hero data (HeightCm 183, 6'0\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot Jul 8, 2025 6:18 PM ET: https://web.archive.org/web/20250708221845id_/https://www.atptour.com/en/-/www/players/hero/c0e9?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.83",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -1366,8 +1463,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to cobolli)",
-     "metres": 0.474
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for cobolli; OPEN GAP: not applied",
+     "metres": 0.474,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -1488,7 +1586,7 @@
   },
   "fils": {
    "heightM": 1.85,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 185 cm (6'1\" (185 cm)); canonical https://www.atptour.com/en/players/arthur-fils/f0f1/...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 185 cm (6'1\" (185 cm)); canonical https://www.atptour.com/en/players/arthur-fils/f0f1/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/arthur-fils/f0f1/overview | ATP hero data (HeightCm 185, 6'1\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot Oct 12, 2025 8:00 AM ET: https://web.archive.org/web/20251012120051id_/https://www.atptour.com/en/-/www/players/hero/f0f1?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.85",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -1498,8 +1596,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to fils)",
-     "metres": 0.4792
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for fils; OPEN GAP: not applied",
+     "metres": 0.4792,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -1619,7 +1718,7 @@
   },
   "tiafoe": {
    "heightM": 1.88,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 188 cm (6'2\" (188 cm)); canonical https://www.atptour.com/en/players/frances-tiafoe/td...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 188 cm (6'2\" (188 cm)); canonical https://www.atptour.com/en/players/frances-tiafoe/td51/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/frances-tiafoe/td51/overview | ATP hero data (HeightCm 188, 6'2\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot Oct 6, 2025 1:13 PM ET: https://web.archive.org/web/20251006171350id_/https://www.atptour.com/en/-/www/players/hero/td51?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.88",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -1629,8 +1728,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to tiafoe)",
-     "metres": 0.4869
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for tiafoe; OPEN GAP: not applied",
+     "metres": 0.4869,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -1772,7 +1872,7 @@
   },
   "de-minaur": {
    "heightM": 1.83,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 183 cm (6'0\" (183 cm)); canonical https://www.atptour.com/en/players/alex-de-minaur/dh...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 183 cm (6'0\" (183 cm)); canonical https://www.atptour.com/en/players/alex-de-minaur/dh58/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/alex-de-minaur/dh58/overview | ATP hero data (HeightCm 183, 6'0\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot Jul 31, 2026 11:00 PM ET: https://web.archive.org/web/20260801030040id_/https://www.atptour.com/en/-/www/players/hero/dh58?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.83",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -1782,8 +1882,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to de-minaur)",
-     "metres": 0.474
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for de-minaur; OPEN GAP: not applied",
+     "metres": 0.474,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -1904,7 +2005,7 @@
   },
   "jodar": {
    "heightM": 1.91,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 191 cm (6'3\" (191 cm)); canonical https://www.atptour.com/en/players/rafael-jodar/j0dz...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 191 cm (6'3\" (191 cm)); canonical https://www.atptour.com/en/players/rafael-jodar/j0dz/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/rafael-jodar/j0dz/overview | ATP hero data (HeightCm 188, 6'2\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot Oct 20, 2025 9:51 AM ET: https://web.archive.org/web/20251020135126id_/https://www.atptour.com/en/-/www/players/hero/j0dz?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; DISAGREES with heightM 1.91 (ATP 1.88 m): STOPPED, not changed, listed for the manager",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -1914,8 +2015,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to jodar)",
-     "metres": 0.4947
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for jodar; OPEN GAP: not applied",
+     "metres": 0.4947,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -2036,7 +2138,7 @@
   },
   "djokovic": {
    "heightM": 1.88,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 188 cm (6'2\" (188 cm)); canonical https://www.atptour.com/en/players/novak-djokovic/d6...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 188 cm (6'2\" (188 cm)); canonical https://www.atptour.com/en/players/novak-djokovic/d643/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/novak-djokovic/d643/overview | ATP hero data (HeightCm 188, 6'2\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot May 24, 2026 10:22 PM ET: https://web.archive.org/web/20260525022215id_/https://www.atptour.com/en/-/www/players/hero/d643?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.88",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -2046,8 +2148,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to djokovic)",
-     "metres": 0.4869
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for djokovic; OPEN GAP: not applied",
+     "metres": 0.4869,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -2189,7 +2292,7 @@
   },
   "fritz": {
    "heightM": 1.96,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 196 cm (6'5\" (196 cm)); canonical https://www.atptour.com/en/players/taylor-fritz/fb98...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 196 cm (6'5\" (196 cm)); canonical https://www.atptour.com/en/players/taylor-fritz/fb98/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/taylor-fritz/fb98/overview | ATP hero data (HeightCm 196, 6'5\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot May 1, 2026 4:32 PM ET: https://web.archive.org/web/20260501203242id_/https://www.atptour.com/en/-/www/players/hero/fb98?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.96",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -2199,8 +2302,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to fritz)",
-     "metres": 0.5076
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for fritz; OPEN GAP: not applied",
+     "metres": 0.5076,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -2364,7 +2468,7 @@
   },
   "auger-aliassime": {
    "heightM": 1.93,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 193 cm (6'4\" (193 cm)); canonical https://www.atptour.com/en/players/felix-auger-alias...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 193 cm (6'4\" (193 cm)); canonical https://www.atptour.com/en/players/felix-auger-aliassime/ag37/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/felix-auger-aliassime/ag37/overview | ATP hero data (HeightCm 193, 6'4\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot Jul 7, 2026 7:50 PM ET: https://web.archive.org/web/20260707235040id_/https://www.atptour.com/en/-/www/players/hero/ag37?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.93",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -2374,8 +2478,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to auger-aliassime)",
-     "metres": 0.4999
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for auger-aliassime; OPEN GAP: not applied",
+     "metres": 0.4999,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -2496,7 +2601,7 @@
   },
   "paul": {
    "heightM": 1.85,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 185 cm (6'1\" (185 cm)); canonical https://www.atptour.com/en/players/tommy-paul/pl56/o...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 185 cm (6'1\" (185 cm)); canonical https://www.atptour.com/en/players/tommy-paul/pl56/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/tommy-paul/pl56/overview | ATP hero data (HeightCm 185, 6'1\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot Oct 5, 2025 6:43 AM ET: https://web.archive.org/web/20251005104351id_/https://www.atptour.com/en/-/www/players/hero/pl56?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.85",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -2506,8 +2611,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to paul)",
-     "metres": 0.4792
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for paul; OPEN GAP: not applied",
+     "metres": 0.4792,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -2628,7 +2734,7 @@
   },
   "lehecka": {
    "heightM": 1.85,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 185 cm (6'1\" (185 cm)); canonical https://www.atptour.com/en/players/jiri-lehecka/l0bv...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 185 cm (6'1\" (185 cm)); canonical https://www.atptour.com/en/players/jiri-lehecka/l0bv/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/jiri-lehecka/l0bv/overview | ATP hero data (HeightCm 185, 6'1\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot Mar 27, 2026 5:35 PM ET: https://web.archive.org/web/20260327213502id_/https://www.atptour.com/en/-/www/players/hero/l0bv?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.85",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -2638,8 +2744,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to lehecka)",
-     "metres": 0.4792
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for lehecka; OPEN GAP: not applied",
+     "metres": 0.4792,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -2781,7 +2888,7 @@
   },
   "mensik": {
    "heightM": 1.96,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 196 cm (6'5\" (196 cm)); canonical https://www.atptour.com/en/players/jakub-mensik/m0ni...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 196 cm (6'5\" (196 cm)); canonical https://www.atptour.com/en/players/jakub-mensik/m0ni/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/jakub-mensik/m0ni/overview | ATP hero data (HeightCm 196, 6'5\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot May 24, 2026 10:02 PM ET: https://web.archive.org/web/20260525020227id_/https://www.atptour.com/en/-/www/players/hero/m0ni?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.96",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -2791,8 +2898,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to mensik)",
-     "metres": 0.5076
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for mensik; OPEN GAP: not applied",
+     "metres": 0.5076,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -2913,7 +3021,7 @@
   },
   "davidovich-fokina": {
    "heightM": 1.8,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 180 cm (5'11\" (180 cm)); canonical https://www.atptour.com/en/players/alejandro-davido...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 180 cm (5'11\" (180 cm)); canonical https://www.atptour.com/en/players/alejandro-davidovich-fokina/dh50/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/alejandro-davidovich-fokina/dh50/overview | ATP hero data (HeightCm 180, 5'11\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot Oct 11, 2025 10:51 AM ET: https://web.archive.org/web/20251011145107id_/https://www.atptour.com/en/-/www/players/hero/dh50?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.8",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -2923,8 +3031,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to davidovich-fokina)",
-     "metres": 0.4662
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for davidovich-fokina; OPEN GAP: not applied",
+     "metres": 0.4662,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -3045,7 +3154,7 @@
   },
   "nakashima": {
    "heightM": 1.88,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 188 cm (6'2\" (188 cm)); canonical https://www.atptour.com/en/players/brandon-nakashima...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 188 cm (6'2\" (188 cm)); canonical https://www.atptour.com/en/players/brandon-nakashima/n0ae/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/brandon-nakashima/n0ae/overview | ATP hero data (HeightCm 188, 6'2\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot Oct 5, 2025 6:44 AM ET: https://web.archive.org/web/20251005104402id_/https://www.atptour.com/en/-/www/players/hero/n0ae?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.88",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -3055,8 +3164,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to nakashima)",
-     "metres": 0.4869
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for nakashima; OPEN GAP: not applied",
+     "metres": 0.4869,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -3177,7 +3287,7 @@
   },
   "federer": {
    "heightM": 1.85,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 185 cm (6'1\" (185 cm)); canonical https://www.atptour.com/en/players/roger-federer/f32...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 185 cm (6'1\" (185 cm)); canonical https://www.atptour.com/en/players/roger-federer/f324/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/roger-federer/f324/overview | ATP hero data (HeightCm 185, 6'1\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot May 24, 2026 10:22 PM ET: https://web.archive.org/web/20260525022217id_/https://www.atptour.com/en/-/www/players/hero/f324?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.85",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -3187,8 +3297,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to federer)",
-     "metres": 0.4792
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for federer; OPEN GAP: not applied",
+     "metres": 0.4792,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -3330,7 +3441,7 @@
   },
   "kyrgios": {
    "heightM": 1.93,
-   "heightLabel": "SOURCED (SOURCED: ATP Tour player profile, 193 cm (6'4\" (193 cm)); canonical https://www.atptour.com/en/players/nick-kyrgios/ke17...)",
+   "heightLabel": "SOURCED: ATP Tour player profile, 193 cm (6'4\" (193 cm)); canonical https://www.atptour.com/en/players/nick-kyrgios/ke17/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM | ATP profile: https://www.atptour.com/en/players/nick-kyrgios/ke17/overview | ATP hero data (HeightCm 193, 6'4\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot May 24, 2026 9:44 PM ET: https://web.archive.org/web/20260525014419id_/https://www.atptour.com/en/-/www/players/hero/ke17?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.93",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -3340,8 +3451,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to kyrgios)",
-     "metres": 0.4999
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for kyrgios; OPEN GAP: not applied",
+     "metres": 0.4999,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -3483,7 +3595,7 @@
   },
   "sinner": {
    "heightM": 1.91,
-   "heightLabel": "SOURCED (SOURCED: index.html PLAYERS heightM @ 4ba74ac (ATP official)...)",
+   "heightLabel": "SOURCED: index.html PLAYERS heightM @ 4ba74ac (ATP official) | ATP profile: https://www.atptour.com/en/players/jannik-sinner/s0ag/overview | ATP hero data (HeightCm 191, 6'3\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot May 1, 2026 2:00 PM ET: https://web.archive.org/web/20260501180046id_/https://www.atptour.com/en/-/www/players/hero/s0ag?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.91",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -3493,8 +3605,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to sinner)",
-     "metres": 0.4947
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for sinner; OPEN GAP: not applied",
+     "metres": 0.4947,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,
@@ -3636,7 +3749,7 @@
   },
   "alcaraz": {
    "heightM": 1.83,
-   "heightLabel": "SOURCED (SOURCED: index.html PLAYERS heightM @ 4ba74ac (ATP official)...)",
+   "heightLabel": "SOURCED: index.html PLAYERS heightM @ 4ba74ac (ATP official) | ATP profile: https://www.atptour.com/en/players/carlos-alcaraz/a0e2/overview | ATP hero data (HeightCm 183, 6'0\") re-checked by me Dec 8, 2026, 12:26-12:31 AM ET via the Internet Archive copy of the ATP hero endpoint, snapshot Mar 29, 2026 8:04 PM ET: https://web.archive.org/web/20260330000418id_/https://www.atptour.com/en/-/www/players/hero/a0e2?v=1; live www.atptour.com and the hero endpoint return a Cloudflare 403 from the box; agrees with heightM 1.83",
    "lefty": false,
    "segments": {
     "headNeck": {
@@ -3646,8 +3759,9 @@
     },
     "shoulderWidth": {
      "value": 0.259,
-     "label": "ESTIMATED (SOURCED norm applied to alcaraz)",
-     "metres": 0.474
+     "label": "SOURCED value (Winter 2009 Fig 4.1 p. 83) recorded for alcaraz; OPEN GAP: not applied",
+     "metres": 0.474,
+     "application": "OPEN GAP: not applied (see segments[shoulderWidth].application)"
     },
     "upperArm": {
      "value": 0.186,

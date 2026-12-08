@@ -12,7 +12,7 @@
 (function (root) {
   const D = root.WalkOnData || (typeof require === "function" ? require("./walkon-data.js") : null);
   if (!D) throw new Error("WalkOn: src/walkon/walkon-data.js must load first");
-  /* Body levels for the two pros' figures come from THE segment overrides step (src/body/segment-table.js, table r2 sha256 fd8ee4a0...,
+  /* Body levels for the two pros' figures come from THE segment overrides step (src/body/segment-table.js, table r3 sha256 0187dbf9...,
      HQ-20261207-001.PM.3 option B): knee, hip, shoulder from shank/thigh/trunk (SOURCED Winter 2009 Fig 4.1), eye level SOURCED
      (Winter, eye-to-ankle 0.897 H + ankle 0.039 H), upper arm 0.186 H (SOURCED). A pro missing from the table throws (no fallback).
      Officials, ball kids, guards and photographers are not pros and keep the block template (GAME-DESIGN). */

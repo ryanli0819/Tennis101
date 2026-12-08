@@ -29,7 +29,7 @@
    - Every angle not listed above is GAME-DESIGN, set so the chain reads and stays inside the limits. */
 (function (root) {
   const D2R = Math.PI / 180;
-  /* Body levels and the upper arm come from THE segment overrides step (src/body/segment-table.js, table r2 sha256 fd8ee4a0...,
+  /* Body levels and the upper arm come from THE segment overrides step (src/body/segment-table.js, table r3 sha256 0187dbf9...,
      HQ-20261207-001.PM.3 option B): kneeZ = ankleZ + shank, hipZ = kneeZ + thigh, shoulderZ = hipZ + trunk (SOURCED Winter 2009 Fig 4.1),
      upperArm 0.186 H (SOURCED). No literal fallback: without BodySegments this file throws. forearm, hand, foot, ankleZ: SOURCED (Winter Fig 4.1), unchanged. */
   const SEGT = root.BodySegments || (typeof require === "function" ? require("./segment-table.js") : null);

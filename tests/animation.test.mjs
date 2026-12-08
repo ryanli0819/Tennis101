@@ -15,14 +15,14 @@ const GS = require("../src/body/gallery-skeletons.js");
 const HAND = require("../src/players/handedness.js");
 require("../src/body/stroke-chain.js"); const SC = globalThis.StrokeChain;
 const W = require("../src/walkon/walkon.js");
-const PIN = "fd8ee4a0a24fd7ee4e87c2490e03aa500074f566a42223c028702e27dbfc2b27";
+const PIN = "0187dbf9aab258c597ba568fe52f56bfb57ad3152546756cf60b83510b36eeba";
 const ALL = [...Object.keys(BS.SKELETONS), ...GS.order];
 GP._internal.clearRegistry(); GP.registerSkeletons(GS.source, GS.entries);
 const skOf = id => BS.skeletonFor(id) || GP.skeletonOf(id);
 const baseOf = id => BS.SKELETONS[id] || GS.entries[id];
 const D2R = Math.PI / 180;
 
-test("ratio table: segment-ratios.json is RD's table r2 (sha256 pinned), the browser copy is byte-identical, a one-byte change throws", () => {
+test("ratio table: segment-ratios.json is RD's table r3 (sha256 pinned), the browser copy is byte-identical, a one-byte change throws", () => {
   const raw = readFileSync(rel("datasets/anatomy/segment-ratios.json"));
   assert.equal(createHash("sha256").update(raw).digest("hex"), PIN);
   assert.equal(SEG.TABLE_SHA256, PIN); assert.equal(SEG.sha256, PIN);
@@ -34,7 +34,7 @@ test("ratio table: segment-ratios.json is RD's table r2 (sha256 pinned), the bro
   assert.throws(() => SEG.build(""), e => e.code === "NO_TABLE");
 });
 
-test("ratio table r2 values re-asserted: headNeck 0.0906 (ESTIMATED), trunk 0.288, thigh 0.245, shank 0.246, upperArm 0.186 (SOURCED Winter 2009 Fig 4.1) for all 22 pros", () => {
+test("ratio table r3 values re-asserted: headNeck 0.0906 (ESTIMATED), trunk 0.288, thigh 0.245, shank 0.246, upperArm 0.186 (SOURCED Winter 2009 Fig 4.1) for all 22 pros", () => {
   const J = JSON.parse(readFileSync(rel("datasets/anatomy/segment-ratios.json"), "utf8"));
   const want = { headNeck: [0.0906, "ESTIMATED"], trunk: [0.288, "SOURCED"], thigh: [0.245, "SOURCED"], shank: [0.246, "SOURCED"], upperArm: [0.186, "SOURCED"] };
   for (const [k, [v, lab]] of Object.entries(want)) { const s = J.segments.find(x => x.key === k); assert.ok(s, k); assert.equal(s.value, v, k); assert.match(s.label, new RegExp("^" + lab), k + " segment label"); }
@@ -88,13 +88,13 @@ test("missing pro or key throws, no fallback: unknown id at every lookup, a tabl
   assert.throws(() => BS.resolveSkeleton("sinner", T), e => e.code === "MISSING_KEY");
 });
 
-test("heights SOURCED (ATP profile): the roster the match uses equals the table for all 22 (mensik 1.96 m, davidovich-fokina 1.80 m)", () => {
+test("heights SOURCED (ATP profile): the roster the match uses equals the table for all 22 (mensik 1.96 m, davidovich-fokina 1.80 m, jodar 1.91 m)", () => {
   const src = readFileSync(rel("src/serve/motion/roster-serves.js"), "utf8") + readFileSync(rel("index.html"), "utf8");
   for (const id of ALL) {
     const m = src.match(new RegExp(`id: "${id}",[^\\n]*\\n?[^\\n]*?heightM: ([0-9.]+)`)); assert.ok(m, id);
     assert.equal(+m[1], SEG.heightOf(id), id + " roster height = table"); assert.equal(baseOf(id).heightM, SEG.heightOf(id), id + " skeleton height = table");
   }
-  assert.equal(SEG.heightOf("mensik"), 1.96); assert.equal(SEG.heightOf("davidovich-fokina"), 1.8);
+  assert.equal(SEG.heightOf("mensik"), 1.96); assert.equal(SEG.heightOf("davidovich-fokina"), 1.8); assert.equal(SEG.heightOf("jodar"), 1.91);
 });
 
 test("precomputed once, 0 per-frame allocation: skeletonFor / skeletonOf return the same frozen object every call; table views are frozen", () => {
