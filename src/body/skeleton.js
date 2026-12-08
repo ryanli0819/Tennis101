@@ -697,8 +697,27 @@
      Joints without a bone (ears, heels, head, neck, chest, pelvis, root, hands) move with their parent. */
   const _state = {};
   const CORR_RATE_M_S = 1.5;   // GAME-DESIGN: fastest change of a skeleton correction (see STEADY CORRECTIONS in fitWorld)
-  function fitWorld(i, player, p, W, mo, o = {}) {   // o: { t: time for flipAt (default mo.t), stateless: true = no continuity state }
-    const sk = player && skeletonFor(player.id);
+  /* HQ-20261207-001.PM.6 (true-scale drawPlayer): the serve figure is drawn at the game's drawn height (index.html visHeight), while
+     skeletonFor() is at the SOURCED heightM, so the fitted bones were heightM-scale inside a visHeight-scale figure (Sinner 1.6 % short).
+     scaledSkeleton(sk, H) is the same skeleton with every bone x H / heightM (fractions of H unchanged), built once per (id, H) and frozen;
+     limits stay live (prototype getter). And every pro is fitted, not only the two main tables: a pro without one uses its registered
+     gallery table (GalleryPose.skeletonOf, the same overrides step); a pro with neither is not fitted (returns null), as before. */
+  const SCALED = Object.create(null);
+  function scaledSkeleton(sk, H) {
+    if (!(H > 0) || Math.abs(H - sk.heightM) < 1e-12) return sk;
+    const key = sk.id + "|" + H, hit = SCALED[key]; if (hit && hit.base === sk) return hit.sk;
+    const k = H / sk.heightM, L = {}; for (const b in sk.L) L[b] = sk.L[b] * k;
+    const out = Object.freeze(Object.create(sk, { L: { value: Object.freeze(L), enumerable: true }, heightM: { value: H, enumerable: true }, scaledFrom: { value: sk.heightM, enumerable: true } }));
+    SCALED[key] = { base: sk, sk: out };
+    return out;
+  }
+  function fitSkeletonOf(id) {
+    const sk = skeletonFor(id); if (sk) return sk;
+    const GP = root.GalleryPose;
+    return GP && typeof GP.registeredIds === "function" && GP.registeredIds().indexOf(id) >= 0 ? GP.skeletonOf(id) : null;
+  }
+  function fitWorld(i, player, p, W, mo, o = {}) {   // o: { t: time for flipAt (default mo.t), stateless: true = no continuity state, H: drawn height (m) }
+    const base = player && fitSkeletonOf(player.id), sk = base && scaledSkeleton(base, o.H);
     if (!sk || !sk.limits || !W || !W.leftHip || !W.rightHip || !W.leftShoulder || !W.rightShoulder) return null;
     const near = player.side === "near" ? 1 : -1, t = o.t != null ? o.t : mo && mo.t;
     const right = near * (mo && typeof root.flipAt === "function" ? root.flipAt(i, mo, t) : 1);
@@ -725,8 +744,14 @@
     if (!o.stateless) { st.off = off; st.offT = t; }
     if (lim != null) {   // the slide keeps directions, so put every limb bone back to its fixed length (parent first)
       const J = r.joints, L3 = (a, b) => Math.hypot(J[b][0] - J[a][0], J[b][1] - J[a][1], J[b][2] - J[a][2]);
+      /* HQ-20261207-001.PM.6: the trunk (hip middle -> shoulder middle) first, moving the whole upper body with it (shoulders, arms,
+         nose), then every limb bone, the feet included (ankle -> toe); before, the trunk and the feet stayed off while it slid. */
+      { const a3 = q => [q.x, q.y, q.z], hm = mid(a3(W.leftHip), a3(W.rightHip)), sm0 = mid(a3(W.leftShoulder), a3(W.rightShoulder)), d0 = sub(sm0, hm), l0 = len(d0);
+        if (l0 > 1e-6) { const m = mul(d0, sk.L.trunk / l0 - 1);
+          for (const n of ["leftShoulder", "rightShoulder", "leftElbow", "rightElbow", "leftWrist", "rightWrist", "leftIndex", "rightIndex", "nose"]) { const B = W[n]; if (!B) continue;
+            B.x += m[0]; B.y += m[1]; B.z += m[2]; if (delta[n]) { delta[n].x += m[0]; delta[n].y += m[1]; delta[n].z += m[2]; } } } }
       for (const [a, b] of [["leftShoulder", "leftElbow"], ["leftElbow", "leftWrist"], ["leftWrist", "leftIndex"], ["rightShoulder", "rightElbow"], ["rightElbow", "rightWrist"], ["rightWrist", "rightIndex"],
-                            ["leftHip", "leftKnee"], ["leftKnee", "leftAnkle"], ["rightHip", "rightKnee"], ["rightKnee", "rightAnkle"]]) {
+                            ["leftHip", "leftKnee"], ["leftKnee", "leftAnkle"], ["rightHip", "rightKnee"], ["rightKnee", "rightAnkle"], ["leftAnkle", "leftToe"], ["rightAnkle", "rightToe"]]) {
         const A = W[a], B = W[b]; if (!A || !B || !J[a] || !J[b]) continue;
         const dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, l = Math.hypot(dx, dy, dz); if (l < 1e-6) continue;
         const k = L3(a, b) / l, nx = A.x + dx * k, ny = A.y + dy * k, nz = A.z + dz * k, m = { x: nx - B.x, y: ny - B.y, z: nz - B.z };
@@ -750,7 +775,7 @@
   }
 
   const API = { PELVIS_YAW_TRIES, YAW_COST_PER_M, YAW_COST_PER_DEG, YAW_RATE_DEG_S, PITCH_SPLIT, PITCH_OFFSETS, PITCH_COST_PER_DEG, PITCH_RATE_DEG_S, PELVIS_PITCH_MIN, PELVIS_PITCH_MAX, AIR_LO_M, AIR_HI_M, pelvisFrame, trunkLeanDeg, SKELETONS, NOSE_TO_ANKLE_H, scaleK, resolveSkeleton, BodySegments: SEG, BONE_DEFS, SEGMENTS, skeletonFor, solveFrame, solveMotion, measureAngles, ranges, violations, boneLengths, boneKey,
-    frameToLocal, measureBoneRatios, measureNeckNeutral, measureAnkleNeutral, segmentsInDrawOrder, orthoCamera, lookAtCamera, gameCamera, fitWorld, UNOBSERVED, limitsTable: LIMT };
+    frameToLocal, measureBoneRatios, measureNeckNeutral, measureAnkleNeutral, segmentsInDrawOrder, orthoCamera, lookAtCamera, gameCamera, fitWorld, scaledSkeleton, fitSkeletonOf, UNOBSERVED, limitsTable: LIMT };
   if (typeof module === "object" && module.exports) module.exports = API;
   root.BodySkeleton = API;
 })(typeof window !== "undefined" ? window : globalThis);
