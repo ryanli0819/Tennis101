@@ -1,0 +1,369 @@
+{
+  "sources": [
+    {
+      "id": "s1",
+      "url": "https://www.youtube.com/watch?v=VDb1hkvZDc4",
+      "venue": "us-open",
+      "session": "day",
+      "what": "Official 'Jannik Sinner vs. Carlos Alcaraz Walk-Out | 2025 US Open' (5:41). Tunnel 1:56-2:06, emerge with CO2 jets 2:16-2:21, bench 2:31-3:44, coin toss with umpire, guest and a coin-toss boy 3:48-4:42, net photo 4:47-5:02. Roof closed, afternoon final."
+    },
+    {
+      "id": "s2",
+      "url": "https://www.youtube.com/watch?v=K6_sgG4epZM",
+      "venue": "us-open",
+      "session": "day",
+      "what": "Official 'Novak Djokovic vs. Carlos Alcaraz Walk-Out | 2025 US Open' (6:20). Tunnel interviews in front of black-and-white champion photo walls 0:00-2:03, tunnel exit 2:08-2:13, CO2 jets 2:29 and 2:52, bench 2:42-3:51, coin toss by a guest in a wheelchair at the net 4:21-5:20."
+    },
+    {
+      "id": "s3",
+      "url": "https://www.youtube.com/watch?v=nivHTD7X4XM",
+      "venue": "us-open",
+      "session": "night",
+      "what": "'Djokovic and Berrettini Walk Out to Night Session | 2021 US Open' (0:53). Photo-wall tunnel 0:00-0:03, dark ramp 0:05-0:08, fans reach over the rail to touch hands 0:09-0:12, Berrettini waves 0:14-0:15, LED name board at the mouth 0:13 and 0:29, full night bowl 0:35."
+    },
+    {
+      "id": "s4",
+      "url": "https://www.youtube.com/watch?v=RKVLh8HX4Bw",
+      "venue": "wimbledon",
+      "session": "day",
+      "what": "'Jannik Sinner and Carlos Alcaraz walk out ahead of the Wimbledon final 2025' (4:32). Clubhouse corridor 0:00-0:47, staircase and members 0:47-1:07, green doors with service guards 1:15-1:33, waiting hall with ball kids lined up 1:36-3:08, walk onto Centre Court 3:22-3:40, chairs at the umpire's chair 3:50-4:24."
+    },
+    {
+      "id": "s5",
+      "url": "https://www.youtube.com/watch?v=9ZXYPU2E28U",
+      "venue": "wimbledon",
+      "session": "day",
+      "what": "'The walk to the FINAL | Novak Djokovic and Jannik Sinner's walk to Centre Court IN FULL | Wimbledon' 2025 semi-final (2:18). Corridor 0:00-0:44, darker panelled rooms 0:31-1:06, green doors with guards 1:13-1:27, court entrance 1:35-1:44, chairs 1:52-2:07."
+    },
+    {
+      "id": "s6",
+      "url": "https://www.youtube.com/watch?v=Lg9uA1DSqxQ",
+      "venue": "roland-garros",
+      "session": "night",
+      "what": "'Rafael Nadal and Novak Djokovic enter Court Philippe-Chatrier (QF) | Roland Garros 2022' (1:34), night session. Pale corridor with orange light streaks and the RG crest 0:00-0:36 (Nadal jumps at 0:28), court entrance under the floodlights 0:37-0:48 with a ball kid walking ahead, Djokovic corridor 0:52-1:15, mouth with LED name boards and ball kids 1:16-1:22."
+    },
+    {
+      "id": "s7",
+      "url": "https://www.youtube.com/watch?v=YpYKpCFKHAo",
+      "venue": "roland-garros",
+      "session": "day",
+      "what": "'Defending Champion Novak Djokovic enters Court Philippe-Chatrier! | French Open 2024' (2:52). Stairs down into a violet-lit corridor with white light streaks and a large RG crest 0:00-0:31, waits at the mouth beside a security man and a ball kid 0:33-0:41, waves 0:35, walks on with the ball kid 0:43-0:49, bench 0:51-1:13. Daylight in the bowl (MEASURED from the frames, not a schedule)."
+    },
+    {
+      "id": "s8",
+      "url": "https://www.youtube.com/watch?v=0OX88LRfe3k",
+      "venue": "roland-garros",
+      "session": "day",
+      "what": "'Roland Garros 2011, men's final. Roger Federer and Rafael Nadal entering the court.' (0:48), fan footage. Federer walks from the entrance to his chair with a ball kid in a green shirt beside him 0:08-0:22."
+    },
+    {
+      "id": "s9",
+      "url": "https://www.youtube.com/watch?v=qm5kQDQu7hI",
+      "venue": "australian-open",
+      "session": "night",
+      "what": "Official 'Sinner v Zverev Walk-Out & Warm-Up | Final | Australian Open 2025' (9:37). Walk of Champions LED corridor with past champions' names 0:24-0:59, tunnel mouth 1:04, out past the trophy and flags on a carpet 1:09-1:13, walk to the bench 1:18-1:40, bench 1:53, coin toss at the net with the umpire, a guest and a coin-toss child 2:42-2:57, photo with the trophy 3:36-3:41, to the baselines 3:46-3:51, warm-up from about 5:15."
+    },
+    {
+      "id": "s10",
+      "url": "https://www.youtube.com/watch?v=jkdheq_5J68",
+      "venue": "australian-open",
+      "session": "night",
+      "what": "Official 'Men's Singles Final Walk-On/Warm Up | Carlos Alcaraz v Novak Djokovic | Australian Open 2026' (9:46). Dark corridor with tall black-and-white champion portraits 0:04-0:59, round lit ring portal at the mouth 1:33 and 1:43, Alcaraz waves 1:38, bench 1:58-2:47, net 3:02-3:31, coin-toss boy with the guest's hands on his shoulders 3:36-3:41, net photo 3:46."
+    },
+    {
+      "id": "s11",
+      "url": "https://www.youtube.com/watch?v=RJK3WkCS9Mg",
+      "venue": "australian-open",
+      "session": "night",
+      "what": "Official 'Djokovic v Alcaraz Walk-Out & Warm-Up | Australian Open 2025' quarter-final (8:34). Blue LED Walk of Champions with champions' names 0:00-0:29, Alcaraz exits the mouth and waves 0:48, bench 1:04-1:38, Djokovic waves 1:53."
+    },
+    {
+      "id": "s12",
+      "url": "https://www.wimbledon.com/pdf/Grand_Slam_Rulebook_2025.pdf",
+      "venue": "all",
+      "session": "day",
+      "what": "2025 Official Grand Slam Rule Book. p.18: the chair umpire is on court before the players arrive and tosses a coin in the presence of both players before the warm-up; the warm-up is normally four minutes. p.52: at most 60 seconds from the last player reaching his seat to the pre-match meeting with the chair umpire, then the warm-up immediately."
+    },
+    {
+      "id": "s13",
+      "url": "https://www.tennis.com.au/content/dam/tennisaustralia/ma/nt/documents/ballkid-supervisor-guide.pdf.coredownload.pdf",
+      "venue": "australian-open",
+      "session": "day",
+      "what": "Tennis Australia Ballkids Supervisor Guide: service position = facing the player, hands behind the back, then the throwing arm raised straight up from the side with no bend at the elbow, the other hand in front of the hip showing how many balls are held; one bounce to the player's hip; within one metre the balls are placed on the racquet face."
+    },
+    {
+      "id": "s14",
+      "url": "https://www.independent.co.uk/sport/tennis/becoming-a-wimbledon-ball-boy-or-girl-is-not-a-matter-of-life-and-death-it-s-far-more-important-than-that-8631218.html",
+      "venue": "wimbledon",
+      "session": "day",
+      "what": "The Independent, 25 May 2013: Wimbledon BBG 'feeding' = standing stock still, arm snapped skyward, ball in hand; head straight, arm high without leaving the side ('between two brick walls'); bases stand at the back, centres crouch at the net."
+    },
+    {
+      "id": "s15",
+      "url": "https://www.atptour.com/en/news/bloxham-wimbledon-feature-2025",
+      "venue": "wimbledon",
+      "session": "day",
+      "what": "ATP Tour, 11 July 2025: the Kipling 'If' line is the last thing players see before Centre Court; Master of Ceremonies Dan Bloxham leads the players down the hallway; Sinner: 'you need someone who guides you'."
+    },
+    {
+      "id": "s16",
+      "url": "https://www.independent.co.uk/sport/tennis/please-let-me-accompany-you-to-the-gallows-296392.html",
+      "venue": "wimbledon",
+      "session": "day",
+      "what": "The Independent, 3 July 2005: players walk winding corridors 'with bag over shoulder', past the trophies, up the stairs under the Kipling quote, through opaque glass doors and the dark green double doors; a security man leads, the club escort follows; service personnel guard the route."
+    },
+    {
+      "id": "s17",
+      "url": "https://www.washingtonpost.com/sports/at-wimbledon-lasting-memories-are-made-before-the-final-match-begins/2018/07/13/de7e473c-86c7-11e8-8f6c-46cb43e3f306_story.html",
+      "venue": "wimbledon",
+      "session": "day",
+      "what": "Washington Post, 13 July 2018: the chaperoned walk from the locker room to Centre Court lasts 2 minutes 20 seconds."
+    },
+    {
+      "id": "s18",
+      "url": "https://ausopen.com/articles/news/247-operation-behind-scenes-ao-2025",
+      "venue": "australian-open",
+      "session": "day",
+      "what": "AO, 21 January 2025: the Walk of Champions is floor-to-ceiling LED screens whose blue and white light illuminates the way, with past winners' names and faces; 'intense, narrow, long, and warm'; a TV crew walks backwards in front of the player."
+    }
+  ],
+  "beats": [
+    {
+      "name": "tunnel",
+      "seconds": 140,
+      "what": "The walk from the locker room to the court door, bag over the shoulder, led by an escort (Wimbledon: security man in front, club escort; 2:20 for the whole chaperoned walk). Elsewhere a corridor with photos or LED screens of past champions.",
+      "who": [
+        "player",
+        "escort/security",
+        "camera crew walking backwards (AO)"
+      ],
+      "source": "s17",
+      "time": null
+    },
+    {
+      "name": "emerge",
+      "seconds": null,
+      "what": "Out of the mouth into the bowl: the crowd stands and applauds, LED name boards beside the mouth (US Open, Roland-Garros), CO2 jets at the US Open, trophy and flags at the AO mouth. Wimbledon: two ball kids walk on behind the players; Roland-Garros: a ball kid walks with the player.",
+      "who": [
+        "player",
+        "ball kids",
+        "crowd"
+      ],
+      "source": "s4",
+      "time": "03:22"
+    },
+    {
+      "name": "wave",
+      "seconds": null,
+      "what": "The free hand (not the bag hand) goes up to the crowd as the player comes out of the mouth.",
+      "who": [
+        "player"
+      ],
+      "source": "s4",
+      "time": "03:32"
+    },
+    {
+      "name": "bench",
+      "seconds": 60,
+      "what": "Straight to the chair beside the umpire's chair: bag down, unpack, towel, rackets out. The umpire is already in the chair. Rule: at most 60 s from reaching the seat to the pre-match meeting.",
+      "who": [
+        "player",
+        "chair umpire (seated)",
+        "ball kids at the chair"
+      ],
+      "source": "s12",
+      "time": null
+    },
+    {
+      "name": "coin_toss",
+      "seconds": null,
+      "what": "Pre-match meeting at the net: the umpire tosses the coin in front of both players (US Open and AO: a guest and a coin-toss child stand with them).",
+      "who": [
+        "player",
+        "opponent",
+        "chair umpire",
+        "coin-toss guest",
+        "coin-toss child"
+      ],
+      "source": "s1",
+      "time": "03:48"
+    },
+    {
+      "name": "photo",
+      "seconds": null,
+      "what": "Group photo at the net straight after the toss (AO: behind the trophy on its plinth).",
+      "who": [
+        "player",
+        "opponent",
+        "chair umpire",
+        "coin-toss guest",
+        "coin-toss child"
+      ],
+      "source": "s9",
+      "time": "03:36"
+    },
+    {
+      "name": "first_ball",
+      "seconds": 240,
+      "what": "Players go to their baselines and the warm-up starts at once (normally four minutes); the base ball kids feed the balls.",
+      "who": [
+        "player",
+        "base ball kids"
+      ],
+      "source": "s12",
+      "time": null
+    }
+  ],
+  "ball_kids": {
+    "where": "Bases stand at the back, centres crouch at the net (Wimbledon); at the walk-on they line the wall by the chair (US Open 2:20 in s1), walk on behind the players (Wimbledon, s4 3:30-3:40) or beside/ahead of the player to the chair (Roland-Garros, s8 0:08-0:22, s6 0:44, s7 0:43).",
+    "hands": "Feeding position: face the player, arm raised straight up beside the head with one ball in the open palm; any other balls in the other hand behind the back (Wimbledon) or in front of the hip to show the count (Tennis Australia). Waiting: hands behind the back. 'No balls': both arms out about 20 degrees from the body, palms flat. Within one metre the balls are placed on the racquet face instead of thrown. On the walk-on itself the ball kids walk with their arms down and hands empty (s4 3:30-3:40, s7 0:35).",
+    "first_ball_handover": "At the start of the warm-up, right after the coin toss and photo: a base ball kid raises one ball in the open palm and bounces it once to the player's hip, or places it on the racquet face when within one metre. No ball is handed over during the walk-on itself in any of the clips.",
+    "source": "s13",
+    "time": null
+  },
+  "photo": {
+    "who": [
+      "player",
+      "opponent",
+      "chair umpire",
+      "coin-toss guest",
+      "coin-toss child"
+    ],
+    "where": "At the net, players either side of the guest and child, umpire at the end (US Open 4:47-5:02 in s1; AO 3:46 in s10 behind the trophy).",
+    "seconds": null,
+    "source": "s10",
+    "time": "03:46"
+  },
+  "eye_view": [
+    {
+      "beat": "tunnel",
+      "looking": "down",
+      "source": "s7",
+      "time": "00:25"
+    },
+    {
+      "beat": "tunnel",
+      "looking": "down",
+      "source": "s3",
+      "time": "00:02"
+    },
+    {
+      "beat": "emerge",
+      "looking": "ahead",
+      "source": "s4",
+      "time": "03:30"
+    },
+    {
+      "beat": "wave",
+      "looking": "ahead",
+      "source": "s3",
+      "time": "00:14"
+    },
+    {
+      "beat": "bench",
+      "looking": "down",
+      "source": "s4",
+      "time": "03:52"
+    }
+  ],
+  "stills": [
+    {
+      "venue": "wimbledon",
+      "url": "https://www.youtube.com/watch?v=RKVLh8HX4Bw&t=3s",
+      "time": "00:03",
+      "shows": "Bright white clubhouse corridor, framed photos, bag strap over the right shoulder"
+    },
+    {
+      "venue": "wimbledon",
+      "url": "https://www.youtube.com/watch?v=RKVLh8HX4Bw&t=75s",
+      "time": "01:15",
+      "shows": "Dark-wood doorway, carpeted stairs, two service guards, potted plants"
+    },
+    {
+      "venue": "wimbledon",
+      "url": "https://www.youtube.com/watch?v=RKVLh8HX4Bw&t=210s",
+      "time": "03:30",
+      "shows": "Dark green wall and door onto the grass, ball kid in a navy striped shirt behind the players, white kit"
+    },
+    {
+      "venue": "wimbledon",
+      "url": "https://www.youtube.com/watch?v=9ZXYPU2E28U&t=37s",
+      "time": "00:37",
+      "shows": "Warm low-lit panelled corridor with paintings"
+    },
+    {
+      "venue": "us-open",
+      "url": "https://www.youtube.com/watch?v=nivHTD7X4XM&t=0s",
+      "time": "00:00",
+      "shows": "Tunnel lined with black-and-white photos, strip lights overhead"
+    },
+    {
+      "venue": "us-open",
+      "url": "https://www.youtube.com/watch?v=nivHTD7X4XM&t=13s",
+      "time": "00:13",
+      "shows": "Blue wall at the mouth, LED name board, fans' hands over the rail"
+    },
+    {
+      "venue": "us-open",
+      "url": "https://www.youtube.com/watch?v=nivHTD7X4XM&t=35s",
+      "time": "00:35",
+      "shows": "Night bowl: blue court, green surround, floodlit packed stands"
+    },
+    {
+      "venue": "us-open",
+      "url": "https://www.youtube.com/watch?v=VDb1hkvZDc4&t=290s",
+      "time": "04:50",
+      "shows": "Net photo: two players, guest, umpire, coin-toss boy"
+    },
+    {
+      "venue": "roland-garros",
+      "url": "https://www.youtube.com/watch?v=Lg9uA1DSqxQ&t=5s",
+      "time": "00:05",
+      "shows": "Pale pink corridor, orange light streaks, RG crest on the end wall"
+    },
+    {
+      "venue": "roland-garros",
+      "url": "https://www.youtube.com/watch?v=YpYKpCFKHAo&t=17s",
+      "time": "00:17",
+      "shows": "Violet-lit corridor with white streaks and a big white crest"
+    },
+    {
+      "venue": "roland-garros",
+      "url": "https://www.youtube.com/watch?v=YpYKpCFKHAo&t=35s",
+      "time": "00:35",
+      "shows": "Orange mouth wall, security man, ball kid in white, player waving"
+    },
+    {
+      "venue": "roland-garros",
+      "url": "https://www.youtube.com/watch?v=Lg9uA1DSqxQ&t=40s",
+      "time": "00:40",
+      "shows": "Night Chatrier: red clay, dark green surround, LED boards"
+    },
+    {
+      "venue": "australian-open",
+      "url": "https://www.youtube.com/watch?v=qm5kQDQu7hI&t=34s",
+      "time": "00:34",
+      "shows": "Blue LED Walk of Champions, champions' names in tall panels"
+    },
+    {
+      "venue": "australian-open",
+      "url": "https://www.youtube.com/watch?v=jkdheq_5J68&t=93s",
+      "time": "01:33",
+      "shows": "Round lit ring portal at the tunnel mouth"
+    },
+    {
+      "venue": "australian-open",
+      "url": "https://www.youtube.com/watch?v=qm5kQDQu7hI&t=69s",
+      "time": "01:09",
+      "shows": "Out past the trophy and flags onto a blue carpet, night bowl"
+    },
+    {
+      "venue": "australian-open",
+      "url": "https://www.youtube.com/watch?v=jkdheq_5J68&t=226s",
+      "time": "03:46",
+      "shows": "Net photo with guest, coin-toss boy, trophy, both players"
+    }
+  ],
+  "confidence": "medium",
+  "notes": "Method: I watched each clip through YouTube's public storyboard preview frames (one frame every 1-5 s, 160x90 or 320x180), not a video download; times are the storyboard frame start and can be off by up to one storyboard interval (s1/s2/s9/s10/s11: about 5 s; s4/s5/s7: about 2 s; s3/s6/s8: about 1 s). The clips are edited, so beat lengths in them are edit lengths; only the rule book (60 s seat-to-meeting, about 4 min warm-up) and the Washington Post (2:20 Wimbledon walk) give real durations, so the game compresses the beats (GAME-DESIGN). Bag and wave hands seen: Alcaraz bag on the right shoulder, waves with the left hand (s4 03:32, s10 01:38, s11 00:48); Djokovic bag on the right shoulder, waves with the left (s7 00:35); Berrettini bag on the right shoulder, waves with the left (s3 00:14); Nadal carries the racket bag on his RIGHT shoulder although he plays left-handed (s6 00:08-00:10). Not seen: flash at the photo (null), exact tunnel lengths (null), the umpire greeting anyone at the bench (absent in s1). Eye direction is read from the player's head in the clip (tunnel: head down at s7 00:25 and s3 00:02; out of the mouth and waving: head level, s4 03:30, s3 00:14; bench: bent over the bag, s4 03:52); no clip shows the coin toss from the player's eyes, so that beat has no eye_view entry."
+}

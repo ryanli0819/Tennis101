@@ -159,7 +159,8 @@ async function captureCell(browser, url, cell, headed) {
     if (window.StartFlow && window.StartFlow.close) window.StartFlow.close();
     window.adaptFps = function () {};
     fpsTier = 60;
-    startMatch({ bestOf: 3, tbTo: 7, surface: cell.surface, playerId: "alcaraz", firstServer: "1" });
+    startMatch({ bestOf: 3, tbTo: 7, surface: cell.surface, venue: WalkOnData.venueFor(cell.surface)[0], playerId: "alcaraz", firstServer: "1" });
+    walkOn.skip();                                       // the walk-on plays first since Dec 7; this harness measures the match court
     if (typeof cancelServe === "function") cancelServe();
     rally = null;
     paused = true;

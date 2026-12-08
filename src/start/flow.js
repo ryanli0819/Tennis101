@@ -2,11 +2,13 @@
 // START FLOW — what you see when the game opens. Owner: Start Page Builder (agents/start-page-builder/).
 //   1. Welcome      → Play
 //   2. Match        → best of 3 or 5, tiebreak to 7 or 10
-//   3. Court        → grass, red clay or hard
-//   4. Locker room  → pick your pro (Locker Room Designer's module), who serves first → Walk on court
+//   3. Court        → the venue: Wimbledon (grass), Roland-Garros (red clay), US Open or Australian Open (hard)
+//   4. Locker room  → the pick-your-pro gallery (src/lockerroom/gallery.js) in that venue's locker room: scroll the cylinder of 22 pros,
+//                     the one in front turns round into his pose, his panel shows body, speed and skills; pick → the match
+//                     (opponent and first serve sit on the same screen)
 //   (Dec 3) after Welcome: Opponent → the computer (any pro, the same one too), THE REAL SINNER (hard AI), or a player
 //   online (create a room and share its code, or join one). Online, the host's match, court and first serve are used.
-// Ends by calling window.startMatch({ bestOf, tbTo, surface, playerId, firstServer, opponentId, mode, net }).
+// Ends by calling window.startMatch({ bestOf, tbTo, surface, venue, playerId, firstServer, opponentId, mode, net }).
 // =====================================================================
 (function () {
   const css = `
@@ -99,7 +101,9 @@
   .sf-room .err { color: #ff8a7a; margin: 0; min-height: 1.2em; }
   .sf-room .wait { color: var(--muted); margin: 0; }
   .sf-opp select { font: 600 15px var(--f-name); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 6px 10px; }
-  .sf-lockerdoor { display: grid; place-items: center; gap: 14px; padding: 34px 16px; background: var(--panel); border: 1px dashed var(--line); border-radius: 10px; text-align: center; }`;
+  .sf-err { color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; font-size: 16px; }
+  .gx-extra .sf-mini { color: var(--muted); font-size: 14px; }
+  .gx-extra .sf-mini button, .gx-extra .sf-opp select { min-height: 44px; }`;
   const style = document.createElement("style"); style.textContent = css; document.head.appendChild(style);
 
   const SURFACES = [
@@ -107,7 +111,8 @@
     { id: "clay",  name: "Red clay", say: "Slow and high. Long rallies; you can slide.", colors: ["#c2603d", "#b5583a"] },
     { id: "hard",  name: "Hard", say: "Medium pace, true bounce. The all-rounder.", colors: ["#2b5c90", "#3f74a8"] },
   ];
-  const choice = { bestOf: 3, tbTo: 7, surface: "hard", playerId: "sinner", firstServer: "0", opponentId: "", mode: "bot", net: "host" };
+  const venues = () => { const V = window.LockerVenues; if (!V) throw new Error("START FLOW: src/lockerroom/venues.js is not loaded"); return V; };
+  const choice = { bestOf: 3, tbTo: 7, venue: "us-open", surface: "hard", playerId: "sinner", firstServer: "0", opponentId: "", mode: "bot", net: "host" };
   /* ONLINE ROOM: link = Net.host/join handle, conn = the open connection, state = what the room screen shows. */
   const room = { link: null, conn: null, code: "", state: "", err: "", guestPro: null };
   const guest = () => choice.mode === "net" && choice.net === "join";
@@ -217,6 +222,7 @@
     lineupOff = () => { ro.disconnect(); };
   }
   function show(n) {
+    if (window.Gallery && window.Gallery.isOpen()) window.Gallery.close();      // leaving the locker room by any route closes the scene
     step = n;
     stopLineup();
     root.classList.toggle("welcome", n === 0);
@@ -251,31 +257,37 @@
         b.onclick = () => { choice.tbTo = +b.dataset.tb; v.querySelectorAll("[data-tb]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); };
       });
     } else if (n === 2) {
-      v.innerHTML = `${steps(2)}<div><h2>Choose your court</h2><p class="sub">The surface changes how fast and how high the ball bounces.</p></div>
+      v.innerHTML = `${steps(2)}<div><h2>Choose your court</h2><p class="sub">The surface changes how fast and how high the ball bounces. The venue is the locker room you walk into.</p></div>
         <div class="sf-opts" id="sfCourt"></div>${nav("Match", "Locker room")}`;
-      radio(v.querySelector("#sfCourt"), SURFACES.map(s => ({ value: s.id,
-        html: `<div class="sf-swatch" style="background:repeating-linear-gradient(90deg,${s.colors[0]} 0 14px,${s.colors[1]} 14px 28px)"></div><b>${s.name}</b><span>${s.say}</span>` })), "surface");
-    } else if (n === 3) {
-      v.innerHTML = `${steps(3)}<div><h2>Locker room</h2><p class="sub">Your pro is waiting. Pick who you'll play as.</p></div>
-        <div class="sf-lockerdoor"><span class="sf-tag">Two pros are getting ready.</span><button class="btn primary big" type="button" id="sfEnter">Enter the locker room</button></div>
-        <div class="sf-row"><button class="btn" type="button" data-go="back">← Court</button></div>`;
-      v.querySelector("#sfEnter").onclick = () => show(4);
+      radio(v.querySelector("#sfCourt"), venues().VENUES.map(ven => { const s = SURFACES.find(x => x.id === ven.surface); return { value: ven.id,
+        html: `<div class="sf-swatch" style="background:linear-gradient(90deg,${ven.bannerFill} 0 30%,transparent 30%),repeating-linear-gradient(90deg,${s.colors[0]} 0 14px,${s.colors[1]} 14px 28px)"></div><b>${ven.name}</b><span>${s.name}. ${s.say}</span>` }; }), "venue",
+        () => (choice.surface = venues().get(choice.venue).surface));
     } else if (n === 4) {
+      /* LOCKER ROOM: the gallery is a full-screen scene over this flow. Its BACK → the court step; ✕ EXIT / Esc → the welcome page.
+         The opponent (computer mode) and first serve rows ride in the gallery's foot (its `extra`), on the screen where the pro is picked. */
       const R = window.ROSTER || [], name = r => `${r.first} ${cap(r.last)}`;
-      const opp = choice.mode === "pro" ? `<div class="sf-mini sf-opp">Opponent: <b>The real Sinner</b> · hard computer</div>`
-        : choice.mode === "net" ? `<div class="sf-mini sf-opp">Opponent: your friend picks his own pro (the same one is fine).</div>`
-        : `<div class="sf-mini sf-opp"><label>Opponent: <select id="sfOpp"><option value="">Any other pro</option>${R.map(r => `<option value="${r.id}">${name(r)}</option>`).join("")}</select></label></div>`;
-      v.innerHTML = `${steps(3)}<div><h2>Locker room</h2><p class="sub">Body and skill points decide how each pro moves and hits. 10 is average; every point above it adds the same step.</p></div>
-        <div id="sfLocker"></div>${opp}
-        ${guest() ? "" : `<div class="sf-mini">First serve: <button type="button" data-fs="0">You</button><button type="button" data-fs="1">Opponent</button><button type="button" data-fs="r">Coin toss</button></div>`}
-        ${nav(guest() ? "Leave room" : "Court", choice.mode !== "net" ? "Start match" : guest() ? "Ready" : "Create room")}`;
-      const sel = v.querySelector("#sfOpp");
+      v.innerHTML = `${steps(3)}`;
+      const extra = document.createElement("div");
+      extra.innerHTML = (choice.mode === "pro" ? `<div class="sf-mini sf-opp">Opponent: <b>The real Sinner</b> · hard computer</div>`
+        : choice.mode === "net" ? `<div class="sf-mini sf-opp">${guest() ? "Pick your pro, then wait for your friend to start." : "Your friend picks his own pro (the same one is fine)."}</div>`
+        : `<div class="sf-mini sf-opp"><label>Opponent: <select id="sfOpp"><option value="">Any other pro</option>${R.map(r => `<option value="${r.id}">${name(r)}</option>`).join("")}</select></label></div>`)
+        + (guest() ? "" : `<div class="sf-mini">First serve: <button type="button" data-fs="0">You</button><button type="button" data-fs="1">Opponent</button><button type="button" data-fs="r">Coin toss</button></div>`);
+      const sel = extra.querySelector("#sfOpp");
       if (sel) { sel.value = choice.opponentId || ""; sel.onchange = () => (choice.opponentId = sel.value); }
-      window.Lockerroom.render(v.querySelector("#sfLocker"), { roster: window.ROSTER, bodyStats: window.bodyStats, selected: choice.playerId, onSelect: id => (choice.playerId = id) });
-      v.querySelectorAll("[data-fs]").forEach(b => {
+      extra.querySelectorAll("[data-fs]").forEach(b => {
         b.setAttribute("aria-pressed", String(b.dataset.fs === choice.firstServer));
-        b.onclick = () => { choice.firstServer = b.dataset.fs; v.querySelectorAll("[data-fs]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); };
+        b.onclick = () => { choice.firstServer = b.dataset.fs; extra.querySelectorAll("[data-fs]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); };
       });
+      try {
+        if (!window.Gallery) throw new Error("START FLOW: window.Gallery is not loaded (src/lockerroom/gallery.js)");
+        window.Gallery.open({ venue: choice.venue, seats: 1, selected: choice.playerId, extra,
+          pickLabel: choice.mode !== "net" ? "PICK · START" : guest() ? "PICK · READY" : "PICK · ROOM",
+          onPick: picks => { choice.playerId = picks[0]; go("next"); },
+          onBack: () => go("back"), onExit: () => { leaveRoom(); show(0); } });
+      } catch (e) {                                         // a named error is shown, never papered over with a default screen
+        console.error(e);
+        v.innerHTML = `${steps(3)}<div class="sf-err" role="alert">The locker room could not open: ${String(e.message).replace(/[<>&]/g, "")}</div><div class="sf-row"><button class="btn" type="button" data-go="back">← Court</button></div>`;
+      }
     }
     else if (n === 10) {
       v.innerHTML = `${steps(0)}<div><h2>Who do you play?</h2><p class="sub">Every opponent has a real body under the same physics as yours.</p></div>
@@ -310,7 +322,7 @@
     }
     const r = v.querySelector("#sfResume"); if (r) r.onclick = resume;
     v.querySelectorAll("[data-go]").forEach(b => (b.onclick = () => go(b.dataset.go)));
-    const first = v.querySelector(n === 0 ? "#sfResume, [data-go=next]" : n === 11 ? "#sfCodeIn, [data-go=back]" : ".sf-opt, #sfEnter, .lr-card");
+    const first = n === 4 && window.Gallery && window.Gallery.isOpen() ? null : v.querySelector(n === 0 ? "#sfResume, [data-go=next]" : n === 11 ? "#sfCodeIn, [data-go=back]" : ".sf-opt");
     first && first.focus({ preventScroll: true });
     root.scrollTop = 0;
   }
@@ -321,6 +333,7 @@
     }
     if (step === 0) return show(10);
     if (step === 10) return show(guest() ? 11 : 1);
+    if (step === 2) return show(4);                       // court → the locker room (no door screen in between)
     if (step === 4) {
       if (choice.mode !== "net") { close(); window.startMatch({ ...choice, net: null }); return; }
       if (guest()) { room.state = "ready"; room.conn && room.conn.send({ t: "hello", pro: choice.playerId }); return show(11); }
@@ -341,6 +354,7 @@
             room.conn = conn; room.state = "linked"; if (step === 11) roomView(box);
             conn.onclose = () => { room.conn = null; room.link = null; room.state = ""; room.err = "Your friend left the room."; if (step === 11) roomView(box); };
             conn.onmessage = m => { if (m && m.t === "hello") startOnline(m.pro); };
+            conn.send({ t: "court", venue: choice.venue, surface: choice.surface });   // the guest's locker room is the host's venue
           },
           onError: e => { room.err = e; room.state = ""; room.link = null; if (step === 11) roomView(box); },
         });
@@ -367,7 +381,13 @@
         onConnect: conn => {
           room.conn = conn; room.state = "linked"; room.err = "";
           conn.onclose = () => { leaveRoom(); room.err = "The room closed."; if (step === 11 || step === 4) show(11); };
-          conn.onmessage = m => { if (m && m.t === "start") joinOnline(m); };
+          conn.onmessage = m => {
+            if (m && m.t === "start") joinOnline(m);
+            else if (m && m.t === "court") {                   // the host's venue: dress the locker room for it (an unknown venue throws in get)
+              const ven = venues().get(m.venue); choice.venue = ven.id; choice.surface = ven.surface;
+              if (window.Gallery && window.Gallery.isOpen()) window.Gallery.setVenue(ven.id);
+            }
+          };
           show(4);                                       // pick your pro
         },
         onError: e => { room.link = null; room.state = ""; room.err = e; if (step === 11) roomView(box); },
@@ -377,17 +397,17 @@
   function startOnline(guestPro) {                       // host: both ready → the match
     const conn = room.conn; if (!conn) return;
     const fs = choice.firstServer === "r" ? (Math.random() < 0.5 ? 0 : 1) : +choice.firstServer;   // 0 = host serves
-    conn.send({ t: "start", bestOf: choice.bestOf, tbTo: choice.tbTo, surface: choice.surface, hostPro: choice.playerId, firstServer: fs });
+    conn.send({ t: "start", bestOf: choice.bestOf, tbTo: choice.tbTo, surface: choice.surface, venue: choice.venue, hostPro: choice.playerId, firstServer: fs });
     room.link = null; room.conn = null; room.state = ""; room.code = "";
     close();
-    window.startMatch({ bestOf: choice.bestOf, tbTo: choice.tbTo, surface: choice.surface, playerId: choice.playerId, opponentId: guestPro,
+    window.startMatch({ bestOf: choice.bestOf, tbTo: choice.tbTo, surface: choice.surface, venue: choice.venue, playerId: choice.playerId, opponentId: guestPro,
                         firstServer: String(fs), mode: "net", net: { conn } });
   }
   function joinOnline(m) {                               // guest: the host started
     const conn = room.conn; if (!conn) return;
     room.link = null; room.conn = null; room.state = ""; room.code = "";
     close();
-    window.startMatch({ bestOf: m.bestOf, tbTo: m.tbTo, surface: m.surface, playerId: choice.playerId, opponentId: m.hostPro,
+    window.startMatch({ bestOf: m.bestOf, tbTo: m.tbTo, surface: m.surface, venue: m.venue, playerId: choice.playerId, opponentId: m.hostPro,
                         firstServer: String(1 - m.firstServer), mode: "net", net: { conn } });
   }
   function resume() { const fn = onResume; close(); fn && fn(); }
@@ -402,7 +422,7 @@
     onResume = resumeFn;
     root.hidden = false; show(n);
   }
-  function close() { root.hidden = true; stopLineup(); }
+  function close() { if (window.Gallery && window.Gallery.isOpen()) window.Gallery.close(); root.hidden = true; stopLineup(); }
   const isOpen = () => !!root && !root.hidden;
 
   window.StartFlow = { open, close, isOpen, SURFACES };

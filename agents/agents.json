@@ -48,7 +48,6 @@
         "src/players/"
       ],
       "feeds": [
-        "locker-room-designer",
         "pov-camera"
       ],
       "contract": "draws getPose(i) + racket",
@@ -179,26 +178,10 @@
         "src/skills/"
       ],
       "feeds": [
-        "locker-room-designer",
         "serve-controller",
         "ball-physicist"
       ],
       "contract": "getSkills(id) · applySkills(body, skills)",
-      "effort": "medium"
-    },
-    {
-      "name": "locker-room-designer",
-      "title": "Locker Room Designer",
-      "order": 12,
-      "runsAt": 12,
-      "job": "The locker room: pick your pro and see their body and skill points.",
-      "owns": [
-        "src/lockerroom/"
-      ],
-      "feeds": [
-        "start-page-builder"
-      ],
-      "contract": "Lockerroom.render(el, …)",
       "effort": "medium"
     },
     {

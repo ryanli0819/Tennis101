@@ -1,0 +1,837 @@
+{
+ "_meta": {
+  "task": "HQ-20261201-002.RD.2 Part 3",
+  "stage": "A",
+  "generated": "2026-12-02T05:19:01.470Z",
+  "generatedET": "12/2/2026, 12:19:01 AM ET",
+  "shape": "skeletons[id] = exact shape of SKELETONS[id] in src/body/skeleton.js (heightM, heightLabel, ratio{9}, pelvisM, pelvisLabel, neckNeutralDeg, ankleNeutralDeg, radiiM). labels[id] adds ratioLabel/neckNeutralLabel/ankleNeutralLabel/radiiLabel and per-key provenance. derived[id] = skeletonFor() maths (k, L). checks[id], playerArtist[id] are extra.",
+  "priorFiveMeasuredPros": {
+   "ratio": {
+    "trunk": 0.3298,
+    "neck": 0.1483,
+    "shoulder": 0.2136,
+    "upperArm": 0.1639,
+    "forearm": 0.1535,
+    "hand": 0.0479,
+    "thigh": 0.2588,
+    "shank": 0.2452,
+    "foot": 0.1022
+   },
+   "neckNeutralDeg": 39.2,
+   "ankleNeutralDeg": 64.1
+  },
+  "minNForMeasured": 8,
+  "inputs": {
+   "worktree": "/workspace/tennis101-worktrees/anatomy-lab-20261129-002",
+   "worktreeHead": "5f0faa0a73f4520d7fd4d8e79a86f480c062b76e",
+   "measure3dOut": {
+    "path": "scripts/measure3d_stageA.out.json",
+    "sha256": "c3ae6786e0ce4bb4afd1bf61615c1d73745acf6eabab9434f09211f5cc1daff0"
+   },
+   "anatomy": {
+    "path": "/workspace/tennis101-hq/work/HQ-20261129-001.RD.3/anatomy-lab/bones.json",
+    "sha256": "65002813476bdd4592d3eca0e0a7ed59545736af1b37e1fa8004ddc038a9b452"
+   },
+   "bodiesPr42": {
+    "path": "inputs/bodies_pr42_291918c.js",
+    "sha256": "a403839159a030e9b22168eda2bb8e59bfa3d58db1a1e27a9fa63a3e946a0c24"
+   },
+   "stills": {
+    "path": "/workspace/tennis101-worktrees/anatomy-lab-20261129-002/datasets/anatomy/player_anatomy.json",
+    "sha256": "f1cea7c2d44b05ce2b40ab50b4f1da5e3da1edc8b36ef5375bc5c3f2f33c03a1"
+   },
+   "priorsSource": {
+    "path": "scripts/priors_source.json",
+    "sha256": "c3ae6786e0ce4bb4afd1bf61615c1d73745acf6eabab9434f09211f5cc1daff0"
+   }
+  },
+  "stillTrackerLandmarkCaps": {
+   "n": 17,
+   "noseToAnkleMedianH": 0.8462,
+   "noseToAnkleMinH": 0.8226,
+   "noseToAnkleMaxH": 0.8537,
+   "ankleFloorMedianH": 0.0689,
+   "nAnkle": 17,
+   "vertexToNoseMedianH": 0.0887,
+   "nVertex": 7,
+   "label": "MEASURED-2D (computed this pass from player_anatomy.json pixel_points: tracker ankle midpoint y minus nose y, over stature_px; confidence low/medium; vertical distance on a standing front-on still)"
+  }
+ },
+ "skeletons": {
+  "shelton": {
+   "heightM": 1.93,
+   "heightLabel": "SOURCED: ATP Tour player profile, 193 cm (6'4\" (193 cm)); canonical https://www.atptour.com/en/players/ben-shelton/s0s1/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM",
+   "ratio": {
+    "trunk": 0.3388,
+    "neck": 0.1612,
+    "shoulder": 0.226,
+    "upperArm": 0.1792,
+    "forearm": 0.1642,
+    "hand": 0.0542,
+    "thigh": 0.2658,
+    "shank": 0.2578,
+    "foot": 0.1143
+   },
+   "pelvisM": 0.183,
+   "pelvisLabel": "ESTIMATED: PR #42 BODIES (git show 291918c:src/players/bodies.js) segments.hipJointSpacingM, per datasets/players/BODY_SOURCES.md. Not measured (same reason as Alcaraz/Sinner: pose trackers put 'hip' near the outside of the hips).",
+   "neckNeutralDeg": 31.7,
+   "ankleNeutralDeg": 59.9,
+   "radiiM": {
+    "thigh": 0.0975,
+    "shank": 0.0618,
+    "upperArm": 0.056,
+    "forearm": 0.0463,
+    "hand": 0.03,
+    "foot": 0.03,
+    "neck": 0.0637,
+    "torsoDepth": 0.263
+   }
+  },
+  "tien": {
+   "heightM": 1.8,
+   "heightLabel": "SOURCED: ATP Tour player profile, 180 cm (5'11\" (180 cm)); canonical https://www.atptour.com/en/players/learner-tien/t0ha/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM",
+   "ratio": {
+    "trunk": 0.3202,
+    "neck": 0.139,
+    "shoulder": 0.2079,
+    "upperArm": 0.1583,
+    "forearm": 0.1416,
+    "hand": 0.041,
+    "thigh": 0.2516,
+    "shank": 0.2336,
+    "foot": 0.099
+   },
+   "pelvisM": 0.171,
+   "pelvisLabel": "ESTIMATED: PR #42 BODIES (git show 291918c:src/players/bodies.js) segments.hipJointSpacingM, per datasets/players/BODY_SOURCES.md. Not measured (same reason as Alcaraz/Sinner: pose trackers put 'hip' near the outside of the hips).",
+   "neckNeutralDeg": 40.5,
+   "ankleNeutralDeg": 63.9,
+   "radiiM": {
+    "thigh": 0.0882,
+    "shank": 0.0558,
+    "upperArm": 0.0459,
+    "forearm": 0.0378,
+    "hand": 0.03,
+    "foot": 0.03,
+    "neck": 0.0576,
+    "torsoDepth": 0.239
+   }
+  },
+  "nadal": {
+   "heightM": 1.85,
+   "heightLabel": "SOURCED: ATP Tour player profile, 185 cm (6'1\" (185 cm)); canonical https://www.atptour.com/en/players/rafael-nadal/n409/overview; read via mirror: www.atptour.com returns a Cloudflare 403 from the box; bucharest-www serves the same printed profile, fetched Nov 29, 2026, 6:54-6:57 PM ET; equals index.html/PR #42 BODIES heightM",
+   "ratio": {
+    "trunk": 0.3226,
+    "neck": 0.1472,
+    "shoulder": 0.1899,
+    "upperArm": 0.1523,
+    "forearm": 0.1428,
+    "hand": 0.0409,
+    "thigh": 0.2471,
+    "shank": 0.2345,
+    "foot": 0.0963
+   },
+   "pelvisM": 0.176,
+   "pelvisLabel": "ESTIMATED: PR #42 BODIES (git show 291918c:src/players/bodies.js) segments.hipJointSpacingM, per datasets/players/BODY_SOURCES.md. Not measured (same reason as Alcaraz/Sinner: pose trackers put 'hip' near the outside of the hips).",
+   "neckNeutralDeg": 38.5,
+   "ankleNeutralDeg": 61.6,
+   "radiiM": {
+    "thigh": 0.0953,
+    "shank": 0.0601,
+    "upperArm": 0.0564,
+    "forearm": 0.0463,
+    "hand": 0.03,
+    "foot": 0.03,
+    "neck": 0.062,
+    "torsoDepth": 0.258
+   }
+  }
+ },
+ "labels": {
+  "shelton": {
+   "hand": "left",
+   "weightKg": 88,
+   "conflicts": [],
+   "handednessG4": {
+    "verdict": "LEFT-HANDER confirmed on film: racket in the left hand, right hand free. Agrees with ATP hero JSON PlayHand=L, Wikipedia infobox \"Left-handed\", and the game roster (hand \"L\", lefty true).",
+    "source": "HQ-20261129-001.RD.3 bones.json handedness + README (raw frames in stills/)"
+   },
+   "weightLabel": "SOURCED: ATP Tour profile (195 (88 kg))",
+   "ratioLabel": "MEASURED-3D x ESTIMATED k x SOURCED heightM (all 9 ratios measured from this player's own serve clips; see keys for n)",
+   "clipFlags": [
+    {
+     "id": "shelton_YwBC3QeCnvc_0324-0421_serve05",
+     "view": "open_side",
+     "quality": "best",
+     "lowConfidence": false,
+     "thin": false,
+     "depth": true,
+     "source": "https://www.youtube.com/watch?v=YwBC3QeCnvc"
+    },
+    {
+     "id": "shelton_YwBC3QeCnvc_0324-0421_serve02",
+     "view": "open_side",
+     "quality": "good",
+     "lowConfidence": false,
+     "thin": false,
+     "depth": true,
+     "source": "https://www.youtube.com/watch?v=YwBC3QeCnvc"
+    }
+   ],
+   "reusedSecondServeDropped": false,
+   "angleFlags": {
+    "neckNeutralVsFivePro": -7.5,
+    "ankleNeutralVsFivePro": -4.2,
+    "neckFlag": null,
+    "ankleFlag": null
+   },
+   "ratioKeys": {
+    "trunk": {
+     "label": "MEASURED-3D",
+     "n": 54,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "shelton_YwBC3QeCnvc_0324-0421_serve05",
+      "shelton_YwBC3QeCnvc_0324-0421_serve02"
+     ],
+     "vsFiveProPriorPct": 2.7,
+     "flag": null
+    },
+    "neck": {
+     "label": "MEASURED-3D",
+     "n": 28,
+     "confidence": "fair (n 20-39)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "shelton_YwBC3QeCnvc_0324-0421_serve05",
+      "shelton_YwBC3QeCnvc_0324-0421_serve02"
+     ],
+     "vsFiveProPriorPct": 8.7,
+     "flag": null
+    },
+    "shoulder": {
+     "label": "MEASURED-3D",
+     "n": 10,
+     "confidence": "low-n (n 8-19)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "shelton_YwBC3QeCnvc_0324-0421_serve05",
+      "shelton_YwBC3QeCnvc_0324-0421_serve02"
+     ],
+     "vsFiveProPriorPct": 5.8,
+     "flag": "LOW-N (n<20)",
+     "alternativeEstimated": 0.2136
+    },
+    "upperArm": {
+     "label": "MEASURED-3D",
+     "n": 97,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "shelton_YwBC3QeCnvc_0324-0421_serve05",
+      "shelton_YwBC3QeCnvc_0324-0421_serve02"
+     ],
+     "vsFiveProPriorPct": 9.3,
+     "flag": null
+    },
+    "forearm": {
+     "label": "MEASURED-3D",
+     "n": 95,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "shelton_YwBC3QeCnvc_0324-0421_serve05",
+      "shelton_YwBC3QeCnvc_0324-0421_serve02"
+     ],
+     "vsFiveProPriorPct": 7,
+     "flag": null
+    },
+    "hand": {
+     "label": "MEASURED-3D",
+     "n": 72,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "shelton_YwBC3QeCnvc_0324-0421_serve05",
+      "shelton_YwBC3QeCnvc_0324-0421_serve02"
+     ],
+     "vsFiveProPriorPct": 13.2,
+     "flag": "OUTLIER >10% vs five-pro mean",
+     "alternativeEstimated": 0.0479
+    },
+    "thigh": {
+     "label": "MEASURED-3D",
+     "n": 100,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "shelton_YwBC3QeCnvc_0324-0421_serve05",
+      "shelton_YwBC3QeCnvc_0324-0421_serve02"
+     ],
+     "vsFiveProPriorPct": 2.7,
+     "flag": null
+    },
+    "shank": {
+     "label": "MEASURED-3D",
+     "n": 110,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "shelton_YwBC3QeCnvc_0324-0421_serve05",
+      "shelton_YwBC3QeCnvc_0324-0421_serve02"
+     ],
+     "vsFiveProPriorPct": 5.1,
+     "flag": null
+    },
+    "foot": {
+     "label": "MEASURED-3D",
+     "n": 53,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "shelton_YwBC3QeCnvc_0324-0421_serve05",
+      "shelton_YwBC3QeCnvc_0324-0421_serve02"
+     ],
+     "vsFiveProPriorPct": 11.8,
+     "flag": "OUTLIER >10% vs five-pro mean",
+     "alternativeEstimated": 0.1022
+    }
+   },
+   "neckNeutralLabel": "MEASURED-3D median over 64 serve frames (measureNeckNeutral)",
+   "ankleNeutralLabel": "MEASURED-3D median over 128 knee-ankle-toe samples (measureAnkleNeutral)",
+   "radiiLabel": "ESTIMATED: half of PR #42 proportions (thighW, calfW, upperArmW, forearmW, neckW) x SOURCED heightM, torsoDepth = PR #42 segments.chestDepthM; hand/foot 0.03 m = GAME-DESIGN",
+   "estimatedKeys": [],
+   "nMeasuredKeys": 9
+  },
+  "tien": {
+   "hand": "left",
+   "weightKg": 73,
+   "conflicts": [
+    {
+     "field": "weight_kg",
+     "source": "atp_media_guide_2026",
+     "value": 72,
+     "chosen": 73,
+     "printed": "HEIGHT / WEIGHT: 1.80m (5'11\") / 72kg (160lbs)",
+     "url": "https://www.atptour.com/-/media/files/media-guide/2026/2026-atp-media-guide-player-bios-birthdays-updated.pdf",
+     "note": "recorded, not chosen (rule: live ATP profile wins)"
+    }
+   ],
+   "handednessG4": {
+    "verdict": "LEFT-HANDER confirmed on film: racket in the left hand, right hand free. Agrees with ATP hero JSON PlayHand=L, Wikipedia infobox \"Left-handed\", and the game roster (hand \"L\", lefty true).",
+    "source": "HQ-20261129-001.RD.3 bones.json handedness + README (raw frames in stills/)"
+   },
+   "weightLabel": "SOURCED: ATP Tour profile (160 (73 kg))",
+   "ratioLabel": "MEASURED-3D x ESTIMATED k x SOURCED heightM (all 9 ratios measured from this player's own serve clips; see keys for n)",
+   "clipFlags": [
+    {
+     "id": "tien_YwBC3QeCnvc_serve02",
+     "view": "open_side",
+     "quality": "best",
+     "lowConfidence": false,
+     "thin": true,
+     "depth": true,
+     "source": "https://www.youtube.com/watch?v=YwBC3QeCnvc"
+    },
+    {
+     "id": "tien_YwBC3QeCnvc_serve01",
+     "view": "open_side",
+     "quality": "good",
+     "lowConfidence": false,
+     "thin": true,
+     "depth": true,
+     "source": "https://www.youtube.com/watch?v=YwBC3QeCnvc"
+    }
+   ],
+   "reusedSecondServeDropped": false,
+   "angleFlags": {
+    "neckNeutralVsFivePro": 1.3,
+    "ankleNeutralVsFivePro": -0.2,
+    "neckFlag": null,
+    "ankleFlag": null
+   },
+   "ratioKeys": {
+    "trunk": {
+     "label": "MEASURED-3D",
+     "n": 62,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "tien_YwBC3QeCnvc_serve02",
+      "tien_YwBC3QeCnvc_serve01"
+     ],
+     "vsFiveProPriorPct": -2.9,
+     "flag": null
+    },
+    "neck": {
+     "label": "MEASURED-3D",
+     "n": 21,
+     "confidence": "fair (n 20-39)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "tien_YwBC3QeCnvc_serve02",
+      "tien_YwBC3QeCnvc_serve01"
+     ],
+     "vsFiveProPriorPct": -6.3,
+     "flag": null
+    },
+    "shoulder": {
+     "label": "MEASURED-3D",
+     "n": 47,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "tien_YwBC3QeCnvc_serve02",
+      "tien_YwBC3QeCnvc_serve01"
+     ],
+     "vsFiveProPriorPct": -2.7,
+     "flag": null
+    },
+    "upperArm": {
+     "label": "MEASURED-3D",
+     "n": 101,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "tien_YwBC3QeCnvc_serve02",
+      "tien_YwBC3QeCnvc_serve01"
+     ],
+     "vsFiveProPriorPct": -3.4,
+     "flag": null
+    },
+    "forearm": {
+     "label": "MEASURED-3D",
+     "n": 61,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "tien_YwBC3QeCnvc_serve02",
+      "tien_YwBC3QeCnvc_serve01"
+     ],
+     "vsFiveProPriorPct": -7.8,
+     "flag": null
+    },
+    "hand": {
+     "label": "MEASURED-3D",
+     "n": 70,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "tien_YwBC3QeCnvc_serve02",
+      "tien_YwBC3QeCnvc_serve01"
+     ],
+     "vsFiveProPriorPct": -14.4,
+     "flag": "OUTLIER >10% vs five-pro mean",
+     "alternativeEstimated": 0.0479
+    },
+    "thigh": {
+     "label": "MEASURED-3D",
+     "n": 141,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "tien_YwBC3QeCnvc_serve02",
+      "tien_YwBC3QeCnvc_serve01"
+     ],
+     "vsFiveProPriorPct": -2.8,
+     "flag": null
+    },
+    "shank": {
+     "label": "MEASURED-3D",
+     "n": 113,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "tien_YwBC3QeCnvc_serve02",
+      "tien_YwBC3QeCnvc_serve01"
+     ],
+     "vsFiveProPriorPct": -4.7,
+     "flag": null
+    },
+    "foot": {
+     "label": "MEASURED-3D",
+     "n": 73,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "tien_YwBC3QeCnvc_serve02",
+      "tien_YwBC3QeCnvc_serve01"
+     ],
+     "vsFiveProPriorPct": -3.1,
+     "flag": null
+    }
+   },
+   "neckNeutralLabel": "MEASURED-3D median over 73 serve frames (measureNeckNeutral)",
+   "ankleNeutralLabel": "MEASURED-3D median over 146 knee-ankle-toe samples (measureAnkleNeutral)",
+   "radiiLabel": "ESTIMATED: half of PR #42 proportions (thighW, calfW, upperArmW, forearmW, neckW) x SOURCED heightM, torsoDepth = PR #42 segments.chestDepthM; hand/foot 0.03 m = GAME-DESIGN",
+   "estimatedKeys": [],
+   "nMeasuredKeys": 9
+  },
+  "nadal": {
+   "hand": "left",
+   "weightKg": 85,
+   "conflicts": [],
+   "handednessG4": {
+    "verdict": "LEFT-HANDER confirmed on film: racket in the left hand, right hand free. Agrees with ATP hero JSON PlayHand=L, Wikipedia infobox \"Left-handed\", and the game roster (hand \"L\", lefty true).",
+    "source": "HQ-20261129-001.RD.3 bones.json handedness + README (raw frames in stills/)"
+   },
+   "weightLabel": "SOURCED: ATP Tour profile (187 (85 kg))",
+   "ratioLabel": "MEASURED-3D x ESTIMATED k x SOURCED heightM (all 9 ratios measured from this player's own serve clips; see keys for n)",
+   "clipFlags": [
+    {
+     "id": "nadal_src_VXTxuWxafKg_serve01",
+     "view": "unknown",
+     "quality": "best",
+     "lowConfidence": false,
+     "thin": false,
+     "depth": true,
+     "source": "https://www.youtube.com/watch?v=VXTxuWxafKg"
+    },
+    {
+     "id": "nadal_src_DLnSZHazXlY_serve01",
+     "view": "unknown",
+     "quality": "good",
+     "lowConfidence": false,
+     "thin": false,
+     "depth": true,
+     "source": "https://www.youtube.com/watch?v=DLnSZHazXlY"
+    }
+   ],
+   "reusedSecondServeDropped": false,
+   "angleFlags": {
+    "neckNeutralVsFivePro": -0.7,
+    "ankleNeutralVsFivePro": -2.5,
+    "neckFlag": null,
+    "ankleFlag": null
+   },
+   "ratioKeys": {
+    "trunk": {
+     "label": "MEASURED-3D",
+     "n": 52,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "nadal_src_VXTxuWxafKg_serve01",
+      "nadal_src_DLnSZHazXlY_serve01"
+     ],
+     "vsFiveProPriorPct": -2.2,
+     "flag": null
+    },
+    "neck": {
+     "label": "MEASURED-3D",
+     "n": 43,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "nadal_src_VXTxuWxafKg_serve01",
+      "nadal_src_DLnSZHazXlY_serve01"
+     ],
+     "vsFiveProPriorPct": -0.7,
+     "flag": null
+    },
+    "shoulder": {
+     "label": "MEASURED-3D",
+     "n": 17,
+     "confidence": "low-n (n 8-19)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "nadal_src_VXTxuWxafKg_serve01",
+      "nadal_src_DLnSZHazXlY_serve01"
+     ],
+     "vsFiveProPriorPct": -11.1,
+     "flag": "OUTLIER >10% vs five-pro mean (n<20)",
+     "alternativeEstimated": 0.2136
+    },
+    "upperArm": {
+     "label": "MEASURED-3D",
+     "n": 88,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "nadal_src_VXTxuWxafKg_serve01",
+      "nadal_src_DLnSZHazXlY_serve01"
+     ],
+     "vsFiveProPriorPct": -7.1,
+     "flag": null
+    },
+    "forearm": {
+     "label": "MEASURED-3D",
+     "n": 64,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "nadal_src_VXTxuWxafKg_serve01",
+      "nadal_src_DLnSZHazXlY_serve01"
+     ],
+     "vsFiveProPriorPct": -7,
+     "flag": null
+    },
+    "hand": {
+     "label": "MEASURED-3D",
+     "n": 47,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "nadal_src_VXTxuWxafKg_serve01",
+      "nadal_src_DLnSZHazXlY_serve01"
+     ],
+     "vsFiveProPriorPct": -14.6,
+     "flag": "OUTLIER >10% vs five-pro mean",
+     "alternativeEstimated": 0.0479
+    },
+    "thigh": {
+     "label": "MEASURED-3D",
+     "n": 119,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "nadal_src_VXTxuWxafKg_serve01",
+      "nadal_src_DLnSZHazXlY_serve01"
+     ],
+     "vsFiveProPriorPct": -4.5,
+     "flag": null
+    },
+    "shank": {
+     "label": "MEASURED-3D",
+     "n": 111,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "nadal_src_VXTxuWxafKg_serve01",
+      "nadal_src_DLnSZHazXlY_serve01"
+     ],
+     "vsFiveProPriorPct": -4.4,
+     "flag": null
+    },
+    "foot": {
+     "label": "MEASURED-3D",
+     "n": 65,
+     "confidence": "good (n>=40)",
+     "method": "skeleton.js measureBoneRatios over this player's roster-serves.js MediaPipe world-landmark serves (median 3D length, frames within 25 deg of the image plane, L/R pooled)",
+     "clips": [
+      "nadal_src_VXTxuWxafKg_serve01",
+      "nadal_src_DLnSZHazXlY_serve01"
+     ],
+     "vsFiveProPriorPct": -5.8,
+     "flag": null
+    }
+   },
+   "neckNeutralLabel": "MEASURED-3D median over 64 serve frames (measureNeckNeutral)",
+   "ankleNeutralLabel": "MEASURED-3D median over 128 knee-ankle-toe samples (measureAnkleNeutral)",
+   "radiiLabel": "ESTIMATED: half of PR #42 proportions (thighW, calfW, upperArmW, forearmW, neckW) x SOURCED heightM, torsoDepth = PR #42 segments.chestDepthM; hand/foot 0.03 m = GAME-DESIGN",
+   "estimatedKeys": [],
+   "nMeasuredKeys": 9
+  }
+ },
+ "derived": {
+  "shelton": {
+   "rawChain": 0.9996,
+   "scaleK": 0.9004,
+   "kLabel": "ESTIMATED (0.90 H nose-to-ankle anchor, export_motion.py:76)",
+   "L": {
+    "trunk": 0.5888,
+    "neck": 0.2801,
+    "shoulder": 0.3927,
+    "upperArm": 0.3114,
+    "forearm": 0.2853,
+    "hand": 0.0942,
+    "thigh": 0.4619,
+    "shank": 0.448,
+    "foot": 0.1986,
+    "pelvis": 0.183
+   },
+   "LoverH": {
+    "trunk": 0.3051,
+    "neck": 0.1451,
+    "shoulder": 0.2035,
+    "upperArm": 0.1614,
+    "forearm": 0.1478,
+    "hand": 0.0488,
+    "thigh": 0.2393,
+    "shank": 0.2321,
+    "foot": 0.1029,
+    "pelvis": 0.0948
+   }
+  },
+  "tien": {
+   "rawChain": 0.9111,
+   "scaleK": 0.9878,
+   "kLabel": "ESTIMATED (0.90 H nose-to-ankle anchor, export_motion.py:76)",
+   "L": {
+    "trunk": 0.5693,
+    "neck": 0.2472,
+    "shoulder": 0.3697,
+    "upperArm": 0.2815,
+    "forearm": 0.2518,
+    "hand": 0.0729,
+    "thigh": 0.4474,
+    "shank": 0.4154,
+    "foot": 0.176,
+    "pelvis": 0.171
+   },
+   "LoverH": {
+    "trunk": 0.3163,
+    "neck": 0.1373,
+    "shoulder": 0.2054,
+    "upperArm": 0.1564,
+    "forearm": 0.1399,
+    "hand": 0.0405,
+    "thigh": 0.2485,
+    "shank": 0.2308,
+    "foot": 0.0978,
+    "pelvis": 0.095
+   }
+  },
+  "nadal": {
+   "rawChain": 0.9194,
+   "scaleK": 0.9789,
+   "kLabel": "ESTIMATED (0.90 H nose-to-ankle anchor, export_motion.py:76)",
+   "L": {
+    "trunk": 0.5842,
+    "neck": 0.2666,
+    "shoulder": 0.3439,
+    "upperArm": 0.2758,
+    "forearm": 0.2586,
+    "hand": 0.0741,
+    "thigh": 0.4475,
+    "shank": 0.4247,
+    "foot": 0.1744,
+    "pelvis": 0.176
+   },
+   "LoverH": {
+    "trunk": 0.3158,
+    "neck": 0.1441,
+    "shoulder": 0.1859,
+    "upperArm": 0.1491,
+    "forearm": 0.1398,
+    "hand": 0.04,
+    "thigh": 0.2419,
+    "shank": 0.2296,
+    "foot": 0.0943,
+    "pelvis": 0.0951
+   }
+  }
+ },
+ "checks": {
+  "shelton": {
+   "label": "MEASURED = computed this pass from the table's own numbers; the Drillis terms are SOURCED ratios, eye-to-nose 0.03 m is ESTIMATED",
+   "headToAnkleChainM": 1.737,
+   "floorToAnkleM_Drillis": 0.0753,
+   "vertexToEyeM_Drillis": 0.1235,
+   "eyeToNoseTipM_ESTIMATED": 0.03,
+   "impliedStatureM": 1.9658,
+   "sourcedHeightM": 1.93,
+   "boneSumErrorPct": 1.854,
+   "pass3pct": true,
+   "trackerCapsImpliedStatureM": 2.0412,
+   "trackerCapsErrorPct": 5.76,
+   "trackerCapsPass3pct": false,
+   "trackerCapsNote": "same chain + tracker-landmark caps measured on the 17 front-on stills (median ankle point height, median vertex-to-nose); fails when the 0.90 H anchor (ESTIMATED in main) is above the stills' median nose-to-ankle",
+   "rawClipChainOverAnchorPct": 11.061,
+   "rawClipChainNote": "raw (un-anchored) chain in clip body-height units vs the 0.90 anchor: the clip unit is NOT stature (Alcaraz +5.8 %, Sinner +6.7 % in main); this is the honest per-player scale error that k removes",
+   "legThighPlusShankM": 0.9099,
+   "legDrillisHipToAnkleM": 0.9476,
+   "legErrorPct": -3.981,
+   "legNote": "Drillis hip-to-ankle = (leg length 0.53 - ankle height 0.039) H; tracker ankle sits higher than the malleolus in shoes, so a few % is expected"
+  },
+  "tien": {
+   "label": "MEASURED = computed this pass from the table's own numbers; the Drillis terms are SOURCED ratios, eye-to-nose 0.03 m is ESTIMATED",
+   "headToAnkleChainM": 1.62,
+   "floorToAnkleM_Drillis": 0.0702,
+   "vertexToEyeM_Drillis": 0.1152,
+   "eyeToNoseTipM_ESTIMATED": 0.03,
+   "impliedStatureM": 1.8354,
+   "sourcedHeightM": 1.8,
+   "boneSumErrorPct": 1.967,
+   "pass3pct": true,
+   "trackerCapsImpliedStatureM": 1.9037,
+   "trackerCapsErrorPct": 5.76,
+   "trackerCapsPass3pct": false,
+   "trackerCapsNote": "same chain + tracker-landmark caps measured on the 17 front-on stills (median ankle point height, median vertex-to-nose); fails when the 0.90 H anchor (ESTIMATED in main) is above the stills' median nose-to-ankle",
+   "rawClipChainOverAnchorPct": 1.233,
+   "rawClipChainNote": "raw (un-anchored) chain in clip body-height units vs the 0.90 anchor: the clip unit is NOT stature (Alcaraz +5.8 %, Sinner +6.7 % in main); this is the honest per-player scale error that k removes",
+   "legThighPlusShankM": 0.8627,
+   "legDrillisHipToAnkleM": 0.8838,
+   "legErrorPct": -2.385,
+   "legNote": "Drillis hip-to-ankle = (leg length 0.53 - ankle height 0.039) H; tracker ankle sits higher than the malleolus in shoes, so a few % is expected"
+  },
+  "nadal": {
+   "label": "MEASURED = computed this pass from the table's own numbers; the Drillis terms are SOURCED ratios, eye-to-nose 0.03 m is ESTIMATED",
+   "headToAnkleChainM": 1.665,
+   "floorToAnkleM_Drillis": 0.0722,
+   "vertexToEyeM_Drillis": 0.1184,
+   "eyeToNoseTipM_ESTIMATED": 0.03,
+   "impliedStatureM": 1.8856,
+   "sourcedHeightM": 1.85,
+   "boneSumErrorPct": 1.922,
+   "pass3pct": true,
+   "trackerCapsImpliedStatureM": 1.9566,
+   "trackerCapsErrorPct": 5.76,
+   "trackerCapsPass3pct": false,
+   "trackerCapsNote": "same chain + tracker-landmark caps measured on the 17 front-on stills (median ankle point height, median vertex-to-nose); fails when the 0.90 H anchor (ESTIMATED in main) is above the stills' median nose-to-ankle",
+   "rawClipChainOverAnchorPct": 2.156,
+   "rawClipChainNote": "raw (un-anchored) chain in clip body-height units vs the 0.90 anchor: the clip unit is NOT stature (Alcaraz +5.8 %, Sinner +6.7 % in main); this is the honest per-player scale error that k removes",
+   "legThighPlusShankM": 0.8722,
+   "legDrillisHipToAnkleM": 0.9084,
+   "legErrorPct": -3.984,
+   "legNote": "Drillis hip-to-ankle = (leg length 0.53 - ankle height 0.039) H; tracker ankle sits higher than the malleolus in shoes, so a few % is expected"
+  }
+ },
+ "playerArtist": {
+  "shelton": {
+   "headHeightRatio": 0.1344,
+   "headHeightCm": 25.9,
+   "headHeightLabel": "MEASURED-2D (medium, still https://www.youtube.com/watch?v=Sz6jQdJVIBM&t=46s)",
+   "headsTall": 7.439,
+   "headToBodyLabel": "MEASURED-2D (medium, still https://www.youtube.com/watch?v=Sz6jQdJVIBM&t=46s)",
+   "neckChinToShoulderLineRatio": 0.0653,
+   "neckChinToShoulderLineCm": 12.6,
+   "neckChinToShoulderLabel": "MEASURED-2D (medium, still https://www.youtube.com/watch?v=Sz6jQdJVIBM&t=46s); definition: chin to shoulder-joint line (player_anatomy.json)",
+   "neckSkeletonShoulderMidToNoseM": 0.2801,
+   "neckSkeletonShoulderMidToNoseCm": 28,
+   "neckSkeletonRatioOfHeight": 0.1451,
+   "neckSkeletonLabel": "MEASURED-3D ratio x ESTIMATED k x SOURCED heightM; definition: shoulder-midpoint to nose tip along the 3D bone (leans 31.7 deg from the trunk axis), not the visible neck",
+   "neckPR42SegmentCm": 10,
+   "neckPR42Label": "ESTIMATED (PR #42 segments.neckM)",
+   "neckWidthCm_PR42": 12.7,
+   "neckWidthLabel": "ESTIMATED (PR #42 proportions.neckW)"
+  },
+  "tien": {
+   "headHeightRatio": 0.13,
+   "headHeightCm": 23.4,
+   "headHeightLabel": "ratio SOURCED (Drillis & Contini 1966 via Winter 2009 Fig 4.1 p.83); applied value ESTIMATED",
+   "headsTall": 7.69,
+   "headToBodyLabel": "ratio SOURCED (Drillis & Contini 1966 via Winter 2009 Fig 4.1 p.83); applied value ESTIMATED",
+   "neckChinToShoulderLineRatio": 0.052,
+   "neckChinToShoulderLineCm": 9.4,
+   "neckChinToShoulderLabel": "ratio SOURCED (Drillis & Contini 1966 via Winter 2009 Fig 4.1 p.83); applied value ESTIMATED; definition: chin to shoulder-joint line (player_anatomy.json)",
+   "neckSkeletonShoulderMidToNoseM": 0.2472,
+   "neckSkeletonShoulderMidToNoseCm": 24.7,
+   "neckSkeletonRatioOfHeight": 0.1373,
+   "neckSkeletonLabel": "MEASURED-3D ratio x ESTIMATED k x SOURCED heightM; definition: shoulder-midpoint to nose tip along the 3D bone (leans 40.5 deg from the trunk axis), not the visible neck",
+   "neckPR42SegmentCm": 9.4,
+   "neckPR42Label": "ESTIMATED (PR #42 segments.neckM)",
+   "neckWidthCm_PR42": 11.5,
+   "neckWidthLabel": "ESTIMATED (PR #42 proportions.neckW)"
+  },
+  "nadal": {
+   "headHeightRatio": 0.13,
+   "headHeightCm": 24.1,
+   "headHeightLabel": "ratio SOURCED (Drillis & Contini 1966 via Winter 2009 Fig 4.1 p.83); applied value ESTIMATED",
+   "headsTall": 7.69,
+   "headToBodyLabel": "ratio SOURCED (Drillis & Contini 1966 via Winter 2009 Fig 4.1 p.83); applied value ESTIMATED",
+   "neckChinToShoulderLineRatio": 0.052,
+   "neckChinToShoulderLineCm": 9.6,
+   "neckChinToShoulderLabel": "ratio SOURCED (Drillis & Contini 1966 via Winter 2009 Fig 4.1 p.83); applied value ESTIMATED; definition: chin to shoulder-joint line (player_anatomy.json)",
+   "neckSkeletonShoulderMidToNoseM": 0.2666,
+   "neckSkeletonShoulderMidToNoseCm": 26.7,
+   "neckSkeletonRatioOfHeight": 0.1441,
+   "neckSkeletonLabel": "MEASURED-3D ratio x ESTIMATED k x SOURCED heightM; definition: shoulder-midpoint to nose tip along the 3D bone (leans 38.5 deg from the trunk axis), not the visible neck",
+   "neckPR42SegmentCm": 9.6,
+   "neckPR42Label": "ESTIMATED (PR #42 segments.neckM)",
+   "neckWidthCm_PR42": 12.4,
+   "neckWidthLabel": "ESTIMATED (PR #42 proportions.neckW)"
+  }
+ },
+ "estimatedOnly": []
+}
