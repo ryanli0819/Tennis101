@@ -231,7 +231,7 @@
           <div class="sf-titlewrap"><h1 class="sf-title">Tennis<em>101</em></h1><div class="sf-ballx" aria-hidden="true"><i class="sf-ball"></i></div></div>
           <p class="sf-tag">Play inside a <b>real pro's body.</b></p>
           <p class="sf-pitch">${tall.length ? `${tall[0].first} ${cap(tall[0].last)} is ${tall[0].heightM.toFixed(2)} m. ${tall[tall.length - 1].first} ${cap(tall[tall.length - 1].last)} is ${gap} cm shorter. ` : ""}You feel every centimetre: the reach, the stride, the serve, the legs that tire. Nothing moves you for you.</p>
-          <div class="sf-cta">${onResume ? `<button class="btn primary big" type="button" id="sfResume">Back to match →</button>` : ""}<button class="btn ${onResume ? "" : "primary "}big" type="button" data-go="next">${onResume ? "New match" : "Play now →"}</button></div>
+          <div class="sf-cta">${onResume ? `<button class="btn primary big" type="button" id="sfResume">Back to match →</button>` : ""}<button class="btn ${onResume ? "" : "primary "}big" type="button" data-go="next">${onResume ? "New match" : "Play now →"}</button><button class="btn big" type="button" id="sfHow">How to play</button></div>
           <ul class="sf-feats"><li>REAL HEIGHT &amp; WEIGHT</li><li>SERVES FROM MATCH FOOTAGE</li><li>NO AUTOPILOT</li><li>STAMINA NEVER RESETS</li></ul>
         </div>
         <div class="sf-stage"><div class="sf-line"><canvas aria-label="The ${tall.length} pros side by side at their real heights, tallest on the left" role="img"></canvas><div class="sf-who" hidden></div></div><div class="sf-court"></div>
@@ -309,6 +309,7 @@
       v.appendChild(x);
     }
     const r = v.querySelector("#sfResume"); if (r) r.onclick = resume;
+    const hw = v.querySelector("#sfHow"); if (hw) hw.onclick = () => window.HowToPlay && window.HowToPlay.open();
     v.querySelectorAll("[data-go]").forEach(b => (b.onclick = () => go(b.dataset.go)));
     const first = v.querySelector(n === 0 ? "#sfResume, [data-go=next]" : n === 11 ? "#sfCodeIn, [data-go=back]" : ".sf-opt, #sfEnter, .lr-card");
     first && first.focus({ preventScroll: true });

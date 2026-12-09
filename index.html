@@ -247,6 +247,7 @@ body.noting .serve-menu * { pointer-events: none !important; }
     <p class="muted" id="pauseScore" style="margin:0;color:var(--muted)"></p>
     <div class="pause-actions">
       <button class="btn primary" type="button" id="resumeBtn">Resume <kbd>ESC</kbd></button>
+      <button class="btn" type="button" id="pauseHow">How to play</button>
       <button class="btn" type="button" id="pauseNew">New match</button>
     </div>
   </div>
@@ -273,7 +274,9 @@ body.noting .serve-menu * { pointer-events: none !important; }
 <!-- Shot routes (HQ-20261129-003.GP.2, Ball Physicist): pure routesFor / landing model; wrapped below planShot. -->
 <script src="src/ball/routes.js?v=0.15.0"></script>
 <script src="src/walkon/walkon.js?v=0.1.0"></script>
-<script src="src/net/net.js?v=0.2.0"></script>
+<script src="src/net/net.js?v=0.3.0"></script>
+<!-- How to play: every step of a match with its keys / touch moves, big and short (Ryan, Dec 7) -->
+<script src="src/hud/how-to-play.js?v=0.1.0"></script>
 <script src="src/players/colors.js?v=0.1.1"></script>
 <script src="src/hud/sticky-notes.js?v=0.1.1"></script>
 <script>
@@ -3239,6 +3242,7 @@ function stepRally(dt) {
   }
   const sh = rally.shot; if (!sh) return;               // (guard: a point always has a ball in flight here)
   sh.t += dt;
+  if (sh.lag > 0) { const c = Math.min(sh.lag, dt * 0.8); sh.t += c; sh.lag -= c; }   // ONLINE: catch up on the network delay
   if (ai.at && clock >= ai.at) { const sp0 = sh.lob ? smashSpot(sh, 1) : null; ai.target = sp0 || { x: sh.end.x, y: sh.end.y }; ai.at = 0; }
   const ui = userInput(), ain = aiInput();
   steerSmash(dt); if (smashWindow() && routePick.isOpen()) routePick.close();   // a lob to you: the arrows aim the smash
@@ -3919,8 +3923,10 @@ function netHit(m) {
   if (!rally) return;
   const p = pos[1], sh = m.shot;
   sh.prevD = sh.prevV = Infinity;                       // (JSON has no Infinity)
-  const lead = Math.min(0.2, ((NETPLAY.conn && NETPLAY.conn.rtt) || 0) / 2);   // LAG: the shot left his racket one-way delay ago
-  sh.t = lead;
+  // LAG: the shot left his racket one-way delay ago. The ball starts at his racket and flies FASTER (×1.8) until it has caught
+  // up (sh.lag), so it reaches you when his screen says it does, with no jump. Up to 0.45 s is made up this way.
+  const lead = Math.min(0.45, ((NETPLAY.conn && NETPLAY.conn.rtt) || 0) / 2);
+  sh.t = Math.min(0.06, lead); sh.lag = lead - sh.t;
   rally.serve = null; rally.shot = sh;
   if (m.serve) rally.serveClock = clock;
   ball = { x: sh.from.x, y: sh.from.y, z: sh.from.z };
@@ -3935,18 +3941,18 @@ function netTick(dt) {
   const t = NETPLAY.body, p = pos[1];
   if (t) {                                              // his body: glide to the last state he sent
     // LAG: draw him where he is NOW: his last state + his speed × (age of that state + one-way delay), capped at 0.25 s
-    const ahead = Math.min(0.25, (performance.now() - (t.at || performance.now())) / 1000 + ((NETPLAY.conn && NETPLAY.conn.rtt) || 0) / 2);
-    const k = Math.min(1, dt * 18), tx = t.x + t.vx * ahead, ty = t.y + t.vy * ahead;
+    const ahead = Math.min(0.35, (performance.now() - (t.at || performance.now())) / 1000 + ((NETPLAY.conn && NETPLAY.conn.rtt) || 0) / 2);
+    const k = Math.min(1, dt * 14), tx = t.x + t.vx * ahead, ty = t.y + t.vy * ahead;
     p.x += (tx - p.x) * k; p.y += (ty - p.y) * k; p.vx = t.vx; p.vy = t.vy;
     BODY_KEYS.forEach(key => { if (t[key] != null) p[key] = t[key]; });
     p.run = (p.run || 0) + dt * (0.4 + Math.hypot(p.vx, p.vy) / 3);
   }
   NETPLAY.sendT -= dt;
-  if (NETPLAY.sendT <= 0) {                              // your body, ~30 times a second
+  if (NETPLAY.sendT <= 0) {                              // your body, up to 30×/s (the link drops what it can't carry: latest wins)
     NETPLAY.sendT = 1 / 30;
     const q = pos[0], m = { t: "b", x: -q.x, y: -q.y, vx: -q.vx, vy: -q.vy };
     BODY_KEYS.forEach(key => { if (q[key] != null) m[key] = typeof q[key] === "number" ? +q[key].toFixed(3) : q[key]; });
-    netSend(m);
+    if (NETPLAY.conn && NETPLAY.conn.sendState) NETPLAY.conn.sendState(m); else netSend(m);
   }
 }
 function netMessage(m) {
@@ -4004,6 +4010,7 @@ function toast(msg) {
 
 document.getElementById("resumeBtn").onclick = () => setPaused(false);
 document.getElementById("pauseNew").onclick = () => openSetup(1);
+document.getElementById("pauseHow").onclick = () => window.HowToPlay && HowToPlay.open();   // src/hud/how-to-play.js
 /* SLICE ARMED: the one switch for "your next shot is a slice" (Slice button, sideways flick). It disarms after one shot
    (hitBall). E held as you hit is separate and unchanged. The button may be gone (HUD cleanup); then only the state changes. */
 function setSliceArmed(on) {
@@ -4144,7 +4151,7 @@ resize(); resetPositions(); renderScore(); requestAnimationFrame(frame);
 </script>
 <!-- Locker room (Locker Room Designer) and the start flow (Start Page Builder) -->
 <script src="src/lockerroom/lockerroom.js?v=0.11.0"></script>
-<script src="src/start/flow.js?v=0.13.2"></script>
+<script src="src/start/flow.js?v=0.13.3"></script>
 <!-- Captured serves. Roster loads first and does not set Alcaraz's first serve.
      alcaraz-poetry.js is the input; alcaraz-tracked.js (generated from it and Ryan's leg-overlay clip) loads last and
      writes SERVE_MOTIONS.alcaraz.first and .second. -->

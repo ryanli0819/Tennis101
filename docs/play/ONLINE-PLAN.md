@@ -73,6 +73,19 @@ version failed: Ryan's phone could not join the room from his computer, even wit
 - `?net=local` (BroadcastChannel, no internet) is kept for quick tests.
 - Real-world check: Ryan's phone on mobile data vs. his computer on Wi-Fi.
 
+## Dec 7: "way too laggy, like a PowerPoint"
+
+Measured (30 messages/s for 4 s on each relay): EMQX delivered 40 of 120 (it drops anything over ~10/s); HiveMQ and Mosquitto
+delivered all, median 70–200 ms, spikes to ~600 ms. Version 0.2 used one relay, put the body (30×/s) in the same in-order stream
+as the shots, and waited 1.5 s for any lost message, so every drop froze the game. Version 0.3:
+- every message on all relays, first copy wins; a send budget per relay (EMQX 8/s, others 25/s);
+- bodies are "latest wins", outside the ordered stream; a gap in the ordered stream waits at most 0.35 s;
+- direct link: an ordered channel for events, an unordered no-resend channel for bodies (30×/s);
+- the delay estimate is the 40th percentile of the last 9 pings, so one spike can't push the lag hiding too far;
+- an incoming ball starts at the hitter's racket and flies ×1.8 until it has made up the delay (up to 0.45 s), with no jump.
+After: relay one-way median ~150–170 ms on this Mac's Wi-Fi (which itself jitters up to ~56 ms); direct ~1 ms on one machine.
+Left: phones on mobile data can't open a direct link without a TURN relay (needs an account), so they stay at relay speed.
+
 ## Later (needs Ryan)
 
 - **Our own relay:** a Cloudflare Worker with a Durable Object, or a paid TURN service. It would be faster and more private
