@@ -739,11 +739,14 @@
   }
 
   /* ---------- game hook: refit the displayed world joints (court metres) onto the fixed skeleton ----------
-     fitWorld(i, player, p, W, mo): W is mo.world after the game's own steps (poseToWorld, sideOn, anatomize, the
-     bounce routine). The figure keeps the game's screen-plane (x across, z up) shape; depth along the court is
-     the cos rule with the game's own depth as the sign hint. The game's mirror (flipAt) is undone into the
-     player's own left/right before solving and re-applied after, so handedness is exactly the game's.
-     Joints without a bone (ears, heels, head, neck, chest, pelvis, root, hands) move with their parent. */
+     fitWorld(i, player, p, W, mo): W is mo.world after the game's own steps (sideOn, anatomize, the bounce routine). The figure
+     keeps the game's screen-plane (x across, z up) shape; depth along the court is the cos rule with the game's own depth as the sign hint.
+     HQ-20261207-001.PM.17a (Kyle's ruling A): W must be HELPER SPACE, written by CaptureCourt (packFrame with the clip's real frame index,
+     toCourt, courtJoints), so its ONE flip (the court end's turn and, for a mirrored clip, x -> -x with L/R swapped) is already in it and
+     its names are the PLAYER's own anatomy. fitWorld therefore undoes only the court end's turn (a rotation: x and depth by the side), never
+     calls the game's flipAt, and solves with the player's SOURCED hand, HANDEDNESS.lefty(player.id), not the clip's hand tag. Any other W
+     (e.g. poseToWorld's, which keeps the clip's names after a flipAt mirror) THROWS NOT_HELPER_SPACE with the id and the time: there is no
+     second path and no fallback. Joints without a bone (ears, heels, head, neck, chest, pelvis, root, hands) move with their parent. */
   const _state = {};
   const CORR_RATE_M_S = 1.5;   // GAME-DESIGN: fastest change of a skeleton correction (see STEADY CORRECTIONS in fitWorld)
   /* HQ-20261207-001.PM.6 (true-scale drawPlayer): the serve figure is drawn at the game's drawn height (index.html visHeight), while
@@ -765,18 +768,24 @@
     const GP = root.GalleryPose;
     return GP && typeof GP.registeredIds === "function" && GP.registeredIds().indexOf(id) >= 0 ? GP.skeletonOf(id) : null;
   }
-  function fitWorld(i, player, p, W, mo, o = {}) {   // o: { t: time for flipAt (default mo.t), stateless: true = no continuity state, H: drawn height (m) }
+  const CCX = () => root.CaptureCourt || (typeof require === "function" ? require("./capture-court.js") : null);
+  const HANDX = () => root.HANDEDNESS || (typeof require === "function" ? require("../players/handedness.js") : null);
+  function fitWorld(i, player, p, W, mo, o = {}) {   // o: { t: the pose's time (default mo.t), stateless: true = no continuity state, H: drawn height (m) }
     const base = player && fitSkeletonOf(player.id), sk = base && scaledSkeleton(base, o.H);
-    if (!sk || !sk.limits || !W || !W.leftHip || !W.rightHip || !W.leftShoulder || !W.rightShoulder) return null;
-    const near = player.side === "near" ? 1 : -1, t = o.t != null ? o.t : mo && mo.t;
-    const right = near * (mo && typeof root.flipAt === "function" ? root.flipAt(i, mo, t) : 1);
-    const st = o.stateless ? { prev: null, sR: Math.sign(right) || near }
-      : (_state[i] = (_state[i] && _state[i].m === (mo && mo.m)) ? _state[i] : { m: mo && mo.m, prev: null, sR: Math.sign(right) || near });
-    const sR = Math.sign(right) || st.sR; st.sR = sR;
-    const fwd = near, cap = {};
+    if (!sk || !sk.limits) return null;
+    const CC = CCX(), HAND = HANDX(), t = o.t != null ? o.t : mo && mo.t;
+    if (!CC || typeof CC.isCourtJoints !== "function") throw new Error("skeleton.js fitWorld: src/body/capture-court.js (CaptureCourt) must load first");
+    if (!CC.isCourtJoints(W)) throw new CC.CaptureCourtError("NOT_HELPER_SPACE", "skeleton.js fitWorld: W must be helper-space joints (CaptureCourt packFrame + toCourt + courtJoints), not the game's flipAt/poseToWorld joints: player " + player.id + ", t " + t);
+    if (!HAND || typeof HAND.lefty !== "function") throw new Error("skeleton.js fitWorld: src/players/handedness.js (HANDEDNESS.lefty) must load first");
+    const hand = HAND.lefty(player.id) ? "L" : "R";   // the player's SOURCED hand; throws for an id without one (no default)
+    if (!W.leftHip || !W.rightHip || !W.leftShoulder || !W.rightShoulder) return null;
+    const near = player.side === "near" ? 1 : -1;
+    // the court end's turn only (a rotation by PI at the far end: x and depth change sign together); the hand mirror is already in W
+    const st = o.stateless ? { prev: null } : (_state[i] = (_state[i] && _state[i].m === (mo && mo.m)) ? _state[i] : { m: mo && mo.m, prev: null });
+    const sR = near, fwd = near, cap = {};
     for (const n in W) { const v = W[n]; if (v && typeof v.x === "number") cap[n] = [(v.x - p.x) * sR, v.z, (v.y - p.y) * fwd]; }
     const mode = mo && mo.m && mo.m.measuredDepth ? "direction" : "image";
-    const r = solveFrame(cap, sk, { mode, groundY: 0, prev: st.prev, t, hand: (mo && mo.m && mo.m.hand) || (player.lefty ? "L" : "R") }); r.t = t; st.prev = r;
+    const r = solveFrame(cap, sk, { mode, groundY: 0, prev: st.prev, t, hand }); r.t = t; st.prev = r;
     const delta = {}, toW = q => ({ x: p.x + q[0] * sR, y: p.y + q[2] * fwd, z: q[1] });
     /* STEADY CORRECTIONS (Ryan, Nov 19: "the serve is still shaking"). The solve can switch between two answers from one
        frame to the next (a forearm's depth sign, a twist clamp switching on at 20° of elbow flexion) and the joint jumped

@@ -91,6 +91,9 @@ function mirrorChain(players) {
   const { H } = loadTable();
   const ctx = { HANDEDNESS: H, PLAYERS: players, console, Math };
   vm.createContext(ctx);
+  // HQ-20261207-001.PM.17b: the page loads src/body/capture-court.js before the game script and flipAt now calls CaptureCourt.guardFlip
+  // (the double-flip guard), so the lifted chain needs it too, exactly as index.html loads it (after HANDEDNESS). No assertion changes.
+  vm.runInContext(read("../body/capture-court.js"), ctx);
   vm.runInContext(src + "\nthis.api = { poseToWorld, serveFlip, flipAt };", ctx);
   return ctx.api;
 }

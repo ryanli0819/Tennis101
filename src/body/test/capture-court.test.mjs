@@ -39,8 +39,30 @@ test("layout: the 26 joints are the game's SERVE_JOINTS in order; the L/R partne
   for (const f of REAL) for (let i = 0; i < CC.LEN; i++) assert.ok(Number.isFinite(f.flat[i]), `${f.id} ${f.name}: a roster clip has all 26 joints, finite`);
 });
 
-test("not wired: neither index.html nor segment-paint.js names the module; the file reads no clock, no random, no page globals but its UMD root and HANDEDNESS, and names no player", () => {
-  for (const f of ["../../../index.html", "../../players/segment-paint.js"]) assert.ok(!/capture-court|CaptureCourt/.test(readFileSync(new URL(f, import.meta.url), "utf8")), f);
+// r3: the script-tag order of index.html (path can be given in CC_INDEX_HTML for a mutant copy). Returns the document positions of the three tags.
+const INDEX_HTML = process.env.CC_INDEX_HTML ? process.env.CC_INDEX_HTML : new URL("../../../index.html", import.meta.url);
+// r3 r1: HTML comments are blanked first (a tag inside <!-- ... --> is not loaded by the browser; multi-line comments too): every character of a comment is replaced by a space,
+// newlines kept, so the positions below are still positions in the original document.
+const stripComments = html => html.replace(/<!--[\s\S]*?-->/g, c => c.replace(/[^\n]/g, " "));
+const scriptPos = (html, file) => { const re = new RegExp('<script\\s[^>]*src="' + file.replace(/[.]/g, "\\.") + '(\\?[^"]*)?"', "g"), out = [], doc = stripComments(html); let m; while ((m = re.exec(doc)) !== null) out.push(m.index); return out; };
+function scriptOrder(html) { const h = scriptPos(html, "src/players/handedness.js"), c = scriptPos(html, "src/body/capture-court.js"), k = scriptPos(html, "src/body/skeleton.js");
+  return { h, c, k, ok: h.length === 1 && c.length === 1 && k.length === 1 && h[0] < c[0] && c[0] < k[0] }; }
+test("BAD_TRANSFORM names the player: transformFor(T, id, ...) with a NaN or +-Infinity position, lift or yaw throws BAD_TRANSFORM with \"(player <id>)\" in the message; the transform is not written", () => {
+  const T = CC.setTransform(CC.makeTransform(), 1, 2, 0, 1, false, 3), snap = JSON.stringify(T);
+  for (const id of ["shelton", "alcaraz"]) for (const bad of [NaN, Infinity, -Infinity]) for (const [x, y, z] of [[bad, 0, 0], [0, bad, 0], [0, 0, bad]]) {
+    assert.throws(() => CC.transformFor(T, id, "near", "R", x, y, 1, z), e => e instanceof CC.CaptureCourtError && e.code === "BAD_TRANSFORM" && e.message.includes("(player " + id + ")"), `${id} ${bad}`); }
+  for (const bad of [NaN, Infinity]) assert.throws(() => CC.setTransform(T, bad, 0, 0, 1, false, 0, "tien"), e => e.code === "BAD_TRANSFORM" && e.message.includes("(player tien)"));
+  assert.throws(() => CC.setTransform(T, NaN, 0, 0, 1, false), e => e.code === "BAD_TRANSFORM" && !/player/.test(e.message), "a caller with no id gets the old message (setTransform is not the game's per-player call)");
+  assert.equal(JSON.stringify(T), snap, "a rejected transform is left as it was");
+});
+
+test("script order: index.html loads capture-court.js AFTER handedness.js and BEFORE skeleton.js (one tag each); the file reads no clock, no random, no page globals but its UMD root and HANDEDNESS, and names no player", () => {
+  const o = scriptOrder(readFileSync(INDEX_HTML, "utf8"));
+  assert.ok(o.ok, `script order in ${INDEX_HTML}: handedness.js at ${JSON.stringify(o.h)}, capture-court.js at ${JSON.stringify(o.c)}, skeleton.js at ${JSON.stringify(o.k)} (need exactly one of each, in that order)`);
+  // r3 r1: restores the r3-dropped check. src/players/segment-paint.js must not name capture-court or CaptureCourt (MEASURED on r3r1 + 17b: 0 mentions).
+  const SEG_PAINT = process.env.CC_SEGMENT_PAINT ? process.env.CC_SEGMENT_PAINT : new URL("../../players/segment-paint.js", import.meta.url);
+  const segSrc = readFileSync(SEG_PAINT, "utf8"), segHits = (segSrc.match(/capture-court|CaptureCourt/g) || []).length;
+  assert.equal(segHits, 0, `${SEG_PAINT}: src/players/segment-paint.js must not name capture-court or CaptureCourt (${segHits} mentions)`);
   const src = readFileSync(new URL("../capture-court.js", import.meta.url), "utf8"), code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   for (const bad of [/\bDate\b/, /Math\.random/, /performance\.now/, /document\./, /setTimeout|setInterval|requestAnimationFrame/, /\bwindow\.(?!SERVE)/]) assert.ok(!bad.test(code), String(bad));
   for (const id of HAND.ids) assert.ok(!new RegExp('["\']' + id + '["\']').test(code), "no player id in the code: " + id);
@@ -104,6 +126,8 @@ const gameChain = players => { const html = readFileSync(new URL("../../../index
     grab(/function poseToWorld\(i, p, pose, t\) \{[\s\S]*?\n\}/), grab(/function serveFlip\(i, m\) \{[\s\S]*?\n\}/), grab(/function flipAt\(i, mo, t\) \{[\s\S]*?\n\}/), grab(/function motionPose\(m, t\) \{[\s\S]*?\n\}/),
     grab(/const SCALE_KEEP = [^\n]*/), grab(/function bodyScale\(m\) \{[\s\S]*?\n\}/), grab(/function groundLift\(m\) \{[\s\S]*?\n\}/), grab(/const HEIGHT_CONTRAST = [^\n]*/), grab(/const visHeight = P => [^\n]*/)].join("\n");
   const ctx = { HANDEDNESS: HAND, PLAYERS: players, console, Math }; vm.createContext(ctx);
+  // r3: 17b's flipAt calls CaptureCourt.guardFlip, so the lifted chain needs CaptureCourt, as index.html loads it (after HANDEDNESS). No assertion changes.
+  vm.runInContext(readFileSync(new URL("../capture-court.js", import.meta.url), "utf8"), ctx);
   vm.runInContext(src + "\nthis.api = { poseToWorld, serveFlip, bodyScale, groundLift, visHeight };", ctx); return ctx.api; };
 // signed volume of four GEOMETRIC points of the body (root, right shoulder, nose, racket-side wrist as named in the CAPTURE): its sign changes under a mirror, never under a rotation.
 // After a mirror the same geometric point carries the partner's name, so it is read at the partner's index.

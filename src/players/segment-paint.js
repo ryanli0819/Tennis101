@@ -17,7 +17,7 @@
       thickness still swaps.
    Works in the browser (window.SegmentPaint) and in node (module.exports). Declared + pinned in index.html (API 1). */
 (function (root) {
-  const API = 1, VERSION = "0.14.0-paint.1";
+  const API = 1, VERSION = "0.15.0-paint.2";
   const HYST_M = 0.02;                                   // GAME-DESIGN, see header
   const views = new Map();                               // `${player}|${view}` → { camKey, motion, pairs: Map }
 
@@ -39,14 +39,17 @@
   }
   function reset(player) { for (const k of [...views.keys()]) if (player == null || k.startsWith(player + "|")) views.delete(k); }
 
-  /* hold(state, pairs, thr): pairs = [{ far, near, meanDepthGap }] (gap ≥ 0, along the fresh decision). Returns the pairs
-     to sort by, with held = true where last frame's order was kept because the fresh gap is below thr. */
-  function hold(state, pairs, thr = HYST_M) {
+  /* hold(state, pairs, thr, capture): pairs = [{ far, near, meanDepthGap }] (gap ≥ 0, along the fresh decision). Returns the pairs
+     to sort by, with held = true where last frame's order was kept because the fresh gap is below thr.
+     HQ-20261207-001.PM.17b: EXEMPTION — a pair the PM.11 tie-break decided (pr.tieBreak) while a capture was given (capture truthy) is
+     never held: its drawn gap is under TIE_DEPTH_M by definition, so the 20 mm hold would always overrule the capture. A pair with only one
+     of the two (a tieBreak without a capture cannot occur in segmentsInDrawOrder; a capture without a tieBreak is the ordinary case) is held as before. */
+  function hold(state, pairs, thr = HYST_M, capture = null) {
     const out = [];
     for (const pr of pairs) {
       const key = pairKey(pr.far, pr.near), prev = state ? state.pairs.get(key) : null;
       let far = pr.far, near = pr.near, held = false;
-      if (prev && prev.far !== pr.far && pr.meanDepthGap < thr) { far = prev.far; near = prev.near; held = true; }
+      if (prev && prev.far !== pr.far && pr.meanDepthGap < thr && !(capture && pr.tieBreak)) { far = prev.far; near = prev.near; held = true; }
       if (state) state.pairs.set(key, { far, near });
       out.push({ ...pr, far, near, held, freshFar: pr.far });
     }
@@ -119,13 +122,19 @@
   const RK = { Thigh: "thigh", Shank: "shank", Foot: "foot", UpperArm: "upperArm", Forearm: "forearm", Hand: "hand", neck: "neck" };
   /* order(J, camera, radii, o) → { names (far → near, extras included), raw (skeleton's own order), pairs, held, extras }
      J: joints ({x,y,z} or [x,y,z]) in the camera's space; camera.project(p) → { x, y, depth (larger = farther), s }.
-     o: { player, view, camKey, motion, thr, extras: [{ name, anchor, samples: [{ p: [x,y,z], r }], skip: [names] }] } */
+     o: { player, view, camKey, motion, thr, extras: [{ name, anchor, samples: [{ p: [x,y,z], r }], skip: [names] }],
+          capture: the capture's own joints in the SAME court metres as J (index.html captureJoints, helper space) or null — PM.17b: passed to
+          segmentsInDrawOrder as opts.capture (the PM.11 tie-break) and exempts its decided pairs from the hold } */
+  const TB = { capture: null };                          // PM.17b: one preallocated opts object for segmentsInDrawOrder (no per-frame literal)
   function order(J, camera, radii, o = {}) {
     const BS = root.BodySkeleton || (typeof require === "function" ? require("../body/skeleton.js") : null);
-    const res = BS.segmentsInDrawOrder(J, camera, radii);
+    const cap = o.capture || null;
+    TB.capture = cap;
+    const res = BS.segmentsInDrawOrder(J, camera, radii, cap ? TB : undefined);
+    TB.capture = null;                                   // never keep a frame's capture alive
     const thr = o.thr != null ? o.thr : HYST_M;
     const st = o.player != null ? stateFor(o.player, o.view || "main", o.camKey || "", o.motion) : null;
-    const pairs = hold(st, res.pairs, thr);
+    const pairs = hold(st, res.pairs, thr, cap);
     const held = pairs.filter(p => p.held);
     const items = held.length ? sortBy(res.order, pairs) : res.order;   // nothing held → exactly the skeleton's order
     const names = items.map(x => x.name), raw = res.order.map(x => x.name);

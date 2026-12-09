@@ -92,5 +92,7 @@ test("the game page loads the captured serves", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /src\/serve\/motion\/roster-serves\.js/);
   assert.match(html, /function frameJoints/);
-  assert.match(html, /m\.hand === "L"/);
+  // HQ-20261207-001.PM.17b (Kyle's ruling A): the clip's hand tag is read once, by the helper's mirror decision (CaptureCourt.mirrorFor);
+  // the racket hand itself comes from HANDEDNESS.lefty(id). Was: /m\.hand === "L"/ (the per-lookup reads the ruling removed).
+  assert.match(html, /CaptureCourt\.mirrorFor\(PLAYERS\[i\]\.id, m\.hand\)/);
 });

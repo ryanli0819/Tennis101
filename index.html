@@ -268,6 +268,9 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/body/segment-ratios.data.js?v=r4"></script>
 <script src="src/body/segment-table.js?v=0.1.0"></script>
 <script src="src/body/joints.js?v=0.14.0"></script>
+<!-- Capture <-> court helper (body-motion-engineer, PM.16/PM.17a): the ONE flip for capture-driven draws. After handedness.js (mirrorFor reads HANDEDNESS),
+     BEFORE skeleton.js (fitWorld accepts only its helper-space W). player-artist HQ-20261207-001.PM.17b -->
+<script src="src/body/capture-court.js?v=0.1.0"></script>
 <script src="src/body/skeleton.js?v=0.16.0"></script>
 <script src="src/body/stroke-chain.js?v=0.4.0"></script>
 <!-- Match sprite on true-scale bones (body-motion-engineer, HQ-20261207-001.PM.6): drawPlayer's hip, knee, ankle, toe, shoulder, elbow, wrist, hand and head from StrokeChain.bodyOf(id) x H, IK, no fallback body -->
@@ -275,7 +278,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <!-- Racket targets in the pro's own reach (racket-coach, HQ-20261207-001.PM.10 r1): racketPose's guard, RacketReach.fit (translation only) on the rig's lean- and turn-aware shoulders (spriteShoulders), bodyOf(id) x H; racketPose throws without it -->
 <script src="src/racket/reach.js?v=0.4.0"></script>
 <!-- Per-segment paint order + near-tie hysteresis (player-artist, HQ-20261117-002.PM.1). HOOK, pinned: SegmentPaint.API === 1 (window.SegmentPaint, v0.14.0-paint.1); drawCapturedFigure uses it only for players with a skeleton and falls back to the old figure without it. -->
-<script src="src/players/segment-paint.js?v=0.14.0"></script>
+<script src="src/players/segment-paint.js?v=0.15.0"></script>
 <!-- Touch gestures: double-tap = split step, flick down = slide, flick sideways = slice (Controls Designer, HQ-20261118-002.GP.1) -->
 <script src="src/controls/gestures.js?v=0.16.0"></script>
 <!-- Shot-route pick state (Controls Designer, HQ-20261129-003.GP.1): window, default, cycle; the input and cue are wired below -->
@@ -733,6 +736,7 @@ function drawStandShade(lim) {                           // lim: clamp to a cour
 function drawShadows() {
   const L = LIGHT();
   for (const i of [0, 1]) {
+    if (pos[i].motion && pos[i].motion.invalid) continue;   // HQ-20261207-001.PM.17b (f): a voided capture frame casts nothing (no partial figure)
     if (pos[i].motion && pos[i].motion.world) {           // captured serve: every bone casts its own shadow
       const W = pos[i].motion.world, BONES = [["leftAnkle", "leftKnee"], ["leftKnee", "leftHip"], ["rightAnkle", "rightKnee"], ["rightKnee", "rightHip"],
         ["leftHip", "rightHip"], ["root", "neck"], ["leftShoulder", "rightShoulder"], ["leftShoulder", "leftElbow"], ["leftElbow", "leftWrist"],
@@ -951,14 +955,15 @@ function drawCapturedFigure(i, p, W) {
   const SKP = W._skeleton && window.SegmentPaint && SegmentPaint.API === 1 && window.BodySkeleton ? BodySkeleton.fitSkeletonOf(P.id) : null;
   if (SKP) {
     const A3 = v => [v.x, v.y, v.z];
-    /* THORAX FACING from the skeleton's own left/right: fitWorld solves in the player's anatomical frame and re-applies the
-       game's mirror sign (flipAt), so his forward in court metres is sign(flip) × (up × (rightShoulder − leftShoulder)).
-       The nose offset (used by the figure below) is only a few cm when he looks up and flips sign frame to frame. */
-    const flipS = p.motion && p.motion.m && typeof window.flipAt === "function" ? (Math.sign(flipAt(i, p.motion, p.motion.t)) || 1) : 1;
+    /* THORAX FACING from the skeleton's own left/right. The nose offset (used by the figure below) is only a few cm when he looks up
+       and flips sign frame to frame. */
+    /* HQ-20261207-001.PM.17b: W is HELPER SPACE (CaptureCourt): its one flip is already in it and its names are his own anatomy, so his forward
+       is up x (rightShoulder - leftShoulder) with no sign; flipAt is never read back here (it would throw DOUBLE_FLIP). flipS stays 1 for the read-out. */
+    const flipS = 1;
     if (LS && RS) { const dx = RS.x - LS.x, dy = RS.y - LS.y, l = Math.hypot(dx, dy); if (l > 0.02 * Hm) { fx = -dy / l * flipS; fy = dx / l * flipS; } }
     const camera = { project: a => { const r = proj(a[0], a[1], a[2]); return { x: r.x, y: r.y, depth: r.d != null ? r.d : F / r.s, s: r.s }; } };
     const J = {}; for (const n in W) { const v = W[n]; if (v && typeof v.x === "number" && typeof v.z === "number") J[n] = A3(v); }
-    const hitSide = (p.motion && p.motion.m && p.motion.m.hand === "L") ? "left" : "right";
+    const hitSide = HANDEDNESS.lefty(P.id) ? "left" : "right";   // PM.17b: his SOURCED racket hand (helper-space names are his own anatomy), never the clip's tag
     const shortsC = P.shorts || "#1f2024", shoeC = P.shoes || "#f2f2f2";
     const paint = {}, done = new Set();
     /* crease on the concave side of a hinge (A–B–C, B = knee or elbow), only once it is clearly bent (GAME-DESIGN 35°) */
@@ -1160,7 +1165,7 @@ function drawCapturedFigure(i, p, W) {
     if (rk) extras.push({ name: "racket", anchor: hitSide + "Hand", skip: [hitSide + "Forearm"],
       samples: [0.12, 0.22, 0.32, 0.42, 0.52, 0.62].map(t => ({ p: A3(add3(rk.r, mul3(rk.u, t))), r: t < 0.36 ? 0.025 : RACKET.headW / 2 })) });
     const view = SegmentPaint.viewOverride || (b === ictx ? "inset" : "main");
-    const o = SegmentPaint.order(J, camera, SKP.radiiM, { player: i, view, camKey: view === "main" ? camMode : view, motion: p.motion, extras });
+    const o = SegmentPaint.order(J, camera, SKP.radiiM, { player: i, view, camKey: view === "main" ? camMode : view, motion: p.motion, extras, capture: captureJoints(i, p.motion) });   // PM.17b: PM.11 tie-break on the real capture, court metres
     for (const n of o.names) { const f = paint[n]; if (f) f(); done.add(n); }
     return;
   }
@@ -1214,7 +1219,7 @@ function drawCapturedFigure(i, p, W) {
     if (W[s + "Hand"] && Wr) capsule(Wr, W[s + "Hand"], skin, 0.026 * Hm, 0.020 * Hm);
   }
   // racket: a real 3D racket continuing the hitting forearm (right for a right-hander, left for Shelton, Nadal, Tien)
-  const hitArm = (p.motion && p.motion.m && p.motion.m.hand === "L") ? "left" : "right";
+  const hitArm = HANDEDNESS.lefty(P.id) ? "left" : "right";   // PM.17b: HANDEDNESS, helper-space names
   if (W[hitArm + "Elbow"] && W[hitArm + "Wrist"]) {
     const e = W[hitArm + "Elbow"], r = W[hitArm + "Wrist"], u = V3.norm({ x: r.x - e.x, y: r.y - e.y, z: r.z - e.z });
     const n = V3.norm({ x: 0, y: u.z, z: -u.y });          // face square to the forearm, toward the net
@@ -1626,7 +1631,7 @@ function contactETA(sh, i) {
 }
 function strokeFK(i, p) {
   const SC = window.StrokeChain; if (!SC) return null;
-  if ((rally && rally.serve) || p.hitServe || (p.motion && p.motion.world)) { p.sc = null; return null; }
+  if ((rally && rally.serve) || p.hitServe || (p.motion && (p.motion.world || p.motion.invalid))) { p.sc = null; return null; }
   const P = PLAYERS[i], R = P.side === "near" ? 1 : -1, RH = R * handSign(P), sh = rally && rally.shot;   // no rally (point over): fade out below
   let sc = p.sc, tau = null, kind = null, zc = 1;
   const tt = clock - (p.hitT ?? -9);
@@ -1752,6 +1757,7 @@ function drawSignature(P, near, H) {
 }
 
 function drawPlayer(i, pos, swing) {
+  if (pos.motion && pos.motion.invalid) return;           // HQ-20261207-001.PM.17b (f): packFrame threw for this frame: the WHOLE figure is void (no partial draw, no fallback sprite)
   if (pos.motion && pos.motion.world) return drawCapturedFigure(i, pos, pos.motion.world);
   const P = PLAYERS[i], near = P.side === "near", R = near ? 1 : -1, RH = R * handSign(P);   // RH: screen side of his racket arm
   const g = proj(pos.x, pos.y), s = g.s;
@@ -2351,6 +2357,92 @@ function groundLift(m) {
 const HEIGHT_CONTRAST = 2.0;
 const visHeight = P => 1.88 + (P.heightM - 1.88) * HEIGHT_CONTRAST;
 const buildWidth = P => clamp(Math.pow((P.weightKg || 80) / (P.heightM * P.heightM) / 22.5, 0.8), 0.86, 1.12);
+/* ===== HQ-20261207-001.PM.17b (player-artist) — THE CAPTURE DRAW GOES THROUGH THE HELPER (Kyle's ruling A) =====
+   W of a captured serve = CaptureCourt.packFrame(the clip's REAL frame index) -> the PORTED poseToWorld rules -> toCourt -> courtJoints.
+   - ONE flip: toCourt (the court end's turn and, for a clip of the other hand, x -> -x with L/R swapped; mirrorFor reads HANDEDNESS).
+     Every name lookup after it is his own anatomy (racket side = HANDEDNESS.lefty(id)); flipAt is never applied (guardFlip throws).
+   - PORTED RULES, bit for bit equal to poseToWorld on an unmirrored clip (parity tests in tests/capture-draw.test.mjs):
+     (1) body scale and ground lift in capture space: x * sc, (up + lift) * sc, depth * sc (sc = bodyScale unless SCALE_KEEP, lift = groundLift);
+     (2) DEPTH ONLY WHEN m.measuredDepth (otherwise the capture's depth is 0 and sideOn supplies the side-on depth);
+     (3) Z >= 0 CLAMP after toCourt; (4) KNEES FORWARD on flat clips (|knee depth - mid hip/ankle depth| x H toward the net, on HIS knee).
+   - FRAME INDEX of a blend: motionPose(m, t) is a Catmull-Rom blend of frames k-1 and k (u in 0..1); its index is the NEAREST captured
+     frame, k-1 for u < 0.5 and k for u >= 0.5 (motionFrameIndex). packFrame names it when a joint is missing.
+   - BUFFERS: per player three preallocated targets (W = the drawn frame, C = the toss solve, J = the jump reach), each with its own capture
+     and court Float64Arrays (never aliased) and its own transform (setTransform ONCE per draw). The joint objects are refilled each frame.
+   - A W is fitted at most once per fill (fitCapture throws REFIT), only for the player, court end and position it was built for (WRONG_SIDE /
+     WRONG_POSITION), and only while valid. A copy of W is not helper space (fitWorld throws NOT_HELPER_SPACE): rebuild it with captureWorld.
+   - A packFrame throw (MISSING_JOINT) voids the WHOLE frame: the target is marked invalid before packing, mo.world = null, mo.invalid set,
+     drawPlayer / shadows draw nothing of him that frame (no partial figure, no fallback sprite). */
+const CAP_SLOTS = [], CAP_META = new WeakMap();
+const CAP_KNEES = [["leftKnee", "leftHip", "leftAnkle"], ["rightKnee", "rightHip", "rightAnkle"]];
+function capTarget() {
+  const CC = CaptureCourt;
+  return { obj: {}, cap: new Float64Array(CC.LEN), court: new Float64Array(CC.LEN), T: CC.makeTransform(),
+           meta: { id: null, side: null, x: 0, y: 0, mirror: false, frame: -1, t: 0, valid: false, fitted: false } };
+}
+function capSlot(i) {
+  let s = CAP_SLOTS[i];
+  if (!s) { s = CAP_SLOTS[i] = { W: capTarget(), C: capTarget(), J: capTarget(), capJ: {}, trUp: 0, trFwd: 0 };
+    for (const n of CaptureCourt.JOINT_NAMES) s.capJ[n] = [0, 0, 0]; }
+  return s;
+}
+function clipMirror(i, m) { return CaptureCourt.mirrorFor(PLAYERS[i].id, m.hand); }   // the helper's ONE mirror decision (clip tag vs HANDEDNESS)
+function motionFrameIndex(m, t) {                       // same bracket search as motionPose: nearest captured frame of the blend
+  const fr = m.frames;
+  let k = 1;
+  while (k < fr.length - 1 && fr[k].t < t) k++;
+  const a = fr[k - 1], c = fr[k], u = Math.max(0, Math.min(1, (t - a.t) / ((c.t - a.t) || 1)));
+  return u < 0.5 ? k - 1 : k;
+}
+function captureWorld(i, p, m, t, tg) {
+  const CC = CaptureCourt, P = PLAYERS[i], meta = tg.meta, cap = tg.cap, ct = tg.court, W = tg.obj, T = tg.T;
+  meta.valid = false;                                   // void first: a throw below leaves no usable W behind
+  const h = visHeight(P), fwd = P.side === "near" ? 1 : -1, fi = motionFrameIndex(m, t), pose = motionPose(m, t);
+  const depth = !!m.measuredDepth, lift = groundLift(m), sc = !SCALE_KEEP[P.id] ? bodyScale(m) : 1;
+  CC.packFrame(pose, 1, cap, fi);                       // throws MISSING_JOINT (named, with the frame index): the whole frame is void
+  for (let o = 0; o < CC.LEN; o += 3) { cap[o] = cap[o] * sc; cap[o + 1] = (cap[o + 1] + lift) * sc; cap[o + 2] = depth ? cap[o + 2] * sc : 0; }
+  CC.transformFor(T, P.id, P.side, m.hand, p.x, p.y, h, 0);   // the ONE setTransform of this draw
+  CC.toCourt(cap, T, ct);
+  for (let o = 2; o < CC.LEN; o += 3) ct[o] = Math.max(0, ct[o]);   // feet on the court (z >= 0)
+  if (!depth) for (const [kn, hp, an] of CAP_KNEES) {   // knees forward, on HIS knee (the mirror swaps the name)
+    const K = pose[kn], Hp = pose[hp], A = pose[an];
+    if (K && Hp && A && K.length > 2 && Hp.length > 2 && A.length > 2) { const j = T.mirror ? CC.PARTNER[CC.INDEX[kn]] : CC.INDEX[kn];
+      ct[3 * j + 1] += Math.abs(K[2] - (Hp[2] + A[2]) / 2) * h * fwd; }
+  }
+  for (const n in W) if (!(n in CC.INDEX)) W[n] = undefined;   // last frame's extras (_pelvis, _look, a bounce hand ...) never leak into this one
+  CC.courtJoints(ct, W, fi, P.id);                     // AMEND 4:03 PM: the roster id, always (r2: required, non-empty; BAD_ID otherwise)
+  meta.id = P.id; meta.side = P.side; meta.x = p.x; meta.y = p.y; meta.mirror = T.mirror; meta.frame = fi; meta.t = t; meta.fitted = false; meta.valid = true;
+  if (!CAP_META.has(W)) CAP_META.set(W, meta);
+  return W;
+}
+function fitCapture(i, W, mo, o) {                      // the only way index.html calls BodySkeleton.fitWorld
+  if (!window.BodySkeleton) return null;
+  const CC = CaptureCourt, P = PLAYERS[i], meta = CAP_META.get(W), p = pos[i];
+  if (!meta || !CC.isCourtJoints(W) || !meta.valid) throw new CC.CaptureCourtError("NOT_HELPER_SPACE", "fitCapture: W was not built by captureWorld this frame: player " + P.id);
+  if (meta.fitted) throw new CC.CaptureCourtError("REFIT", "fitCapture: this W is already fitted; refill it with captureWorld first: player " + P.id + ", frame " + meta.frame);
+  if (meta.id !== P.id || meta.side !== P.side) throw new CC.CaptureCourtError("WRONG_SIDE", "fitCapture: W was built for " + meta.id + " at the " + meta.side + " end, drawn for " + P.id + " at the " + P.side + " end");
+  if (meta.x !== p.x || meta.y !== p.y) throw new CC.CaptureCourtError("WRONG_POSITION", "fitCapture: W was built at another court position: player " + P.id);
+  meta.fitted = true;
+  return BodySkeleton.fitWorld(i, P, p, W, mo, o);
+}
+/* the PM.11 tie-break's capture: the helper's court joints of THIS frame's drawn W, before the game's steps, moved by the same jump/travel;
+   only for a clip with measured depth (a flat clip has no depth opinion: its capture depth is 0 by rule (2)). Preallocated arrays, court metres. */
+function captureJoints(i, mo) {
+  const s = CAP_SLOTS[i]; if (!s || !mo || !mo.m || !mo.m.measuredDepth || mo.invalid || mo.world !== s.W.obj || !s.W.meta.valid) return null;
+  const ct = s.W.court, dir = PLAYERS[i].side === "near" ? 1 : -1, N = CaptureCourt.JOINT_NAMES;
+  for (let j = 0; j < N.length; j++) { const v = s.capJ[N[j]]; v[0] = ct[3 * j]; v[1] = ct[3 * j + 1] + s.trFwd * dir; v[2] = ct[3 * j + 2] + s.trUp; }
+  return s.capJ;
+}
+/* the clip's head turn and muscle groups are capture data too: on a mirrored clip (the helper's mirror, meta.mirror) the head's yaw and roll
+   change sign (x -> -x) and a muscle group's left/right swaps, exactly like the joints. No mirror: the same objects, untouched. */
+function capHead(h, mir) { if (h && mir) { h.yaw = -h.yaw; h.roll = -h.roll; } return h; }
+function capAct(a, mir) {
+  if (!mir) return a;
+  const o = {}; for (const k in a) o[k.endsWith("_left") ? k.slice(0, -5) + "_right" : k.endsWith("_right") ? k.slice(0, -6) + "_left" : k] = a[k];
+  return o;
+}
+/* poseToWorld: the game's OLD capture path (flipAt mirror, clip names). Not used to draw a capture any more (PM.17b); kept as the parity
+   reference of the ported rules (tests/capture-draw.test.mjs). On a motion whose world is helper space, its flipAt throws DOUBLE_FLIP. */
 function poseToWorld(i, p, pose, t) {
   const h = visHeight(PLAYERS[i]), right = (PLAYERS[i].side === "near" ? 1 : -1) * (p.motion ? flipAt(i, p.motion, t ?? p.motion.t) : 1), w = {};
   // Measured depth is on for one staged serve (Alcaraz's poetry-in-motion first serve).
@@ -2382,18 +2474,19 @@ function poseToWorld(i, p, pose, t) {
    right-handed, so on both the deuce and the ad side the racket stays in the right hand and the body stays side-on
    the same way (left shoulder to the net); only the head turns to the box he serves to (CEO order, Nov 11: mirroring
    put the racket in the left hand on the ad side). Only a clip stored mirrored is turned back (motionHand). */
-function motionFacing(m) {
-  if (m.facing == null) {
-    const E = m.events, a = E.routine ?? (E.start ?? 0) - 0.3, z = E.tossRelease;
-    const tw = m.hand === "L" ? "rightWrist" : "leftWrist";   // the tossing hand
+function motionFacing(i, m) {
+  /* HQ-20261207-001.PM.17b: in HIS OWN anatomy (helper space): his tossing wrist from HANDEDNESS, the clip read through the helper's ONE
+     mirror (CaptureCourt.mirrorFor), so the sign already includes a mirrored clip and nobody multiplies it by flipAt again. Cached per clip and mirror. */
+  const mir = clipMirror(i, m), key = mir ? "_facingMirrored" : "_facing";
+  if (m[key] == null) {
+    const CC = CaptureCourt, E = m.events, a = E.routine ?? (E.start ?? 0) - 0.3, z = E.tossRelease;
+    const tw = 3 * CC.INDEX[HANDEDNESS.lefty(PLAYERS[i].id) ? "rightWrist" : "leftWrist"], rt = 3 * CC.INDEX.root;   // his tossing hand
+    const T = CC.setTransform(CC.makeTransform(), 0, 0, 0, 1, mir), cap = new Float64Array(CC.LEN), out = new Float64Array(CC.LEN);   // once per clip (cached)
     let sum = 0;
-    for (const f of m.frames) {
-      const J = frameJoints(f), w = jointVec(J[tw]), r = jointVec(J.root);
-      if (f.t >= a && f.t <= z && w && r) sum += w[0] - r[0];
-    }
-    m.facing = sum < 0 ? -1 : 1;
+    m.frames.forEach((f, k) => { if (f.t >= a && f.t <= z) { CC.packFrame(frameJoints(f), 1, cap, k); CC.toCourt(cap, T, out); sum += out[tw] - out[rt]; } });
+    m[key] = sum < 0 ? -1 : 1;
   }
-  return m.facing;
+  return m[key];
 }
 /* HANDEDNESS (root cause of "Sinner serves left-handed", fixed HQ-20261116-001). The captured serves are recorded
    from BEHIND the server with x + = the player's own right. poseToWorld() turns that body round for the far end by
@@ -2411,6 +2504,7 @@ function serveFlip(i, m) {
   return motionHand === playerHand ? 1 : -1;
 }
 function flipAt(i, mo, t) {
+  CaptureCourt.guardFlip(mo && mo.world, PLAYERS[i].id);   // PM.17b: never on helper-space joints (DOUBLE_FLIP; the helper is the single flip)
   return mo.flip;                                        // constant: the court side is poseToWorld's job, not this one's
 }
 window.flipAt = flipAt;
@@ -2432,7 +2526,7 @@ function sideOn(i, W, m, t) {
   const k = t < E.trophy ? 1 : t < E.contact ? 1 - ease((t - E.trophy) / (E.contact - E.trophy)) : -0.45 * ease((t - E.contact) / ((E.finish - E.contact) || 1));
   const D = 0.12 * H * k * fwd;                          // half the depth between the lead and the racket side
   const lead = { Shoulder: 1, Elbow: 1.15, Wrist: 1.35, Hip: 0.75, Knee: 0.95, Ankle: 1.15 }, back = { Shoulder: 1, Elbow: 1, Wrist: 0.9, Hip: 0.75, Knee: 0.8, Ankle: 0.9 };
-  const tossSide = m.hand === "L" ? "right" : "left", hitSide = m.hand === "L" ? "left" : "right";   // lefties toss with the right hand
+  const lefty = HANDEDNESS.lefty(PLAYERS[i].id), tossSide = lefty ? "right" : "left", hitSide = lefty ? "left" : "right";   // lefties toss with the right hand (PM.17b: HANDEDNESS)
   for (const n in lead) { if (W[tossSide + n]) W[tossSide + n].y += D * lead[n]; if (W[hitSide + n]) W[hitSide + n].y -= D * back[n]; }
   const box = serviceBox(i), dx = box.mid - pos[i].x;
   const across = clamp(dx / 2.6, -1, 1);                 // exaggerated so it reads in pixels
@@ -2475,8 +2569,7 @@ function anatomize(i, W, t) {
   const ls = W.leftShoulder, rs = W.rightShoulder;
   if (ls && rs) {
     const own = P.side === "near" ? 1 : -1, mo = pos[i].motion;
-    const fl = mo ? Math.sign(flipAt(i, mo, t ?? mo.t)) || 1 : 1;
-    const want = own * fl;                                                  // court-x sign of "his right" as drawn now
+    const want = own;                                                       // court-x sign of "his right" (PM.17b: helper space, his own right; no flipAt read-back)
     const sw = B.shoulderJointW || 0.21 * H, dz = rs.z - ls.z;
     const mx = (ls.x + rs.x) / 2, my = (ls.y + rs.y) / 2;
     let hx = Math.max(Math.abs(rs.x - ls.x), 0.02 * H) * want, hy = rs.y - ls.y;   // horizontal part, hitting side out
@@ -2507,9 +2600,9 @@ const SERVE_REACH_M = 3.15, SERVE_JUMP_MIN = 0.04, SERVE_JUMP_MAX = 0.42, ARM_UP
    his real size: shoulder height + arm + racket. GAME-DESIGN directions. */
 function straightArm(i, W, m, t) {
   const dt = Math.abs(t - m.events.contact); if (dt >= 0.14) return;
-  const u0 = dt / 0.14, w = 1 - u0 * u0 * (3 - 2 * u0), hit = m.hand === "L" ? "left" : "right";
+  const lefty = HANDEDNESS.lefty(PLAYERS[i].id), u0 = dt / 0.14, w = 1 - u0 * u0 * (3 - 2 * u0), hit = lefty ? "left" : "right";   // PM.17b: HANDEDNESS
   const Sh = W[hit + "Shoulder"], El = W[hit + "Elbow"], Wr = W[hit + "Wrist"]; if (!Sh || !El || !Wr) return;
-  const near = PLAYERS[i].side === "near" ? 1 : -1, out = near * (m.hand === "L" ? -1 : 1);
+  const near = PLAYERS[i].side === "near" ? 1 : -1, out = near * (lefty ? -1 : 1);
   const up = V3.norm({ x: 0.12 * out, y: 0.14 * near, z: 1 });
   const turn = (a, b) => { const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) || 1, d = { x: (b.x - a.x) / L, y: (b.y - a.y) / L, z: (b.z - a.z) / L };
     const n = V3.norm({ x: d.x + (up.x - d.x) * w, y: d.y + (up.y - d.y) * w, z: d.z + (up.z - d.z) * w }); return { L, n }; };
@@ -2522,8 +2615,8 @@ function straightArm(i, W, m, t) {
 }
 function serveJump(i, m) {
   if (m._jump && m._jump.i === PLAYERS[i].id) return m._jump;
-  const E = m.events, hit = m.hand === "L" ? "left" : "right";
-  const C = poseToWorld(i, { x: 0, y: 0, motion: { m, t: E.contact, flip: 1 } }, motionPose(m, E.contact), E.contact);
+  const E = m.events, hit = HANDEDNESS.lefty(PLAYERS[i].id) ? "left" : "right";   // PM.17b: HANDEDNESS, helper space (z only: mirror-invariant)
+  const C = captureWorld(i, { x: 0, y: 0 }, m, E.contact, capSlot(i).J);
   straightArm(i, C, m, E.contact);
   const reach = (C[hit + "Wrist"] ? C[hit + "Wrist"].z : PLAYERS[i].heightM) + RACKET_M * 0.9;   // this clip's reach (reported)
   const bodyReach = ARM_UP_REACH * PLAYERS[i].heightM + RACKET_M * 0.9;   // his size decides the jump, not the clip's crouch
@@ -2552,7 +2645,7 @@ function serveKindReach(i, W, m, t, kind) {
   const T = TOSS_BY_KIND[kind]; if (!T) return;
   const w = tossWeight(m, t); if (!w) return;
   const near = PLAYERS[i].side === "near" ? 1 : -1, hs = handSign(PLAYERS[i]);   // his right is +x near, −x far; racket side = his right for a right-hander
-  const hit = m.hand === "L" ? "left" : "right", dx = T.lat * hs * near * w, dy = T.fwd * near * w, back = -T.arch * near * w;
+  const hit = HANDEDNESS.lefty(PLAYERS[i].id) ? "left" : "right", dx = T.lat * hs * near * w, dy = T.fwd * near * w, back = -T.arch * near * w;   // PM.17b: HANDEDNESS
   const move = (n, k, kb = 0) => { const v = W[n]; if (v) { v.x += dx * k; v.y += dy * k + back * kb; } };
   for (const n of ["Wrist", "Hand", "Index"]) move(hit + n, 1);
   move(hit + "Elbow", 0.6); move(hit + "Shoulder", 0.2, 0.6);
@@ -2571,7 +2664,7 @@ function applyTravel(i, W, m, t) {
 const SERVE_PROFILE = { shelton: 1 };                    // 1 = hold the profile fully (0…1 blends with the clip's own turn)
 function profileTurn(i, W, m) {
   const amt = SERVE_PROFILE[PLAYERS[i].id]; if (!amt) return;
-  const toss = m.hand === "L" ? "right" : "left", hit = m.hand === "L" ? "left" : "right";
+  const lefty = HANDEDNESS.lefty(PLAYERS[i].id), toss = lefty ? "right" : "left", hit = lefty ? "left" : "right";   // PM.17b: HANDEDNESS
   const tS = W[toss + "Shoulder"], hS = W[hit + "Shoulder"], tH = W[toss + "Hip"], hH = W[hit + "Hip"]; if (!tS || !hS || !tH || !hH) return;
   // the body's own lead line this frame (shoulders, plus the hips at half weight) and the line to the net
   const vx = (tS.x - hS.x) + 0.5 * (tH.x - hH.x), vy = (tS.y - hS.y) + 0.5 * (tH.y - hH.y);
@@ -2582,7 +2675,7 @@ function profileTurn(i, W, m) {
   for (const n in W) { const v = W[n]; if (!v || n[0] === "_" || typeof v.x !== "number" || typeof v.y !== "number") continue;
     const dx = v.x - cx, dy = v.y - cy; v.x = cx + dx * ca - dy * sa; v.y = cy + dx * sa + dy * ca; }
   if (W._pelvis) { const { dx, dy } = W._pelvis; W._pelvis.dx = dx * ca - dy * sa; W._pelvis.dy = dx * sa + dy * ca; }
-  W._profile = m.hand === "L" ? -1 : 1;                   // the painter faces him toward the sideline (chest to his hitting side)
+  W._profile = lefty ? -1 : 1;                            // the painter faces him toward the sideline (chest to his hitting side)
 }
 /* PRE-SERVE ROUTINE (Ryan, Nov 29: "make sure that we show the bounces of the ball before they serve"; Nadal's gestures).
    Each pro bounces his own number of times, one bounce every BOUNCE_S, before the clip's motion starts; Nadal first
@@ -2641,15 +2734,17 @@ function borrowBounce(i, W, m, mo, b0, bEnd, toss) {
   let k = 1; while (k < fr.length - 1 && fr[k].t < u) k++;
   const a = fr[k - 1], c = fr[k], v = clamp((u - a.t) / ((c.t - a.t) || 1), 0, 1);
   const J = n => { const p0 = a.j[n], p1 = c.j[n] || p0; return p0 && [p0[0] + (p1[0] - p0[0]) * v, p0[1] + (p1[1] - p0[1]) * v]; };
-  const lefty = m.hand === "L", H = visHeight(PLAYERS[i]), fwdY = -sideSign(i);
+  // PM.17b: the donor's mirror is the HELPER's decision (CaptureCourt.mirrorFor: donor hand vs his SOURCED hand) and its partner table; no third mirror
+  const CC = CaptureCourt, mir = CC.mirrorFor(PLAYERS[i].id, BR.hand), H = visHeight(PLAYERS[i]), fwdY = -sideSign(i);
+  const dn = n => (mir ? CC.JOINT_NAMES[CC.PARTNER[CC.INDEX[n]]] : n);
   // his own body frame: R = his shoulder line (toward his right), F = facing the net, up
   let Rx = W.rightShoulder.x - W.leftShoulder.x, Ry = W.rightShoulder.y - W.leftShoulder.y; const rl = Math.hypot(Rx, Ry) || 1; Rx /= rl; Ry /= rl;
   let Fx = -Ry, Fy = Rx; if (Fy * fwdY < 0) { Fx = -Fx; Fy = -Fy; }
   for (const side of ["left", "right"]) {                      // donor arm (right-handed) → his arm (mirrored for a lefty)
-    const ds = lefty ? (side === "left" ? "right" : "left") : side, Sd = J(ds + "Shoulder"); if (!Sd) continue;
-    const S0 = W[side + "Shoulder"], isToss = side === toss, xs = lefty ? -1 : 1;
+    const Sd = J(dn(side + "Shoulder")); if (!Sd) continue;
+    const S0 = W[side + "Shoulder"], isToss = side === toss, xs = mir ? -1 : 1;
     for (const part of ["Elbow", "Wrist"]) {
-      const Pd = J(ds + part), Wp = W[side + part]; if (!Pd || !Wp) continue;
+      const Pd = J(dn(side + part)), Wp = W[side + part]; if (!Pd || !Wp) continue;
       const rx = (Pd[0] - Sd[0]) * xs, ry = Pd[1] - Sd[1];
       const dep = isToss ? (part === "Wrist" ? 0.17 : 0.09) : (part === "Wrist" ? 0.05 : 0.02);
       const T = { x: S0.x + (Rx * rx + Fx * dep) * H, y: S0.y + (Ry * rx + Fy * dep) * H, z: S0.z + ry * H };
@@ -2663,12 +2758,22 @@ function borrowBounce(i, W, m, mo, b0, bEnd, toss) {
 function stepMotion(i, dt) {
   const mo = pos[i].motion, m = mo.m, E = m.events, bouncesEnd = E.set ?? E.start;
   const b0 = mo.b0 ?? mo.t0, nB = mo.nb ?? ROUTINE.bounces;     // bouncing starts after any ritual
-  const toss = m.hand === "L" ? "right" : "left", hit = m.hand === "L" ? "left" : "right";   // lefties toss right, hit left
+  const lefty = HANDEDNESS.lefty(PLAYERS[i].id), toss = lefty ? "right" : "left", hit = lefty ? "left" : "right";   // lefties toss right, hit left (PM.17b: HANDEDNESS, helper-space names)
   mo.t += dt;
-  const W = mo.world = poseToWorld(i, pos[i], motionPose(m, mo.t));
-  applyTravel(i, W, m, mo.t);                             // the jump to the hitting point (and Sinner's step into the court)
-  W._act = motionAct(m, mo.t);                            // how hard each muscle group works now (frames' "act", if any)
-  W._head = headAt(m, mo.t);                              // which way his head points, from the clip
+  const slot = capSlot(i);
+  let W;
+  try { W = mo.world = captureWorld(i, pos[i], m, mo.t, slot.W); mo.invalid = null; }
+  catch (e) {                                            // PM.17b (f): a missing joint voids the whole frame; anything else is a real error
+    if (!(e instanceof CaptureCourt.CaptureCourtError) || e.code !== "MISSING_JOINT") throw e;
+    mo.world = null; mo.invalid = { t: mo.t, frame: motionFrameIndex(m, mo.t), message: e.message };
+    if (!m._warned) { m._warned = true; console.error("PM.17b: capture frame voided (not drawn): " + e.message); }
+    const J = m._jump; if (J && J.i === PLAYERS[i].id && mo.t >= J.end) pos[i].motion = null;   // still lands on time
+    return;
+  }
+  const tr = applyTravel(i, W, m, mo.t);                  // the jump to the hitting point (and Sinner's step into the court)
+  slot.trUp = tr.up; slot.trFwd = tr.fwd;                 // the tie-break's capture moves with him
+  W._act = capAct(motionAct(m, mo.t), slot.W.meta.mirror);   // how hard each muscle group works now (frames' "act", if any); PM.17b: his own sides
+  W._head = capHead(headAt(m, mo.t), slot.W.meta.mirror);     // which way his head points, from the clip; PM.17b: through the helper's mirror
   const sv = rally && rally.serve;
   sideOn(i, W, m, mo.t);
   anatomize(i, W);
@@ -2691,7 +2796,7 @@ function stepMotion(i, dt) {
     if (W[toss + "Elbow"]) W[toss + "Elbow"].z -= (lean + push * 0.5 * wgt) * H;
     if (W[toss + "Wrist"]) W[toss + "Wrist"].z -= (lean + push * wgt) * H;
     if (W[toss + "Wrist"]) {                             // WRIST: the hand snaps down to push the ball, then cocks back up to catch it
-      const out = (PLAYERS[i].side === "near" ? 1 : -1) * flipAt(i, mo, mo.t) * motionFacing(m);   // the hand points out in front of him
+      const out = (PLAYERS[i].side === "near" ? 1 : -1) * motionFacing(i, m);   // the hand points out in front of him (PM.17b: helper-space facing, no flipAt)
       const a = (0.25 + 1.0 * bump(0.05, 0.07) - 0.35 * bump(0.93, 0.06)) * wgt, L = 0.085 * H;   // 0 = flat, + = palm down
       W[toss + "Hand"] = { x: W[toss + "Wrist"].x + out * Math.cos(a) * L, y: W[toss + "Wrist"].y, z: W[toss + "Wrist"].z - Math.sin(a) * L };
     }
@@ -2699,7 +2804,7 @@ function stepMotion(i, dt) {
   }
   // BODY SKELETON (HQ-20261117-002): refit the displayed joints onto the player's fixed-length skeleton (bones keep their
   // length, joints stay in SOURCED limits). Guarded: only players with a skeleton (Alcaraz, Sinner), only once limits load.
-  if (window.BodySkeleton) BodySkeleton.fitWorld(i, PLAYERS[i], pos[i], W, mo, { H: visHeight(PLAYERS[i]) });   // HQ-20261207-001.PM.6: the drawn height, every pro
+  fitCapture(i, W, mo, { H: visHeight(PLAYERS[i]) });   // HQ-20261207-001.PM.6: the drawn height, every pro; PM.17b: helper-space W only
   if (sv) {
     if (mo.t < b0) {                                     // during the ritual the ball waits in the racket hand
       const h = W[hit + "Hand"] || W[hit + "Wrist"]; Object.assign(ball, { x: h.x, y: h.y + 0.04, z: h.z });
@@ -2710,11 +2815,11 @@ function stepMotion(i, dt) {
       Object.assign(ball, W[toss + "Wrist"]);            // ball in the tossing hand
     } else {
       if (!sv.release) {                                 // solve the toss once: release point → contact point
-        const C = poseToWorld(i, pos[i], motionPose(m, E.contact), E.contact);
+        const C = captureWorld(i, pos[i], m, E.contact, slot.C);   // PM.17b: helper space (its own buffers and transform)
         applyTravel(i, C, m, E.contact);
         anatomize(i, C, E.contact);                      // aim the toss at the corrected racket hand
         serveKindReach(i, C, m, E.contact, mo.kind);     // ... moved to this serve type's contact spot
-        if (window.BodySkeleton) BodySkeleton.fitWorld(i, PLAYERS[i], pos[i], C, mo, { t: E.contact, stateless: true, H: visHeight(PLAYERS[i]) });   // same skeleton as drawn
+        fitCapture(i, C, mo, { t: E.contact, stateless: true, H: visHeight(PLAYERS[i]) });   // same skeleton as drawn
         const T = Math.max(0.2, E.contact - E.tossRelease);
         sv.release = { ...W[toss + "Wrist"] };
         sv.hit = { x: C[hit + "Wrist"].x, z: C[hit + "Wrist"].z + RACKET_M * 0.9 };
