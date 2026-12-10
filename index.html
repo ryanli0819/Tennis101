@@ -259,6 +259,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <!-- Skill points (Skills Coach) and Sinner's real serve, captured from video (Serve Analyst) -->
 <script src="src/skills/player-skills.js?v=0.1.0"></script>
 <script src="src/skills/skills.js?v=0.12.0"></script>
+<script src="src/skills/power-shots.js?v=0.1.0"></script>
 <script src="src/skills/split-step.js?v=0.11.0"></script>
 <script src="src/animation/run-cycle.js?v=0.13.2"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
@@ -1627,7 +1628,7 @@ function strokeKind(i, p, fh, slice, lob, smash, style) {
    first moment the hit rule would fire from where he stands (in reach after the bounce, at the ideal point or passing),
    or the usual estimate if it never comes in reach. Used only to time the swing (no effect on the ball). */
 function contactETA(sh, i) {
-  const r = pos[i], reach = BODY[i].reach * (sh.isServe ? 1.15 : 1), dt = 1 / 60, pace = SURF().bounce;
+  const r = pos[i], reach = BODY[i].reach * (sh.isServe ? 1.15 : 1) + stretchOf(r), dt = 1 / 60, pace = SURF().bounce;
   let prevD = Infinity;
   for (let t = Math.max(sh.t, sh.t1); t < sh.t1 + 1.3 * sh.t2; t += dt) {
     const u = (t - sh.t1) / sh.t2;
@@ -1636,6 +1637,36 @@ function contactETA(sh, i) {
     if (u >= 0.3 && d <= reach && (u >= 0.95 || passing)) return t - sh.t;
   }
   return sh.t1 + 0.85 * sh.t2 - sh.t;
+}
+/* POWER DRIVE / FULL STRETCH (Skills Coach, src/skills/power-shots.js; plan docs/plans/POWER-LOB-STRETCH-PLAN.md §2).
+   Once per incoming ball, when the stroke kind locks (0.25 s before contact by contactETA), PowerShots.styleFor decides
+   "power" | "stretch" | null from where he stands and how the ball comes; stored on the body (p.strokeStyle, p.stretchReach),
+   cleared 1.0 s after his contact. need = the closest the ball comes to him if he runs for it now (first step from his
+   speed, accel and top speed, 0.05 s to react): the reach he needs. The extra stretch reach counts in the hit rule. */
+const stretchOf = p => (p.strokeStyle === "stretch" ? p.stretchReach || 0 : 0);
+function lockStyle(sh) {
+  const i = sh.recv, p = pos[i];
+  if (!window.PowerShots || sh.styled || remoteBall(sh) || sh.t1 + 0.85 * sh.t2 - sh.t > 0.9) return;
+  const ttc = contactETA(sh, i); if (ttc > 0.25) return;
+  sh.styled = true;
+  const B = BODY[i], P = PLAYERS[i], pace = SURF().bounce, reach = B.reach * (sh.isServe ? 1.15 : 1);
+  const at = t => { const u = (t - sh.t1) / sh.t2;
+    return { x: sh.bounce.x + (sh.end.x - sh.bounce.x) * u + sh.kick.side * u, y: sh.bounce.y + (sh.end.y - sh.bounce.y) * u,
+             z: Math.max(0, sh.end.z * u + 3.6 * pace * sh.kick.up * u * (1 - u)) }; };
+  let need = Infinity;
+  for (let t = Math.max(sh.t, sh.t1 + 0.3 * sh.t2); t < sh.t1 + 1.28 * sh.t2; t += 1 / 60) {
+    const b = at(t), dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy), tau = Math.max(0, t - sh.t - 0.05);
+    const v0 = d > 1e-6 ? Math.max(0, (p.vx * dx + p.vy * dy) / d) : 0;
+    need = Math.min(need, Math.max(0, d - Math.min(B.top * tau, v0 * tau + 0.5 * B.accel * tau * tau)));
+  }
+  const sp = Math.hypot(p.vx, p.vy), b = at(sh.t + Math.max(0, ttc));
+  const style = PowerShots.styleFor(i, p, sh, {
+    id: P.id, reach, need, onTime: need <= 0.8 * reach, set: sp < PowerShots.PARAMS.SET_SPEED * B.top, isServe: !!sh.isServe,
+    posture: Math.max(0, Math.abs(p.y) - COURT.L) / 3, q: Math.max(0, 1 - Math.max(0, sp / B.top - 0.25) * 1.3), z: b.z,
+    speedFrac: sp / B.top, forward: -sideSign(i) * p.vy, fatigue: 1 - clamp((p.stam ?? 100) / 100, 0, 1), heightM: P.heightM,
+    volley: false, slice: i === 0 ? !!(input.keys.has("e") || input.slice) : !!p.planSlice, ace: !!(sh.serve && sh.serve.ace) });
+  p.strokeStyle = style; p.styleAt = clock;
+  if (style === "stretch" && sh.serve && sh.serve.ace) sh.serve.ace = false;   // a would-be ace he gets a racket on at full stretch
 }
 function strokeFK(i, p) {
   const SC = window.StrokeChain; if (!SC) return null;
@@ -3199,6 +3230,7 @@ const flatAt = z => clamp((z - FLAT.zLo) / (FLAT.zHi - FLAT.zLo), 0, 1);        
 const LOB = { chanceK: 0.35, netBonus: 0.25 };   // when a lob is chosen; its flight (apex 6.5–9 m, 1.8–2.4 s, 0.5–3 m inside the baseline) is LobView.plan (src/camera/lob-view.js)
 const SMASH = { zMin: 1.85, speed: 33, racket: 0.55 };
 let shotPosture = 0;                                       // set by hitBall for the shot being planned
+let shotStyle = null;                                      // POWER / STRETCH: the hitter's locked p.strokeStyle while hitBall plans this shot
 const smashTop = i => PLAYERS[i].heightM * 1.25 + SMASH.racket;
 let smashAim = null;                                       // your smash target (court metres) while a lob comes to you
 const smashTTC = () => { const sh = rally && rally.shot; if (!sh || sh.type !== "lob") return null; const sp = smashSpot(sh, 0); return Math.max(0, sp ? sp.u * sh.t1 - sh.t : sh.t1 - sh.t + 0.5 * sh.t2); };   // s until your smash (or the bounce)
@@ -3231,6 +3263,12 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null
     bx = (Math.random() < 0.6 ? away : -away) * rand(0.3, 2.6 + 1.3 * q + BODY[hitter].aimBonus);   // Control: sharper angles
     by = slice ? sign * rand(2.0, 4.8) : sign * rand(6.5, 10.8);   // a slice lands short, near the service line or closer
   }
+  const pw = !isServe && type === "drive" && shotStyle === "power" ? PowerShots.plan(hitter, pos[hitter], rally && rally.shot) : null;   // POWER DRIVE
+  const fl = !isServe && type === "drive" && shotStyle === "stretch";   // STRETCH floater: slow, high, anywhere back over
+  if (pw && !aim) {                                       // down the line (his side of the court) or across, deep
+    const sx = Math.sign(from.x) || (Math.random() < 0.5 ? 1 : -1);
+    bx = (pw.target === "line" ? sx : -sx) * rand(2.4, 3.6); by = sign * rand(9.2, 11.2);
+  } else if (fl && !aim) { bx = rand(-2.8, 2.8); by = sign * rand(5.5, 10.5); }
   if (out && !isServe && !aim) {
     if (Math.random() < 0.5) by = sign * rand(12.2, 13.4);
     else bx = Math.sign(bx || 1) * rand(4.25, 5.0);
@@ -3245,15 +3283,17 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null
   if (!isServe && (type === "lob" || type === "smash")) return planHigh(hitter, q, out, type, aim, from, legs);
   const dpo = isServe ? 0 : shotPosture;                  // POSTURE: defensive → slower, higher over the net
   const mo = isServe ? { mom: 0, flat: 0, arcMin: 0 } : shotMomentum(hitter, from, bx, by, slice);   // MOMENTUM + FLAT LINE DRIVE (below)
+  const flat0 = mo.flat; if (pw) mo.flat = pw.flat;        // a power drive is driven fully flat (still clears the tape: arcMin)
   const SK = isServe ? SERVE_KIND[sv.kind] || SERVE_KIND[sv.no === 2 ? "kick" : "flat"] : null;   // SERVE TYPES (above)
   const speed = legs * (isServe ? serveSpeed(hitter, sv.no, sv.kind || (sv.no === 2 ? "kick" : "flat"))
               : slice ? 10.5 + 2.5 * q + rand(0, 1.5) + BODY[hitter].shotBonus * 0.3 + mo.mom * MOMENTUM.slice   // a slice is clearly slower than a drive: it floats
-              : 19 + 6 * q + rand(0, 3) + BODY[hitter].shotBonus + mo.mom + FLAT.speed * mo.flat - 3 * dpo);   // 2nd serves are slower, safer
+              : fl ? rand(PowerShots.STRETCH.speed[0], PowerShots.STRETCH.speed[1])   // STRETCH: a floater, barely got
+              : 19 + 6 * q + rand(0, 3) + BODY[hitter].shotBonus + mo.mom + FLAT.speed * flat0 - 3 * dpo + (pw ? pw.speedAdd : 0));   // 2nd serves are slower, safer; POWER: + speedAdd over the normal drive
   /* CURVE. arc = how much the ball rises above a straight line (net clearance); curve = sideways bend in flight.
      Serves: SERVE_KIND (flat / slice / kick) and the pro's spinK, see SERVE TYPES above.
      Rally shots: topspin — a higher arc and a little sideways drift. */
   const toWide = Math.sign(bx - from.x) || 1;
-  const arc = isServe ? SK.arc : slice ? 2.4
+  const arc = isServe ? SK.arc : slice ? 2.4 : fl ? rand(PowerShots.STRETCH.arc[0], PowerShots.STRETCH.arc[1])
             : (6 + (Math.max(FLAT.arcLo, mo.arcMin) - 6) * mo.flat) * (1 + 0.5 * dpo);   // topspin arc (higher when defensive); a high ball hit flat flies the straight line
   let curve = slice ? toWide * rand(0.2, 0.45) : rand(-0.35, 0.35);
   let kick = slice ? { up: 0.4, side: 0 } : { up: 1 - FLAT.bounce * mo.flat, side: 0 };   // backspin: the slice stays low and stops; a flat ball skids low
@@ -3271,7 +3311,7 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null
   }
   return { hitter, recv, from, bounce: { x: bx, y: by }, end: { x: cx, y: cy, z: endZ }, isServe, serve: sv, arc, curve: curve * (1 - 0.6 * mo.flat), kick, type,
            t1: dist / speed, t2: (0.42 - 0.08 * q) / SURF().pace * (slice ? 1.5 : 1) * (1 - FLAT.skid * mo.flat) * (isServe ? SK.skid : 1), t: 0, out, bounced: false, prevD: Infinity, prevV: Infinity,
-           speed, mom: mo.mom, flat: mo.flat };
+           speed, mom: mo.mom, flat: mo.flat, power: !!pw, stretch: !isServe && shotStyle === "stretch" };
 }
 
 /* LOB and SMASH flights (see LOB / SMASH above). Same shot object as planShot, so stepRally flies them unchanged. */
@@ -3355,7 +3395,8 @@ function shotOutChance(i, q, risk, flat = 0) {
   return clamp(OUT_BASE[clamp(risk | 0, 0, 2)] * k, 0.02, 0.3);
 }
 function shotToTarget(route, q, err) {
-  const land = ShotRoutes.sampleLanding(route, q, err, Math.random, shotOutChance(route.hitter ?? 0, q, route.risk, route.type === "slice" ? 0 : flatAt(ball.z)));   // rolls the miss and the scatter
+  const pw = shotStyle === "power" && route.type !== "slice";   // POWER DRIVE on your picked route: fully flat, × OUT_MUL
+  const land = ShotRoutes.sampleLanding(route, q, err, Math.random, shotOutChance(route.hitter ?? 0, q, route.risk, pw ? 1 : route.type === "slice" ? 0 : flatAt(ball.z)) * (pw ? PowerShots.PARAMS.OUT_MUL : 1));   // rolls the miss and the scatter
   return planShot(route.hitter ?? 0, false, q, land.out, null, route.type, { x: land.x, y: land.y });
 }
 window.routesFor = routesFor; window.shotToTarget = shotToTarget;
@@ -3422,7 +3463,12 @@ function hitBall(i, isServe, volley = false, smash = false) {
     p.posture = shotPosture;
     // LOB: a defensive hitter may throw it up (more often when the opponent is at the net); your own route pick wins
     const oppNet = Math.abs(pos[1 - i].y) < 6.5;
-    if (!(i === 0 && routePick.isOpen()) && !(i === 1 && HARD()) && Math.random() < LOB.chanceK * shotPosture + (oppNet ? LOB.netBonus * shotPosture : 0)) p.planLob = true;
+    shotStyle = window.PowerShots && !smash ? p.strokeStyle || null : null;   // POWER / STRETCH, locked 0.25 s before contact
+    if (shotStyle === "power" && (volley || q < 0.5)) shotStyle = null;        // it turned into a volley or a scramble: a normal stroke
+    if (shotStyle === "stretch") {                       // FULL STRETCH: barely got a piece of it; a defensive lob or a floater
+      q = Math.min(q, 0.35); shotPosture = Math.max(shotPosture, 0.8); p.posture = shotPosture;
+      p.planLob = PowerShots.stretchLob(oppNet, Math.abs(rally.shot.bounce.y) > 9 || Math.abs(p.y) > COURT.L + 0.5);
+    } else if (shotStyle !== "power" && !(i === 0 && routePick.isOpen()) && !(i === 1 && HARD()) && Math.random() < LOB.chanceK * shotPosture + (oppNet ? LOB.netBonus * shotPosture : 0)) p.planLob = true;
   }
   // SHOT TYPE: you slice by holding E (or the Slice button) as you hit; the computer slices now and then,
   // more when it's stretched. A slice is a touch shot: a bit riskier.
@@ -3433,6 +3479,7 @@ function hitBall(i, isServe, volley = false, smash = false) {
     p.smashTm = LobView.smashTiming({ z: ball.z, top: smashTop(i), d: Math.hypot(ball.x - p.x, ball.y - p.y), reach: B.reach }); }   // SMASH TIMING (src/camera/lob-view.js)
   else if (!isServe && type === "drive" && p.planLob) type = "lob";
   p.planLob = false;
+  if (type !== "drive" && shotStyle === "power") shotStyle = null;   // a slice or a lob is never a power drive
   if (type === "slice") { err *= 1.25; if (i === 0) say(0, "SLICE"); }
   if (i === 0 && input.slice) setSliceArmed(false);   // an armed slice lasts one shot
   swing[i] = 1;
@@ -3450,9 +3497,13 @@ function hitBall(i, isServe, volley = false, smash = false) {
       const sd = 0.55 * BODY[0].errMul * (1.3 - 0.3 * q) * (type === "smash" ? LobView.smashOutMul(p.smashTm) : 1);   // a sweet smash scatters less
       aimS = { x: smashAim.x + gauss() * sd, y: smashAim.y + gauss() * sd };
     }
-    const outS = aimS ? Math.abs(aimS.x) > COURT.SGL || Math.abs(aimS.y) > COURT.L || Math.sign(aimS.y) !== sideSign(1) : Math.random() < shotOutChance(i, q, 1, 0) * (type === "smash" ? LobView.smashOutMul(p.smashTm) : 1);
+    const outS = aimS ? Math.abs(aimS.x) > COURT.SGL || Math.abs(aimS.y) > COURT.L || Math.sign(aimS.y) !== sideSign(1) : Math.random() < shotOutChance(i, q, 1, 0) * (type === "smash" ? LobView.smashOutMul(p.smashTm) : 1) * (shotStyle === "stretch" ? PowerShots.STRETCH.outMul : 1);
     rally.shot = planShot(i, false, q, outS, null, type, aimS);
     smashAim = null;
+  } else if (shotStyle === "stretch") {                   // FULL STRETCH floater (or a stretched slice): slow, high, riskier
+    rally.shot = planShot(i, false, q, Math.random() < shotOutChance(i, q, 2, 0) * PowerShots.STRETCH.outMul, null, type);
+  } else if (shotStyle === "power" && !(i === 0 && routePick.isOpen() && routePick.state().selId)) {   // POWER DRIVE (your picked route still wins)
+    rally.shot = planShot(i, false, q, Math.random() < shotOutChance(i, q, 1, 1) * PowerShots.PARAMS.OUT_MUL, null, "drive");
   } else if (i === 0 && routePick.isOpen()) {             // SHOT ROUTES: your picked route (or the default) sets where it lands
     const r = routePick.resolve();                       // the window's set as it stands: no recompute at contact (STEER 6)
     routeStats.contacts++; if (routeSide === (p.strokeSide > 0 ? "fh" : "bh")) routeStats.sideMatched++;   // the set's side vs the stroke side hitBall just set
@@ -3460,8 +3511,10 @@ function hitBall(i, isServe, volley = false, smash = false) {
     rally.shot = shotToTarget(r, q, err);                // rolls its own miss (not Math.random() < err); type = the route's
   } else if (i === 1 && HARD()) rally.shot = hardShot(q, type, err);   // THE REAL SINNER: deep, into the open court
   else rally.shot = planShot(i, isServe, q, Math.random() < shotOutChance(i, q, type === "slice" ? 2 : 1, type === "slice" ? 0 : flatAt(ball.z)), null, type);   // same table as yours
-  shotPosture = 0;
-  if (i === 0 && !isServe && rally.shot.flat > 0.6) say(0, "FLAT");   // a high ball driven on the straight line
+  if (shotStyle === "stretch") rally.shot.stretch = true;   // the stretch lob too (planHigh)
+  shotPosture = 0; shotStyle = null;
+  if (i === 0 && !isServe && rally.shot.power && !PHONE.matches) say(0, "POWER");   // desktop only, like FLAT (phones: no callouts)
+  else if (i === 0 && !isServe && rally.shot.flat > 0.6) say(0, "FLAT");   // a high ball driven on the straight line
   if (NETPLAY.on) netSend({ t: "hit", shot: mirrorShot(rally.shot), serve: isServe, type, side: p.strokeSide });
   if (i === 0) routePick.close();                        // locked at contact: a later pick is ignored
   const o = 1 - i, op = pos[o];
@@ -3491,7 +3544,7 @@ function startRally(no = 1, kind = null) {              // no = 1st or 2nd serve
   if (no === 1) pos.forEach(p => (p.stamAtStart = p.stam));
   clock = 0;
   ReceiverHold.clear(recvHold); resetSplitBonus();
-  pos.forEach(p => { p.landT = -9; p.gradedFor = -1; });   // the rally clock restarts at 0 every point: a landing from an earlier point must not be graded against this point's contact (stale landT = a free PERFECT SPLIT + the ×1.8/×1.45 boost + the +5 push-off)
+  pos.forEach(p => { p.landT = -9; p.gradedFor = -1; p.strokeStyle = null; p.stretchReach = 0; p.styleAt = -9; });   // the rally clock restarts at 0 every point: a landing from an earlier point must not be graded against this point's contact (stale landT = a free PERFECT SPLIT + the ×1.8/×1.45 boost + the +5 push-off)
   rally = { shot: null, games: gamesPlayed(), sets: S.sets.length, serveNo: no, serve: { t: 0 },   // every serve: routine → windup → contact
             serveKind: SERVE_KIND[kind] ? kind : pickServeKind(S.server, no) };                     // SERVE TYPES: his own mix
   if (capturedServe(S.server)) {                           // the server plays his own serve motion (1st or 2nd)
@@ -3535,6 +3588,7 @@ function smashSpot(sh, i) {
 }
 function stepRally(dt) {
   pos.forEach((p, i) => { if (p.motion) stepMotion(i, dt); });
+  pos.forEach(p => { if (p.strokeStyle && (p.hitT ?? -9) >= p.styleAt && clock - p.hitT >= 1.0) { p.strokeStyle = null; p.stretchReach = 0; } });   // POWER / STRETCH: 1.0 s after contact
   if (!rally) return;
   if (rally.serve) {                                    // routine and windup: the server's feet are planted
     if (S.server === 0) steerAim(dt);                    // you can aim until contact
@@ -3552,6 +3606,7 @@ function stepRally(dt) {
   moveBody(0, ui[0] * k0, ui[1] * k0, dt);
   if (!NETPLAY.on) moveBody(1, ain[0] * k1, ain[1] * k1, dt);
   syncRoutes();                                          // SHOT ROUTES: recompute on a forehand/backhand or slice flip
+  lockStyle(sh);                                         // POWER / STRETCH: decided once, at the stroke-kind lock
   swing = swing.map(v => Math.max(0, v - dt * 4));
 
   if (sh.t < sh.t1) {
@@ -3598,7 +3653,7 @@ function stepRally(dt) {
     const r = pos[sh.recv], d = Math.hypot(ball.x - r.x, ball.y - r.y);
     const passing = d > sh.prevD;
     sh.prevD = d;
-    const reach = BODY[sh.recv].reach * (sh.isServe ? 1.15 : 1);    // returners stretch further for a serve
+    const reach = BODY[sh.recv].reach * (sh.isServe ? 1.15 : 1) + stretchOf(r);    // returners stretch further for a serve; a full stretch further still
     if (d <= reach && (u >= 0.95 || passing)) return hitBall(sh.recv, false, false, !sh.isServe && ball.z >= SMASH.zMin);   // a high bounce is smashed too
   }
   if (u >= 1.28) {                                 // second bounce
