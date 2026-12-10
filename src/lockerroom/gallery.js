@@ -23,7 +23,7 @@
      GAME-DESIGN numbers. Every one is a proposal for the Camera Director (his order, step 2) to tune; Ryan approves.
      --------------------------------------------------------------------------------------------------------- */
   const GD = Object.freeze({
-    R_FRAC: 0.5,            // GAME-DESIGN: cylinder radius R as a fraction of the stage width (x = cx + R·sin φ)
+    R_FRAC: 0.85,           // GAME-DESIGN: cylinder radius R as a fraction of the stage width (x = cx + R·sin φ). 0.5 → 0.85 on Dec 9: the match-painter figures (arms, racket) are wider than the old capsules and overlapped like a wall
     C: 1.1,                 // GAME-DESIGN: perspective constant, depth scale = (cos φ + C) / (1 + C)
     CULL_DEG: 70,           // SOURCED: ORDERS 2.1 "cull to ±70°"
     FADE_FROM_DEG: 50,      // GAME-DESIGN: cards fade out between this angle and the cull angle, so none pops in or out
@@ -374,7 +374,19 @@
   }
   const SIDE = ["left", "right"].map(n => ({ sh: n + "Shoulder", el: n + "Elbow", wr: n + "Wrist", ix: n + "Index", hip: n + "Hip", kn: n + "Knee", an: n + "Ankle", toe: n + "Toe" }));   // joint names built once, not per call
   function pfPart(out, A, B, f) { out[0] = A[0] + (B[0] - A[0]) * f; out[1] = A[1] + (B[1] - A[1]) * f; out[2] = A[2] + (B[2] - A[2]) * f; }
+  /* THE MATCH PAINTER (Ryan, Dec 9: the capsule figures "look like a worm without human features"). With window.ProPaint (index.html)
+     every pro is the match's own drawPlayer at his real height in his kit for the court: face, hair, collar, hands, shoes. Both views
+     are painted once per dress (S.fig[i]); the back-to-front turn is a flip: the back view narrows to its edge, then the front view
+     opens out (|cos| of the turn), on the same 0.9 s timeline. */
+  function paintFigureFP(i) {
+    const g = S.sg[i], f = S.fig[i], u = S.u[i], front = u >= 512, k = Math.abs(Math.cos(Math.PI * u / 1024));
+    const W = g.canvas.width, H = g.canvas.height, w = Math.max(Math.round(W * 0.14), Math.round(W * k));   // never thinner than his side view
+    S.pu[i] = u; dbg.figurePaints++;
+    g.clearRect(0, 0, W, H); g.imageSmoothingEnabled = false;
+    g.drawImage(front ? f.front : f.back, Math.round((W - w) / 2), 0, w, H);
+  }
   function paintFigure(i) {
+    if (S.fp) return paintFigureFP(i);
     const P = S.roster[i], o = S.outfits[i], g = S.sg[i], rad = S.skel[i].radiiM, shoulderM = S.skel[i].L.shoulder, uq = S.u[i];
     const tms = i === K[K_SEL] ? K[K_LAST] - K[K_SEL0] : 0;
     const J = S.pose.pose(S.poseId[i], tms >= 0 && tms < TQ.length - 1 ? TQ[tms] : tms * 0.001, P.id, UQ[uq]);                     // already-turned joints; read now, before the next call for this id
@@ -413,7 +425,8 @@
     const n = S.roster.length;
     for (let i = 0; i < n; i++) {
       const P = S.roster[i]; S.outfits[i] = outfitFor(P, S.surface); S.heads[i] = seam("HeadPaint").prepare(P, S.outfits[i]);
-      const c = S.spr[i] || (S.spr[i] = mk("canvas")); c.width = SPR_W; c.height = SPR_H; S.sg[i] = c.getContext("2d");
+      if (S.fp) S.fig[i] = { back: S.fp.figure(P, S.surface, "back", SPR_W, SPR_H, FIG_M), front: S.fp.figure(P, S.surface, "front", SPR_W, SPR_H, FIG_M) };
+      const c = S.spr[i] || (S.spr[i] = mk("canvas")); c.width = S.fp ? S.fig[i].back.width : SPR_W; c.height = S.fp ? S.fig[i].back.height : SPR_H; S.sg[i] = c.getContext("2d");
       if (S.has[i] === 1) paintFigure(i); else paintCard(i);
     }
     K[K_DIRTY] = 1;
@@ -696,11 +709,13 @@
     Object.assign(S, { open: true, opts, roster, venue: venue.id, surface: venue.surface, poseId: roster.map(P => poseFor(P.id)), seats: opts.seats, seat: 0, picks: {}, done: false, ls: [], spr: new Array(n),
       src: { bodyFor: root.bodyFor, getSkills: root.getSkills, SKILLS: root.SKILLS, HANDEDNESS: root.HANDEDNESS, PLAYER_SKILLS: root.PLAYER_SKILLS },
       pose: seam("GalleryPose"), bufs: makeBufsQ(n), has: new Uint8Array(n), u: new Int16Array(n), pu: new Int16Array(n).fill(-1), skel: new Array(n), outfits: new Array(n), heads: new Array(n), sg: new Array(n), gapsSeen: [], rows: null, shown: 0,
+      fp: root.ProPaint && typeof root.ProPaint.figure === "function" ? root.ProPaint : null, fig: new Array(n),
       dragId: -1, wheelAcc: 0, wheelAt: -1e9, wheelLast: -1e9, bg: null, spot: null, prevFocus: document.activeElement });
     tables(n);
     K.fill(0); K[K_LAST] = -1; K[K_POS] = K[K_TO] = start << 10; K[K_TURNAT] = K[K_SEL0] = performance.now() | 0; K[K_P1] = -1; K[K_TARGET] = start; K[K_SEL] = -1; K[K_N] = n; K[K_RESIZE] = 1; K[K_DIRTY] = 1; K[K_REDUCED] = reduced() ? 1 : 0;
     try {
       for (let i = 0; i < n; i++) {                              // who has a bone table is asked of GalleryPose, not listed here
+        if (S.fp) { S.has[i] = 1; continue; }                    // the match painter needs no bone table: every pro is a figure
         S.has[i] = hasTable(roster[i].id);
         if (S.has[i] === 1) {
           const sk = S.pose.skeletonOf(roster[i].id);           // main's table, or the gallery-only registered one (src/body/gallery-skeletons.js)

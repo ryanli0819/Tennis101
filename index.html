@@ -257,7 +257,8 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <div class="toast" id="toast" hidden></div>
 
 <!-- Skill points (Skills Coach) and Sinner's real serve, captured from video (Serve Analyst) -->
-<script src="src/skills/skills.js?v=0.11.0"></script>
+<script src="src/skills/player-skills.js?v=0.1.0"></script>
+<script src="src/skills/skills.js?v=0.12.0"></script>
 <script src="src/skills/split-step.js?v=0.11.0"></script>
 <script src="src/animation/run-cycle.js?v=0.12.0"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
@@ -287,7 +288,8 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/ball/routes.js?v=0.15.0"></script>
 <!-- WALK-ON from film (Grokbot, datasets/walkon/walkon.grok.json): the data first, then the scene painter -->
 <script src="src/walkon/walkon-data.js?v=1.0.0"></script>
-<script src="src/walkon/walkon.js?v=1.1.0"></script>
+<script src="src/walkon/walkon.js?v=1.2.0"></script>
+<script src="src/walkon/walkon-scene.js?v=1.0.0"></script>
 <script src="src/net/net.js?v=0.2.0"></script>
 <script src="src/serve/control/receiver-hold.js?v=0.1.0"></script>
 <script src="src/players/colors.js?v=0.1.1"></script>
@@ -1756,6 +1758,60 @@ function drawSignature(P, near, H) {
   }
 }
 
+/* WALK-ON CARRY (Ryan, Dec 9; facts from Grokbot's film notes, src/walkon/walkon-data.js CARRY): on the walk-on a pro has no
+   racket in his hand, his racket bag is on one shoulder (s4 00:03, s6 00:08, s7 00:35), and coming out of the tunnel the free
+   hand waves to the crowd (s4 03:32, s3 00:14, s10 01:38). body.carry = { bag: "right"|"left", waveHand: "right"|"left",
+   wave: 0..1, bagDown: 0..1 }. Both hands are targets for the same rig that draws the match (SpriteRig): the racket hand through
+   rp.g, the other through the "throat" point. Hand heights and the arm swing are GAME-DESIGN (knuckles at ~0.47 H standing,
+   swing ±0.11 H at walking pace, a wave hand at ~1.13 H beside the head). */
+function carryPose(i, p, rp) {
+  const P = PLAYERS[i], R = P.side === "near" ? 1 : -1, RH = R * handSign(P), Hv = visHeight(P), c = p.carry;
+  const racketSide = handSign(P) > 0 ? "right" : "left";
+  const ph = (p._phase || 0) * Math.PI * 2, sp = Math.hypot(p.vx || 0, p.vy || 0), sw = Math.min(1, sp / 1.4) * 0.11 * Hv;
+  const hang = (side, a) => ({ x: p.x + side * 0.2 * Hv, y: p.y + R * Math.sin(a) * sw, z: 0.47 * Hv });
+  const wobble = Math.sin((p.run || 0) * 7) * 0.035 * Hv;                                  // a hand waving side to side
+  const up = side => ({ x: p.x + side * (0.26 * Hv + wobble), y: p.y + R * 0.05 * Hv, z: 1.12 * Hv });
+  const mix = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t });
+  // BALL KID (s13, s14): one arm snapped straight up, the ball in the open palm (raise 0..1 on raiseHand); the other hand behind
+  // the back (s13's waiting position) or in front of the hip (s13, Tennis Australia: it shows the ball count), c.other.
+  const lift = side => ({ x: p.x + side * 0.12 * Hv, y: p.y, z: 1.27 * Hv });
+  const rest = side => c.other === "behind" ? { x: p.x + side * 0.1 * Hv, y: p.y - R * 0.13 * Hv, z: 0.5 * Hv }
+                     : c.other === "front" ? { x: p.x + side * 0.08 * Hv, y: p.y + R * 0.14 * Hv, z: 0.52 * Hv } : null;
+  const w = Math.max(0, Math.min(1, c.wave || 0)), waveR = w > 0 && c.waveHand === racketSide;
+  const r = Math.max(0, Math.min(1, c.raise || 0)), raiseR = c.raiseHand ? c.raiseHand === racketSide : true;
+  const handFor = (side, mine, a) => r > 0 && mine === raiseR ? mix(rest(side) || hang(side, a), lift(side), r)
+                                   : r > 0 && rest(side) ? rest(side)
+                                   : w > 0 && mine === waveR ? mix(hang(side, a), up(side), w) : hang(side, a);
+  rp.g = handFor(RH, true, ph);
+  rp.u = { x: 0, y: 0, z: -1 }; rp.n = { x: 1, y: 0, z: 0 };
+  rp.twoHands = false; rp.throat = false; rp.slice = false; rp.tilt = 0; rp.crouch = 0;
+  c.freePoint = handFor(-RH, false, ph + Math.PI);
+  c.handAt = { racket: rp.g, free: c.freePoint };                                          // where the hands are (the walk-on puts the ball there)
+}
+/* The racket bag: a long padded bag (~0.78 m, GAME-DESIGN) across the back from the bag shoulder to the other hip, strap over the
+   shoulder. From behind you see the whole bag; from the front, the strap across the chest and the bag's ends behind the shoulder
+   and the hip. Colours: his racket line's paint (RACKET_LOOK, src/players/rackets.js), GAME-DESIGN (pros carry their brand's bag). */
+function drawCarryBag(P, near, SR, P2, s, look, c) {
+  if ((c.bagDown || 0) >= 1 || !c.bag) return;
+  const racketSide = handSign(P) > 0 ? "right" : "left", sh = c.bag === racketSide ? SR.racket.shoulder : SR.free.shoulder;
+  const S0 = P2(sh), hA = P2(SR.hip[0]), hB = P2(SR.hip[1]), Hp = Math.abs(hA.x - S0.x) > Math.abs(hB.x - S0.x) ? hA : hB;
+  const dx = Hp.x - S0.x, dy = Hp.y - S0.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+  const frame = look.frame || "#1b1b1f", acc = look.accent || "#e8e8e6", wpx = Math.max(1 / AS, 0.12 * s);
+  const seg = (x1, y1, x2, y2, col, lw) => { b.strokeStyle = col; b.lineWidth = Math.max(1 / AS, lw); b.lineCap = "round"; b.beginPath(); b.moveTo(q(x1), q(y1)); b.lineTo(q(x2), q(y2)); b.stroke(); };
+  const top = { x: S0.x - ux * 0.16 * s, y: S0.y - uy * 0.16 * s - 0.06 * s }, bot = { x: Hp.x + ux * 0.12 * s, y: Hp.y + uy * 0.12 * s };
+  if (near) {                                                                              // from behind: the whole bag on his back
+    seg(top.x, top.y, bot.x, bot.y, shade(frame, -0.3), wpx * 1.15);
+    seg(top.x, top.y, bot.x, bot.y, frame, wpx * 0.85);
+    seg(top.x + 0.02 * s, top.y, bot.x + 0.02 * s, bot.y, acc, wpx * 0.22);                // the brand stripe down the bag
+  } else {                                                                                 // from the front: the strap, and the bag's two ends
+    seg(S0.x, S0.y + 0.02 * s, Hp.x, Hp.y, shade(frame, 0.45), Math.max(1 / AS, 0.016 * s));            // the strap across the chest
+    const oT = { x: top.x - ux * 0.05 * s, y: top.y - uy * 0.05 * s - 0.04 * s };                       // the bag's top end over the shoulder
+    seg(oT.x, oT.y, S0.x - ux * 0.02 * s, S0.y - 0.05 * s, shade(frame, -0.3), wpx * 1.15);
+    seg(oT.x, oT.y, S0.x - ux * 0.02 * s, S0.y - 0.05 * s, frame, wpx * 0.85);
+    seg(oT.x, oT.y, oT.x + ux * 0.03 * s, oT.y + uy * 0.03 * s, acc, wpx * 0.5);
+    seg(bot.x, bot.y, bot.x + ux * 0.07 * s, bot.y + uy * 0.07 * s, frame, wpx * 0.9);                  // its bottom end past the other hip
+  }
+}
 function drawPlayer(i, pos, swing) {
   if (pos.motion && pos.motion.invalid) return;           // HQ-20261207-001.PM.17b (f): packFrame threw for this frame: the WHOLE figure is void (no partial draw, no fallback sprite)
   if (pos.motion && pos.motion.world) return drawCapturedFigure(i, pos, pos.motion.world);
@@ -1768,6 +1824,7 @@ function drawPlayer(i, pos, swing) {
   const look = RACKET_LOOK[P.id] || RACKET_LOOK.sinner;
   RP_A[i] = A;                                              // racketPose's reach guard builds the rig's shoulders from this frame (racket-coach, PM.10 r2)
   const rp = racketPose(i, pos);
+  if (pos.carry) carryPose(i, pos, rp);                     // WALK-ON: no racket in hand, hands hang and swing, one may wave (carryPose)
   // STROKE CHAIN: the jointed body takes over the sprite through a stroke (weight fw), see strokeFK
   const fk = strokeFK(i, pos), fw = fk ? fk.w : 0, mixN = (a, c, t) => a + (c - a) * t;
   const mix3 = (a, c, t) => ({ x: mixN(a.x, c.x, t), y: mixN(a.y, c.y, t), z: mixN(a.z, c.z, t) });
@@ -1803,7 +1860,8 @@ function drawPlayer(i, pos, swing) {
   const Hv = visHeight(P), dropF = A.crouch + (rp.crouch || 0) - A.bob;
   const off3 = wp => ({ x: wp.x + 0.5 * A.lean * Hv * (1 - fw), y: wp.y, z: wp.z - dropF * Hv * (1 - fw) });   // the sprite's lean / crouch carries the racket hand (as before, faded out by the chain)
   const gripT = off3(rp.g), swingDir0 = A.dir === "right" ? 1 : A.dir === "left" ? -1 : 0, swingUp0 = A.dir === "away" ? 1 : A.dir === "toward" ? -1 : 0;
-  const freeSpec = rp.twoHands ? { mode: "two", point: { x: gripT.x, y: gripT.y, z: gripT.z - 0.02 * Hv } }
+  const freeSpec = pos.carry ? { mode: "throat", point: pos.carry.freePoint }
+    : rp.twoHands ? { mode: "two", point: { x: gripT.x, y: gripT.y, z: gripT.z - 0.02 * Hv } }
     : rp.throat && A.kind !== "run" && A.kind !== "backpedal" ? { mode: "throat", point: off3({ x: rp.g.x + rp.u.x * (RACKET.handle + 0.06), y: rp.g.y + rp.u.y * (RACKET.handle + 0.06), z: rp.g.z + rp.u.z * (RACKET.handle + 0.06) }) }
     : { mode: "swing", dir: swingDir0, up: swingUp0, arm: A.arms[0] };
   const SR = SpriteRig.solve({ id: P.id, H: Hv, build: buildWidth(P), x: pos.x, y: pos.y, R, RH, A, crouchX: rp.crouch || 0, tilt: rp.tilt || 0, yawT: yaw, yawH: yawHip,
@@ -1813,7 +1871,7 @@ function drawPlayer(i, pos, swing) {
   const hipY = pelS.y, hipX = pelS.x, shXc = smS.x;
   tx = shXc;                                                // the jersey and shorts are drawn round the shoulder middle, sheared to the hips (below)
   const rG = { x: rp.g.x + (gripT.x - rp.g.x) + SR.racketShift.x, y: rp.g.y + (gripT.y - rp.g.y) + SR.racketShift.y, z: rp.g.z + (gripT.z - rp.g.z) + SR.racketShift.z };   // the racket stays in the (reached) hand
-  if (behind) drawRacket(rG, rp.u, rp.n, look);
+  if (behind && !pos.carry) drawRacket(rG, rp.u, rp.n, look);
   const lit = litLeft() ? -1 : 1;                          // which screen side faces the sun / main light
   const Lr = (x1, y1, x2, y2, c, lw) => {                  // a ROUND limb: shaded edge, base colour, highlight toward the light
     const o = lit * lw * 0.17;
@@ -1944,7 +2002,7 @@ function drawPlayer(i, pos, swing) {
   tx = noseS.x;                                                                              // the head sits on his neck: shoulder middle + headNeck x H (table r4, ESTIMATED)
   const hw = w * 0.42 * (1 - 0.15 * Math.abs(turn)), hh = h * 0.115,   // smaller heads (Ryan, Nov 29; GAME-DESIGN size)
         hx0 = tx - hw / 2 + tR * 0.6 + turn * w * 0.06, hy0 = topS.y;                         // the top of the head at 1.0 H (shoulder level + (1 - shoulderZ) x H)
-  const [hair, hairD, hairL] = HAIR[P.id] || P.hairTone || [P.hair, shade(P.hair, -0.35), shade(P.hair, 0.25)];
+  const [hair, hairD, hairL] = (P.extra && P.hairTone) || HAIR[P.id] || P.hairTone || [P.hair, shade(P.hair, -0.35), shade(P.hair, 0.25)];   // P.extra: a walk-on extra borrowing a pro's proportions keeps his own hair
   Rr(tx - w * 0.12, hy0 + hh - h * 0.01, w * 0.24, Math.max(h * 0.02, shY + h * 0.01 - (hy0 + hh - h * 0.01)), skinD);   // neck: from under the head down to the shoulders
   Rr(hx0, hy0, hw, hh, skin);                                                                // head
   Rr(lit > 0 ? hx0 : hx0 + hw * 0.74, hy0 + hh * 0.08, hw * 0.26, hh * 0.86, skinD);         // round: the side away from the light in shade
@@ -2026,7 +2084,8 @@ function drawPlayer(i, pos, swing) {
     }
   }
   drawSignature(P, near, { hx0, hy0, hw, hh, tx, turn, hair, hairD, hairL, skin, Rr, strands });
-  if (!behind) drawRacket(rG, rp.u, rp.n, look);
+  if (!behind && !pos.carry) drawRacket(rG, rp.u, rp.n, look);
+  if (pos.carry) drawCarryBag(P, near, SR, P2, s, look, pos.carry);   // WALK-ON: the racket bag on his shoulder (drawCarryBag)
   if (rp.slice && !matchMedia("(prefers-reduced-motion: reduce)").matches) {   // SLICE TRAIL: the head's path, so the high-to-low sweep reads
     for (let k = 1; k <= 5; k++) {
       const o = racketPose(i, pos, k * 0.035), hd = proj(o.g.x + o.u.x * (RACKET.len - 0.16), o.g.y + o.u.y * (RACKET.len - 0.16), o.g.z + o.u.z * (RACKET.len - 0.16));
@@ -3833,6 +3892,45 @@ window.Portrait = {
     g.imageSmoothingEnabled = false; g.clearRect(0, 0, size, size); g.drawImage(c, 0, 0, size, size);
   },
 };
+/* PRO PAINT (Ryan, Dec 9: the locker-room figures "look like a worm without human features"; the walk-on "way too inaccurate").
+   ONE painter for every pro outside the match pair: the match's own drawPlayer (face, hair, cap or band, collar, sleeves,
+   hands, socks, shoes, his kit for the court, his real height). withPro() puts a dressed copy of any roster pro in seat 1 for
+   one call and puts the match pair back after it, the same borrow drawServeInset does for the camera. The view decides the
+   side: "front" = seen from the front (the far side's view), "back" = from behind (the near side's view).
+   body: a pos-like object (newBody) that keeps his walk phase between calls; extra fields it reads:
+     carry: { bag: "right"|"left", wave: 0..1, wave hand "right"|"left", bagDown: 0..1 }  (walk-on: no racket in hand, bag on the shoulder)
+   Used by the gallery (src/lockerroom/gallery.js, ProPaint.figure) and the walk-on (src/walkon/walkon.js, ProPaint.drawAt). */
+function dressPro(P, surface, view) {
+  const D = { ...P, ui: P.shirt, ...(P.outfits && P.outfits[surface] || {}), lefty: handed(P), side: view === "back" ? "near" : "far" };
+  if (window.SigColors) D.sig = SigColors.sigInfo(D, surface).color;
+  return D;
+}
+function withPro(D, fn) {
+  const k = 1, keepP = PLAYERS[k], keepB = BODY[k], keepA = RP_A[k];
+  PLAYERS[k] = D; BODY[k] = bodyFor(D);
+  try { return fn(k); } finally { PLAYERS[k] = keepP; BODY[k] = keepB; RP_A[k] = keepA; }
+}
+window.ProPaint = {
+  /* A standing figure, W × H design pixels tall frame covering `metres` of height from the ground (true scale for every pro),
+     returned as a canvas of (W × AS) × (H × AS) device pixels on the match's actor grid. */
+  figure(P, surface, view, W, H, metres) {
+    const c = document.createElement("canvas"); c.width = W * AS; c.height = H * AS;
+    const g = c.getContext("2d"), D = dressPro(P, surface, view), body = Object.assign(newBody(0), { x: 0, y: 0 });
+    const keep = { BW, BH, F, HZ, CAM_X, CAM_H, CAM_BACK, b, PX }, d = 8;
+    try {
+      PX = 1; BW = W; BH = H; CAM_BACK = d; CAM_X = 0; CAM_H = metres * 0.5;
+      // TRUE HEIGHT: the match draws height differences ×HEIGHT_CONTRAST (visHeight) so you feel them on court; the locker room
+      // shows the real ones, so the lens undoes that factor for this pro (drawn height = heightM, measured: tallest/shortest = real ratio)
+      F = (H - 2) * d / metres * (P.heightM / visHeight(P)); HZ = H - 2 - CAM_H * F / d;   // the ground is 2 px above the bottom edge
+      b = g; g.setTransform(AS, 0, 0, AS, 0, 0); g.imageSmoothingEnabled = false;
+      withPro(D, k => drawPlayer(k, body, 0));
+    } finally { BW = keep.BW; BH = keep.BH; F = keep.F; HZ = keep.HZ; CAM_X = keep.CAM_X; CAM_H = keep.CAM_H; CAM_BACK = keep.CAM_BACK; b = keep.b; PX = keep.PX; }
+    return c;
+  },
+  /* Draw a pro into the CURRENT scene (b, proj and the camera as they are now) at body.x, body.y. */
+  drawAt(P, surface, view, body) { const D = dressPro(P, surface, view); withPro(D, k => drawPlayer(k, body, 0)); },
+  dress: dressPro,
+};
 
 /* =====================================================================
    SERVE MENU (Ryan, Dec 6: "a starting tennis racquet cute icon for selections of serve, and as I move my mouse on that, I get
@@ -4130,7 +4228,7 @@ function startMatch({ bestOf, tbTo, surface, venue, playerId, firstServer, oppon
     if (firstServer === "r") toast(`Coin toss: ${PLAYERS[cfg.firstServer].last} serves first`);
     queueServe(READY + 1.0, 1);                          // the first serve comes by itself after a short READY
   };
-  if (WALKON_ON && cfg.opp !== "net") {
+  if (WALKON_ON && cfg.opp !== "net" && !REDUCED()) {          // reduced motion: straight to the match (no camera moves at all)
     document.body.classList.add("walkon");               // the scoreboard and HUD hide while you walk on (CSS)
     walkOn.start(begin, { you: PLAYERS[0], opp: PLAYERS[1], venue, session: SCENES[surface].lights ? "night" : "day", look: walkLook, still: REDUCED() });
   } else begin();
@@ -4425,7 +4523,7 @@ resize(); resetPositions(); renderScore(); requestAnimationFrame(frame);
 <script>GalleryPose.registerSkeletons(GallerySkeletons.source, GallerySkeletons.entries); for (const id of GalleryPose.registeredIds()) GalleryPose.skeletonOf(id);   // gallery-only bone tables (ESTIMATED, low n); the match never reads them. The loop runs the segment overrides step ONCE per pro at load (throws for a pro missing from segment-ratios.json)</script>
 <script src="src/lockerroom/venues.js?v=0.1.0"></script>
 <script src="src/lockerroom/gallery-data.js?v=0.1.0"></script>
-<script src="src/lockerroom/gallery.js?v=0.18.0"></script>
+<script src="src/lockerroom/gallery.js?v=0.19.0"></script>
 <script src="src/start/flow.js?v=0.13.2"></script>
 <!-- Captured serves. Roster loads first and does not set Alcaraz's first serve.
      alcaraz-poetry.js is the input; alcaraz-tracked.js (generated from it and Ryan's leg-overlay clip) loads last and
