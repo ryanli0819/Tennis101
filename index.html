@@ -260,7 +260,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/skills/player-skills.js?v=0.1.0"></script>
 <script src="src/skills/skills.js?v=0.12.0"></script>
 <script src="src/skills/split-step.js?v=0.11.0"></script>
-<script src="src/animation/run-cycle.js?v=0.12.0"></script>
+<script src="src/animation/run-cycle.js?v=0.13.2"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
 <script src="src/serve/serve-types.js?v=0.2.0"></script>
 <script src="src/players/handedness.js?v=0.14.0"></script>
@@ -1812,6 +1812,13 @@ function drawCarryBag(P, near, SR, P2, s, look, c) {
     seg(bot.x, bot.y, bot.x + ux * 0.07 * s, bot.y + uy * 0.07 * s, frame, wpx * 0.9);                  // its bottom end past the other hip
   }
 }
+/* Where player i's run is going, for the run cycle's side-on / turn-and-run choice (Anim.frame, run-cycle.js): the
+   incoming ball's end point and the seconds to contact, or null (no ball coming to him: recovery, between points). */
+function animGoal(i) {
+  const sh = rally && !rally.serve && rally.shot;
+  if (!sh || sh.recv !== i || !sh.end) return null;
+  return { x: sh.end.x, y: sh.end.y, t: contactETA(sh, i) };
+}
 function drawPlayer(i, pos, swing) {
   if (pos.motion && pos.motion.invalid) return;           // HQ-20261207-001.PM.17b (f): packFrame threw for this frame: the WHOLE figure is void (no partial draw, no fallback sprite)
   if (pos.motion && pos.motion.world) return drawCapturedFigure(i, pos, pos.motion.world);
@@ -1819,8 +1826,8 @@ function drawPlayer(i, pos, swing) {
   const g = proj(pos.x, pos.y), s = g.s;
   const h = Math.max(6, visHeight(P) * s), w = h * 0.30 * buildWidth(P), skin = P.skin || "#e1b48b", skinD = shade(skin, -0.18), skinL = shade(skin, 0.12);
   if (!window.Anim) throw new Error("drawPlayer: src/animation/run-cycle.js (Anim) must load first; no fallback pose");
-  const A = Anim.frame(pos, BODY[i], near, P.id);
-  const turn = A.turn || 0;
+  const A = Anim.frame(pos, BODY[i], near, P.id, animGoal(i));
+  const turn = A.turn || 0, hTurn = A.headTurn ?? turn;   // body side-on on a long run, the head stays turned back to the ball (Animator)
   const look = RACKET_LOOK[P.id] || RACKET_LOOK.sinner;
   RP_A[i] = A;                                              // racketPose's reach guard builds the rig's shoulders from this frame (racket-coach, PM.10 r2)
   const rp = racketPose(i, pos);
@@ -2000,8 +2007,8 @@ function drawPlayer(i, pos, swing) {
   // HEAD: neck, ears, hair with strands (or cap with seams and the hair showing under it); face from the front
   const noseS = P2(SR.nose), topS = P2(SR.headTop);
   tx = noseS.x;                                                                              // the head sits on his neck: shoulder middle + headNeck x H (table r4, ESTIMATED)
-  const hw = w * 0.42 * (1 - 0.15 * Math.abs(turn)), hh = h * 0.115,   // smaller heads (Ryan, Nov 29; GAME-DESIGN size)
-        hx0 = tx - hw / 2 + tR * 0.6 + turn * w * 0.06, hy0 = topS.y;                         // the top of the head at 1.0 H (shoulder level + (1 - shoulderZ) x H)
+  const hw = w * 0.42 * (1 - 0.15 * Math.abs(hTurn)), hh = h * 0.115,   // smaller heads (Ryan, Nov 29; GAME-DESIGN size)
+        hx0 = tx - hw / 2 + tR * 0.6 + hTurn * w * 0.06, hy0 = topS.y;                         // the top of the head at 1.0 H (shoulder level + (1 - shoulderZ) x H)
   const [hair, hairD, hairL] = (P.extra && P.hairTone) || HAIR[P.id] || P.hairTone || [P.hair, shade(P.hair, -0.35), shade(P.hair, 0.25)];   // P.extra: a walk-on extra borrowing a pro's proportions keeps his own hair
   Rr(tx - w * 0.12, hy0 + hh - h * 0.01, w * 0.24, Math.max(h * 0.02, shY + h * 0.01 - (hy0 + hh - h * 0.01)), skinD);   // neck: from under the head down to the shoulders
   Rr(hx0, hy0, hw, hh, skin);                                                                // head
@@ -2052,8 +2059,8 @@ function drawPlayer(i, pos, swing) {
         Rr(hx0 + hw * k / 5, hy0 + hh * 0.9, hw / 5 + 0.5 / AS, hh * (0.08 + 0.07 * ((k * 3) % 3)), k % 2 ? hairD : hair);
       else Rr(hx0 + 1 / AS, hy0 + hh * 0.84, hw - 2 / AS, 1 / AS, hairD);                                                            // a clean, slightly uneven neckline
     }
-    if (Math.abs(turn) > 0.5) {
-      const sd = Math.sign(turn);
+    if (Math.abs(hTurn) > 0.5) {
+      const sd = Math.sign(hTurn);
       Rr(sd > 0 ? hx0 + hw - 2 / AS : hx0, hy0 + hh * 0.42, 2 / AS, hh * 0.42, skin);       // cheek edge
       Rr(sd > 0 ? hx0 + hw : hx0 - 1 / AS, hy0 + hh * 0.56, 1 / AS, hh * 0.12, skin);        // nose tip
     }
@@ -2065,7 +2072,7 @@ function drawPlayer(i, pos, swing) {
     else if (P.cap) { Rr(hx0, hy0 - hh * 0.04, hw, hh * 0.4, P.cap); Rr(hx0 - hw * 0.1, hy0 + hh * 0.3, hw * 1.2, hh * 0.08, shade(P.cap, -0.25)); }   // cap + brim
     else { strands(hx0, hy0 - hh * 0.06, hw, hh * 0.38); Rr(hx0, hy0 + hh * 0.25, hw * 0.18, hh * 0.3, hair); Rr(hx0 + hw * 0.82, hy0 + hh * 0.25, hw * 0.18, hh * 0.3, hair); }
     const px = 1 / AS, eyeY = hy0 + hh * 0.5;
-    const fo = turn * hw * 0.22; b.save(); b.translate(q(fo), 0);                        // turning: the face slides toward where they run
+    const fo = hTurn * hw * 0.22; b.save(); b.translate(q(fo), 0);                        // turning: the face slides toward where they run
     if (P.cap && !capBackF) Rr(hx0, hy0 + hh * 0.38, hw, hh * 0.08, skinD);                  // shadow under the brim
     if (!P.cap && (P.look || {}).fringe) { Rr(tx - hw * 0.4, hy0 + hh * 0.12, hw * 0.8, hh * 0.18, hair); Rr(tx - hw * 0.4, hy0 + hh * 0.3, hw * 0.8, 1 / AS, hairL); }   // X7: a fringe
     // X1 (Appearance Scout): brows thin and lifted with a row of skin under them, small eyes: no "sunglasses" bar
@@ -2077,13 +2084,13 @@ function drawPlayer(i, pos, swing) {
     Rr(tx - hw * 0.14, hy0 + hh * 0.8, hw * 0.28, px, "#a4574a");                             // mouth
     Rr(hx0 + px, hy0 + hh * 0.66, px * 2, px * 2, shade(skin, -0.08)); Rr(hx0 + hw - px * 3, hy0 + hh * 0.66, px * 2, px * 2, shade(skin, -0.08));   // cheeks
     b.restore();
-    if (Math.abs(turn) > 0.5) {                                                              // in profile: the far eye is hidden, the nose sticks out
-      const sd = Math.sign(turn), tx2 = tx + fo;
+    if (Math.abs(hTurn) > 0.5) {                                                              // in profile: the far eye is hidden, the nose sticks out
+      const sd = Math.sign(hTurn), tx2 = tx + fo;
       Rr(tx2 - sd * hw * 0.32, eyeY - hh * 0.12, hw * 0.22, hh * 0.18, skin);
       Rr(sd > 0 ? hx0 + hw : hx0 - 2 / AS, eyeY + hh * 0.06, 2 / AS, hh * 0.16, skin);
     }
   }
-  drawSignature(P, near, { hx0, hy0, hw, hh, tx, turn, hair, hairD, hairL, skin, Rr, strands });
+  drawSignature(P, near, { hx0, hy0, hw, hh, tx, turn: hTurn, hair, hairD, hairL, skin, Rr, strands });
   if (!behind && !pos.carry) drawRacket(rG, rp.u, rp.n, look);
   if (pos.carry) drawCarryBag(P, near, SR, P2, s, look, pos.carry);   // WALK-ON: the racket bag on his shoulder (drawCarryBag)
   if (rp.slice && !matchMedia("(prefers-reduced-motion: reduce)").matches) {   // SLICE TRAIL: the head's path, so the high-to-low sweep reads
