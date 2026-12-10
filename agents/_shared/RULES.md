@@ -30,3 +30,10 @@ Chain of command (Tennis101 HQ, Ryan's command center: https://claude.ai/artifac
 - Supervisor orders arrive as issues labelled `supervisor-order`. If a `ceo-order` says otherwise, the CEO order wins: comment on the supervisor issue that it was overridden.
 - **Correlations and scripts** (standing rules) are in `agents/supervisors.json` too: if a script's "when" happened in your run, do its "then", or say in your log why not.
 - At the end of each run, update your LOG.md; Claude reads the logs and PRs back into HQ so Ryan sees your status live.
+
+Treats (Ryan's rewards; ledger `agents/treats.json`, board `python3 -I tools/treats/board.py`):
+- When Ryan loves a feature, Claude gives the agent or team that built it a treat (1 point), a big treat (3) or a golden racket (5) with `tools/treats/give.py`. A team treat counts in full for the team, its manager and every member. Your total and latest treat are the `Treats:` line at the top of your LOG.md; read it at the start of every run, and read what Ryan loved (his words, in the ledger) so you do more of it.
+- **First pick.** The agent with the most treat points in the last 7 days (a clear leader; a tie gives nobody the perk) picks its next task from the backlog first: open `ceo-order` and team issues that are not yet assigned. Managers assign that agent first, then the rest as usual. CEO orders still come before everything.
+- **Effort.** The team with the most treat points in the last 7 days runs one effort level higher the next night (low → medium → high, capped at high). `tools/pipeline/stages.py` applies it and prints the bump when the pipeline starts.
+- **Credits.** A golden racket puts the agent's name in the game's credits (`agents/credits.json`, shown by the Guide Writer on the how-it-was-built page).
+- Never edit `agents/treats.json` or `agents/credits.json` by hand, and never give yourself a treat: only Ryan's words start one.

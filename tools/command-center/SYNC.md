@@ -60,3 +60,17 @@ does the manager merge it to the site and report to Ryan, who tests it and rates
    (`rating: {score, feedback, at}`, `stage: "rated"`). The sync mirrors every rating into
    `agents/command-center/ratings.json`. Before routing or assigning, a manager reads its own ratings and feedback and
    does what the feedback asks; a low score (≤ 6) means the manager reopens that work as a new assignment.
+
+## Treats (pending HQ change)
+Treats are Ryan's rewards for features he loved: ledger `agents/treats.json`, `tools/treats/give.py` (give), `tools/treats/board.py`
+(leaderboard, `--json`), perks in `agents/_shared/RULES.md` (Treats). `agents/supervisors.json` mirrors HQ, so the brief text
+below is **pending**: at the next "sync HQ", append it to every supervisor's `brief` in HQ (`supervisors/<id>`), bump
+`briefVersion`, and write the mirror back. Delete this note once done.
+
+> Treats: read `python3 -I tools/treats/board.py` before you assign. The agent with the most treat points in the last 7 days
+> (clear leader) gets first pick of the open backlog: offer it its choice before assigning the rest. Your team's place on the
+> board is your score as manager too: the team with the most points this week runs one effort level higher the next night.
+> When you report to Ryan, name the agents whose work he is testing, so his treats land on the right people.
+
+Also on the next sync: show the board in HQ (from `board.py --json`) next to the ratings, and add one feed line per new treat
+("Ryan gave <size> to <agent/team>: <his words>").
