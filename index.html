@@ -273,7 +273,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
      BEFORE skeleton.js (fitWorld accepts only its helper-space W). player-artist HQ-20261207-001.PM.17b -->
 <script src="src/body/capture-court.js?v=0.1.0"></script>
 <script src="src/body/skeleton.js?v=0.16.0"></script>
-<script src="src/body/stroke-chain.js?v=0.4.0"></script>
+<script src="src/body/stroke-chain.js?v=0.5.0"></script>
 <!-- Match sprite on true-scale bones (body-motion-engineer, HQ-20261207-001.PM.6): drawPlayer's hip, knee, ankle, toe, shoulder, elbow, wrist, hand and head from StrokeChain.bodyOf(id) x H, IK, no fallback body -->
 <script src="src/body/sprite-rig.js?v=0.1.0"></script>
 <!-- Racket targets in the pro's own reach (racket-coach, HQ-20261207-001.PM.10 r1): racketPose's guard, RacketReach.fit (translation only) on the rig's lean- and turn-aware shoulders (spriteShoulders), bodyOf(id) x H; racketPose throws without it -->
@@ -1611,10 +1611,15 @@ function racketPose(i, p, ago = 0) {
    The stroke kind is locked from 0.25 s before contact (the pro has committed) until the stroke ends; before that a
    change of mind (forehand ↔ backhand) blends over 0.25 s. */
 const ONE_HANDED_BH = new Set(["federer", "tsitsipas"]);   // the roster's one-handed backhands (Federer: ATP profile, handedness.js)
-function strokeKind(i, p, fh, slice, lob, smash) {
+// style: p.strokeStyle ("power" | "stretch" | null; PowerShots, plan docs/plans/POWER-LOB-STRETCH-PLAN.md). A stretch is the body's
+// lunge for a drive or a lob (a lob or floater comes off it); a slice keeps its own motion (the player's choice, and already a
+// reaching block); a power drive replaces only a plain drive. bhPower resolves to the one-hander's keys in keysFor (oneHanded).
+function strokeKind(i, p, fh, slice, lob, smash, style) {
   if (smash) return "smash";
-  if (lob) return fh ? "fhLob" : "bhLob";
   if (slice) return fh ? "fhSlice" : "slice";
+  if (style === "stretch") return fh ? "fhStretch" : "bhStretch";
+  if (lob) return fh ? "fhLob" : "bhLob";
+  if (style === "power") return fh ? "fhPower" : "bhPower";
   return fh ? "fh" : (ONE_HANDED_BH.has(PLAYERS[i].id) ? "bh1" : "bh2");
 }
 /* When will player i meet this ball? Fly the ball forward on its own path (stepRally's formulas) from now and return the
@@ -1639,7 +1644,7 @@ function strokeFK(i, p) {
   const tt = clock - (p.hitT ?? -9);
   if (rally && tt >= 0 && tt < 1.0) {                                           // after contact: this stroke's follow-through
     tau = tt; zc = p.hitZ ?? 1;
-    kind = strokeKind(i, p, (p.strokeSide || 1) > 0, p.strokeType === "slice", !!p.hitLob, !!p.hitSmash);
+    kind = strokeKind(i, p, (p.strokeSide || 1) > 0, p.strokeType === "slice", !!p.hitLob, !!p.hitSmash, p.strokeStyle || null);
   } else if (sh && sh.recv === i && ball) {                                      // the ball is coming: the swing times itself to it
     let ttc = contactETA(sh, i);
     if (sh.lob) { const sp = smashSpot(sh, i); if (sp && Math.hypot(sp.x - p.x, sp.y - p.y) < 2.5) ttc = sp.u * sh.t1 - sh.t; }   // smashed out of the air
@@ -1648,7 +1653,7 @@ function strokeFK(i, p) {
       const lat = (sh.end.x - p.x) * RH, wasFh = sc ? !/^(bh|slice$)/.test(sc.kind) : lat >= 0;
       const fh = Math.abs(lat) < 0.12 ? wasFh : lat >= 0;                        // a ball near the middle keeps the side already chosen
       const slice = i === 0 ? (input.keys.has("e") || input.slice) : !!p.planSlice;
-      kind = strokeKind(i, p, fh, slice, !!p.planLob, !!sh.smash);
+      kind = strokeKind(i, p, fh, slice, !!p.planLob, !!sh.smash, tau >= -0.25 ? p.strokeStyle || null : null);   // a style counts from the kind lock on
     }
   }
   if (tau == null) {                                                             // fade out, never cut (the last pose moves with him)
@@ -1659,7 +1664,7 @@ function strokeFK(i, p) {
     }
     p.sc = null; return null;
   }
-  const H = visHeight(P), se = SLICE_END[P.id] ?? 4.5, keysOf = k => SC.keysFor(k, { sliceEnd: se });
+  const H = visHeight(P), se = SLICE_END[P.id] ?? 4.5, keysOf = k => SC.keysFor(k, { sliceEnd: se, oneHanded: ONE_HANDED_BH.has(P.id) });
   const dt = sc ? Math.max(0, clock - sc.at) : 0;
   // NEW STROKE or a big jump of the clock: restart. A contact a little early or late is caught up smoothly instead (the
   // swing speeds up or waits). Every restart and every change of mind cross-fades from the pose that is on screen now,
@@ -1671,9 +1676,10 @@ function strokeFK(i, p) {
     const pred = sc.tau + dt;
     sc.tau = pred + (tau - pred) * Math.min(1, dt * 8); sc.at = clock;         // runs with the clock, eases to the estimate
     sc.zc += (zc - sc.zc) * Math.min(1, dt * 10);
-    if (kind !== sc.kind && sc.tau < -0.25) { sc.fromQ = sc.lastQ; sc.fromAt = clock; sc.fade = 0.25; sc.kind = kind; }   // a change of mind, early enough
+    const early = sc.tau < -0.25, late = !early && SC.styleSwitchOk && SC.styleSwitchOk(sc.kind, kind, sc.tau);   // late: drive → its power / stretch variant
+    if (kind !== sc.kind && (early || late)) { sc.fromQ = sc.lastQ; sc.fromAt = clock; sc.fade = late ? SC.STYLE_SWITCH.fade : SC.fadeFor ? SC.fadeFor(sc.kind, kind) : 0.25; sc.kind = kind; }   // a change of mind, early enough
   }
-  const ctx = { id: P.id, zc: Math.max(0.3, Math.min(2.5, sc.zc)), s: H / 1.85 };   // the sprite's height (visHeight), so joints and sprite agree
+  const ctx = { id: P.id, zc: Math.max(0.3, Math.min(2.5, sc.zc)), s: H / 1.85, reach: p.stretchReach || 0 };   // the sprite's height (visHeight), so joints and sprite agree; reach: the stretch's extra reach (m)
   let q = SC.sample(keysOf(sc.kind), sc.tau, ctx);
   if (sc.fromQ) {
     const bw = (clock - sc.fromAt) / sc.fade;

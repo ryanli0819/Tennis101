@@ -87,9 +87,12 @@
      contact height (1 near contact), u racket direction, n face normal, free: free hand target, thr 0..1 free hand on the
      racket throat, two 0..1 free hand on the handle (two-handed backhand), pR/pF elbow poles in the THORAX frame. */
   const READY = { pY: 0, tY: 0, lean: 12, tilt: 0, drop: 0.035, sx: 0, sy: 0,
-    fL: { x: -0.25, y: 0, yaw: -8, heel: 0 }, fR: { x: 0.25, y: 0, yaw: 8, heel: 0 },
+    fL: { x: -0.25, y: 0, yaw: -8, heel: 0, lift: 0 }, fR: { x: 0.25, y: 0, yaw: 8, heel: 0, lift: 0 }, rx: 0,
     hand: { x: 0.10, y: 0.36, z: 1.00 }, zf: 0, u: v(0.12, 0.58, 0.80), n: v(0.98, 0, -0.1),
     free: { x: 0, y: 0.42, z: 1.12 }, thr: 1, two: 0, pR: v(0.7, -0.35, -0.6), pF: v(-0.7, -0.35, -0.6) };
+  /* lift (m at 1.85 m, scaled): a foot OFF the ground (the power drive's small airborne turn); 0 on every older key.
+     rx: share of the stretch's extra reach this key takes (FULL STRETCH below; 0 on every older key). */
+  const FH_SLICE_FREE = { x: -0.10, y: 0.42, z: 1.22 };   // mirrorKey's free hand (see mirrorKey); here because BH_STRETCH mirrors at load
   const K = (o) => Object.assign({}, READY, o, { fL: Object.assign({}, READY.fL, o.fL), fR: Object.assign({}, READY.fR, o.fR) });
 
   const FH = [
@@ -249,10 +252,158 @@
       } return o; }, []);   // then back to ready
   }
 
+  /* POWER DRIVE (Ryan, Dec 10: the Kyrgios / Fils monster flat forehand; docs/plans/POWER-LOB-STRETCH-PLAN.md §1). GAME-DESIGN
+     throughout: STROKES-REPORT.md has no film of a power drive, so these keys are the normal drive's film keys pushed further.
+     What is different from FH, and why:
+     - the unit turn is done EARLIER (−0.55 s, FH −0.45) and BIGGER (pelvis 62°, thorax 90°: 28° X-factor, just inside the 30°
+       limit), with a deeper knee load (drop 0.10–0.11 H, FH 0.075–0.085): a bigger backswing needs more time and more spring;
+     - the racket drops lower ("pat the dog": head well below the hand, face to the ground) at −0.13 s, and the hips fire
+       ~60 ms before the chest (pelvis already at 22° while the thorax is still at 50°);
+     - contact further in front: grip target 0.52 m further forward than FH and the pelvis 0.11 m more into the ball (sy); the
+       arm is then nearly straight (elbow ~9°), so MEASURED in the test page (Sinner, 1.0 m ball) the grip is 0.75 m in front of the front hip, FH 0.46 (+0.29 m; the brief asked ~0.45: more would need more body travel). The face square, and the hand path level through contact (hand.z +0.1 m
+       at +0.05 s, FH rises at once into the windshield wiper): a flat drive, no brush up;
+     - the back (right) foot leaves the ground just after contact and swings forward (lift), the left foot kicks up and back
+       a little: a small airborne turn that lands on the right foot (+0.20 s), the left foot coming down behind (+0.36 s);
+     - a full wrap over the far shoulder at +0.20 s (FH +0.17: the bigger arc keeps the joints inside the 22 m/s limit). */
+  const FH_POWER = [
+    [-1.10, K({})],
+    [-0.80, K({ pY: 28, tY: 48, drop: 0.06, sx: 0.04, fR: { x: 0.32, y: -0.04, yaw: 24 }, hand: { x: 0.26, y: 0.04, z: 1.18 }, u: v(0.3, 0.05, 0.95), free: { x: 0.30, y: 0.40, z: 1.22 }, thr: 0.7 })],
+    // UNIT TURN DONE, early and big: 28° past the hips, deep load on the right leg, free arm across toward the ball
+    [-0.55, K({ pY: 62, tY: 90, lean: 15, tilt: -5, drop: 0.10, sx: 0.09, fL: { x: -0.32, y: 0.08, yaw: 22 }, fR: { x: 0.36, y: -0.08, yaw: 40 },
+                hand: { x: 0.30, y: -0.48, z: 1.38 }, u: v(0.25, -0.30, 0.92), n: v(0.2, 0.9, -0.3), free: { x: 0.66, y: 0.22, z: 1.36 }, thr: 0, pR: v(0.6, -0.6, -0.5) })],
+    // coil held, legs pushing: the hips start to open first, the racket falls behind
+    [-0.28, K({ pY: 52, tY: 80, lean: 15, tilt: 2, drop: 0.11, sx: 0.08, fL: { x: -0.32, y: 0.08, yaw: 22 }, fR: { x: 0.36, y: -0.08, yaw: 40 },
+                hand: { x: 0.52, y: -0.62, z: 1.05 }, zf: 0.3, u: v(0.35, -0.6, 0.12), n: v(0, 0.6, -0.8), free: { x: 0.78, y: 0.46, z: 1.34 }, thr: 0, pR: v(0.6, -0.5, -0.6) })],
+    // PAT THE DOG: racket head well below the hand, face to the ground; hips at 22°, chest still at 50° (hips lead ~60 ms)
+    [-0.13, K({ pY: 22, tY: 50, lean: 14, tilt: 7, drop: 0.10, sx: 0.04, fL: { x: -0.32, y: 0.08, yaw: 16 }, fR: { x: 0.36, y: -0.08, yaw: 36, heel: 0.2 },
+                hand: { x: 0.56, y: -0.36, z: -0.40 }, zf: 1, u: v(0.25, -0.50, -0.83), n: v(0.05, 0.45, -0.89), free: { x: 0.48, y: 0.38, z: 1.28 }, thr: 0, pR: v(0.7, -0.4, -0.6) })],
+    // the explosive release: chest and arm whip, the racket still lagging, the hand coming through LOW and level
+    [-0.05, K({ pY: 0, tY: 22, lean: 12, tilt: 5, drop: 0.08, sx: 0.0, sy: 0.05, fL: { x: -0.32, y: 0.08, yaw: 10 }, fR: { x: 0.36, y: -0.08, yaw: 32, heel: 0.5 },
+                hand: { x: 0.62, y: 0.14, z: -0.10 }, zf: 1, u: v(0.85, -0.30, -0.15), n: v(0.05, 1, 0.05), free: { x: 0.26, y: 0.34, z: 1.25 }, thr: 0, pR: v(0.7, -0.2, -0.7) })],
+    // CONTACT well in front, face square, hips open past square, weight driving forward onto the left leg
+    [0, K({ pY: -14, tY: -10, lean: 11, tilt: 3, drop: 0.065, sx: -0.02, sy: 0.16, fL: { x: -0.32, y: 0.08, yaw: 5 }, fR: { x: 0.36, y: -0.08, yaw: 26, heel: 0.9 },
+            hand: { x: 0.60, y: 1.00, z: -0.02 }, zf: 1, u: v(0.82, 0.57, 0.02), n: v(-0.05, 1, 0), free: { x: 0.04, y: 0.30, z: 1.22 }, thr: 0, pR: v(0.6, -0.1, -0.8), pF: v(-0.8, -0.3, 0.1) })],
+    // THROUGH THE LINE: the hand keeps going toward the target nearly level (flat drive); the back foot leaves the ground
+    [0.05, K({ pY: -26, tY: -40, lean: 11, tilt: 0, drop: 0.045, sx: -0.04, sy: 0.18, fL: { x: -0.33, y: 0.08, yaw: -2, heel: 0.6, lift: 0.03 }, fR: { x: 0.33, y: 0.0, yaw: 8, heel: 1, lift: 0.08 },
+               hand: { x: 0.34, y: 1.10, z: 0.10 }, zf: 1, u: v(0.30, 0.90, 0.30), n: v(-0.9, 0.3, -0.3), free: { x: -0.16, y: 0.30, z: 1.24 }, thr: 0, pR: v(0.95, 0.2, -0.1), pF: v(-0.8, -0.3, 0.3) })],
+    // the wrap begins: up across the face, in the air, turning
+    [0.12, K({ pY: -36, tY: -60, lean: 12, tilt: -2, drop: 0.04, sx: -0.05, sy: 0.19, fL: { x: -0.35, y: 0.04, yaw: -10, heel: 1, lift: 0.06 }, fR: { x: 0.28, y: 0.14, yaw: -14, heel: 0.6, lift: 0.10 },
+               hand: { x: 0.06, y: 0.74, z: 1.82 }, zf: 0.35, u: v(-0.15, -0.2, 0.97), n: v(0.95, 0.2, 0.2), free: { x: -0.32, y: 0.24, z: 1.28 }, thr: 0, pR: v(0.4, 0.85, -0.2), pF: v(-0.8, -0.3, 0.3), swR: 45 })],
+    // FULL WRAP over the far shoulder; lands on the right foot, the left still up behind
+    [0.20, K({ pY: -40, tY: -68, lean: 13, tilt: -3, drop: 0.06, sx: -0.04, sy: 0.19, fL: { x: -0.38, y: -0.04, yaw: -22, heel: 1, lift: 0.07 }, fR: { x: 0.22, y: 0.30, yaw: -40, heel: 0.2 },
+               hand: { x: -0.34, y: 0.30, z: 1.50 }, zf: 0, u: v(-0.45, -0.62, 0.64), n: v(0.8, -0.2, 0.55), free: { x: -0.40, y: 0.16, z: 1.32 }, thr: 0, pR: v(-0.1, 0.5, 0.85), pF: v(-0.8, -0.3, 0.3) })],
+    // the left foot comes down behind: balanced again
+    [0.36, K({ pY: -30, tY: -50, lean: 12, drop: 0.055, sx: -0.02, sy: 0.12, fL: { x: -0.34, y: -0.04, yaw: -16, heel: 0.3 }, fR: { x: 0.24, y: 0.26, yaw: -30 },
+               hand: { x: -0.18, y: 0.26, z: 1.34 }, u: v(-0.3, -0.4, 0.86), n: v(0.9, -0.1, 0.4), free: { x: -0.26, y: 0.28, z: 1.24 }, thr: 0.4, pR: v(0.3, 0.8, -0.2) })],
+    [0.85, K({})],
+  ];
+
+  /* POWER BACKHAND, two hands (GAME-DESIGN, after BH2's film keys): turn done earlier and further (pelvis −72°, thorax −100°:
+     the back to the net, the chin on the front shoulder), deeper load, a lower drop, contact 0.24 m further in front, then a
+     LONG EXTENSION toward the target (both arms out along the line at +0.06 s) before the high finish over the right shoulder
+     (+0.20 s). The back (left) foot leaves the ground and swings round; the body lands on the right foot. */
+  const BH_POWER = [
+    [-1.10, K({})],
+    [-0.92, K({ pY: -28, tY: -48, drop: 0.06, sx: -0.03, hand: { x: -0.15, y: 0.20, z: 1.10 }, u: v(-0.25, 0.25, 0.93), free: { x: -0.05, y: 0.30, z: 1.15 }, thr: 0, two: 1 })],
+    [-0.70, K({ pY: -72, tY: -100, lean: 15, tilt: 5, drop: 0.10, sx: -0.07, fL: { x: -0.34, y: -0.06, yaw: -42 }, fR: { x: 0.20, y: 0.18, yaw: -28 },
+                hand: { x: -0.38, y: -0.40, z: 1.25 }, u: v(-0.2, -0.38, 0.90), n: v(-0.1, 0.9, 0.3), thr: 0, two: 1, pR: v(-0.2, 0.5, -0.85), pF: v(-0.8, -0.3, -0.5) })],
+    [-0.26, K({ pY: -62, tY: -90, lean: 15, tilt: 2, drop: 0.11, sx: -0.06, fL: { x: -0.34, y: -0.06, yaw: -42 }, fR: { x: 0.20, y: 0.18, yaw: -28 },
+                hand: { x: -0.54, y: -0.52, z: 1.02 }, zf: 0.3, u: v(-0.4, -0.6, 0.15), n: v(0, 0.6, -0.8), thr: 0, two: 1, pR: v(-0.2, 0.5, -0.85), pF: v(-0.8, -0.4, -0.5) })],
+    // the drop, lower than BH2; hips firing first
+    [-0.12, K({ pY: -34, tY: -62, lean: 14, tilt: -2, drop: 0.10, sx: -0.03, fL: { x: -0.34, y: -0.06, yaw: -36, heel: 0.2 }, fR: { x: 0.20, y: 0.18, yaw: -22 },
+                hand: { x: -0.57, y: -0.26, z: -0.36 }, zf: 1, u: v(-0.30, -0.55, -0.78), n: v(0, 0.5, -0.86), thr: 0, two: 1, pR: v(-0.2, 0.4, -0.9), pF: v(-0.8, -0.3, -0.5) })],
+    [-0.045, K({ pY: -12, tY: -32, lean: 12, tilt: -3, drop: 0.075, sy: 0.05, fL: { x: -0.34, y: -0.06, yaw: -30, heel: 0.5 }, fR: { x: 0.20, y: 0.18, yaw: -15 },
+                 hand: { x: -0.55, y: 0.14, z: -0.10 }, zf: 1, u: v(-0.85, -0.25, -0.18), n: v(-0.05, 1, 0.08), thr: 0, two: 1, pR: v(-0.1, 0.3, -0.95), pF: v(-0.8, -0.1, -0.6) })],
+    [0, K({ pY: 2, tY: -6, lean: 11, tilt: -2, drop: 0.06, sy: 0.10, fL: { x: -0.34, y: -0.06, yaw: -24, heel: 0.8 }, fR: { x: 0.20, y: 0.18, yaw: -10 },
+            hand: { x: -0.46, y: 0.66, z: -0.03 }, zf: 1, u: v(-0.82, 0.57, 0.02), n: v(0.05, 1, 0), thr: 0, two: 1, pR: v(0, -0.1, -1), pF: v(-0.8, 0, -0.6) })],
+    // LONG EXTENSION toward the target, level; the back foot leaves the ground
+    [0.06, K({ pY: 14, tY: 28, lean: 10, drop: 0.045, sy: 0.13, fL: { x: -0.32, y: -0.02, yaw: -8, heel: 1, lift: 0.08 }, fR: { x: 0.20, y: 0.18, yaw: 0, heel: 0.3, lift: 0.02 },
+               hand: { x: -0.12, y: 0.90, z: 0.12 }, zf: 1, u: v(-0.25, 0.92, 0.30), n: v(0.9, 0.3, -0.3), thr: 0, two: 1, pR: v(0.3, 0.6, -0.6), pF: v(-0.5, 0.6, -0.5), swR: 82, swF: -62 })],
+    [0.13, K({ pY: 26, tY: 48, lean: 11, drop: 0.04, sy: 0.15, fL: { x: -0.24, y: 0.10, yaw: 14, heel: 0.7, lift: 0.10 }, fR: { x: 0.20, y: 0.18, yaw: 6, lift: 0.04 },
+               hand: { x: 0.04, y: 0.62, z: 1.85 }, zf: 0.4, u: v(0.15, -0.2, 0.97), n: v(-0.95, 0.2, 0.2), thr: 0, two: 1, pR: v(0.4, 0.85, -0.2), pF: v(-0.4, 0.85, -0.2), swR: 50, swF: -42 })],
+    // HIGH FINISH with both hands over the right shoulder; landed on the right foot, the left swung round in front
+    [0.20, K({ pY: 32, tY: 58, lean: 12, drop: 0.055, sy: 0.15, fL: { x: -0.14, y: 0.24, yaw: 30, heel: 0.6, lift: 0.04 }, fR: { x: 0.20, y: 0.18, yaw: 12 },
+               hand: { x: 0.30, y: 0.30, z: 1.60 }, zf: 0, u: v(0.4, -0.6, 0.68), n: v(-0.8, -0.2, 0.55), thr: 0, two: 1, pR: v(0.3, 0.9, 0.1), pF: v(-0.3, 0.9, 0.1), swR: 25, swF: -22 })],
+    [0.38, K({ pY: 22, tY: 40, lean: 12, drop: 0.05, sy: 0.10, fL: { x: -0.18, y: 0.20, yaw: 18, heel: 0.2 }, fR: { x: 0.22, y: 0.14, yaw: 8 },
+               hand: { x: 0.18, y: 0.22, z: 1.34 }, u: v(0.3, -0.4, 0.86), n: v(-0.9, -0.1, 0.4), thr: 0, two: 0.6, pR: v(0.4, 0.7, -0.4), pF: v(-0.4, 0.7, -0.4) })],
+    [0.85, K({})],
+  ];
+
+  /* POWER BACKHAND, one hand (Federer, Tsitsipas; GAME-DESIGN after BH1's film keys): a longer, deeper turn held to −0.15 s,
+     a lower drop, contact 0.12 m further in front, and the arms split WIDER at the finish (Federer / Wawrinka: the racket
+     arm high toward the target, the free arm straight back, chest open a little more), held. The back foot lifts at the
+     finish and comes down beside. */
+  const BH1_POWER = [
+    [-1.10, K({})],
+    [-0.88, K({ pY: -30, tY: -50, drop: 0.06, sx: -0.03, hand: { x: -0.18, y: 0.40, z: 1.12 }, u: v(-0.2, 0.3, 0.93), free: { x: -0.05, y: 0.32, z: 1.15 }, thr: 1 })],
+    [-0.62, K({ pY: -76, tY: -104, lean: 14, tilt: 4, drop: 0.09, sx: -0.06, fL: { x: -0.30, y: -0.22, yaw: -58 }, fR: { x: -0.02, y: 0.32, yaw: -52 },
+                hand: { x: -0.34, y: -0.34, z: 1.28 }, u: v(-0.2, -0.32, 0.92), n: v(-0.2, 0.9, 0.3), thr: 1, pR: v(-0.2, 0.5, -0.85), pF: v(-0.8, -0.2, -0.55) })],
+    [-0.15, K({ pY: -70, tY: -98, lean: 14, tilt: 3, drop: 0.10, sx: -0.05, fL: { x: -0.30, y: -0.22, yaw: -58 }, fR: { x: -0.02, y: 0.32, yaw: -52 },
+                hand: { x: -0.50, y: -0.48, z: 1.06 }, zf: 0.3, u: v(-0.3, -0.62, 0.58), n: v(-0.1, 0.7, -0.6), thr: 0.9, pR: v(-0.2, 0.5, -0.85), pF: v(-0.8, -0.3, -0.5) })],
+    [-0.07, K({ pY: -50, tY: -76, lean: 13, tilt: 0, drop: 0.09, sx: -0.02, fL: { x: -0.30, y: -0.22, yaw: -54, heel: 0.2 }, fR: { x: -0.02, y: 0.32, yaw: -50 },
+                hand: { x: -0.48, y: -0.18, z: -0.32 }, zf: 1, u: v(-0.3, -0.5, -0.81), n: v(0, 0.6, -0.8), free: { x: -0.42, y: -0.10, z: 1.05 }, thr: 0.5, pR: v(-0.3, 0.3, -0.9), pF: v(-0.8, -0.4, -0.45) })],
+    [0, K({ pY: -30, tY: -46, lean: 10, tilt: -2, drop: 0.06, sy: 0.08, fL: { x: -0.30, y: -0.22, yaw: -48, heel: 0.6 }, fR: { x: -0.02, y: 0.32, yaw: -45 },
+            hand: { x: -0.40, y: 0.62, z: -0.03 }, zf: 1, u: v(-0.84, 0.54, 0.05), n: v(0.05, 1, -0.05), free: { x: -0.38, y: -0.10, z: 1.12 }, thr: 0, pR: v(-0.3, 0, -0.95), pF: v(-0.8, -0.5, -0.3) })],
+    // ARMS SPLIT WIDE, the back foot up
+    [0.08, K({ pY: -22, tY: -30, lean: 9, tilt: -4, drop: 0.05, sy: 0.10, fL: { x: -0.30, y: -0.20, yaw: -44, heel: 1, lift: 0.06 }, fR: { x: -0.02, y: 0.32, yaw: -42 },
+               hand: { x: -0.02, y: 0.62, z: 1.68 }, zf: 0, u: v(0.2, 0.35, 0.91), n: v(0.9, -0.2, -0.2), free: { x: -0.70, y: -0.58, z: 1.26 }, thr: 0, pR: v(-0.5, 0.2, -0.85), pF: v(-0.7, -0.6, -0.4) })],
+    [0.55, K({ pY: -20, tY: -28, lean: 9, tilt: -4, drop: 0.05, sy: 0.10, fL: { x: -0.26, y: -0.10, yaw: -40, heel: 0.6 }, fR: { x: -0.02, y: 0.32, yaw: -40 },
+               hand: { x: 0.00, y: 0.60, z: 1.64 }, u: v(0.2, 0.35, 0.91), n: v(0.9, -0.2, -0.2), free: { x: -0.68, y: -0.56, z: 1.24 }, thr: 0, pR: v(-0.5, 0.2, -0.85), pF: v(-0.7, -0.6, -0.4) })],
+    [0.95, K({})],
+  ];
+
+  /* FULL STRETCH (Ryan, Dec 10: "fully extends to barely get a piece of it"; plan §1). GAME-DESIGN. Forehand side; the
+     backhand is the same lunge to the left (built below). One last long stride with the racket-side leg: the front knee
+     deep (~95–100°, under the 137° limit), the back leg near straight (the pelvis is as low as the back leg allows), the
+     trunk leaning out over the front leg (tilt + lean), the racket arm at full length at or below shoulder height with
+     the racket continuing its line, the free arm thrown out the other way for balance JUST AFTER contact (before it, it keeps the forehand's own track: out toward the ball, folding to the chest at contact; a free arm folded behind the back or held straight out during a late blend made the elbow swivel jump, so this is also what keeps it glitch-free). A short backswing (no time), a
+     BLOCK at contact and a short flick (+0.08 s), no follow-through, then the push back off the front leg.
+     rx: how much of the extra reach (ctx.reach = the game's p.stretchReach, m) a key takes; sample() moves the hand, the
+     pelvis, both feet, the lean and the knee load by it (see applyReach), so a longer stretch is a longer lunge, never
+     just a longer arm. +1 = toward the forehand side, −1 = backhand. */
+  const FH_STRETCH = [
+    [-1.10, K({})],
+    // running at the ball: short takeback
+    [-0.75, K({ pY: 25, tY: 40, lean: 14, drop: 0.05, sx: 0.06, fR: { x: 0.32, y: 0.0, yaw: 25 }, hand: { x: 0.30, y: -0.08, z: 1.15 }, u: v(0.35, -0.1, 0.93), free: { x: 0.10, y: 0.38, z: 1.18 }, thr: 0.4 })],
+    // the last stride begins
+    [-0.40, K({ pY: 40, tY: 58, lean: 15, tilt: 2, drop: 0.08, sx: 0.16, fL: { x: -0.28, y: 0.0, yaw: 16 }, fR: { x: 0.50, y: 0.06, yaw: 48 },
+                hand: { x: 0.50, y: -0.18, z: 1.10 }, u: v(0.4, -0.3, 0.86), n: v(0.2, 0.9, -0.3), free: { x: 0.62, y: 0.30, z: 1.30 }, thr: 0, pR: v(0.6, -0.6, -0.5), rx: 0.3 })],
+    // the lunge foot lands; the free arm points at the ball (as in FH)
+    [-0.16, K({ pY: 42, tY: 50, lean: 19, tilt: 7, drop: 0.17, sx: 0.32, fL: { x: -0.34, y: -0.04, yaw: 12, heel: 0.5 }, fR: { x: 0.82, y: 0.18, yaw: 58 },
+                hand: { x: 1.00, y: 0.06, z: 0.12 }, zf: 0.7, u: v(0.6, -0.1, 0.4), n: v(0, 0.9, -0.4), free: { x: 0.62, y: 0.42, z: 1.28 }, thr: 0, pR: v(0.7, -0.4, -0.6), rx: 0.8 })],
+    // CONTACT at full length: deep front knee, back leg straight, trunk out over the front leg, arm and racket in one line
+    [0, K({ pY: 38, tY: 32, lean: 22, tilt: 12, drop: 0.23, sx: 0.40, sy: 0.05, fL: { x: -0.36, y: -0.06, yaw: 10, heel: 0.9 }, fR: { x: 0.86, y: 0.22, yaw: 55 },
+            hand: { x: 1.30, y: 0.40, z: 0 }, zf: 1, u: v(0.80, 0.56, -0.15), n: v(-0.35, 0.92, 0.1), free: { x: 0.30, y: 0.30, z: 1.22 }, thr: 0, pR: v(0.6, -0.3, -0.7), rx: 1 })],
+    // the short flick: the racket tip comes round a little, nothing more
+    [0.08, K({ pY: 34, tY: 24, lean: 22, tilt: 12, drop: 0.23, sx: 0.40, sy: 0.06, fL: { x: -0.36, y: -0.06, yaw: 10, heel: 0.9 }, fR: { x: 0.86, y: 0.22, yaw: 55 },
+               hand: { x: 1.22, y: 0.56, z: 0.12 }, zf: 1, u: v(0.55, 0.78, 0.25), n: v(-0.75, 0.6, 0.2), free: { x: 0.02, y: 0.10, z: 1.24 }, thr: 0, pR: v(0.6, -0.2, -0.75), rx: 1 })],
+    // held a moment at full stretch, then the push back off the front leg
+    [0.24, K({ pY: 34, tY: 30, lean: 20, tilt: 10, drop: 0.21, sx: 0.37, sy: 0.05, fL: { x: -0.36, y: -0.06, yaw: 10, heel: 0.7 }, fR: { x: 0.86, y: 0.22, yaw: 55 },
+               hand: { x: 1.00, y: 0.46, z: 0.95 }, zf: 0, u: v(0.6, 0.7, 0.35), n: v(-0.7, 0.6, 0.3), free: { x: -0.10, y: -0.06, z: 1.24 }, thr: 0, pR: v(0.6, -0.3, -0.7), rx: 0.95 })],
+    [0.50, K({ pY: 26, tY: 34, lean: 16, tilt: 4, drop: 0.11, sx: 0.18, sy: 0.02, fL: { x: -0.30, y: -0.02, yaw: 10, heel: 0.2 }, fR: { x: 0.56, y: 0.12, yaw: 40, heel: 0.3 },
+               hand: { x: 0.45, y: 0.36, z: 1.05 }, u: v(0.35, 0.5, 0.79), n: v(-0.8, 0.5, 0.2), free: { x: -0.20, y: 0.34, z: 1.18 }, thr: 0.4, pR: v(0.6, -0.4, -0.6), rx: 0.4 })],
+    [0.95, K({})],
+  ];
+  /* The backhand stretch: the same lunge to the LEFT on the left leg (open stance; mirrorKey), the racket arm reaching across
+     at full length with ONE hand (a two-hander lets go at full stretch: GAME-DESIGN), the chest turned a little further so the
+     right shoulder comes forward and the arm stays clear of the chest. The free (left) arm is thrown back and out behind, the
+     one-hander's counterbalance (BH1's film: free arm straight back), since across the body it would cross the chest. Elbow
+     poles as BH1's (racket elbow down, free elbow back). */
+  // free-hand targets RELATIVE to the lunge's pelvis shift (x + sx): the body has moved 0.2–0.4 m to the left
+  const BH_STRETCH_FREE = { "-0.75": { x: -0.06, y: 0.36, z: 1.16 }, "-0.4": { x: -0.24, y: 0.0, z: 1.18 }, "-0.16": { x: -0.55, y: -0.10, z: 1.20 }, "0.5": { x: -0.30, y: 0.12, z: 1.15 } };
+  const BH_STRETCH_THR = { "-0.4": 0.8, "-0.16": 0.4 };   // the free hand rides the throat through the takeback, lets go for the reach
+  const BH_STRETCH = FH_STRETCH.map(([t, k]) => {
+    if (t <= -1.0 || t >= 0.9) return [t, k];
+    const m = mirrorKey(k), extra = t >= -0.2 && t <= 0.3 ? 12 : 6, f = BH_STRETCH_FREE[String(t)] || { x: -0.75, y: -0.25, z: 1.20 };
+    return [t, Object.assign(m, { tY: m.tY - extra, two: 0, thr: BH_STRETCH_THR[String(t)] || 0, free: { x: m.sx + f.x, y: f.y, z: f.z },
+      pR: v(-0.3, 0, -0.95), pF: v(-0.7, -0.6, -0.4) })];
+  });
+
   /* ---------- the kinds ---------- */
   const KINDS = {
     fh: FH, bh2: BH2, bh1: BH1, smash: SMASH,
     fhLob: lobOf(FH, 1), bhLob: lobOf(BH2, -1),
+    fhPower: FH_POWER, bhPower: BH_POWER, bhPower1: BH1_POWER, fhStretch: FH_STRETCH, bhStretch: BH_STRETCH,
   };
   const sliceCache = {};
   function keysFor(kind, opt = {}) {
@@ -267,22 +418,32 @@
       }
       return sliceCache[key];
     }
+    if (kind === "bhPower" && opt.oneHanded) return BH1_POWER;            // the power backhand of a one-hander (strokeFK passes oneHanded)
     return KINDS[kind] || FH;
   }
   /* The same motion on the other side of the body. The ARMS ARE NOT SWAPPED (the right hand still holds the racket), so
      (review Dec 5): each elbow pole keeps pointing to its OWN outer side (a mirrored pole pointed both elbows into the chest,
      even at ready), and the free hand, when it is not on the racket, stays in front of the chest on its own side instead of
      being mirrored across the back (GAME-DESIGN: no film of a forehand slice; STROKES-REPORT.md gaps). */
-  const FH_SLICE_FREE = { x: -0.10, y: 0.42, z: 1.22 };
   function mirrorKey(k) {
     const mx = a => a && Object.assign({}, a, { x: -a.x });
     return Object.assign({}, k, { pY: -k.pY, tY: -k.tY, tilt: -k.tilt, sx: -k.sx, fL: Object.assign({}, mx(k.fR), { yaw: -k.fR.yaw }), fR: Object.assign({}, mx(k.fL), { yaw: -k.fL.yaw }),
       hand: mx(k.hand), u: v(-k.u.x, k.u.y, k.u.z), n: v(-k.n.x, k.n.y, k.n.z), free: k.thr > 0 ? mx(k.free) : FH_SLICE_FREE,
-      pR: v(Math.abs(k.pR.x), k.pR.y, k.pR.z), pF: v(-Math.abs(k.pF.x), k.pF.y, k.pF.z) });
+      pR: v(Math.abs(k.pR.x), k.pR.y, k.pR.z), pF: v(-Math.abs(k.pF.x), k.pF.y, k.pF.z), rx: -(k.rx || 0) });
   }
 
   /* ---------- sampling: Catmull-Rom across keys, then blending two streams ---------- */
-  const NUM = ["pY", "tY", "lean", "tilt", "drop", "sx", "sy", "zf", "thr", "two"];
+  const NUM = ["pY", "tY", "lean", "tilt", "drop", "sx", "sy", "zf", "thr", "two", "rx"];
+  /* THE STRETCH'S EXTRA REACH (ctx.reach, m: the game's p.stretchReach, clamped 0..REACH_MAX). A key with rx ≠ 0 takes rx of it:
+     the hand goes out by all of it, the pelvis by half, the lunge foot by 0.8 and the back foot by 0.4 (so the back leg can still
+     reach the ground and the stride just gets longer: on clay it nears a split), the trunk leans out 20° per metre and the
+     knees load 0.04 H per metre. Applied to each key BEFORE the spline, so the motion stays C1. GAME-DESIGN. */
+  const REACH_MAX = 0.5;
+  function applyReach(k, rx, r) {
+    const fw = rx > 0 ? "fR" : "fL", bk = rx > 0 ? "fL" : "fR";
+    k.hand.x += rx * r; k.sx += 0.5 * rx * r; k.free = Object.assign({}, k.free, { x: k.free.x + 0.5 * rx * r });   // the free arm goes with the body k.tilt += 20 * rx * r; k.drop += 0.04 * Math.abs(rx) * r;
+    k[fw] = Object.assign({}, k[fw], { x: k[fw].x + 0.8 * rx * r }); k[bk] = Object.assign({}, k[bk], { x: k[bk].x + 0.4 * rx * r });
+  }
   function cr(a, b, c, d, u) { return 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u); }
   /* A key's hand.z is ABSOLUTE (m at 1.85 m, scaled to the player) when zf = 0, an OFFSET from the contact height when zf = 1,
      and a mix in between. It is resolved to metres BEFORE the spline, so keys of both kinds join smoothly. */
@@ -297,13 +458,15 @@
     let k = 0; while (k < n - 2 && t > keys[k + 1][0]) k++;
     const u = clamp((t - keys[k][0]) / (keys[k + 1][0] - keys[k][0]), 0, 1);
     const P = [keys[Math.max(0, k - 1)][1], keys[k][1], keys[k + 1][1], keys[Math.min(n - 1, k + 2)][1]]
-      .map(kk => Object.assign({}, kk, { hand: { x: kk.hand.x, y: kk.hand.y, z: resolveZ(kk, ctx) } }));
+      .map(kk => { const o = Object.assign({}, kk, { hand: { x: kk.hand.x, y: kk.hand.y, z: resolveZ(kk, ctx) } });
+        if (kk.rx && ctx.reach > 0) applyReach(o, kk.rx, clamp(ctx.reach, 0, REACH_MAX) / (ctx.s || 1)); return o; });
     const out = {};
     for (const f of NUM) out[f] = cr(P[0][f], P[1][f], P[2][f], P[3][f], u);
     const vec = f => v(cr(P[0][f].x, P[1][f].x, P[2][f].x, P[3][f].x, u), cr(P[0][f].y, P[1][f].y, P[2][f].y, P[3][f].y, u), cr(P[0][f].z ?? 0, P[1][f].z ?? 0, P[2][f].z ?? 0, P[3][f].z ?? 0, u));
     for (const f of ["hand", "free", "u", "n", "pR", "pF"]) out[f] = vec(f);
     for (const f of ["fL", "fR"]) out[f] = { x: cr(P[0][f].x, P[1][f].x, P[2][f].x, P[3][f].x, u), y: cr(P[0][f].y, P[1][f].y, P[2][f].y, P[3][f].y, u),
-                                              yaw: cr(P[0][f].yaw, P[1][f].yaw, P[2][f].yaw, P[3][f].yaw, u), heel: clamp(cr(P[0][f].heel, P[1][f].heel, P[2][f].heel, P[3][f].heel, u), 0, 1) };
+                                              yaw: cr(P[0][f].yaw, P[1][f].yaw, P[2][f].yaw, P[3][f].yaw, u), heel: clamp(cr(P[0][f].heel, P[1][f].heel, P[2][f].heel, P[3][f].heel, u), 0, 1),
+                                              lift: Math.max(0, cr(P[0][f].lift || 0, P[1][f].lift || 0, P[2][f].lift || 0, P[3][f].lift || 0, u)) };
     out.zf = clamp(out.zf, 0, 1); out.thr = clamp(out.thr, 0, 1); out.two = clamp(out.two, 0, 1);
     // elbow swivels: each control key solved on its own, angles unwrapped against the segment's start key, then splined
     const opt = { id: ctx.id, H: (ctx.s || 1) * 1.85, zc: ctx.zc, hand: 1 };   // ctx.id: the pro (required, r2): each key's elbow bend is solved on HIS bones
@@ -340,7 +503,8 @@
         for (const g of ["u", "n"]) { const A = rz(a[g], ra), B = rz(b[g], rb); o[g] = v(A.x + (B.x - A.x) * w, A.y + (B.y - A.y) * w, A.z + (B.z - A.z) * w); }
       }
     }
-    for (const f of ["fL", "fR"]) o[f] = { x: a[f].x + (b[f].x - a[f].x) * w, y: a[f].y + (b[f].y - a[f].y) * w, yaw: a[f].yaw + (b[f].yaw - a[f].yaw) * w, heel: a[f].heel + (b[f].heel - a[f].heel) * w };
+    for (const f of ["fL", "fR"]) o[f] = { x: a[f].x + (b[f].x - a[f].x) * w, y: a[f].y + (b[f].y - a[f].y) * w, yaw: a[f].yaw + (b[f].yaw - a[f].yaw) * w, heel: a[f].heel + (b[f].heel - a[f].heel) * w,
+                                         lift: (a[f].lift || 0) + ((b[f].lift || 0) - (a[f].lift || 0)) * w };
     for (const f of ["bendR", "bendF"]) if (a[f] && b[f]) o[f] = a[f].map(t => Object.assign({}, t, { w: t.w * (1 - w) })).concat(b[f].map(t => Object.assign({}, t, { w: t.w * w })));
     return o;
   }
@@ -392,7 +556,7 @@
     const pf = fwdOf(pYc), pr = rightOf(pYc), tf = fwdOf(tY), trR = rightOf(tY);
     // feet → ankles (heel up raises the ankle a little and points the foot down)
     const ankH = B.ankleZ * H;
-    const foot = f => { const yaw = f.yaw; return { a: v(f.x * s, f.y * s, ankH + 0.06 * s * f.heel), dir: fwdOf(yaw), heel: f.heel }; };
+    const foot = f => { const yaw = f.yaw; return { a: v(f.x * s, f.y * s, ankH + 0.06 * s * f.heel + (f.lift || 0) * s), dir: fwdOf(yaw), heel: f.heel }; };
     const FL = foot(q.fL), FR = foot(q.fR);
     // pelvis height: wanted (drop) but never higher than both legs can reach
     const thigh = B.thigh * H, shank = B.shank * H, hipHalf = EST.hipW * H / 2;
@@ -541,12 +705,26 @@
     { name: "wrist",    part: "forearm pronators, wrist flexors: racket turns over", peak: 0.02,  width: 0.04 },
   ];
   function activation(kind, tau) {
-    const shift = kind === "bh2" ? -0.01 : kind === "bh1" ? 0.0 : kind === "smash" ? 0.0 : 0;
+    const shift = kind === "bh2" ? -0.01 : /Power/.test(kind) ? -0.02 : 0;   // a power drive's chain starts a little earlier (bigger backswing; GAME-DESIGN)
     const o = {};
     for (const c of CHAIN) o[c.name] = Math.exp(-(((tau - (c.peak + shift)) / c.width) ** 2));
     if (kind === "slice" || kind === "fhSlice") o.wrist *= 0.3;            // a slice holds the wrist: no pronation
+    if (kind === "fhStretch" || kind === "bhStretch") { o.wrist *= 0.4; o.legs = Math.max(o.legs, Math.exp(-(((tau + 0.12) / 0.2) ** 2))); }   // a block off a long lunge (GAME-DESIGN)
     return o;
   }
 
-  root.StrokeChain = { API: 2, keysFor, sample, resolveZ, mix, pose, bodyOf, BODY_KEYS, StrokeChainError, activation, CHAIN, KINDS: Object.keys(KINDS).concat(["slice", "fhSlice"]), LIM, W, EST, flexDeg };
+  /* CHANGE-OF-MIND FADES (used by strokeFK in index.html and by the tests, so both use the same numbers). GAME-DESIGN.
+     - fadeFor(a, b): a change of mind before the 0.25 s kind lock cross-fades over 0.25 s; when a power drive or a full stretch
+       changes SIDE (forehand ↔ backhand) the body has much further to go (the bigger coil, or a 0.4 m lunge the other way), so
+       0.35 s (keeps the joints under 22 m/s × H/1.85).
+     - STYLE_SWITCH: the power / stretch style arrives when the kind locks (PowerShots.styleFor at −0.25 s), so a stroke may still
+       turn into its own power or stretch variant ON THE SAME SIDE until 0.20 s before contact, cross-fading over 0.25 s (the same as
+       any change of mind; it is ~90 % done at contact). strokeFK honours a style only from the lock on, so a power or stretch kind
+       never changes side (fadeFor 0.35 covers it anyway if a style ever arrives earlier). */
+  const sideOf = k => /^(bh|slice$)/.test(k) ? -1 : 1, isStyle = k => /Power|Stretch/.test(k);
+  const fadeFor = (a, b) => (isStyle(a) || isStyle(b)) && sideOf(a) !== sideOf(b) ? 0.35 : 0.25;
+  const STYLE_SWITCH = Object.freeze({ until: -0.20, fade: 0.25 });
+  const styleSwitchOk = (from, to, tau) => tau < STYLE_SWITCH.until && isStyle(to) && sideOf(from) === sideOf(to);
+
+  root.StrokeChain = { API: 2, fadeFor, STYLE_SWITCH, styleSwitchOk, sideOf, keysFor, sample, resolveZ, mix, pose, bodyOf, BODY_KEYS, StrokeChainError, activation, CHAIN, KINDS: Object.keys(KINDS).concat(["slice", "fhSlice"]), LIM, W, EST, flexDeg, REACH_MAX };
 })(typeof window !== "undefined" ? window : globalThis);
