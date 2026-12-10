@@ -294,6 +294,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/serve/control/receiver-hold.js?v=0.1.0"></script>
 <script src="src/players/colors.js?v=0.1.1"></script>
 <script src="src/hud/sticky-notes.js?v=0.1.1"></script>
+<script src="src/camera/lob-view.js?v=0.2.0"></script>   <!-- POV Camera: lob landing ring, ball rim + trail, lob flights, smash timing and smash cam -->
 <script>
 /* =====================================================================
    PLAYERS — real measurements drive sprite height (and later, physics)
@@ -523,9 +524,9 @@ const CAMS = {
   pov:       () => ({ back: 0.35 - pos[0].y, h: PLAYERS[0].heightM * 0.94, x: pos[0].x, anchor: null }),
   // SMASH CAM: your own eyes while a lob comes down to you; the view tilts up to keep the ball in sight (horizon lower)
   // (eyes a little behind the head, so your whole arm and racket fit in view)
-  smash:     () => { const h = PLAYERS[0].heightM * 0.98, back = 0.85 - pos[0].y, t = { back, h, x: pos[0].x, anchor: null };
-                     if (ball) { const d = Math.max(1.5, ball.y + back); t.hz = clamp(BH * 0.3 - (h - ball.z) * F / d, BH * 0.45, BH * 0.72); }   // tilt capped: the far court (your target) stays in view
-                     return t; },
+  // Default: a high over-the-shoulder view (you, the ball, the landing ring and your target in one picture); V = first person.
+  // The tilt follows the ball; numbers and the why in src/camera/lob-view.js (LobView.smashCam).
+  smash:     () => LobView.smashCam({ p: pos[0], heightM: PLAYERS[0].heightM, hand: handSign(PLAYERS[0]), ball, BH, F, ttc: smashTTC(), fp: firstPersonServe, land: rally && rally.shot && rally.shot.type === "lob" ? rally.shot.bounce.y : null }),
 };
 /* WALK-ON (src/walkon/walkon.js, built from film by Grokbot): it paints its own pixel scene over the whole canvas, so the
    court, the camera and the bodies are not touched while it plays. Offline matches only (vs the computer or the real Sinner):
@@ -2117,7 +2118,8 @@ function drawBall(ball, inset = false) {
   const p = proj(ball.x, ball.y, ball.z), r = ballRadiusPx(p, ball.y), cx = q(p.x), cy = q(p.y);
   const tr = ball._trail || (ball._trail = []);
   const sp = tr.length ? Math.hypot(ball.x - tr[0].x, ball.y - tr[0].y, ball.z - tr[0].z) : 0;
-  if (sp > 0.12 && !matchMedia("(prefers-reduced-motion: reduce)").matches)      // moving fast: a short fading trail
+  const lobMk = !inset && LobView.drawBallMarks({ b, ball, proj, r, cx, cy, PX, now: clock || gameT, sh: rally && rally.shot, reduced: matchMedia("(prefers-reduced-motion: reduce)").matches });   // LOB: dark rim + dark-edged trail against the sky
+  if (!lobMk && sp > 0.12 && !matchMedia("(prefers-reduced-motion: reduce)").matches)      // moving fast: a short fading trail
     tr.slice(0, 3).forEach((o, k) => { const t = proj(o.x, o.y, o.z);
       b.fillStyle = `rgba(216,238,76,${0.22 - k * 0.06})`; b.beginPath(); b.arc(q(t.x), q(t.y), r * (0.9 - k * 0.15), 0, Math.PI * 2); b.fill(); });
   if (!inset) { tr.unshift({ x: ball.x, y: ball.y, z: ball.z }); tr.length = Math.min(tr.length, 4); }
@@ -3175,15 +3177,18 @@ const flatAt = z => clamp((z - FLAT.zLo) / (FLAT.zHi - FLAT.zLo), 0, 1);        
    POSTURE: how defensive the hitter is at contact, 0 (set, inside the court) … 1 (stretched, late, far behind the baseline).
      A defensive ball is slower (−3 m/s at 1) and climbs higher over the net (arc × 1.5 at 1), so every ball is different.
    LOB: from a defensive spot (chance 0.35 × posture, +0.25 if the opponent is at the net) the hitter may throw up a high,
-     slow, deep ball: apex ~8–10 m, ~2.2–2.7 s in the air, a high bounce.
+     slow, deep ball (POV Camera, Dec 10: LobView.plan: topspin / normal / defensive / a short mishit; apex 6.5–9 m, 1.8–2.4 s,
+     0.5–3 m inside the baseline; a landing ring in the receiver's colour tightens as it comes down).
    SMASH: any ball that comes down above SMASH.zMin and inside your overhead reach (ESTIMATED: hand overhead ≈ 1.25 × height,
-     plus most of the racket) is smashed: fast and steep, a big bounce. You smash a lob in FIRST PERSON (smash cam) and
+     plus most of the racket) is smashed: fast and steep, a big bounce; LobView.smashTiming: a sweet smash ≥ 36 m/s. You smash a lob
+     from a high over-the-shoulder SMASH CAM (first person with V) and
      aim it like a serve (←↑→, a flick, or tap the court); the computer aims for the open court. */
-const LOB = { chanceK: 0.35, netBonus: 0.25, arc: [32, 40], t: [2.2, 2.7], deep: [8.6, 10.9], up: 1.25 };
+const LOB = { chanceK: 0.35, netBonus: 0.25 };   // when a lob is chosen; its flight (apex 6.5–9 m, 1.8–2.4 s, 0.5–3 m inside the baseline) is LobView.plan (src/camera/lob-view.js)
 const SMASH = { zMin: 1.85, speed: 33, racket: 0.55 };
 let shotPosture = 0;                                       // set by hitBall for the shot being planned
 const smashTop = i => PLAYERS[i].heightM * 1.25 + SMASH.racket;
 let smashAim = null;                                       // your smash target (court metres) while a lob comes to you
+const smashTTC = () => { const sh = rally && rally.shot; if (!sh || sh.type !== "lob") return null; const sp = smashSpot(sh, 0); return Math.max(0, sp ? sp.u * sh.t1 - sh.t : sh.t1 - sh.t + 0.5 * sh.t2); };   // s until your smash (or the bounce)
 const smashWindow = () => !!(rally && rally.shot && rally.shot.type === "lob" && rally.shot.recv === 0 && !paused && !S.over);
 function steerSmash(dt) {
   if (!smashWindow()) { smashAim = null; return; }
@@ -3260,23 +3265,24 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null
 function planHigh(hitter, q, out, type, aim, from, legs) {
   const recv = 1 - hitter, sign = sideSign(recv), lob = type === "lob";
   let bx, by;
+  const LP = lob ? LobView.plan({ posture: shotPosture, stretch: pos[hitter].strokeStyle === "stretch", q, fromZ: from.z, sign, aim }) : null;   // LOB FLIGHT (POV Camera)
   if (aim) { bx = aim.x; by = aim.y; }
-  else if (lob) { bx = rand(-2.6, 2.6); by = sign * rand(LOB.deep[0], LOB.deep[1]); }
+  else if (lob) { bx = LP.bx; by = LP.by; }
   else { const away = -Math.sign(pos[recv].x || (Math.random() - 0.5)); bx = away * rand(1.2, 3.6); by = sign * rand(4.0, 9.5); }   // smash: the open court
   if (out && !aim) { if (Math.random() < 0.5) by = sign * rand(12.2, 13.2); else bx = Math.sign(bx || 1) * rand(4.25, 4.9); }
   const dist = Math.hypot(bx - from.x, by - from.y);
   let t1, arc, speed;
-  if (lob) { t1 = rand(LOB.t[0], LOB.t[1]) * (1 + 0.1 * (1 - q)); arc = rand(LOB.arc[0], LOB.arc[1]); speed = dist / t1; }
+  if (lob) { t1 = LP.t1; arc = LP.arc; speed = dist / t1; }
   else {
-    speed = legs * (SMASH.speed + 3 * q + rand(0, 3) + BODY[hitter].shotBonus); t1 = dist / speed;
+    speed = LobView.smashSpeed({ tm: pos[hitter].smashTm, legs, bonus: BODY[hitter].shotBonus }); t1 = dist / speed;   // SMASH TIMING: sweet ≥ 36 m/s
     const u0 = clamp((0 - from.y) / (by - from.y), 0.05, 0.95);                  // where it crosses the net
     arc = Math.max(0.3, (1.05 - from.z * (1 - u0)) / (u0 * (1 - u0)));           // steep, but it clears the tape
   }
-  const cy = lob ? sign * rand(12.8, 14.2) : by + sign * rand(4.5, 6.5);
+  const cy = lob ? (aim ? sign * rand(12.8, 14.2) : LP.cy) : by + sign * rand(4.5, 6.5);
   const k = (cy - from.y) / (by - from.y), cx = Math.max(-6.5, Math.min(6.5, from.x + (bx - from.x) * k));
-  const kick = lob ? { up: LOB.up, side: 0 } : { up: 1.5, side: 0 };
-  return { hitter, recv, from, bounce: { x: bx, y: by }, end: { x: cx, y: cy, z: lob ? 2.3 : 1.7 }, isServe: false, serve: null, arc,
-           curve: rand(-0.15, 0.15), kick, type, t1, t2: (lob ? 1.0 : 0.55) / SURF().pace, t: 0, out, bounced: false, prevD: Infinity, prevV: Infinity,
+  const kick = lob ? { up: LP.up, side: 0 } : { up: 1.5, side: 0 };
+  return { hitter, recv, from, bounce: { x: bx, y: by }, end: { x: cx, y: cy, z: lob ? LP.endZ : 1.7 }, isServe: false, serve: null, arc,
+           curve: rand(-0.15, 0.15), kick, type, t1, t2: (lob ? LP.t2 : 0.55) / SURF().pace, lobKind: lob ? LP.kind : null, smashT: lob ? null : pos[hitter].smashTm, t: 0, out, bounced: false, prevD: Infinity, prevV: Infinity,
            speed, mom: 0, flat: 0, lob, smash: lob, smashZ: lob ? Math.min(2.6, smashTop(recv) * 0.9) : 0 };
 }
 
@@ -3409,7 +3415,9 @@ function hitBall(i, isServe, volley = false, smash = false) {
   // more when it's stretched. A slice is a touch shot: a bit riskier.
   let type = isServe ? "drive" : (i === 0 ? (input.keys.has("e") || input.slice) : p.planSlice || (q < 0.6 && Math.random() < 0.12)) ? "slice" : "drive";
   p.planSlice = false;
-  if (smash) { type = "smash"; say(i, "SMASH"); }
+  p.smashTm = null;
+  if (smash) { type = "smash"; say(i, "SMASH");
+    p.smashTm = LobView.smashTiming({ z: ball.z, top: smashTop(i), d: Math.hypot(ball.x - p.x, ball.y - p.y), reach: B.reach }); }   // SMASH TIMING (src/camera/lob-view.js)
   else if (!isServe && type === "drive" && p.planLob) type = "lob";
   p.planLob = false;
   if (type === "slice") { err *= 1.25; if (i === 0) say(0, "SLICE"); }
@@ -3426,10 +3434,10 @@ function hitBall(i, isServe, volley = false, smash = false) {
   } else if (type === "smash" || type === "lob") {         // LOB / SMASH: their own flights; your smash goes where you aimed it
     let aimS = null;
     if (i === 0 && smashAim && type === "smash") {
-      const sd = 0.55 * BODY[0].errMul * (1.3 - 0.3 * q);
+      const sd = 0.55 * BODY[0].errMul * (1.3 - 0.3 * q) * (type === "smash" ? LobView.smashOutMul(p.smashTm) : 1);   // a sweet smash scatters less
       aimS = { x: smashAim.x + gauss() * sd, y: smashAim.y + gauss() * sd };
     }
-    const outS = aimS ? Math.abs(aimS.x) > COURT.SGL || Math.abs(aimS.y) > COURT.L || Math.sign(aimS.y) !== sideSign(1) : Math.random() < shotOutChance(i, q, 1, 0);
+    const outS = aimS ? Math.abs(aimS.x) > COURT.SGL || Math.abs(aimS.y) > COURT.L || Math.sign(aimS.y) !== sideSign(1) : Math.random() < shotOutChance(i, q, 1, 0) * (type === "smash" ? LobView.smashOutMul(p.smashTm) : 1);
     rally.shot = planShot(i, false, q, outS, null, type, aimS);
     smashAim = null;
   } else if (i === 0 && routePick.isOpen()) {             // SHOT ROUTES: your picked route (or the default) sets where it lands
@@ -3695,7 +3703,7 @@ function frame(now) {
   lastDraw = now;
   if (walking()) { walkOn.draw(ctx, canvas.width, canvas.height); return; }   // the walk-on owns the frame (not counted for the FPS tier)
   drawCourt();
-  const firstPerson = camMode === "pov" || camMode === "smash";   // in first person you don't see yourself
+  const firstPerson = camMode === "pov" || (camMode === "smash" && firstPersonServe);   // in first person you don't see yourself (the smash cam is over the shoulder unless V)
   const items = [
     { y: pos[1].y, draw: () => drawPlayer(1, pos[1], swing[1]) },
     { y: 0, draw: drawNet },
@@ -3714,6 +3722,7 @@ function frame(now) {
   drawCourtLines();                                      // lines on the 1/AS grid, under shadows (same stack as when they lived on buf)
   b.globalCompositeOperation = "source-atop"; drawStandShade(LINE_SHADE_BOX); b.globalCompositeOperation = "source-over"; // stands' shade falls on the lines too (abuf holds only lines here; x clamp to the doubles lines + 0.3 m keeps the fill small)
   drawShadows();                                         // cast shadows first: everything stands on top of them
+  if (rally && rally.shot) LobView.drawGround({ b, proj, sh: rally.shot, ball, col: PLAYERS[rally.shot.recv].sig || "#d8ee4c", PX, ballR: ballRadiusPx });   // LOB: landing ring + the spot under the ball
   items.sort((a, c) => c.y - a.y).forEach(it => it.draw());
   b = bMain;
   // Main's two-blit path onto the DPR backing store. With a backing-matched canvas, buf→canvas is ~3:1
@@ -3779,7 +3788,7 @@ function drawSmashAim() {
 }
 /* SMASH CAM: you see your own racket arm (the stroke chain's shoulder, elbow, hand and racket) reach up and swing down. */
 function drawOwnArm() {
-  if (camMode !== "smash") return;
+  if (camMode !== "smash" || !firstPersonServe) return;   // over the shoulder you see your whole body
   const fk = strokeFK(0, pos[0]); if (!fk) return;
   const P = PLAYERS[0], J = fk.J, a = fk.racketArm, sk = P.skin || "#e1b48b";
   const S0 = proj(J["shoulder" + a].x, J["shoulder" + a].y, J["shoulder" + a].z), E0 = proj(J["elbow" + a].x, J["elbow" + a].y, J["elbow" + a].z),
