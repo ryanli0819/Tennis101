@@ -87,7 +87,7 @@
      contact height (1 near contact), u racket direction, n face normal, free: free hand target, thr 0..1 free hand on the
      racket throat, two 0..1 free hand on the handle (two-handed backhand), pR/pF elbow poles in the THORAX frame. */
   const READY = { pY: 0, tY: 0, lean: 12, tilt: 0, drop: 0.035, sx: 0, sy: 0,
-    fL: { x: -0.25, y: 0, yaw: -8, heel: 0, lift: 0 }, fR: { x: 0.25, y: 0, yaw: 8, heel: 0, lift: 0 }, rx: 0,
+    fL: { x: -0.25, y: 0, yaw: -8, heel: 0, lift: 0 }, fR: { x: 0.25, y: 0, yaw: 8, heel: 0, lift: 0 }, rx: 0, jump: 0,
     hand: { x: 0.10, y: 0.36, z: 1.00 }, zf: 0, u: v(0.12, 0.58, 0.80), n: v(0.98, 0, -0.1),
     free: { x: 0, y: 0.42, z: 1.12 }, thr: 1, two: 0, pR: v(0.7, -0.35, -0.6), pF: v(-0.7, -0.35, -0.6) };
   /* lift (m at 1.85 m, scaled): a foot OFF the ground (the power drive's small airborne turn); 0 on every older key.
@@ -233,6 +233,38 @@
     [0.26, K({ pY: -10, tY: -34, lean: 24, tilt: 0, drop: 0.06, sy: 0.08, fL: { x: -0.10, y: 0.20, yaw: 20 }, fR: { x: 0.14, y: -0.12, yaw: 10, heel: 0.8 },
                hand: { x: -0.30, y: 0.22, z: 0.88 }, u: v(-0.35, -0.2, -0.9), n: v(0.8, -0.3, 0.2), free: { x: -0.25, y: 0.20, z: 1.08 }, thr: 0, pR: v(0.6, 0.3, -0.7), pF: v(-0.7, 0, -0.7) })],
     [0.75, K({})],
+  ];
+
+  /* JUMP SMASH (Ryan, Dec 11: "jump and twist his entire body when hitting a crazy smash from a high curved ball"). The smash's arm, with
+     a jump under it and the whole body turning: coil side-on past square with the knees loaded, take off at -0.28 s, hips then chest whip
+     round in the air, contact at the top of the jump, the turn carries on past the net line, the legs scissor, land on the left foot.
+     jump = the whole body's height off the ground (m at 1.85 m, a free-fall arc: 0.40 m, ~0.57 s in the air; after contact the key times
+     are warped, see sample). In the air the feet turn with the hips. GAME-DESIGN, from the smash keys above. */
+  const SMASH_JUMP = [
+    [-1.10, K({})],
+    [-0.78, K({ pY: 60, tY: 84, lean: 4, tilt: -6, drop: 0.04, sx: 0.04, fL: { x: -0.06, y: 0.26, yaw: 70 }, fR: { x: 0.10, y: -0.26, yaw: 85 },
+                hand: { x: 0.06, y: -0.12, z: 1.78 }, u: v(0.1, -0.35, 0.93), n: v(1, 0, 0), free: { x: 0.10, y: 0.38, z: 2.05 }, thr: 0, pR: v(0.5, -0.6, -0.2), pF: v(0, 0.5, 0.8) })],
+    // LOAD: turned well past side-on, knees bent deep
+    [-0.40, K({ pY: 84, tY: 108, lean: 3, tilt: -10, drop: 0.12, sx: 0.05, sy: -0.03, fL: { x: -0.08, y: 0.24, yaw: 82 }, fR: { x: 0.12, y: -0.26, yaw: 96 },
+                hand: { x: 0.04, y: -0.18, z: 1.72 }, u: v(0.1, -0.4, 0.9), n: v(1, 0, 0), free: { x: 0.14, y: 0.40, z: 2.00 }, thr: 0, pR: v(0.5, -0.6, -0.2), pF: v(0, 0.5, 0.8) })],
+    [-0.28, K({ pY: 82, tY: 110, lean: 1, tilt: -12, drop: 0.03, sx: 0.04, fL: { x: -0.07, y: 0.22, yaw: 80, heel: 1 }, fR: { x: 0.12, y: -0.22, yaw: 94, heel: 1 }, jump: 0.01,
+                hand: { x: 0.04, y: -0.22, z: 1.76 }, u: v(0.08, -0.4, 0.6), n: v(1, 0, 0), free: { x: 0.14, y: 0.40, z: 2.05 }, thr: 0, pR: v(0.5, -0.4, 0.3), pF: v(0, 0.5, 0.7) })],
+    // IN THE AIR: racket down the back, back knee tucked, hips already turning
+    [-0.13, K({ pY: 58, tY: 86, lean: -2, tilt: -12, drop: 0.02, sx: 0.03, fL: { x: -0.10, y: 0.18, yaw: 62, heel: 1 }, fR: { x: 0.14, y: -0.30, yaw: 74, heel: 1, lift: 0.18 }, jump: 0.31,
+                hand: { x: 0.04, y: -0.22, z: 1.70 }, u: v(0.05, -0.3, -0.95), n: v(1, 0, 0), free: { x: 0.12, y: 0.40, z: 1.95 }, thr: 0, pR: v(0.5, -0.3, 0.8), pF: v(0, 0.5, 0.6) })],
+    [-0.045, K({ pY: 30, tY: 52, lean: 4, tilt: -9, drop: 0.02, sx: 0.02, fL: { x: -0.12, y: 0.12, yaw: 40, heel: 1, lift: 0.04 }, fR: { x: 0.15, y: -0.28, yaw: 46, heel: 1, lift: 0.22 }, jump: 0.39,
+                hand: { x: 0.10, y: 0.02, z: 1.99 }, u: v(0.05, -0.45, 0.89), n: v(0.3, 0.9, 0.3), free: { x: 0.10, y: 0.34, z: 1.60 }, thr: 0, pR: v(0.6, -0.3, 0.6), pF: v(0, 0.4, -0.6) })],
+    // CONTACT at the top of the jump
+    [0, K({ pY: 10, tY: 16, lean: 8, tilt: -7, drop: 0.02, sy: 0.04, fL: { x: -0.14, y: 0.04, yaw: 18, heel: 1, lift: 0.08 }, fR: { x: 0.16, y: -0.20, yaw: 22, heel: 1, lift: 0.20 }, jump: 0.40,
+            hand: { x: 0.14, y: 0.24, z: 2.22 }, u: v(0.05, 0.35, 0.94), n: v(0, 0.95, -0.3), free: { x: 0.0, y: 0.32, z: 1.38 }, thr: 0, pR: v(0.7, -0.2, 0.2), pF: v(-0.4, 0.2, -0.9) })],
+    [0.08, K({ pY: -22, tY: -38, lean: 18, tilt: -2, drop: 0.04, sy: 0.07, fL: { x: -0.16, y: -0.06, yaw: -16, heel: 1, lift: 0.10 }, fR: { x: 0.16, y: 0.04, yaw: -18, heel: 1, lift: 0.10 }, jump: 0.28,
+               hand: { x: 0.06, y: 0.56, z: 1.60 }, u: v(-0.1, 0.85, -0.5), n: v(-0.3, 0.45, 0.85), free: { x: -0.12, y: 0.28, z: 1.25 }, thr: 0, pR: v(0.8, 0.1, -0.5), pF: v(-0.6, 0.2, -0.8) })],
+    // LANDING, turned right through (the chest has gone round ~175 degrees since the coil)
+    [0.155, K({ pY: -42, tY: -66, lean: 22, tilt: 0, drop: 0.06, sy: 0.08, fL: { x: -0.20, y: -0.06, yaw: -38, heel: 0.6 }, fR: { x: 0.16, y: 0.18, yaw: -42, heel: 0.8, lift: 0.04 }, jump: 0,
+               hand: { x: -0.18, y: 0.40, z: 1.12 }, u: v(-0.4, 0.2, -0.85), n: v(0.5, 0.2, 0.6), free: { x: -0.30, y: 0.10, z: 1.14 }, thr: 0, pR: v(0.6, 0.3, -0.7), pF: v(-0.7, 0, -0.7) })],
+    [0.28, K({ pY: -38, tY: -62, lean: 20, tilt: 0, drop: 0.11, sy: 0.07, fL: { x: -0.22, y: -0.04, yaw: -34 }, fR: { x: 0.18, y: 0.18, yaw: -34 }, jump: 0,
+               hand: { x: -0.28, y: 0.24, z: 0.95 }, u: v(-0.35, -0.2, -0.9), n: v(0.8, -0.3, 0.2), free: { x: -0.32, y: 0.06, z: 1.06 }, thr: 0, pR: v(0.6, 0.3, -0.7), pF: v(-0.7, 0, -0.7) })],
+    [0.80, K({})],
   ];
 
   /* LOB: the same chain as the drive up to contact, but the racket swings low to high with an OPEN face and finishes high
@@ -401,7 +433,7 @@
 
   /* ---------- the kinds ---------- */
   const KINDS = {
-    fh: FH, bh2: BH2, bh1: BH1, smash: SMASH,
+    fh: FH, bh2: BH2, bh1: BH1, smash: SMASH, smashJump: SMASH_JUMP,
     fhLob: lobOf(FH, 1), bhLob: lobOf(BH2, -1),
     fhPower: FH_POWER, bhPower: BH_POWER, bhPower1: BH1_POWER, fhStretch: FH_STRETCH, bhStretch: BH_STRETCH,
   };
@@ -433,7 +465,7 @@
   }
 
   /* ---------- sampling: Catmull-Rom across keys, then blending two streams ---------- */
-  const NUM = ["pY", "tY", "lean", "tilt", "drop", "sx", "sy", "zf", "thr", "two", "rx"];
+  const NUM = ["pY", "tY", "lean", "tilt", "drop", "sx", "sy", "zf", "thr", "two", "rx", "jump"];
   /* THE STRETCH'S EXTRA REACH (ctx.reach, m: the game's p.stretchReach, clamped 0..REACH_MAX). A key with rx ≠ 0 takes rx of it:
      the hand goes out by all of it, the pelvis by half, the lunge foot by 0.8 and the back foot by 0.4 (so the back leg can still
      reach the ground and the stride just gets longer: on clay it nears a split), the trunk leans out 20° per metre and the
@@ -467,6 +499,7 @@
     for (const f of ["fL", "fR"]) out[f] = { x: cr(P[0][f].x, P[1][f].x, P[2][f].x, P[3][f].x, u), y: cr(P[0][f].y, P[1][f].y, P[2][f].y, P[3][f].y, u),
                                               yaw: cr(P[0][f].yaw, P[1][f].yaw, P[2][f].yaw, P[3][f].yaw, u), heel: clamp(cr(P[0][f].heel, P[1][f].heel, P[2][f].heel, P[3][f].heel, u), 0, 1),
                                               lift: Math.max(0, cr(P[0][f].lift || 0, P[1][f].lift || 0, P[2][f].lift || 0, P[3][f].lift || 0, u)) };
+    out.jump = Math.max(0, out.jump);
     out.zf = clamp(out.zf, 0, 1); out.thr = clamp(out.thr, 0, 1); out.two = clamp(out.two, 0, 1);
     // elbow swivels: each control key solved on its own, angles unwrapped against the segment's start key, then splined
     const opt = { id: ctx.id, H: (ctx.s || 1) * 1.85, zc: ctx.zc, hand: 1 };   // ctx.id: the pro (required, r2): each key's elbow bend is solved on HIS bones
@@ -660,7 +693,7 @@
       return best;
     };
     const AR = armOut(shR, gT, bendOf(q.bendR, shR, gT) || swDir(frR, sR));
-    const g = AR.end;
+    let g = AR.end;
     let u = norm(q.u), n = sub(q.n, mul(u, dot(q.n, u))); n = len(n) < 1e-3 ? norm(cross(u, v(0, 0, 1))) : norm(n);
     // free hand: own target, the racket throat, or the handle (two-handed)
     const throat = add(g, mul(u, 0.26)), handle = add(g, mul(u, 0.085));
@@ -683,6 +716,8 @@
       kneeL: flexDeg(hipL, LL.mid, LL.end), kneeR: flexDeg(hipR, LR.mid, LR.end), elbowR: flexDeg(shR, AR.mid, g), elbowL: flexDeg(shL, AF.mid, AF.end),
       reachShort: AR.short, clampedSep: tY !== q.tY, clampedPelvis: pYc !== pY, sR, sF,
       bR: bendTh(shR, AR.mid, gT), bF: bendTh(shL, AF.mid, fT) };
+    // JUMP: the whole body, racket included, is off the ground by `jump` (the pose above is solved as if he stood)
+    if (q.jump > 0) { const up0 = q.jump * s, seen = new Set(); for (const k in J) if (!seen.has(J[k])) { seen.add(J[k]); J[k] = v(J[k].x, J[k].y, J[k].z + up0); } g = v(g.x, g.y, g.z + up0); }
     // mirror for a left-hander: X → −X and swap left/right names (his racket arm is his left)
     if (hs < 0) {
       const mx = a => v(-a.x, a.y, a.z), M = {};

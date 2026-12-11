@@ -1,0 +1,61 @@
+/* OFFICIALS (Ryan, Dec 11: "Have refs by the side of the courts"): a chair umpire at the net post and line judges who watch their
+   line and signal. GAME-DESIGN: places and pixel figures; kit colours come from the venue's umpire (WalkOnData), no logos.
+   Signals: an arm straight out to the side = OUT / FAULT; both palms down = the ball was good (a close one). The umpire's
+   head follows the ball.
+
+     Officials.items(env) -> [{ y, draw }] for the match's depth sort. env = { b, proj, q, AS, kit: { shirt, trousers, wall }, ballX, ballY, now, signal }
+     Officials.signalFor(rec) -> { id, kind: "out" | "safe" } : which judge owns that line. */
+(function (root) {
+  /* x beyond the players' 8 m limit, so nobody runs through them; the far pair stands in front of the back wall. */
+  const CHAIR = { x: 8.9, y: 0.35, seat: 1.45 };
+  const JUDGES = [
+    { id: "far-left", x: -4.115, y: 18.3, lines: ["sideline"], sx: -1 }, { id: "far-right", x: 4.115, y: 18.3, lines: ["sideline", "centre line"], sx: 1 },
+    { id: "base-far", x: -9.4, y: 11.885, lines: ["baseline"], sy: 1 }, { id: "serve-far", x: 9.6, y: 6.4, lines: ["service line"], sy: 1 },
+    { id: "serve-near", x: -9.4, y: -6.4, lines: ["service line"], sy: -1 }, { id: "base-near", x: 9.0, y: -11.885, lines: ["baseline"], sy: -1 },
+  ];
+  const SKIN = ["#e1b48b", "#8a5a3c", "#f0c9a2", "#c99a72", "#5a3a2a", "#e8c09a"], HAIR = ["#3a2a20", "#1b1b1f", "#8a8a8a", "#5a4232", "#1b1b1f", "#b08a52"];
+  const dark = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * (1 + k)))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
+
+  function figure(E, x, y, k, pose) {                       // pose: { lift, sit, arm: -1 | 0 | 1 (screen side), safe, look: -1..1 }
+    const { b, proj, q, AS, kit } = E, p = proj(x, y, pose.lift || 0), s = p.s; if (s < 0.5) return;
+    const R = (cx, z, w, h, c) => { b.fillStyle = c; b.fillRect(q(p.x + (cx - w / 2) * s), q(p.y - (z + h) * s), Math.max(1 / AS, q(w * s)), Math.max(1 / AS, q(h * s))); };
+    const skin = SKIN[k % SKIN.length], hair = HAIR[k % HAIR.length], dz = pose.sit ? -0.42 : 0, legs = pose.sit ? kit.trousers : "#d3ccb8", shirt = kit.shirt;   // line judges: light trousers and a white cap, so they read against the wall
+    if (!pose.sit) { R(-0.1, 0.05, 0.15, 0.82, legs); R(0.1, 0.05, 0.15, 0.82, dark(legs, -0.2)); R(-0.11, 0, 0.18, 0.07, "#15151a"); R(0.11, 0, 0.18, 0.07, "#15151a"); }
+    R(0, 0.84 + dz, 0.42, 0.6, shirt); R(0.14, 0.84 + dz, 0.14, 0.6, dark(shirt, -0.22)); R(0, 1.38 + dz, 0.14, 0.1, skin);
+    const arm = pose.arm || 0;
+    for (const sd of [-1, 1]) {
+      if (arm === sd) { R(sd * 0.36, 1.3 + dz, 0.34, 0.11, shirt); R(sd * 0.66, 1.31 + dz, 0.28, 0.09, skin); }
+      else if (pose.safe) { R(sd * 0.25, 1.02 + dz, 0.11, 0.38, shirt); R(sd * 0.16, 0.96 + dz, 0.24, 0.08, skin); }
+      else { R(sd * 0.25, 0.94 + dz, 0.11, 0.46, shirt); R(sd * 0.25, 0.84 + dz, 0.1, 0.11, skin); }
+    }
+    const lk = (pose.look || 0) * 0.05;
+    R(0, 1.48 + dz, 0.23, 0.28, skin); R(0, 1.68 + dz, 0.26, 0.1, pose.sit ? hair : "#f2f2ef"); R(-0.12 - lk, 1.56 + dz, 0.05, 0.16, hair); R(0.12 - lk, 1.56 + dz, 0.05, 0.16, hair);
+    if (y > -2 && s > 14) { R(-0.05 + lk, 1.6 + dz, 0.03, 0.03, "#1a1410"); R(0.06 + lk, 1.6 + dz, 0.03, 0.03, "#1a1410"); }
+  }
+  function shadow(E, x, y, r) { const p = E.proj(x, y); E.b.fillStyle = "rgba(8,12,24,0.28)"; E.b.beginPath(); E.b.ellipse(p.x, p.y, r * p.s, r * p.s * 0.3, 0, 0, Math.PI * 2); E.b.fill(); }
+  function chair(E) {
+    const { b, proj, AS, kit } = E, { x, y, seat } = CHAIR, col = "#2a3040";
+    const box = (x0, x1, yy, z0, z1, c) => { const a = proj(x0, yy, z1), d = proj(x1, yy, z0); b.fillStyle = c; b.fillRect(a.x, a.y, Math.max(1 / AS, d.x - a.x), Math.max(1 / AS, d.y - a.y)); };
+    shadow(E, x, y, 0.6);
+    for (const dx of [-0.38, 0.38]) box(x + dx - 0.03, x + dx + 0.03, y + 0.3, 0, seat + 0.75, col);
+    box(x - 0.4, x + 0.4, y + 0.3, seat + 0.05, seat + 0.72, dark(col, 0.3));                                   // back rest
+    figure(E, x, y, 5, { lift: seat, sit: true, look: Math.max(-1, Math.min(1, ((E.ballX || 0) - x) / 6)) });
+    for (const dx of [-0.38, 0.38]) box(x + dx - 0.035, x + dx + 0.035, y - 0.3, 0, seat + 0.1, col);
+    for (let k = 1; k < 5; k++) box(x - 0.36, x + 0.36, y - 0.3, k * 0.28 - 0.02, k * 0.28 + 0.02, col);
+    box(x - 0.46, x + 0.46, y - 0.32, seat - 0.02, seat + 0.5, kit.wall); box(x - 0.46, x + 0.46, y - 0.32, seat + 0.44, seat + 0.5, dark(kit.wall, 0.5));
+  }
+  function items(E) {
+    const inFront = y => { const p = E.proj(0, y); return p.s > 0 && p.s < 400; }, sg = E.signal;
+    const out = [{ y: CHAIR.y, draw: () => chair(E) }];
+    JUDGES.forEach((j, k) => { if (!inFront(j.y)) return;
+      const on = sg && sg.id === j.id, side = j.x < 0 ? -1 : 1;
+      out.push({ y: j.y, draw: () => { shadow(E, j.x, j.y, 0.3); figure(E, j.x, j.y, k, { arm: on && sg.kind === "out" ? side : 0, safe: on && sg.kind === "safe", look: Math.max(-1, Math.min(1, ((E.ballX || 0) - j.x) / 5)) }); } }); });
+    return out;
+  }
+  function signalFor(rec) {
+    const own = JUDGES.filter(j => j.lines.includes(rec.line)), x = rec.bounce.x, y = rec.bounce.y;
+    const j = own.find(o => (o.sx == null || rec.line === "centre line" || o.sx === (Math.sign(x) || 1)) && (o.sy == null || o.sy === (Math.sign(y) || 1)));
+    return j ? { id: j.id, kind: rec.calledIn ? "safe" : "out" } : null;
+  }
+  root.Officials = { CHAIR, JUDGES, items, signalFor };
+})(typeof window !== "undefined" ? window : globalThis);
