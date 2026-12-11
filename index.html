@@ -1992,17 +1992,20 @@ function drawPlayer(i, pos, swing) {
   const freeFront = fw > 0.5 ? (fk.J["hand" + fk.freeArm].y - pos.y) * R > 0.02 || crosses(lS, freeHand)
                   : rp.twoHands || freeOnThroat ? racketFront || crosses(lS, freeHand)
                   : crosses(lS, freeHand) || ((A.kind === "run" || A.kind === "backpedal") && A.arms[0] > 0.2);
-  const stub = (a, k) => {                                   // the top of a hidden arm still shows at the shoulder (along its real upper arm)
-    const S0 = a.s, ex = a.e.x, ey = a.e.y;
-    Ln(S0.x, S0.y, S0.x + (ex - S0.x) * k, S0.y + (ey - S0.y) * k, skin, w * 0.2);
-    Ln(S0.x, S0.y, S0.x + (ex - S0.x) * 0.45, S0.y + (ey - S0.y) * 0.45, shirt, w * 0.26);
+  /* SHOULDER CAP of an arm hidden in front of the chest, seen from behind. The whole arm is already drawn behind the torso, so whatever
+     sticks out past his side shows by itself; here only the sleeve's round top goes over the jersey. No skin, and never toward the spine:
+     in the ready stance the elbows point inward, and the old stub painted a piece of bare arm on his back (Ryan, Dec 11). */
+  const stub = (a) => {
+    if (P.sleeveless) return;
+    const S0 = a.s, sd = Math.sign(S0.x - tx) || 1, dx = (a.e.x - S0.x) * 0.45, dy = (a.e.y - S0.y) * 0.45;
+    Ln(S0.x, S0.y, S0.x + (dx * sd > 0 ? dx : 0), S0.y + Math.max(0, Math.min(dy, h * 0.05)), shirt, w * 0.26);
   };
   const drawArms = (front) => {
     const freeHidden = near ? freeFront : !freeFront, racketHidden = near ? racketFront : !racketFront;
     if (freeHidden !== front) arm(armF, -RH, null);
-    else if (front && near) stub(armF, 0.6);
+    else if (front && near) stub(armF);
     if (racketHidden !== front) arm(armR, RH, P.sleeve);
-    else if (front && near) stub(armR, 0.6);
+    else if (front && near) stub(armR);
   };
   drawArms(false);                                                                           // arms hidden behind the torso first
   b.save();
