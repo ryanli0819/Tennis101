@@ -1,0 +1,182 @@
+{
+  "_about": "Real player profile for the locker-room card (Body Scout, Ryan's order of Dec 10, 2026). Every value is SOURCED: 'source' names an entry in 'sources' (URL + retrieved date); a null carries its reason. Load path: python3 -I datasets/players/tools/build_profiles.py -> src/players/profiles.js.",
+  "player": "federer",
+  "sources": {
+    "atp": {
+      "url": "https://www.atptour.com/en/players/roger-federer/f324/overview",
+      "title": "ATP Tour player overview (Personal details + Career block)",
+      "retrieved": "2026-12-10"
+    },
+    "atp_rankings": {
+      "url": "https://www.atptour.com/en/rankings/singles",
+      "title": "PIF ATP Rankings (Singles), week of 2026-12-07",
+      "retrieved": "2026-12-10"
+    },
+    "wikipedia": {
+      "url": "https://en.wikipedia.org/wiki/Roger_Federer",
+      "title": "Wikipedia (English), infobox and lead (page 'updated' field December 2026)",
+      "retrieved": "2026-12-10"
+    }
+  },
+  "full_name": {
+    "value": "Roger Federer",
+    "source": "wikipedia"
+  },
+  "born": {
+    "date": "1981-08-08",
+    "place": "Basel, Switzerland",
+    "source": "atp"
+  },
+  "plays": {
+    "hand": "right",
+    "backhand": "one-handed",
+    "source": "atp"
+  },
+  "turned_pro": {
+    "value": 1998,
+    "source": "atp"
+  },
+  "career_high_singles": {
+    "rank": 1,
+    "date": "2004-02-02",
+    "source": "atp"
+  },
+  "current_singles": {
+    "rank": null,
+    "as_of": "2026-12-07",
+    "status": "retired",
+    "retired_on": "2022-09-23",
+    "reason": "retired (last match 2022-09-23); the ATP page shows no rank ('-')",
+    "source": "atp",
+    "retired_source": "wikipedia"
+  },
+  "singles_titles": {
+    "value": 103,
+    "source": "atp"
+  },
+  "grand_slam_singles": {
+    "count": 20,
+    "list": [
+      {
+        "event": "Wimbledon",
+        "year": 2003
+      },
+      {
+        "event": "Australian Open",
+        "year": 2004
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2004
+      },
+      {
+        "event": "US Open",
+        "year": 2004
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2005
+      },
+      {
+        "event": "US Open",
+        "year": 2005
+      },
+      {
+        "event": "Australian Open",
+        "year": 2006
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2006
+      },
+      {
+        "event": "US Open",
+        "year": 2006
+      },
+      {
+        "event": "Australian Open",
+        "year": 2007
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2007
+      },
+      {
+        "event": "US Open",
+        "year": 2007
+      },
+      {
+        "event": "US Open",
+        "year": 2008
+      },
+      {
+        "event": "French Open",
+        "year": 2009
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2009
+      },
+      {
+        "event": "Australian Open",
+        "year": 2010
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2012
+      },
+      {
+        "event": "Australian Open",
+        "year": 2017
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2017
+      },
+      {
+        "event": "Australian Open",
+        "year": 2018
+      }
+    ],
+    "source": "wikipedia",
+    "note": "the 'W' years in the infobox lines australian_open / french_open / wimbledon / us_open"
+  },
+  "singles_win_loss": {
+    "won": 1251,
+    "lost": 275,
+    "source": "atp"
+  },
+  "olympic_medals": {
+    "list": [
+      {
+        "medal": "gold",
+        "year": 2008,
+        "city": "Beijing",
+        "event": "doubles"
+      },
+      {
+        "medal": "silver",
+        "year": 2012,
+        "city": "London",
+        "event": "singles"
+      }
+    ],
+    "source": "wikipedia",
+    "note": "empty list = no Olympic medal (Wikipedia infobox medal table)"
+  },
+  "coach": {
+    "value": null,
+    "as_of": "2026-12-10",
+    "reason": "retired: no current coach",
+    "source": "atp"
+  },
+  "serve": {
+    "link": "datasets/players/federer/serve.json",
+    "fastest": "speed.fastest",
+    "average_first": "speed.first",
+    "reason": null
+  },
+  "contradictions": [
+    "Coach: the ATP page still lists Ivan Ljubicic and Severin Luthi (his coaches until he retired)."
+  ]
+}

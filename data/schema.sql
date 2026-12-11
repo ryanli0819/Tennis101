@@ -22,6 +22,42 @@ CREATE TABLE players (
 );
 
 -- ---------------------------------------------------------------------
+-- PLAYER_PROFILES: the real player card for every pro in ROSTER (22), one row each. Source:
+-- datasets/players/<id>/profile.json (Body Scout; ATP Tour overview pages, Wikipedia as backup, retrieved 2026-12-10).
+-- No foreign key to players: that table holds only the two pros index.html's ROSTER literal names.
+-- NULL = not published; the reason is in the profile.json (e.g. retired pros have no current rank, Kyrgios no coach).
+-- ---------------------------------------------------------------------
+CREATE TABLE player_profiles (
+  id               TEXT PRIMARY KEY,       -- 'sinner' (ROSTER id)
+  full_name        TEXT NOT NULL,          -- 'Carlos Alcaraz Garfia'
+  born             TEXT NOT NULL,          -- ISO date, 'YYYY-MM-DD'
+  birthplace       TEXT NOT NULL,          -- as the ATP page writes it
+  hand             TEXT NOT NULL CHECK (hand IN ('right', 'left')),
+  backhand         TEXT NOT NULL CHECK (backhand IN ('one-handed', 'two-handed')),
+  turned_pro       INTEGER,                -- year
+  current_rank     INTEGER,                -- ATP singles rank on rank_as_of; NULL when status = 'retired'
+  rank_as_of       TEXT NOT NULL,          -- the ranking week, ISO date
+  status           TEXT NOT NULL CHECK (status IN ('active', 'retired')),
+  career_high      INTEGER NOT NULL,       -- best ATP singles rank
+  career_high_date TEXT NOT NULL,          -- ISO date it was first reached
+  titles           INTEGER NOT NULL,       -- tour-level singles titles
+  slams            INTEGER NOT NULL,       -- Grand Slam singles titles (list in profile_slams)
+  won              INTEGER NOT NULL,       -- career singles wins (tour level, ATP count)
+  lost             INTEGER NOT NULL,
+  olympic_medals   TEXT,                   -- '; '-joined, e.g. 'gold 2024 singles'; NULL = none
+  coach            TEXT,                   -- ', '-joined, as of coach_as_of; NULL = none listed
+  coach_as_of      TEXT NOT NULL,
+  source_url       TEXT NOT NULL,          -- the ATP overview page
+  retrieved        TEXT NOT NULL           -- ISO date
+);
+CREATE TABLE profile_slams (               -- one row per Grand Slam singles title
+  player_id  TEXT NOT NULL REFERENCES player_profiles(id),
+  event      TEXT NOT NULL CHECK (event IN ('Australian Open', 'French Open', 'Wimbledon', 'US Open')),
+  year       INTEGER NOT NULL,
+  PRIMARY KEY (player_id, event, year)
+);
+
+-- ---------------------------------------------------------------------
 -- SKILLS. Source: src/skills/skills.js. Each skill runs 1–20, 10 is neutral, and every point
 -- above 10 adds the same constant step (step_text) to one feature of the player.
 -- ---------------------------------------------------------------------

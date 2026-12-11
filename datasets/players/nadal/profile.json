@@ -1,0 +1,190 @@
+{
+  "_about": "Real player profile for the locker-room card (Body Scout, Ryan's order of Dec 10, 2026). Every value is SOURCED: 'source' names an entry in 'sources' (URL + retrieved date); a null carries its reason. Load path: python3 -I datasets/players/tools/build_profiles.py -> src/players/profiles.js.",
+  "player": "nadal",
+  "sources": {
+    "atp": {
+      "url": "https://www.atptour.com/en/players/rafael-nadal/n409/overview",
+      "title": "ATP Tour player overview (Personal details + Career block)",
+      "retrieved": "2026-12-10"
+    },
+    "atp_rankings": {
+      "url": "https://www.atptour.com/en/rankings/singles",
+      "title": "PIF ATP Rankings (Singles), week of 2026-12-07",
+      "retrieved": "2026-12-10"
+    },
+    "wikipedia": {
+      "url": "https://en.wikipedia.org/wiki/Rafael_Nadal",
+      "title": "Wikipedia (English), infobox and lead (page 'updated' field December 2026)",
+      "retrieved": "2026-12-10"
+    }
+  },
+  "full_name": {
+    "value": "Rafael Nadal Parera",
+    "source": "wikipedia"
+  },
+  "born": {
+    "date": "1986-06-03",
+    "place": "Manacor, Mallorca, Spain",
+    "source": "atp"
+  },
+  "plays": {
+    "hand": "left",
+    "backhand": "two-handed",
+    "source": "atp"
+  },
+  "turned_pro": {
+    "value": 2001,
+    "source": "atp"
+  },
+  "career_high_singles": {
+    "rank": 1,
+    "date": "2008-08-18",
+    "source": "atp"
+  },
+  "current_singles": {
+    "rank": null,
+    "as_of": "2026-12-07",
+    "status": "retired",
+    "retired_on": "2024-11-19",
+    "reason": "retired (last match 2024-11-19); the ATP page shows no rank ('-')",
+    "source": "atp",
+    "retired_source": "wikipedia"
+  },
+  "singles_titles": {
+    "value": 92,
+    "source": "atp"
+  },
+  "grand_slam_singles": {
+    "count": 22,
+    "list": [
+      {
+        "event": "French Open",
+        "year": 2005
+      },
+      {
+        "event": "French Open",
+        "year": 2006
+      },
+      {
+        "event": "French Open",
+        "year": 2007
+      },
+      {
+        "event": "French Open",
+        "year": 2008
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2008
+      },
+      {
+        "event": "Australian Open",
+        "year": 2009
+      },
+      {
+        "event": "French Open",
+        "year": 2010
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2010
+      },
+      {
+        "event": "US Open",
+        "year": 2010
+      },
+      {
+        "event": "French Open",
+        "year": 2011
+      },
+      {
+        "event": "French Open",
+        "year": 2012
+      },
+      {
+        "event": "French Open",
+        "year": 2013
+      },
+      {
+        "event": "US Open",
+        "year": 2013
+      },
+      {
+        "event": "French Open",
+        "year": 2014
+      },
+      {
+        "event": "French Open",
+        "year": 2017
+      },
+      {
+        "event": "US Open",
+        "year": 2017
+      },
+      {
+        "event": "French Open",
+        "year": 2018
+      },
+      {
+        "event": "French Open",
+        "year": 2019
+      },
+      {
+        "event": "US Open",
+        "year": 2019
+      },
+      {
+        "event": "French Open",
+        "year": 2020
+      },
+      {
+        "event": "Australian Open",
+        "year": 2022
+      },
+      {
+        "event": "French Open",
+        "year": 2022
+      }
+    ],
+    "source": "wikipedia",
+    "note": "the 'W' years in the infobox lines australian_open / french_open / wimbledon / us_open"
+  },
+  "singles_win_loss": {
+    "won": 1080,
+    "lost": 228,
+    "source": "atp"
+  },
+  "olympic_medals": {
+    "list": [
+      {
+        "medal": "gold",
+        "year": 2008,
+        "city": "Beijing",
+        "event": "singles"
+      },
+      {
+        "medal": "gold",
+        "year": 2016,
+        "city": "Rio de Janeiro",
+        "event": "doubles"
+      }
+    ],
+    "source": "wikipedia",
+    "note": "empty list = no Olympic medal (Wikipedia infobox medal table)"
+  },
+  "coach": {
+    "value": null,
+    "as_of": "2026-12-10",
+    "reason": "retired: no current coach",
+    "source": "atp"
+  },
+  "serve": {
+    "link": "datasets/players/nadal/serve.json",
+    "fastest": "speed.fastest",
+    "average_first": "speed.first",
+    "reason": null
+  },
+  "contradictions": [
+    "Coach: the ATP page still lists Carlos Moya, Marc Lopez and Gustavo Marcaccio (his team until he retired)."
+  ]
+}

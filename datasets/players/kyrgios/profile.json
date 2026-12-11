@@ -1,0 +1,86 @@
+{
+  "_about": "Real player profile for the locker-room card (Body Scout, Ryan's order of Dec 10, 2026). Every value is SOURCED: 'source' names an entry in 'sources' (URL + retrieved date); a null carries its reason. Load path: python3 -I datasets/players/tools/build_profiles.py -> src/players/profiles.js.",
+  "player": "kyrgios",
+  "sources": {
+    "atp": {
+      "url": "https://www.atptour.com/en/players/nick-kyrgios/ke17/overview",
+      "title": "ATP Tour player overview (Personal details + Career block)",
+      "retrieved": "2026-12-10"
+    },
+    "atp_rankings": {
+      "url": "https://www.atptour.com/en/rankings/singles",
+      "title": "PIF ATP Rankings (Singles), week of 2026-12-07",
+      "retrieved": "2026-12-10"
+    },
+    "wikipedia": {
+      "url": "https://en.wikipedia.org/wiki/Nick_Kyrgios",
+      "title": "Wikipedia (English), infobox and lead (page 'updated' field December 2026)",
+      "retrieved": "2026-12-10"
+    }
+  },
+  "full_name": {
+    "value": "Nicholas Hilmy Kyrgios",
+    "source": "wikipedia"
+  },
+  "born": {
+    "date": "1995-04-27",
+    "place": "Canberra, Australia",
+    "source": "atp"
+  },
+  "plays": {
+    "hand": "right",
+    "backhand": "two-handed",
+    "source": "atp"
+  },
+  "turned_pro": {
+    "value": 2013,
+    "source": "atp"
+  },
+  "career_high_singles": {
+    "rank": 13,
+    "date": "2016-10-24",
+    "source": "atp"
+  },
+  "current_singles": {
+    "rank": 908,
+    "as_of": "2026-12-07",
+    "status": "active",
+    "source": "atp"
+  },
+  "singles_titles": {
+    "value": 7,
+    "source": "atp"
+  },
+  "grand_slam_singles": {
+    "count": 0,
+    "list": [],
+    "source": "wikipedia",
+    "note": "the 'W' years in the infobox lines australian_open / french_open / wimbledon / us_open"
+  },
+  "singles_win_loss": {
+    "won": 207,
+    "lost": 121,
+    "source": "atp"
+  },
+  "olympic_medals": {
+    "list": [],
+    "source": "wikipedia",
+    "note": "empty list = no Olympic medal (Wikipedia infobox medal table)"
+  },
+  "coach": {
+    "value": null,
+    "as_of": "2026-12-10",
+    "reason": "the ATP page lists no coach and Wikipedia's coach field is empty",
+    "source": "atp"
+  },
+  "serve": {
+    "link": "datasets/players/kyrgios/serve.json",
+    "fastest": "speed.fastest",
+    "average_first": "speed.first",
+    "reason": null
+  },
+  "contradictions": [
+    "Current rank: ATP profile 908 (rankings of 2026-12-07); Wikipedia 'No. 912 (2 November 2026)', an older week. The ATP value is kept.",
+    "Coach: blank on both the ATP page and Wikipedia."
+  ]
+}

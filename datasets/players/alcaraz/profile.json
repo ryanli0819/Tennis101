@@ -1,0 +1,123 @@
+{
+  "_about": "Real player profile for the locker-room card (Body Scout, Ryan's order of Dec 10, 2026). Every value is SOURCED: 'source' names an entry in 'sources' (URL + retrieved date); a null carries its reason. Load path: python3 -I datasets/players/tools/build_profiles.py -> src/players/profiles.js.",
+  "player": "alcaraz",
+  "sources": {
+    "atp": {
+      "url": "https://www.atptour.com/en/players/carlos-alcaraz/a0e2/overview",
+      "title": "ATP Tour player overview (Personal details + Career block)",
+      "retrieved": "2026-12-10"
+    },
+    "atp_rankings": {
+      "url": "https://www.atptour.com/en/rankings/singles",
+      "title": "PIF ATP Rankings (Singles), week of 2026-12-07",
+      "retrieved": "2026-12-10"
+    },
+    "wikipedia": {
+      "url": "https://en.wikipedia.org/wiki/Carlos_Alcaraz",
+      "title": "Wikipedia (English), infobox and lead (page 'updated' field December 2026)",
+      "retrieved": "2026-12-10"
+    }
+  },
+  "full_name": {
+    "value": "Carlos Alcaraz Garfia",
+    "source": "wikipedia"
+  },
+  "born": {
+    "date": "2003-05-05",
+    "place": "El Palmar, Murcia, Spain",
+    "source": "atp"
+  },
+  "plays": {
+    "hand": "right",
+    "backhand": "two-handed",
+    "source": "atp"
+  },
+  "turned_pro": {
+    "value": 2018,
+    "source": "atp"
+  },
+  "career_high_singles": {
+    "rank": 1,
+    "date": "2022-09-12",
+    "source": "atp"
+  },
+  "current_singles": {
+    "rank": 3,
+    "as_of": "2026-12-07",
+    "status": "active",
+    "source": "atp"
+  },
+  "singles_titles": {
+    "value": 30,
+    "source": "atp"
+  },
+  "grand_slam_singles": {
+    "count": 7,
+    "list": [
+      {
+        "event": "US Open",
+        "year": 2022
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2023
+      },
+      {
+        "event": "French Open",
+        "year": 2024
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2024
+      },
+      {
+        "event": "French Open",
+        "year": 2025
+      },
+      {
+        "event": "US Open",
+        "year": 2025
+      },
+      {
+        "event": "Australian Open",
+        "year": 2026
+      }
+    ],
+    "source": "wikipedia",
+    "note": "the 'W' years in the infobox lines australian_open / french_open / wimbledon / us_open"
+  },
+  "singles_win_loss": {
+    "won": 329,
+    "lost": 70,
+    "source": "atp"
+  },
+  "olympic_medals": {
+    "list": [
+      {
+        "medal": "silver",
+        "year": 2024,
+        "city": "Paris",
+        "event": "singles"
+      }
+    ],
+    "source": "wikipedia",
+    "note": "empty list = no Olympic medal (Wikipedia infobox medal table)"
+  },
+  "coach": {
+    "value": [
+      "Samuel Lopez"
+    ],
+    "as_of": "2026-12-10",
+    "source": "atp"
+  },
+  "serve": {
+    "link": "datasets/players/alcaraz/serve.json",
+    "fastest": "speed.fastest",
+    "average_first": "speed.first",
+    "reason": null
+  },
+  "contradictions": [
+    "Current rank: ATP 3; Wikipedia 'No. 3 (9 November 2026)': same rank, Wikipedia's date is an older week.",
+    "Coach: ATP lists Samuel Lopez; Wikipedia lists Juan Carlos Ferrero (2019–2025); Samuel López (2024–present). The ATP list is kept."
+  ]
+}

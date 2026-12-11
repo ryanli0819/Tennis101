@@ -1,0 +1,86 @@
+{
+  "_about": "Real player profile for the locker-room card (Body Scout, Ryan's order of Dec 10, 2026). Every value is SOURCED: 'source' names an entry in 'sources' (URL + retrieved date); a null carries its reason. Load path: python3 -I datasets/players/tools/build_profiles.py -> src/players/profiles.js.",
+  "player": "shelton",
+  "sources": {
+    "atp": {
+      "url": "https://www.atptour.com/en/players/ben-shelton/s0s1/overview",
+      "title": "ATP Tour player overview (Personal details + Career block)",
+      "retrieved": "2026-12-10"
+    },
+    "atp_rankings": {
+      "url": "https://www.atptour.com/en/rankings/singles",
+      "title": "PIF ATP Rankings (Singles), week of 2026-12-07",
+      "retrieved": "2026-12-10"
+    },
+    "wikipedia": {
+      "url": "https://en.wikipedia.org/wiki/Ben_Shelton",
+      "title": "Wikipedia (English), infobox and lead (page 'updated' field December 2026)",
+      "retrieved": "2026-12-10"
+    }
+  },
+  "full_name": {
+    "value": "Benjamin Todd Shelton",
+    "source": "wikipedia"
+  },
+  "born": {
+    "date": "2002-10-09",
+    "place": "Atlanta, GA, USA",
+    "source": "atp"
+  },
+  "plays": {
+    "hand": "left",
+    "backhand": "two-handed",
+    "source": "atp"
+  },
+  "turned_pro": {
+    "value": 2022,
+    "source": "atp"
+  },
+  "career_high_singles": {
+    "rank": 4,
+    "date": "2026-09-14",
+    "source": "atp"
+  },
+  "current_singles": {
+    "rank": 4,
+    "as_of": "2026-12-07",
+    "status": "active",
+    "source": "atp"
+  },
+  "singles_titles": {
+    "value": 7,
+    "source": "atp"
+  },
+  "grand_slam_singles": {
+    "count": 0,
+    "list": [],
+    "source": "wikipedia",
+    "note": "the 'W' years in the infobox lines australian_open / french_open / wimbledon / us_open"
+  },
+  "singles_win_loss": {
+    "won": 158,
+    "lost": 98,
+    "source": "atp"
+  },
+  "olympic_medals": {
+    "list": [],
+    "source": "wikipedia",
+    "note": "empty list = no Olympic medal (Wikipedia infobox medal table)"
+  },
+  "coach": {
+    "value": [
+      "Bryan Shelton (father)"
+    ],
+    "as_of": "2026-12-10",
+    "source": "atp"
+  },
+  "serve": {
+    "link": "datasets/players/shelton/serve.json",
+    "fastest": "speed.fastest",
+    "average_first": "speed.first",
+    "reason": null
+  },
+  "contradictions": [
+    "Coach: ATP lists Bryan Shelton (father); Wikipedia lists Bryan Shelton; Juan Carlos Ferrero (2027–). The ATP list is kept."
+  ]
+}

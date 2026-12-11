@@ -1,0 +1,109 @@
+{
+  "_about": "Real player profile for the locker-room card (Body Scout, Ryan's order of Dec 10, 2026). Every value is SOURCED: 'source' names an entry in 'sources' (URL + retrieved date); a null carries its reason. Load path: python3 -I datasets/players/tools/build_profiles.py -> src/players/profiles.js.",
+  "player": "sinner",
+  "sources": {
+    "atp": {
+      "url": "https://www.atptour.com/en/players/jannik-sinner/s0ag/overview",
+      "title": "ATP Tour player overview (Personal details + Career block)",
+      "retrieved": "2026-12-10"
+    },
+    "atp_rankings": {
+      "url": "https://www.atptour.com/en/rankings/singles",
+      "title": "PIF ATP Rankings (Singles), week of 2026-12-07",
+      "retrieved": "2026-12-10"
+    },
+    "wikipedia": {
+      "url": "https://en.wikipedia.org/wiki/Jannik_Sinner",
+      "title": "Wikipedia (English), infobox and lead (page 'updated' field December 2026)",
+      "retrieved": "2026-12-10"
+    }
+  },
+  "full_name": {
+    "value": "Jannik Sinner",
+    "source": "wikipedia"
+  },
+  "born": {
+    "date": "2001-08-16",
+    "place": "San Candido, Italy",
+    "source": "atp"
+  },
+  "plays": {
+    "hand": "right",
+    "backhand": "two-handed",
+    "source": "atp"
+  },
+  "turned_pro": {
+    "value": 2018,
+    "source": "atp"
+  },
+  "career_high_singles": {
+    "rank": 1,
+    "date": "2024-06-10",
+    "source": "atp"
+  },
+  "current_singles": {
+    "rank": 2,
+    "as_of": "2026-12-07",
+    "status": "active",
+    "source": "atp"
+  },
+  "singles_titles": {
+    "value": 30,
+    "source": "atp"
+  },
+  "grand_slam_singles": {
+    "count": 5,
+    "list": [
+      {
+        "event": "Australian Open",
+        "year": 2024
+      },
+      {
+        "event": "US Open",
+        "year": 2024
+      },
+      {
+        "event": "Australian Open",
+        "year": 2025
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2025
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2026
+      }
+    ],
+    "source": "wikipedia",
+    "note": "the 'W' years in the infobox lines australian_open / french_open / wimbledon / us_open"
+  },
+  "singles_win_loss": {
+    "won": 365,
+    "lost": 89,
+    "source": "atp"
+  },
+  "olympic_medals": {
+    "list": [],
+    "source": "wikipedia",
+    "note": "empty list = no Olympic medal (Wikipedia infobox medal table)"
+  },
+  "coach": {
+    "value": [
+      "Simone Vagnozzi",
+      "Darren Cahill"
+    ],
+    "as_of": "2026-12-10",
+    "source": "atp"
+  },
+  "serve": {
+    "link": "datasets/players/sinner/serve.json",
+    "fastest": "speed.fastest",
+    "average_first": "speed.first",
+    "reason": null
+  },
+  "contradictions": [
+    "Birthplace: ATP 'San Candido', Wikipedia 'Innichen': the Italian and German names of the same town (not a conflict).",
+    "Coach: ATP lists Simone Vagnozzi, Darren Cahill; Wikipedia lists Simone Vagnozzi; Magnus Norman (2026–present). The ATP list is kept."
+  ]
+}
