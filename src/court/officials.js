@@ -16,20 +16,24 @@
   const SKIN = ["#e1b48b", "#8a5a3c", "#f0c9a2", "#c99a72", "#5a3a2a", "#e8c09a"], HAIR = ["#3a2a20", "#1b1b1f", "#8a8a8a", "#5a4232", "#1b1b1f", "#b08a52"];
   const dark = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * (1 + k)))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
 
-  function figure(E, x, y, k, pose) {                       // pose: { lift, sit, arm: -1 | 0 | 1 (screen side), safe, look: -1..1 }
-    const { b, proj, q, AS, kit } = E, p = proj(x, y, pose.lift || 0), s = p.s; if (s < 0.5) return;
+  function figure(E, x, y, k, pose) {                       // pose: { lift, sit, arm: -1 | 0 | 1 (screen side), safe, look: -1..1; h size, legs / shirt / hat colours, bare legs, kneel, run (stride phase), back (hands behind) }
+    const { b, proj, q, AS, kit } = E, p = proj(x, y, pose.lift || 0), s = p.s * (pose.h || 1); if (p.s < 0.5) return;
     const R = (cx, z, w, h, c) => { b.fillStyle = c; b.fillRect(q(p.x + (cx - w / 2) * s), q(p.y - (z + h) * s), Math.max(1 / AS, q(w * s)), Math.max(1 / AS, q(h * s))); };
-    const skin = SKIN[k % SKIN.length], hair = HAIR[k % HAIR.length], dz = pose.sit ? -0.42 : 0, legs = pose.sit ? kit.trousers : "#d3ccb8", shirt = kit.shirt;   // line judges: light trousers and a white cap, so they read against the wall
-    if (!pose.sit) { R(-0.1, 0.05, 0.15, 0.82, legs); R(0.1, 0.05, 0.15, 0.82, dark(legs, -0.2)); R(-0.11, 0, 0.18, 0.07, "#15151a"); R(0.11, 0, 0.18, 0.07, "#15151a"); }
+    const skin = SKIN[k % SKIN.length], hair = HAIR[k % HAIR.length], dz = pose.sit ? -0.42 : pose.kneel ? -0.4 : 0, legs = pose.legs || (pose.sit ? kit.trousers : "#d3ccb8"), shirt = pose.shirt || kit.shirt;   // line judges: light trousers and a white cap, so they read against the wall
+    if (pose.kneel) { R(-0.12, 0.05, 0.16, 0.42, skin); R(0.16, 0, 0.36, 0.12, skin); R(0.02, 0.34, 0.4, 0.16, legs); R(-0.12, 0, 0.2, 0.07, "#f0f0ee"); }
+    else if (pose.run != null || pose.bare) { const st = pose.run != null ? Math.sin(pose.run) * 0.16 : 0;
+      for (const sd of [-1, 1]) { R(sd * 0.1 + st * sd, 0.05 + Math.max(0, st * sd) * 0.6, 0.12, 0.5, skin); R(sd * 0.1 + st * sd, Math.max(0, st * sd) * 0.6, 0.17, 0.07, "#f0f0ee"); R(sd * 0.1 + st * sd * 0.5, 0.5, 0.18, 0.38, legs); } }
+    else if (!pose.sit) { R(-0.1, 0.05, 0.15, 0.82, legs); R(0.1, 0.05, 0.15, 0.82, dark(legs, -0.2)); R(-0.11, 0, 0.18, 0.07, "#15151a"); R(0.11, 0, 0.18, 0.07, "#15151a"); }
     R(0, 0.84 + dz, 0.42, 0.6, shirt); R(0.14, 0.84 + dz, 0.14, 0.6, dark(shirt, -0.22)); R(0, 1.38 + dz, 0.14, 0.1, skin);
     const arm = pose.arm || 0;
     for (const sd of [-1, 1]) {
       if (arm === sd) { R(sd * 0.36, 1.3 + dz, 0.34, 0.11, shirt); R(sd * 0.66, 1.31 + dz, 0.28, 0.09, skin); }
+      else if (pose.back) R(sd * 0.25, 1.0 + dz, 0.1, 0.4, shirt);
       else if (pose.safe) { R(sd * 0.25, 1.02 + dz, 0.11, 0.38, shirt); R(sd * 0.16, 0.96 + dz, 0.24, 0.08, skin); }
       else { R(sd * 0.25, 0.94 + dz, 0.11, 0.46, shirt); R(sd * 0.25, 0.84 + dz, 0.1, 0.11, skin); }
     }
     const lk = (pose.look || 0) * 0.05;
-    R(0, 1.48 + dz, 0.23, 0.28, skin); R(0, 1.68 + dz, 0.26, 0.1, pose.sit ? hair : "#f2f2ef"); R(-0.12 - lk, 1.56 + dz, 0.05, 0.16, hair); R(0.12 - lk, 1.56 + dz, 0.05, 0.16, hair);
+    R(0, 1.48 + dz, 0.23, 0.28, skin); R(0, 1.68 + dz, 0.26, 0.1, pose.hat || (pose.sit ? hair : "#f2f2ef")); R(-0.12 - lk, 1.56 + dz, 0.05, 0.16, hair); R(0.12 - lk, 1.56 + dz, 0.05, 0.16, hair);
     if (y > -2 && s > 14) { R(-0.05 + lk, 1.6 + dz, 0.03, 0.03, "#1a1410"); R(0.06 + lk, 1.6 + dz, 0.03, 0.03, "#1a1410"); }
   }
   function shadow(E, x, y, r) { const p = E.proj(x, y); E.b.fillStyle = "rgba(8,12,24,0.28)"; E.b.beginPath(); E.b.ellipse(p.x, p.y, r * p.s, r * p.s * 0.3, 0, 0, Math.PI * 2); E.b.fill(); }
@@ -57,5 +61,5 @@
     const j = own.find(o => (o.sx == null || rec.line === "centre line" || o.sx === (Math.sign(x) || 1)) && (o.sy == null || o.sy === (Math.sign(y) || 1)));
     return j ? { id: j.id, kind: rec.calledIn ? "safe" : "out" } : null;
   }
-  root.Officials = { CHAIR, JUDGES, items, signalFor };
+  root.Officials = { figure, CHAIR, JUDGES, items, signalFor };
 })(typeof window !== "undefined" ? window : globalThis);

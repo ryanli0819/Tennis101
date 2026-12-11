@@ -14,7 +14,7 @@
    MIRRORED SHOTS (B-E): proj() always looks along +y, so to see your face the world is turned round (x, y -> -x, -y), the
    way the online view turns the other device's world. In B-E your real end is the far end: your door and chair are at -x, +y.
    F is the real world again and ends on the match's own start (pos[], the ball beside the server, CAMS.broadcast).
-   Not drawn in F: the chairs and the umpire, which the match does not draw (no pop at the hand-off).
+   F draws the match's own umpire, judges, benches and ball kids (officialsItems), so nothing pops at the hand-off.
    Places, walking speeds, the chair and camera positions are GAME-DESIGN; the film gives the order, the kits, the bag and
    wave hands, the escort, the ball kids' hands, the guests. Extras (umpire, ball kids, guests, guards, security) are drawn by
    drawPlayer too, at their own height (GAME-DESIGN: ball kid 1.45 m, child 1.25 m, adults 1.78-1.85 m).
@@ -232,7 +232,7 @@
       ext(items, "umpire", "front", stand("umpire", 1.5, 0.85, dt, {}));
       if (C.ex.guest) ext(items, "guest", "front", stand("guest", -1.6, 0.85, dt, {}));
       if (C.ex.child) ext(items, "child", "front", stand("child", 0, 0.5, dt, {}));
-    } else {                                                                               // F: FIRST BALL, the real world, ends on the match
+    } else { items.push(...officialsItems());                                              // F: FIRST BALL (with the match's officials and courtside: no pop at the hand-off), the real world, ends on the match
       const P0 = C.P0, P1 = C.P1, s = C.server, srv = s === 0 ? P0 : P1;
       const yp = u => walk([[16.4, P0.x * 0.4 + 0.3, -6.6], [19.2, P0.x, P0.y]], u), op = u => walk([[16.4, -0.5, 6.4], [19.6, P1.x, P1.y]], u);
       const crane = ease((t - 19.85) / (T_END - 19.85)), B = broadcast();
@@ -264,7 +264,7 @@
   }
   function startActors() {
     actx.setTransform(1, 0, 0, 1, 0, 0); actx.clearRect(0, 0, abuf.width, abuf.height); actx.setTransform(AS, 0, 0, AS, 0, 0); actx.imageSmoothingEnabled = false;
-    b = actx; drawCourtLines();
+    b = actx; drawWalls(); drawCourtLines();
   }
 
   /* ---------- one frame ---------- */

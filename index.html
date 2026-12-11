@@ -312,13 +312,14 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <!-- WALK-ON from film (Grokbot, datasets/walkon/walkon.grok.json): the data first, then the scene painter -->
 <script src="src/walkon/walkon-data.js?v=1.0.0"></script>
 <script src="src/walkon/walkon.js?v=1.2.0"></script>
-<script src="src/walkon/walkon-scene.js?v=1.0.0"></script>
+<script src="src/walkon/walkon-scene.js?v=1.1.0"></script>
 <script src="src/net/net.js?v=0.2.0"></script>
 <script src="src/serve/control/receiver-hold.js?v=0.1.0"></script>
 <script src="src/players/colors.js?v=0.1.1"></script>
 <script src="src/hud/sticky-notes.js?v=0.1.1"></script>
 <script src="src/court/line-calls.js?v=0.1.1"></script>   <!-- line calls: touches the paint = in; judges, challenges -->
-<script src="src/court/officials.js?v=0.1.1"></script>
+<script src="src/court/officials.js?v=0.2.0"></script>
+<script src="src/court/venue.js?v=0.1.0"></script>   <!-- crowd, sponsor walls, fence, benches, ball kids -->
 <script src="src/hud/var-review.js?v=0.1.0"></script>
 <script src="src/camera/lob-view.js?v=0.2.0"></script>   <!-- POV Camera: lob landing ring, ball rim + trail, lob flights, smash timing and smash cam -->
 <script>
@@ -637,27 +638,35 @@ function ringPoint(k, j) {                               // tier k (0 = top of t
   const grow = k < 0 ? 0 : 0.6 + k * S.step;             // tiers step back as they rise
   return { x: (S.a0 + grow) * Math.cos(ang), y: (S.b0 + grow) * Math.sin(ang), z: k < 0 ? 0 : S.wallH + k * S.rise };
 }
-/* Crowd textures: rows of people packed shoulder to shoulder. "big" for near tiers, "small" for far ones. */
-let crowdPatterns = {};
-function makeCrowd() { crowdPatterns = {}; }
-function crowdPattern(surface, big) {
-  const key = surface + (big ? "B" : "S");
-  if (crowdPatterns[key]) return crowdPatterns[key];
-  const sc = SCENES[surface], c = document.createElement("canvas");
-  const s = PX, cw = (big ? 3 : 2) * s, ch = (big ? 5 : 3) * s, cols = 16, rows = 4;   // one person = cw × ch buffer px (scaled so CSS size holds at 2×)
-  c.width = cw * cols; c.height = ch * rows;
-  const g = c.getContext("2d"); let seed = surface.length * 97 + (big ? 13 : 7);
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[rnd() * a.length | 0];
-  g.fillStyle = sc.stands; g.fillRect(0, 0, c.width, c.height);
-  for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
-    const x = q * cw + (r % 2 ? s : 0), y = r * ch;                      // alternate rows sit offset, like real seats
-    g.fillStyle = pick(sc.crowd); g.fillRect(x, y + (big ? 2 : 1) * s, cw, ch - (big ? 3 : 1) * s);   // shoulders
-    g.fillStyle = rnd() < 0.25 ? pick(["#2a1c14", "#5a4232", "#c9b48a", "#1b1b1f"]) : pick(sc.skin);
-    g.fillRect(x + (big ? 1 : 0) * s, y, 1 * s, (big ? 2 : 1) * s);                    // head (hair or skin)
+/* LAYERS THAT RARELY CHANGE: the bowl with its crowd, and the sponsor walls, are painted into their own canvas and only repainted when the
+   camera moves, the size or court changes, or the crowd's next step is due (Venue.beat). */
+const stadiumLayer = { c: document.createElement("canvas"), key: "" }, wallLayer = { c: document.createElement("canvas"), key: "" };
+function makeCrowd() { stadiumLayer.key = wallLayer.key = ""; }
+const camKey = () => [CAM_X.toFixed(2), CAM_BACK.toFixed(2), CAM_H.toFixed(2), HZ.toFixed(1), F.toFixed(1), BW, BH, cfg.surface].join();
+function paintLayer(L, scale, key, paint) {              // paint with b = the layer's own context (at `scale`), then copy it into the current b
+  if (L.key !== key) {
+    L.key = key;
+    if (L.c.width !== BW * scale || L.c.height !== BH * scale) { L.c.width = BW * scale; L.c.height = BH * scale; }
+    const keep = b, g = L.c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, L.c.width, L.c.height); g.setTransform(scale, 0, 0, scale, 0, 0);
+    b = g; try { paint(); } finally { b = keep; }
   }
-  return (crowdPatterns[key] = b.createPattern(c, "repeat"));
+  b.drawImage(L.c, 0, 0, BW, BH);
 }
-function drawStadium() {
+/* What src/court/venue.js needs to draw this frame. */
+let serveKmh = 0;                                        // the speed board: the last serve at the racket, km/h (the radar number, not the flight's mean)
+function venueEnv(min) {
+  const v = WalkOnData.VENUES[cfg.venue] || {}, day = v.night && SCENE().lights ? v.night : v.day || v.night || {}, kit = (day.ballKids && day.ballKids.kit) || { shirt: "#1d2a4a", stripe: "#f2f2ef", shorts: "#1d2a4a" };
+  const bagOf = P => { const lk = RACKET_LOOK[P.id] || RACKET_LOOK.sinner; return { bag: lk.frame || "#1b1b1f", trim: lk.accent || "#e8e8e6", towel: P.sig || "#f4f4f0" }; };
+  const sh = rally && rally.shot; if (sh && sh.isServe) serveKmh = Math.round(sh.speed / SERVE_FLIGHT_K * 3.6);
+  const bx = ball ? ball.x : 0;
+  return { get b() { return b; }, proj, shade, min,                 // read when drawing: the layer and the camera may still change after the items are listed
+           W: BW, H: BH, stadium: STADIUM, surface: cfg.surface, sc: SCENE(), get camX() { return CAM_X; }, get camH() { return CAM_H; }, get camBack() { return CAM_BACK; }, now: gameT, still: REDUCED(),
+           ballX: rally ? bx : null, kit, bags: [bagOf(PLAYERS[0]), bagOf(PLAYERS[1])], speed: serveKmh, lookFrom: x => clamp((bx - x) / 5, -1, 1),
+           figure: (x, y, k, o) => Officials.figure({ b, proj, q, AS, kit }, x, y, k, o) };
+}
+function drawStadium() { const E = venueEnv(1); paintLayer(stadiumLayer, 1, camKey() + Venue.beat(E), () => { paintStadium(); Venue.people(E); }); }
+function drawWalls() { const E = venueEnv(1 / AS); paintLayer(wallLayer, AS, camKey(), () => Venue.walls(E)); }   // actor layer: sponsor boards and the fence
+function paintStadium() {
   const S = STADIUM, sc = SCENE(), quads = [];
   const P = []; for (let k = -1; k <= S.tiers + 1; k++) { P[k] = []; for (let j = 0; j <= S.segs; j++) { const r = ringPoint(Math.min(k, S.tiers), j % S.segs);
     if (k === S.tiers + 1) { r.x *= 1.06; r.y *= 1.04; r.z += 1.8; }      // the roof ring overhangs a little
@@ -673,7 +682,7 @@ function drawStadium() {
     if (q.k === -1) b.fillStyle = sc.wall;               // the back wall
     else if (q.k === S.tiers) b.fillStyle = sc.roof;     // the roof ring
     else if (q.j % S.aisleEvery === 0) b.fillStyle = sc.stairs;   // aisle steps
-    else b.fillStyle = crowdPattern(cfg.surface, q.d < 26);
+    else b.fillStyle = q.k % 2 ? sc.stands : shade(sc.stands, 0.12);   // the seats; Venue.people fills them
     b.beginPath(); pts.forEach((p, i) => (i ? b.lineTo(p.x, p.y) : b.moveTo(p.x, p.y))); b.closePath(); b.fill();
     if (q.k >= 0 && q.k < S.tiers) {                     // upper tiers sit in shade; a dark line marks each row's front edge
       b.fillStyle = `rgba(0,0,0,${(sc.shade * q.k / S.tiers).toFixed(3)})`; b.fill();
@@ -3798,6 +3807,7 @@ function endReview(no) {
   const { res } = VAR.on; VAR.on = null; VarReview.close();
   if (res.undo && history.length) S = JSON.parse(history.pop());
   if (res.award != null) awardPoint(res.award);
+  Venue.react(res.ok ? "roar" : "clap", gameT);
   document.getElementById("result").hidden = true; bug.classList.remove("live");
   renderScore();
   if (S.over) { showResult(); return; }
@@ -3812,11 +3822,11 @@ function varSync() {
 }
 varBtn.addEventListener("pointerdown", e => { e.preventDefault(); challenge(0); });
 varBtn.addEventListener("click", () => challenge(0));      // keyboard and switch access (the pointer path already ran)
-/* Chair umpire and line judges for this frame's depth sort. */
+/* Chair umpire, line judges, benches, ball kids, cameramen... for this frame's depth sort. */
 function officialsItems() {
-  const k = WalkOnData.VENUES && WalkOnData.VENUES[cfg.venue] && WalkOnData.VENUES[cfg.venue].umpire;
+  const vn = WalkOnData.VENUES[cfg.venue] || {}, vs = SCENE().lights && vn.night ? vn.night : vn.day || vn.night, k = vs && vs.umpire;
   const sg = VAR.signal && gameT - VAR.signal.at < 1.6 && gameT >= VAR.signal.at ? VAR.signal : null;
-  return Officials.items({ b, proj, q, AS, kit: { shirt: k ? k.shirt : "#1d2a4a", trousers: k ? k.trousers : "#1d2a4a", wall: SCENE().wall }, ballX: ball ? ball.x : 0, signal: sg });
+  return Venue.items(venueEnv(1 / AS)).concat(Officials.items({ get b() { return b; }, proj, q, AS, kit: { shirt: k ? k.shirt : "#1d2a4a", trousers: k ? k.trousers : "#1d2a4a", wall: SCENE().wall }, ballX: ball ? ball.x : 0, signal: sg }));
 }
 
 function gamesPlayed() {
@@ -3830,6 +3840,7 @@ function endPoint(winner, call) {
   rally = null;
   awardPoint(winner);
   noteCall(before, true);
+  Venue.react(/^DOUBLE/.test(call) ? null : /^(ACE|WINNER)/.test(call) || clock > 14 || gamesPlayed() !== before.games ? "roar" : "clap", gameT);   // the crowd
   toast(call);
   // stamina only partly comes back: more at a changeover or set break, and the ceiling slowly drops
   const setBreak = S.sets.length !== before.sets;
@@ -3949,6 +3960,7 @@ function frame(now) {
   actx.setTransform(1, 0, 0, 1, 0, 0); actx.clearRect(0, 0, abuf.width, abuf.height);
   actx.setTransform(AS, 0, 0, AS, 0, 0); actx.imageSmoothingEnabled = false;
   b = actx;                                              // actors go on the finer layer, far to near
+  drawWalls();                                           // sponsor walls and the fence, behind everything
   drawCourtLines();                                      // lines on the 1/AS grid, under shadows (same stack as when they lived on buf)
   b.globalCompositeOperation = "source-atop"; drawStandShade(LINE_SHADE_BOX); b.globalCompositeOperation = "source-over"; // stands' shade falls on the lines too (abuf holds only lines here; x clamp to the doubles lines + 0.3 m keeps the fill small)
   drawShadows();                                         // cast shadows first: everything stands on top of them
