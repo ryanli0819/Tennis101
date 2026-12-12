@@ -15,11 +15,11 @@
 
   /* CALM (Ryan, Dec 12: "Dont accentuate the background too much"): everything behind play is mixed toward its own backdrop, so the
      players, the ball and the lines are the brightest things on screen. 0 = full colour, 1 = gone into the backdrop. GAME-DESIGN. */
-  const CALM = { crowd: 0.5, ink: 0.55, rail: 0.5 };
+  const CALM = { crowd: 0.58, ink: 0.6, rail: 0.5 };
   const mix = (a, c, k) => { const m = parseInt(a.slice(1), 16), n = parseInt(c.slice(1), 16), f = s => Math.round((m >> s & 255) * (1 - k) + (n >> s & 255) * k); return "#" + [16, 8, 0].map(s => f(s).toString(16).padStart(2, "0")).join(""); };
 
   /* ---------- the crowd: one entry per seat, the same people every time ---------- */
-  const HAIR = ["#1b1b1f", "#2a1c14", "#5a4232", "#3a2a20", "#8a8a8a", "#c9b48a", "#b08a52", "#7a3a20"], HATS = ["#f2efe8", "#e7d9b0", "#23355f", "#b04a4a"];
+  const HAIR = ["#1b1b1f", "#2a1c14", "#5a4232", "#3a2a20", "#8a8a8a", "#c9b48a", "#b08a52", "#7a3a20"], HATS = ["#b9b4ac", "#a89a86", "#23355f", "#b04a4a"];
   const crowds = {};
   const react = { kind: null, at: -9 };
   function crowdOf(E) {
