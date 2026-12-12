@@ -317,9 +317,9 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/serve/control/receiver-hold.js?v=0.1.0"></script>
 <script src="src/players/colors.js?v=0.1.1"></script>
 <script src="src/hud/sticky-notes.js?v=0.1.1"></script>
-<script src="src/court/line-calls.js?v=0.1.1"></script>   <!-- line calls: touches the paint = in; judges, challenges -->
+<script src="src/court/line-calls.js?v=0.2.0"></script>   <!-- line calls: touches the paint = in; judges, challenges -->
 <script src="src/court/officials.js?v=0.2.0"></script>
-<script src="src/court/venue.js?v=0.1.0"></script>   <!-- crowd, sponsor walls, fence, benches, ball kids -->
+<script src="src/court/venue.js?v=0.2.0"></script>   <!-- crowd, sponsor walls, fence, benches, ball kids -->
 <script src="src/hud/var-review.js?v=0.1.0"></script>
 <script src="src/camera/lob-view.js?v=0.2.0"></script>   <!-- POV Camera: lob landing ring, ball rim + trail, lob flights, smash timing and smash cam -->
 <script>
@@ -701,27 +701,22 @@ function poly(pts, color) {
   pts.forEach((p, i) => i ? b.lineTo(p.x, p.y) : b.moveTo(p.x, p.y));
   b.closePath(); b.fill();
 }
-/* LINE WIDTH (Ryan, Dec 11: "make the lines thicker"): the painted widths are the rule's own (LineCalls.LINE, metres), so a ball that
-   touches the white you see is in. Never thinner than 1.5 design pixels, so the far lines read too. */
-const LINE_MIN = 1.5;
-function line(x1, y1, x2, y2, w = 0.05) {
-  const p1 = proj(x1, y1), p2 = proj(x2, y2);              // w = half the painted width, metres
-  b.fillStyle = "#f4f6f8";
+/* LINE WIDTH (Ryan, Dec 12: "only slightly widen the inner lines of the court, not everything"): the outer lines (baselines, doubles
+   sidelines) are 1 design pixel; the inner ones (singles sidelines, service lines, centre line) a third more. Whole actor pixels (AS = 3). */
+const LINE_OUT = 1, LINE_IN = 4 / 3;
+function line(x1, y1, x2, y2, w = LINE_OUT) {              // w = width in design pixels
+  const p1 = proj(x1, y1), p2 = proj(x2, y2), t = w * PX;
   // Choose by COURT geometry, not screen slope: a tapered sideline can have |dx| >= |dy| on screen (PR #61 bars).
   if (y1 === y2) {                                         // horizontal on court (baselines, service lines): snap y onto q, then whole actor pixels
-    const tall = Math.abs(proj(0, y1 - w).y - proj(0, y1 + w).y), hA = Math.max(1, Math.round(Math.max(LINE_MIN * PX, Math.min(tall, BH)) * AS)) / AS;
-    // an odd number of actor rows cannot be centred on an integer actor coord; closest block is ≤ 1/(2·AS) from q.
-    const yA = Math.round((q(p1.y) - hA / 2) * AS) / AS;
-    b.fillRect(Math.min(p1.x, p2.x), yA, Math.abs(p2.x - p1.x), hA);
-  } else {                                                 // sidelines, centre service line, centre marks: a tapered strip, only x snapped onto q (stays slanted)
-    const h1 = Math.max(LINE_MIN * PX / 2, w * p1.s), h2 = Math.max(LINE_MIN * PX / 2, w * p2.s);
-    b.beginPath(); b.moveTo(q(p1.x - h1), p1.y); b.lineTo(q(p2.x - h2), p2.y); b.lineTo(q(p2.x + h2), p2.y); b.lineTo(q(p1.x + h1), p1.y); b.closePath(); b.fill();
+    b.fillStyle = "#f4f6f8"; b.fillRect(Math.min(p1.x, p2.x), Math.round((q(p1.y) - t / 2) * AS) / AS, Math.abs(p2.x - p1.x), t);
+  } else {                                                 // sidelines, centre service line, centre marks: a stroke, only x snapped onto q (stays slanted)
+    b.strokeStyle = "#f4f6f8"; b.lineWidth = t; b.beginPath(); b.moveTo(q(p1.x), p1.y); b.lineTo(q(p2.x), p2.y); b.stroke();
   }
 }
 function drawCourtLines() {                               // on the actor layer (AS=3), so q() centres are actual pixels, not 1×-buffer fringes
-  const { L, DBL, SGL, SVC } = COURT, hb = LineCalls.LINE.base / 2;
-  [[-DBL, -L, DBL, -L, hb], [-DBL, L, DBL, L, hb], [-DBL, -L, -DBL, L], [DBL, -L, DBL, L], [-SGL, -L, -SGL, L], [SGL, -L, SGL, L],
-   [-SGL, -SVC, SGL, -SVC], [-SGL, SVC, SGL, SVC], [0, -SVC, 0, SVC], [0, -L, 0, -L + 0.2], [0, L, 0, L - 0.2]].forEach(l => line(...l, ...(l.length > 4 ? [] : [LineCalls.LINE.side / 2])));
+  const { L, DBL, SGL, SVC } = COURT;
+  [[-DBL, -L, DBL, -L], [-DBL, L, DBL, L], [-DBL, -L, -DBL, L], [DBL, -L, DBL, L], [0, -L, 0, -L + 0.2], [0, L, 0, L - 0.2]].forEach(l => line(...l));
+  [[-SGL, -L, -SGL, L], [SGL, -L, SGL, L], [-SGL, -SVC, SGL, -SVC], [-SGL, SVC, SGL, SVC], [0, -SVC, 0, SVC]].forEach(l => line(...l, LINE_IN));
 }
 
 /* Court surfaces. Colours here; pace (ball speed after the bounce) and bounce height used by the point flow.

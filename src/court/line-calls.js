@@ -14,7 +14,7 @@
    0 at the edge of the zone). That is what a challenge is for. GAME-DESIGN numbers.
    CHALLENGES: 3 a set; a right one is not used up (the tour's rule), and one more when a set reaches a tiebreak. */
 (function (root) {
-  const LINE = Object.freeze({ side: 0.10, base: 0.16, touch: 0.07 });
+  const LINE = Object.freeze({ side: 0.06, base: 0.08, touch: 0.07 });
   const JUDGE = Object.freeze({ zone: 0.25, err: 0.4 });
   const OUT_GAP = Object.freeze({ side: 0.08, base: 0.15 });        // a shot the dice call out lands at least this far past the limit
   const PER_SET = 3;

@@ -18,8 +18,8 @@ const SRC = [
   grab(/const CAMS = \{[\s\S]*?\n\};/),
   grab(/const horizonFor = [^\n]*/),
   grab(/function proj\(x, y, z = 0\) \{[\s\S]*?\n\}/),
-  grab(/const LINE_MIN = [^\n]*/),
-  grab(/function line\(x1, y1, x2, y2, w = 0\.05\) \{[\s\S]*?\n\}/),
+  grab(/const LINE_OUT = [^\n]*/),
+  grab(/function line\(x1, y1, x2, y2, w = LINE_OUT\) \{[\s\S]*?\n\}/),
   grab(/function drawCourtLines\(\) \{[\s\S]*?\n\}/),
 ].join("\n").replace(/^(const|let) /gm, "var ");
 
@@ -34,8 +34,7 @@ function rig(cam, PXv, W, H) {
     lineTo: (x, y) => calls.at(-1).pts.push([x, y]),
     closePath() {}, fill() {}, stroke: () => {},
   };
-  const LineCalls = { LINE: { side: 0.10, base: 0.16 } };
-  const ctx = { Math, b, LineCalls, PX: PXv, pos: [{ x: 0, y: -12 }, { x: 0, y: 12 }], PLAYERS: [{ heightM: 1.88 }], cam, W, H };
+  const ctx = { Math, b, PX: PXv, pos: [{ x: 0, y: -12 }, { x: 0, y: 12 }], PLAYERS: [{ heightM: 1.88 }], cam, W, H };
   vm.createContext(ctx);
   vm.runInContext(SRC + `
     var basePx = W < 700 ? 2 : 3; BW = Math.ceil(W / basePx) * PX; BH = Math.ceil(H / basePx) * PX; F = Math.min(BW * 0.63, BH * 0.95);
