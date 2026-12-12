@@ -317,9 +317,9 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/serve/control/receiver-hold.js?v=0.1.0"></script>
 <script src="src/players/colors.js?v=0.1.1"></script>
 <script src="src/hud/sticky-notes.js?v=0.1.1"></script>
-<script src="src/court/line-calls.js?v=0.2.0"></script>   <!-- line calls: touches the paint = in; judges, challenges -->
+<script src="src/court/line-calls.js?v=0.3.0"></script>   <!-- line calls: touches the paint = in; judges, challenges -->
 <script src="src/court/officials.js?v=0.2.0"></script>
-<script src="src/court/venue.js?v=0.2.0"></script>   <!-- crowd, sponsor walls, fence, benches, ball kids -->
+<script src="src/court/venue.js?v=0.3.0"></script>   <!-- crowd, sponsor walls, fence, benches, ball kids -->
 <script src="src/hud/var-review.js?v=0.1.0"></script>
 <script src="src/camera/lob-view.js?v=0.2.0"></script>   <!-- POV Camera: lob landing ring, ball rim + trail, lob flights, smash timing and smash cam -->
 <script>
@@ -610,9 +610,9 @@ function proj(x, y, z = 0) {
    session under floodlights. No real venue names or logos. */
 const SCENES = {
   grass: { sky: ["#c9d1d7", "#d8dee2", "#e6eaec", "#eef0f0"], roof: "#8d969c", stands: "#2b2627", stairs: "#4a4446", wall: "#1f4a2c", trim: "#2e6b3e", lights: false, shade: 0.28,
-           crowd: ["#e9e4dc", "#c9b8a6", "#7d6b62", "#3b3a44", "#b04a4a", "#4f6d8f", "#d8c27a", "#f2efe8", "#9aa7b6"], skin: ["#e1b48b", "#c99a72", "#f0c9a2", "#8a5a3c", "#5a3a2a"] },
+           crowd: ["#e9e4dc", "#c9b8a6", "#7d6b62", "#3b3a44", "#b04a4a", "#4f6d8f", "#8a7a68", "#b9b4ac", "#9aa7b6"], skin: ["#e1b48b", "#c99a72", "#f0c9a2", "#8a5a3c", "#5a3a2a"] },
   clay:  { sky: ["#efcfa8", "#f3dcc0", "#f7e7d2", "#fbf2e6"], roof: "#b9a48e", stands: "#4a2f27", stairs: "#7a5848", wall: "#7a3a26", trim: "#a5523a", lights: false, shade: 0.22,
-           crowd: ["#f1e6d6", "#d7b98f", "#8f5b46", "#33343d", "#c9504a", "#5b7aa0", "#e7c46a", "#fdf6ea", "#6f8b5a"], skin: ["#e9bd94", "#d4a07a", "#f4d1ad", "#8a5a3c", "#5a3a2a"] },
+           crowd: ["#f1e6d6", "#d7b98f", "#8f5b46", "#33343d", "#c9504a", "#5b7aa0", "#a9805a", "#c2b6a6", "#6a6f6a"], skin: ["#e9bd94", "#d4a07a", "#f4d1ad", "#8a5a3c", "#5a3a2a"] },
   hard:  { sky: ["#04070d", "#070c17", "#0a1120", "#0d172b"], roof: "#1a2440", stands: "#0b1222", stairs: "#1d2a46", wall: "#14254a", trim: "#24427c", lights: true, shade: 0.4,
            crowd: ["#3a4d74", "#5a3f55", "#2f5b5a", "#6b5a3e", "#4b3a6e", "#7a7f92", "#9a8a6e", "#c7c2b6"], skin: ["#b98d6c", "#a07656", "#cfa585", "#6a4532", "#4a3022"] },
 };
@@ -701,19 +701,28 @@ function poly(pts, color) {
   pts.forEach((p, i) => i ? b.lineTo(p.x, p.y) : b.moveTo(p.x, p.y));
   b.closePath(); b.fill();
 }
-/* LINE WIDTH (Ryan, Dec 12: "only slightly widen the inner lines of the court, not everything"): the outer lines (baselines, doubles
-   sidelines) are 1 design pixel; the inner ones (singles sidelines, service lines, centre line) a third more. Whole actor pixels (AS = 3). */
-const LINE_OUT = 1, LINE_IN = 4 / 3;
-function line(x1, y1, x2, y2, w = LINE_OUT) {              // w = width in design pixels
-  const p1 = proj(x1, y1), p2 = proj(x2, y2), t = w * PX;
-  // Choose by COURT geometry, not screen slope: a tapered sideline can have |dx| >= |dy| on screen (PR #61 bars).
-  if (y1 === y2) {                                         // horizontal on court (baselines, service lines): snap y onto q, then whole actor pixels
-    b.fillStyle = "#f4f6f8"; b.fillRect(Math.min(p1.x, p2.x), Math.round((q(p1.y) - t / 2) * AS) / AS, Math.abs(p2.x - p1.x), t);
-  } else {                                                 // sidelines, centre service line, centre marks: a stroke, only x snapped onto q (stays slanted)
-    b.strokeStyle = "#f4f6f8"; b.lineWidth = t; b.beginPath(); b.moveTo(q(p1.x), p1.y); b.lineTo(q(p2.x), p2.y); b.stroke();
+/* COURT LINES (Ryan, Dec 13: "still too thick and not lined up"). Widths are in metres on the court, so a line gets thinner with distance
+   like a real one, down to a floor in CSS pixels that keeps it readable; the inner lines are only slightly wider (Ryan, Dec 12).
+   Every line is a filled shape that runs from the middle of one line to the middle of the next: no stroke, so no round ends past a corner. */
+const LINE_OUT = { m: 0.021, css: 1.3 }, LINE_IN = { m: 0.026, css: 1.6 };   // GAME-DESIGN
+const lineW = (w, s) => Math.max(w.css / px, w.m * s);    // width in design pixels where the scale is s
+function line(x1, y1, x2, y2, w = LINE_OUT) {
+  const p1 = proj(x1, y1), p2 = proj(x2, y2), snap = v => Math.round(v * AS) / AS, whole = v => Math.max(1, Math.round(v * AS)) / AS;
+  b.fillStyle = "#f4f6f8";
+  if (y1 === y2) {                                         // baselines, service lines: whole actor rows; the ends reach the outer edge of the line they meet
+    const t = whole(lineW(w, p1.s)), e = Math.abs(x1) === COURT.DBL ? sideHalf(x1, y1, w) : 0;
+    b.fillRect(Math.min(p1.x, p2.x) - e, snap(p1.y - t / 2), Math.abs(p2.x - p1.x) + 2 * e, t); return;
   }
+  if (Math.abs(p1.x - p2.x) < 0.5) {                       // straight up the screen (centre line and marks): whole actor columns
+    const t = whole(lineW(w, (p1.s + p2.s) / 2)), y = Math.min(p1.y, p2.y); b.fillRect(snap((p1.x + p2.x) / 2 - t / 2), y, t, Math.abs(p2.y - p1.y)); return;
+  }
+  const k = Math.hypot(p2.x - p1.x, p2.y - p1.y) / Math.max(1e-6, Math.abs(p2.y - p1.y)) / 2, h1 = lineW(w, p1.s) * k, h2 = lineW(w, p2.s) * k;   // half widths along x
+  b.beginPath(); b.moveTo(p1.x - h1, p1.y); b.lineTo(p2.x - h2, p2.y); b.lineTo(p2.x + h2, p2.y); b.lineTo(p1.x + h1, p1.y); b.closePath(); b.fill();
 }
-function drawCourtLines() {                               // on the actor layer (AS=3), so q() centres are actual pixels, not 1×-buffer fringes
+function sideHalf(x, y, w) {                              // half the drawn width, along x, of the sideline at x where it meets y
+  const a = proj(x, -COURT.L), c = proj(x, COURT.L); return lineW(w, proj(x, y).s) * Math.hypot(c.x - a.x, c.y - a.y) / Math.max(1e-6, Math.abs(c.y - a.y)) / 2;
+}
+function drawCourtLines() {                               // on the actor layer (AS = 3)
   const { L, DBL, SGL, SVC } = COURT;
   [[-DBL, -L, DBL, -L], [-DBL, L, DBL, L], [-DBL, -L, -DBL, L], [DBL, -L, DBL, L], [0, -L, 0, -L + 0.2], [0, L, 0, L - 0.2]].forEach(l => line(...l));
   [[-SGL, -L, -SGL, L], [SGL, -L, SGL, L], [-SGL, -SVC, SGL, -SVC], [-SGL, SVC, SGL, SVC], [0, -SVC, 0, SVC]].forEach(l => line(...l, LINE_IN));
@@ -820,7 +829,7 @@ function drawNet() {
   b.beginPath(); b.moveTo(lb.x, lb.y); b.lineTo(lt.x, lt.y); b.lineTo(ct.x, ct.y); b.lineTo(rt.x, rt.y); b.lineTo(rb.x, rb.y); b.closePath(); b.fill();
   b.strokeStyle = "rgba(200,210,225,0.18)"; b.lineWidth = PX;
   for (let i = 1; i < 6; i++) { const t = i / 6; b.beginPath(); b.moveTo(lb.x, lb.y + (lt.y - lb.y) * t); b.lineTo(cb.x, cb.y + (ct.y - cb.y) * t); b.lineTo(rb.x, rb.y + (rt.y - rb.y) * t); b.stroke(); }
-  b.strokeStyle = "#f4f6f8"; b.lineWidth = 2 * PX;
+  b.strokeStyle = "#f4f6f8"; b.lineWidth = 1.3 * PX; b.lineCap = "butt";
   b.beginPath(); b.moveTo(lt.x, lt.y); b.lineTo(ct.x, ct.y); b.lineTo(rt.x, rt.y); b.stroke();
   b.fillStyle = "#c9ced8"; b.fillRect(lb.x - PX, lt.y, 2 * PX, lb.y - lt.y); b.fillRect(rb.x - PX, rt.y, 2 * PX, rb.y - rt.y);
 }
