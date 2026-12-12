@@ -3,7 +3,7 @@
 <title>Stroke chain tests</title>
 <style>body{font:13px/1.45 ui-monospace,Menlo,monospace;background:#0e1420;color:#dfe6ee;padding:16px}b.ok{color:#7fd88f}b.bad{color:#ff7a7a}table{border-collapse:collapse}td,th{padding:2px 10px;border-bottom:1px solid #243049;text-align:right}th:first-child,td:first-child{text-align:left}</style>
 <h1>Stroke chain: glitch tests</h1>
-<p>Every stroke kind, at 240 samples a second from −1.1 s to +1.0 s, for short and tall bodies, right- and left-handed, low to high contact balls, and blends between two strokes that start at least 0.25 s before contact (the game locks the stroke from then on).</p>
+<p>Every stroke kind (the power drives and full-stretch gets too, the stretch at 0–0.8 m extra reach), at 240 samples a second from −1.1 s to +1.0 s, for short and tall bodies, right- and left-handed, low to high contact balls, and blends between two strokes that start at least 0.25 s before contact (the game locks the stroke from then on).</p>
 <div id="out">running…</div>
 <script src="../segment-ratios.data.js"></script>
 <script src="../segment-table.js"></script>
@@ -12,14 +12,16 @@
 <script src="../gallery-skeletons.js"></script>
 <script>GalleryPose.registerSkeletons(GallerySkeletons.source, GallerySkeletons.entries);</script>
 <script src="../../players/handedness.js"></script>
-<script src="../stroke-chain.js"></script>
+<script src="../stroke-chain.js?v=0.6.0"></script>
 <script>
 (function () {
   const SC = window.StrokeChain, Wt = SC.W, E = SC.EST;
   const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
   const rows = [], fails = [];
   let checks = 0;
-  const KINDS = ["fh", "bh2", "bh1", "slice", "fhSlice", "smash", "fhLob", "bhLob"];
+  const KINDS = ["fh", "bh2", "bh1", "slice", "fhSlice", "smash", "smashJump", "fhLob", "bhLob", "fhPower", "bhPower", "bhPower1", "fhStretch", "bhStretch"];
+  // the stretch is also swept over its extra reach (the game's p.stretchReach, m; StrokeChain clamps it to REACH_MAX)
+  const reachesOf = kind => /Stretch/.test(kind) ? [0, 0.25, 0.5, 0.8] : [0];
   // r2 (HQ-20261207-001.PM.3): every pose is a real pro's body (StrokeChain.bodyOf, from the runtime skeleton). Full grid on the
   // shortest-armed, a middle and the tallest pro; every one of the 22 on the forehand and the two-handed backhand at his own hand.
   const bodies = [["tien", 1.80], ["sinner", 1.91], ["zverev", 1.98]], hands = [1, -1], zcs = [0.5, 0.8, 1.0, 1.3, 1.7];
@@ -66,7 +68,7 @@
       if (prev) for (const n in J) { const sp = d(J[n], prev[n]) / dt; if (sp > maxJ) { maxJ = sp; maxJname = n + " @" + t.toFixed(3); } }
       prev = J; checks++;
     }
-    const row = { label, worstBone, worstSep, kneeMax, elbowMax, minZ, maxJ, maxJname, racketIn, short };
+    const row = { label, worstBone, worstSep, kneeMax, elbowMax, minZ, maxJ, maxJname, racketIn, short, armIn };
     rows.push(row);
     const bad = [];
     if (worstBone > 1e-6) bad.push("bone length off " + worstBone.toExponential(2));
@@ -80,21 +82,33 @@
     if (armIn > 0.3) bad.push("arm through the chest " + armIn.toFixed(2) + " @" + armInAt);
     if (bad.length) fails.push(label + ": " + bad.join("; "));
   }
-  for (const kind of KINDS) for (const [id, H] of bodies) for (const hand of hands) for (const zc of (kind === "smash" ? [2.3] : zcs)) {
-    const keys = SC.keysFor(kind, { sliceEnd: 4.5 }), ctx = { id, zc, s: H / 1.85 };
-    check(kind, id, H, hand, zc, t => SC.pose(SC.sample(keys, t, ctx), { id, H, zc, hand }), `${kind} ${id} H${H} ${hand > 0 ? "R" : "L"} zc${zc}`);
+  for (const kind of KINDS) for (const [id, H] of bodies) for (const hand of hands) for (const zc of (/^smash/.test(kind) ? [2.3, 2.5] : zcs)) for (const reach of reachesOf(kind)) {
+    const keys = SC.keysFor(kind, { sliceEnd: 4.5 }), ctx = { id, zc, s: H / 1.85, reach };
+    check(kind, id, H, hand, zc, t => SC.pose(SC.sample(keys, t, ctx), { id, H, zc, hand }), `${kind} ${id} H${H} ${hand > 0 ? "R" : "L"} zc${zc}${reach ? " reach" + reach : ""}`);
   }
-  for (const id of ALL22) for (const kind of ["fh", "bh2"]) {
-    const H = SC.bodyOf(id).heightM, hand = HANDEDNESS.lefty(id) ? -1 : 1, zc = 1.0, keys = SC.keysFor(kind, { sliceEnd: 4.5 }), ctx = { id, zc, s: H / 1.85 };
+  // every one of the 22 at his own hand; the power backhand resolves to the one-hander's keys for Federer and Tsitsipas, as strokeFK asks
+  const ONE_HANDED = ["federer", "tsitsipas"];
+  for (const id of ALL22) for (const kind of ["fh", "bh2", "fhPower", "bhPower", "fhStretch", "bhStretch"]) {
+    const H = SC.bodyOf(id).heightM, hand = HANDEDNESS.lefty(id) ? -1 : 1, zc = 1.0, keys = SC.keysFor(kind, { sliceEnd: 4.5, oneHanded: ONE_HANDED.includes(id) }), ctx = { id, zc, s: H / 1.85, reach: /Stretch/.test(kind) ? 0.4 : 0 };
     check(kind, id, H, hand, zc, t => SC.pose(SC.sample(keys, t, ctx), { id, H, zc, hand }), `${kind} ${id} H${H} ${hand > 0 ? "R" : "L"} zc${zc}`);
   }
   // blends: a stroke that changes its mind (forehand ↔ backhand, drive ↔ slice ↔ lob) over 0.25 s. The game locks the stroke kind
   // from 0.25 s before contact (a pro has committed by then), so blends start no later than that.
-  const pairs = [["fh", "bh2"], ["bh2", "fh"], ["fh", "fhLob"], ["bh2", "slice"], ["fh", "smash"], ["bh1", "bh2"]];
+  const pairs = [["fh", "bh2"], ["bh2", "fh"], ["fh", "fhLob"], ["bh2", "slice"], ["fh", "smash"], ["fh", "smashJump"], ["smash", "smashJump"], ["smashJump", "smash"], ["bh1", "bh2"], ["fhPower", "bhPower"], ["bhPower", "fhPower"], ["fh", "bhStretch"], ["bh2", "fhStretch"], ["bh2", "fhPower"]];
+  // the fade is the game's own (StrokeChain.fadeFor, used by strokeFK): 0.25 s, longer when a power drive or a stretch changes side
   for (const [a, b] of pairs) for (const t0 of [-0.6, -0.45, -0.3]) {
-    const H = 1.88, zc = 0.95, ctx = { id: "djokovic", zc, s: H / 1.85 }, A = SC.keysFor(a), B = SC.keysFor(b);
-    check(a + "→" + b, "djokovic", H, 1, zc, t => { const w = Math.max(0, Math.min(1, (t - t0) / 0.25)), ws = w * w * (3 - 2 * w);
+    const H = 1.88, zc = b === "smashJump" ? 2.3 : 0.95 /* a jump smash only ever meets a ball overhead (planHigh smashZ) */, ctx = { id: "djokovic", zc, s: H / 1.85 }, A = SC.keysFor(a), B = SC.keysFor(b), fade = SC.fadeFor(a, b);
+    check(a + "→" + b, "djokovic", H, 1, zc, t => { const w = Math.max(0, Math.min(1, (t - t0) / fade)), ws = w * w * (3 - 2 * w);
       return SC.pose(SC.mix(SC.sample(A, t, ctx), SC.sample(B, t, ctx), ws), { id: "djokovic", H, zc, hand: 1 }); }, `blend ${a}→${b} at ${t0} (djokovic)`);
+  }
+  // LATE STYLE SWITCH (strokeFK): p.strokeStyle arrives when the kind locks (0.25 s before contact), so a drive may still turn
+  // into its power or stretch variant on the same side until 0.20 s before contact (StrokeChain.STYLE_SWITCH). A power or stretch
+  // kind never changes side in the game (the style is honoured only from the lock on), so stretch ↔ stretch pairs are not swept
+  const late = [["fh", "fhPower"], ["bh2", "bhPower"], ["bh1", "bhPower1"], ["fh", "fhStretch"], ["bh2", "bhStretch"], ["bh1", "bhStretch"], ["fhLob", "fhStretch"], ["bhLob", "bhStretch"]];   // a slice keeps its own motion (strokeKind), so slice → stretch never happens
+  for (const [a, b] of late) for (const t0 of [-0.25, -0.2]) for (const zc of [0.5, 1.0]) {
+    const H = 1.88, ctx = { id: "djokovic", zc, s: H / 1.85, reach: 0.4 }, A = SC.keysFor(a, { sliceEnd: 4.5 }), B = SC.keysFor(b, { sliceEnd: 4.5 });
+    check(a + "→" + b, "djokovic", H, 1, zc, t => { const w = Math.max(0, Math.min(1, (t - t0) / SC.STYLE_SWITCH.fade)), ws = w * w * (3 - 2 * w);
+      return SC.pose(SC.mix(SC.sample(A, t, ctx), SC.sample(B, t, ctx), ws), { id: "djokovic", H, zc, hand: 1 }); }, `blend ${a}→${b} late at ${t0} zc${zc} (djokovic)`);
   }
   const fmt = (x, n = 2) => (typeof x === "number" ? x.toFixed(n) : x);
   const html = [`<p><b class="${fails.length ? "bad" : "ok"}">${fails.length ? fails.length + " FAIL" : "ALL PASS"}</b> — ${rows.length} runs, ${checks} poses checked.</p>`];

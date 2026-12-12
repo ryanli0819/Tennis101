@@ -1,0 +1,87 @@
+{
+  "_about": "Real player profile for the locker-room card (Body Scout, Ryan's order of Dec 10, 2026). Every value is SOURCED: 'source' names an entry in 'sources' (URL + retrieved date); a null carries its reason. Load path: python3 -I datasets/players/tools/build_profiles.py -> src/players/profiles.js.",
+  "player": "davidovich-fokina",
+  "sources": {
+    "atp": {
+      "url": "https://www.atptour.com/en/players/alejandro-davidovich-fokina/dh50/overview",
+      "title": "ATP Tour player overview (Personal details + Career block)",
+      "retrieved": "2026-12-10"
+    },
+    "atp_rankings": {
+      "url": "https://www.atptour.com/en/rankings/singles",
+      "title": "PIF ATP Rankings (Singles), week of 2026-12-07",
+      "retrieved": "2026-12-10"
+    },
+    "wikipedia": {
+      "url": "https://en.wikipedia.org/wiki/Alejandro_Davidovich_Fokina",
+      "title": "Wikipedia (English), infobox and lead (page 'updated' field December 2026)",
+      "retrieved": "2026-12-10"
+    }
+  },
+  "full_name": {
+    "value": "Alejandro Davidovich Fokina",
+    "source": "wikipedia"
+  },
+  "born": {
+    "date": "1999-06-05",
+    "place": "Malaga, Spain",
+    "source": "atp"
+  },
+  "plays": {
+    "hand": "right",
+    "backhand": "two-handed",
+    "source": "atp"
+  },
+  "turned_pro": {
+    "value": 2017,
+    "source": "atp"
+  },
+  "career_high_singles": {
+    "rank": 13,
+    "date": "2026-10-19",
+    "source": "atp"
+  },
+  "current_singles": {
+    "rank": 16,
+    "as_of": "2026-12-07",
+    "status": "active",
+    "source": "atp"
+  },
+  "singles_titles": {
+    "value": 3,
+    "source": "atp"
+  },
+  "grand_slam_singles": {
+    "count": 0,
+    "list": [],
+    "source": "wikipedia",
+    "note": "the 'W' years in the infobox lines australian_open / french_open / wimbledon / us_open"
+  },
+  "singles_win_loss": {
+    "won": 191,
+    "lost": 161,
+    "source": "atp"
+  },
+  "olympic_medals": {
+    "list": [],
+    "source": "wikipedia",
+    "note": "empty list = no Olympic medal (Wikipedia infobox medal table)"
+  },
+  "coach": {
+    "value": [
+      "Jose Clavet"
+    ],
+    "as_of": "2026-12-10",
+    "source": "atp"
+  },
+  "serve": {
+    "link": "datasets/players/davidovich-fokina/serve.json",
+    "fastest": null,
+    "average_first": null,
+    "reason": "serve.json has no SOURCED fastest serve and no 1st-serve average for this pro (not duplicated or guessed here)"
+  },
+  "contradictions": [
+    "Birthplace: ATP 'Malaga, Spain', Wikipedia 'Rincón de la Victoria, Spain'. Not resolved; the ATP value is kept.",
+    "Coach: ATP lists Jose Clavet; Wikipedia lists José Clavet, Mariano Puerta (2026). The ATP list is kept."
+  ]
+}

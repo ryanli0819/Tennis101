@@ -1,0 +1,6 @@
+{
+  "_about": "Treats ledger: Ryan's rewards for features he loved. Written only by tools/treats/give.py (never by hand); read by tools/treats/board.py, tools/pipeline/stages.py and agents/dashboard.html. A team treat credits the team, its supervisor (manager) and every member. What treats buy is in agents/_shared/RULES.md (Treats).",
+  "sizes": { "treat": 1, "big treat": 3, "golden racket": 5 },
+  "schema": "{ id, date (YYYY-MM-DD), to (agent name or supervisors.json team key), kind (agent|team), for (Ryan's words), size (treat|big treat|golden racket), points, given_by, commit (SHA or PR, may be null), credited: { agents, teams, managers } }",
+  "treats": []
+}

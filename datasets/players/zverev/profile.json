@@ -1,0 +1,100 @@
+{
+  "_about": "Real player profile for the locker-room card (Body Scout, Ryan's order of Dec 10, 2026). Every value is SOURCED: 'source' names an entry in 'sources' (URL + retrieved date); a null carries its reason. Load path: python3 -I datasets/players/tools/build_profiles.py -> src/players/profiles.js.",
+  "player": "zverev",
+  "sources": {
+    "atp": {
+      "url": "https://www.atptour.com/en/players/alexander-zverev/z355/overview",
+      "title": "ATP Tour player overview (Personal details + Career block)",
+      "retrieved": "2026-12-10"
+    },
+    "atp_rankings": {
+      "url": "https://www.atptour.com/en/rankings/singles",
+      "title": "PIF ATP Rankings (Singles), week of 2026-12-07",
+      "retrieved": "2026-12-10"
+    },
+    "wikipedia": {
+      "url": "https://en.wikipedia.org/wiki/Alexander_Zverev",
+      "title": "Wikipedia (English), infobox and lead (page 'updated' field December 2026)",
+      "retrieved": "2026-12-10"
+    }
+  },
+  "full_name": {
+    "value": "Alexander Zverev",
+    "source": "wikipedia"
+  },
+  "born": {
+    "date": "1997-04-20",
+    "place": "Hamburg, Germany",
+    "source": "atp"
+  },
+  "plays": {
+    "hand": "right",
+    "backhand": "two-handed",
+    "source": "atp"
+  },
+  "turned_pro": {
+    "value": 2013,
+    "source": "atp"
+  },
+  "career_high_singles": {
+    "rank": 1,
+    "date": "2026-11-02",
+    "source": "atp"
+  },
+  "current_singles": {
+    "rank": 1,
+    "as_of": "2026-12-07",
+    "status": "active",
+    "source": "atp"
+  },
+  "singles_titles": {
+    "value": 26,
+    "source": "atp"
+  },
+  "grand_slam_singles": {
+    "count": 2,
+    "list": [
+      {
+        "event": "French Open",
+        "year": 2026
+      },
+      {
+        "event": "US Open",
+        "year": 2026
+      }
+    ],
+    "source": "wikipedia",
+    "note": "the 'W' years in the infobox lines australian_open / french_open / wimbledon / us_open"
+  },
+  "singles_win_loss": {
+    "won": 590,
+    "lost": 242,
+    "source": "atp"
+  },
+  "olympic_medals": {
+    "list": [
+      {
+        "medal": "gold",
+        "year": 2021,
+        "city": "Tokyo (2020 Games)",
+        "event": "singles"
+      }
+    ],
+    "source": "wikipedia",
+    "note": "empty list = no Olympic medal (Wikipedia infobox medal table)"
+  },
+  "coach": {
+    "value": [
+      "Alexander Zverev Sr."
+    ],
+    "as_of": "2026-12-10",
+    "source": "atp"
+  },
+  "serve": {
+    "link": "datasets/players/zverev/serve.json",
+    "fastest": "speed.fastest",
+    "average_first": "speed.first",
+    "reason": null
+  },
+  "contradictions": []
+}

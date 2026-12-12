@@ -1,0 +1,86 @@
+{
+  "_about": "Real player profile for the locker-room card (Body Scout, Ryan's order of Dec 10, 2026). Every value is SOURCED: 'source' names an entry in 'sources' (URL + retrieved date); a null carries its reason. Load path: python3 -I datasets/players/tools/build_profiles.py -> src/players/profiles.js.",
+  "player": "jodar",
+  "sources": {
+    "atp": {
+      "url": "https://www.atptour.com/en/players/rafael-jodar/j0dz/overview",
+      "title": "ATP Tour player overview (Personal details + Career block)",
+      "retrieved": "2026-12-10"
+    },
+    "atp_rankings": {
+      "url": "https://www.atptour.com/en/rankings/singles",
+      "title": "PIF ATP Rankings (Singles), week of 2026-12-07",
+      "retrieved": "2026-12-10"
+    },
+    "wikipedia": {
+      "url": "https://en.wikipedia.org/wiki/Rafael_J%C3%B3dar",
+      "title": "Wikipedia (English), infobox and lead (page 'updated' field December 2026)",
+      "retrieved": "2026-12-10"
+    }
+  },
+  "full_name": {
+    "value": "Rafael Jódar Camacho",
+    "source": "wikipedia"
+  },
+  "born": {
+    "date": "2006-09-17",
+    "place": "Madrid",
+    "source": "atp"
+  },
+  "plays": {
+    "hand": "right",
+    "backhand": "two-handed",
+    "source": "atp"
+  },
+  "turned_pro": {
+    "value": 2025,
+    "source": "wikipedia"
+  },
+  "career_high_singles": {
+    "rank": 10,
+    "date": "2026-11-02",
+    "source": "atp"
+  },
+  "current_singles": {
+    "rank": 10,
+    "as_of": "2026-12-07",
+    "status": "active",
+    "source": "atp"
+  },
+  "singles_titles": {
+    "value": 1,
+    "source": "atp"
+  },
+  "grand_slam_singles": {
+    "count": 0,
+    "list": [],
+    "source": "wikipedia",
+    "note": "the 'W' years in the infobox lines australian_open / french_open / wimbledon / us_open"
+  },
+  "singles_win_loss": {
+    "won": 49,
+    "lost": 24,
+    "source": "atp"
+  },
+  "olympic_medals": {
+    "list": [],
+    "source": "wikipedia",
+    "note": "empty list = no Olympic medal (Wikipedia infobox medal table)"
+  },
+  "coach": {
+    "value": [
+      "Rafael Jodar (father)"
+    ],
+    "as_of": "2026-12-10",
+    "source": "atp"
+  },
+  "serve": {
+    "link": "datasets/players/jodar/serve.json",
+    "fastest": null,
+    "average_first": null,
+    "reason": "serve.json has no SOURCED fastest serve and no 1st-serve average for this pro (not duplicated or guessed here)"
+  },
+  "contradictions": [
+    "Turned pro: the ATP page leaves it blank; Wikipedia gives 2025. The Wikipedia value is used and labelled."
+  ]
+}

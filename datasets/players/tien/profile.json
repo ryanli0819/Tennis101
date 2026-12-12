@@ -1,0 +1,86 @@
+{
+  "_about": "Real player profile for the locker-room card (Body Scout, Ryan's order of Dec 10, 2026). Every value is SOURCED: 'source' names an entry in 'sources' (URL + retrieved date); a null carries its reason. Load path: python3 -I datasets/players/tools/build_profiles.py -> src/players/profiles.js.",
+  "player": "tien",
+  "sources": {
+    "atp": {
+      "url": "https://www.atptour.com/en/players/learner-tien/t0ha/overview",
+      "title": "ATP Tour player overview (Personal details + Career block)",
+      "retrieved": "2026-12-10"
+    },
+    "atp_rankings": {
+      "url": "https://www.atptour.com/en/rankings/singles",
+      "title": "PIF ATP Rankings (Singles), week of 2026-12-07",
+      "retrieved": "2026-12-10"
+    },
+    "wikipedia": {
+      "url": "https://en.wikipedia.org/wiki/Learner_Tien",
+      "title": "Wikipedia (English), infobox and lead (page 'updated' field December 2026)",
+      "retrieved": "2026-12-10"
+    }
+  },
+  "full_name": {
+    "value": "Learner Tien",
+    "source": "wikipedia"
+  },
+  "born": {
+    "date": "2005-12-02",
+    "place": "Irvine, CA, USA",
+    "source": "atp"
+  },
+  "plays": {
+    "hand": "left",
+    "backhand": "two-handed",
+    "source": "atp"
+  },
+  "turned_pro": {
+    "value": 2023,
+    "source": "atp"
+  },
+  "career_high_singles": {
+    "rank": 12,
+    "date": "2026-08-10",
+    "source": "atp"
+  },
+  "current_singles": {
+    "rank": 22,
+    "as_of": "2026-12-07",
+    "status": "active",
+    "source": "atp"
+  },
+  "singles_titles": {
+    "value": 2,
+    "source": "atp"
+  },
+  "grand_slam_singles": {
+    "count": 0,
+    "list": [],
+    "source": "wikipedia",
+    "note": "the 'W' years in the infobox lines australian_open / french_open / wimbledon / us_open"
+  },
+  "singles_win_loss": {
+    "won": 76,
+    "lost": 52,
+    "source": "atp"
+  },
+  "olympic_medals": {
+    "list": [],
+    "source": "wikipedia",
+    "note": "empty list = no Olympic medal (Wikipedia infobox medal table)"
+  },
+  "coach": {
+    "value": [
+      "Michael Chang"
+    ],
+    "as_of": "2026-12-10",
+    "source": "atp"
+  },
+  "serve": {
+    "link": "datasets/players/tien/serve.json",
+    "fastest": null,
+    "average_first": null,
+    "reason": "serve.json has no SOURCED fastest serve and no 1st-serve average for this pro (not duplicated or guessed here)"
+  },
+  "contradictions": [
+    "Coach: ATP lists Michael Chang; Wikipedia lists Michael Chang, Erik Kortland (Jul 2025–). The ATP list is kept."
+  ]
+}

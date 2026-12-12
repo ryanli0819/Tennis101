@@ -134,6 +134,19 @@ body.noting .serve-menu * { pointer-events: none !important; }
 .sticky-arrow line, .sticky-arrow polyline { stroke: #ffe66b; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .sticky-arrow circle { stroke: #ffe66b; stroke-width: 2; fill: none; stroke-dasharray: 4 3; }
 .pause-actions { display: grid; gap: 8px; }
+/* VAR: the challenge button (between points only, above the serve menu) and the replay */
+.var-btn { position: fixed; z-index: 7; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(150px + env(safe-area-inset-bottom, 0px)); min-height: 44px;
+  padding: 0 14px; border: 2px solid var(--ball); border-radius: 5px; background: var(--panel-2); color: var(--ink); font-family: var(--f-pix); font-size: 12px; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+.var-btn b { color: var(--ball); margin-left: 4px; } .var-btn kbd { margin-left: 8px; } .var-btn[hidden], .var-view[hidden] { display: none; }
+@media (pointer: coarse) { .var-btn kbd { display: none; } }
+@media (max-height: 420px) { .var-btn { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }
+.var-view { position: fixed; z-index: 8; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 560px, calc((100vh - 130px) * 1.76)); padding: 12px; pointer-events: none;
+  background: var(--panel-2); border: 2px solid var(--line); border-radius: 5px; font-family: var(--f-pix); color: var(--ink); }
+.var-view canvas { display: block; width: 100%; image-rendering: pixelated; margin: 8px 0; }
+.var-view p { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; }
+.var-view strong { font-size: 26px; line-height: 1; color: var(--ball); } .var-view strong.in { color: #8ef0a0; } .var-view strong.out { color: #ff8a7a; }
+.var-view .var-note { font-size: 12px; min-height: 1.4em; margin-top: 4px; }
 .pause-actions .btn { justify-content: center; font-size: 17px; padding: 10px; }
 .x-btn { position: absolute; top: 14px; right: 14px; font-family: var(--f-name); font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
   color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 5px 10px; cursor: pointer; }
@@ -254,12 +267,23 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
   </div>
 </div>
 
+<!-- VAR challenge (Ryan, Dec 11): the button only exists between points, after a call you can contest. C does the same. -->
+<button class="var-btn" type="button" id="varBtn" hidden tabindex="-1">CHALLENGE <b id="varLeft">3</b><kbd>C</kbd></button>
+<section class="var-view" id="varView" hidden aria-live="polite">
+  <p id="varWho"></p>
+  <canvas id="varCanvas" width="240" height="136" aria-hidden="true"></canvas>
+  <p><span id="varCall"></span><strong id="varVerdict"></strong></p>
+  <p class="var-note" id="varNote"></p>
+</section>
+
 <div class="toast" id="toast" hidden></div>
 
 <!-- Skill points (Skills Coach) and Sinner's real serve, captured from video (Serve Analyst) -->
-<script src="src/skills/skills.js?v=0.11.0"></script>
+<script src="src/skills/player-skills.js?v=0.1.0"></script>
+<script src="src/skills/skills.js?v=0.12.0"></script>
+<script src="src/skills/power-shots.js?v=0.1.0"></script>
 <script src="src/skills/split-step.js?v=0.11.0"></script>
-<script src="src/animation/run-cycle.js?v=0.12.0"></script>
+<script src="src/animation/run-cycle.js?v=0.13.2"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
 <script src="src/serve/serve-types.js?v=0.2.0"></script>
 <script src="src/players/handedness.js?v=0.14.0"></script>
@@ -272,7 +296,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
      BEFORE skeleton.js (fitWorld accepts only its helper-space W). player-artist HQ-20261207-001.PM.17b -->
 <script src="src/body/capture-court.js?v=0.1.0"></script>
 <script src="src/body/skeleton.js?v=0.16.0"></script>
-<script src="src/body/stroke-chain.js?v=0.4.0"></script>
+<script src="src/body/stroke-chain.js?v=0.6.0"></script>
 <!-- Match sprite on true-scale bones (body-motion-engineer, HQ-20261207-001.PM.6): drawPlayer's hip, knee, ankle, toe, shoulder, elbow, wrist, hand and head from StrokeChain.bodyOf(id) x H, IK, no fallback body -->
 <script src="src/body/sprite-rig.js?v=0.1.0"></script>
 <!-- Racket targets in the pro's own reach (racket-coach, HQ-20261207-001.PM.10 r1): racketPose's guard, RacketReach.fit (translation only) on the rig's lean- and turn-aware shoulders (spriteShoulders), bodyOf(id) x H; racketPose throws without it -->
@@ -287,11 +311,17 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/ball/routes.js?v=0.15.0"></script>
 <!-- WALK-ON from film (Grokbot, datasets/walkon/walkon.grok.json): the data first, then the scene painter -->
 <script src="src/walkon/walkon-data.js?v=1.0.0"></script>
-<script src="src/walkon/walkon.js?v=1.1.0"></script>
+<script src="src/walkon/walkon.js?v=1.2.0"></script>
+<script src="src/walkon/walkon-scene.js?v=1.1.0"></script>
 <script src="src/net/net.js?v=0.2.0"></script>
 <script src="src/serve/control/receiver-hold.js?v=0.1.0"></script>
 <script src="src/players/colors.js?v=0.1.1"></script>
 <script src="src/hud/sticky-notes.js?v=0.1.1"></script>
+<script src="src/court/line-calls.js?v=0.1.1"></script>   <!-- line calls: touches the paint = in; judges, challenges -->
+<script src="src/court/officials.js?v=0.2.0"></script>
+<script src="src/court/venue.js?v=0.1.0"></script>   <!-- crowd, sponsor walls, fence, benches, ball kids -->
+<script src="src/hud/var-review.js?v=0.1.0"></script>
+<script src="src/camera/lob-view.js?v=0.2.0"></script>   <!-- POV Camera: lob landing ring, ball rim + trail, lob flights, smash timing and smash cam -->
 <script>
 /* =====================================================================
    PLAYERS — real measurements drive sprite height (and later, physics)
@@ -521,9 +551,9 @@ const CAMS = {
   pov:       () => ({ back: 0.35 - pos[0].y, h: PLAYERS[0].heightM * 0.94, x: pos[0].x, anchor: null }),
   // SMASH CAM: your own eyes while a lob comes down to you; the view tilts up to keep the ball in sight (horizon lower)
   // (eyes a little behind the head, so your whole arm and racket fit in view)
-  smash:     () => { const h = PLAYERS[0].heightM * 0.98, back = 0.85 - pos[0].y, t = { back, h, x: pos[0].x, anchor: null };
-                     if (ball) { const d = Math.max(1.5, ball.y + back); t.hz = clamp(BH * 0.3 - (h - ball.z) * F / d, BH * 0.45, BH * 0.72); }   // tilt capped: the far court (your target) stays in view
-                     return t; },
+  // Default: a high over-the-shoulder view (you, the ball, the landing ring and your target in one picture); V = first person.
+  // The tilt follows the ball; numbers and the why in src/camera/lob-view.js (LobView.smashCam).
+  smash:     () => LobView.smashCam({ p: pos[0], heightM: PLAYERS[0].heightM, hand: handSign(PLAYERS[0]), ball, BH, F, ttc: smashTTC(), fp: firstPersonServe, land: rally && rally.shot && rally.shot.type === "lob" ? rally.shot.bounce.y : null }),
 };
 /* WALK-ON (src/walkon/walkon.js, built from film by Grokbot): it paints its own pixel scene over the whole canvas, so the
    court, the camera and the bodies are not touched while it plays. Offline matches only (vs the computer or the real Sinner):
@@ -608,27 +638,35 @@ function ringPoint(k, j) {                               // tier k (0 = top of t
   const grow = k < 0 ? 0 : 0.6 + k * S.step;             // tiers step back as they rise
   return { x: (S.a0 + grow) * Math.cos(ang), y: (S.b0 + grow) * Math.sin(ang), z: k < 0 ? 0 : S.wallH + k * S.rise };
 }
-/* Crowd textures: rows of people packed shoulder to shoulder. "big" for near tiers, "small" for far ones. */
-let crowdPatterns = {};
-function makeCrowd() { crowdPatterns = {}; }
-function crowdPattern(surface, big) {
-  const key = surface + (big ? "B" : "S");
-  if (crowdPatterns[key]) return crowdPatterns[key];
-  const sc = SCENES[surface], c = document.createElement("canvas");
-  const s = PX, cw = (big ? 3 : 2) * s, ch = (big ? 5 : 3) * s, cols = 16, rows = 4;   // one person = cw × ch buffer px (scaled so CSS size holds at 2×)
-  c.width = cw * cols; c.height = ch * rows;
-  const g = c.getContext("2d"); let seed = surface.length * 97 + (big ? 13 : 7);
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[rnd() * a.length | 0];
-  g.fillStyle = sc.stands; g.fillRect(0, 0, c.width, c.height);
-  for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
-    const x = q * cw + (r % 2 ? s : 0), y = r * ch;                      // alternate rows sit offset, like real seats
-    g.fillStyle = pick(sc.crowd); g.fillRect(x, y + (big ? 2 : 1) * s, cw, ch - (big ? 3 : 1) * s);   // shoulders
-    g.fillStyle = rnd() < 0.25 ? pick(["#2a1c14", "#5a4232", "#c9b48a", "#1b1b1f"]) : pick(sc.skin);
-    g.fillRect(x + (big ? 1 : 0) * s, y, 1 * s, (big ? 2 : 1) * s);                    // head (hair or skin)
+/* LAYERS THAT RARELY CHANGE: the bowl with its crowd, and the sponsor walls, are painted into their own canvas and only repainted when the
+   camera moves, the size or court changes, or the crowd's next step is due (Venue.beat). */
+const stadiumLayer = { c: document.createElement("canvas"), key: "" }, wallLayer = { c: document.createElement("canvas"), key: "" };
+function makeCrowd() { stadiumLayer.key = wallLayer.key = ""; }
+const camKey = () => [CAM_X.toFixed(2), CAM_BACK.toFixed(2), CAM_H.toFixed(2), HZ.toFixed(1), F.toFixed(1), BW, BH, cfg.surface].join();
+function paintLayer(L, scale, key, paint) {              // paint with b = the layer's own context (at `scale`), then copy it into the current b
+  if (L.key !== key) {
+    L.key = key;
+    if (L.c.width !== BW * scale || L.c.height !== BH * scale) { L.c.width = BW * scale; L.c.height = BH * scale; }
+    const keep = b, g = L.c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, L.c.width, L.c.height); g.setTransform(scale, 0, 0, scale, 0, 0);
+    b = g; try { paint(); } finally { b = keep; }
   }
-  return (crowdPatterns[key] = b.createPattern(c, "repeat"));
+  b.drawImage(L.c, 0, 0, BW, BH);
 }
-function drawStadium() {
+/* What src/court/venue.js needs to draw this frame. */
+let serveKmh = 0;                                        // the speed board: the last serve at the racket, km/h (the radar number, not the flight's mean)
+function venueEnv(min) {
+  const v = WalkOnData.VENUES[cfg.venue] || {}, day = v.night && SCENE().lights ? v.night : v.day || v.night || {}, kit = (day.ballKids && day.ballKids.kit) || { shirt: "#1d2a4a", stripe: "#f2f2ef", shorts: "#1d2a4a" };
+  const bagOf = P => { const lk = RACKET_LOOK[P.id] || RACKET_LOOK.sinner; return { bag: lk.frame || "#1b1b1f", trim: lk.accent || "#e8e8e6", towel: P.sig || "#f4f4f0" }; };
+  const sh = rally && rally.shot; if (sh && sh.isServe) serveKmh = Math.round(sh.speed / SERVE_FLIGHT_K * 3.6);
+  const bx = ball ? ball.x : 0;
+  return { get b() { return b; }, proj, shade, min,                 // read when drawing: the layer and the camera may still change after the items are listed
+           W: BW, H: BH, stadium: STADIUM, surface: cfg.surface, sc: SCENE(), get camX() { return CAM_X; }, get camH() { return CAM_H; }, get camBack() { return CAM_BACK; }, now: gameT, still: REDUCED(),
+           ballX: rally ? bx : null, kit, bags: [bagOf(PLAYERS[0]), bagOf(PLAYERS[1])], speed: serveKmh, lookFrom: x => clamp((bx - x) / 5, -1, 1),
+           figure: (x, y, k, o) => Officials.figure({ b, proj, q, AS, kit }, x, y, k, o) };
+}
+function drawStadium() { const E = venueEnv(1); paintLayer(stadiumLayer, 1, camKey() + Venue.beat(E), () => { paintStadium(); Venue.people(E); }); }
+function drawWalls() { const E = venueEnv(1 / AS); paintLayer(wallLayer, AS, camKey(), () => Venue.walls(E)); }   // actor layer: sponsor boards and the fence
+function paintStadium() {
   const S = STADIUM, sc = SCENE(), quads = [];
   const P = []; for (let k = -1; k <= S.tiers + 1; k++) { P[k] = []; for (let j = 0; j <= S.segs; j++) { const r = ringPoint(Math.min(k, S.tiers), j % S.segs);
     if (k === S.tiers + 1) { r.x *= 1.06; r.y *= 1.04; r.z += 1.8; }      // the roof ring overhangs a little
@@ -644,7 +682,7 @@ function drawStadium() {
     if (q.k === -1) b.fillStyle = sc.wall;               // the back wall
     else if (q.k === S.tiers) b.fillStyle = sc.roof;     // the roof ring
     else if (q.j % S.aisleEvery === 0) b.fillStyle = sc.stairs;   // aisle steps
-    else b.fillStyle = crowdPattern(cfg.surface, q.d < 26);
+    else b.fillStyle = q.k % 2 ? sc.stands : shade(sc.stands, 0.12);   // the seats; Venue.people fills them
     b.beginPath(); pts.forEach((p, i) => (i ? b.lineTo(p.x, p.y) : b.moveTo(p.x, p.y))); b.closePath(); b.fill();
     if (q.k >= 0 && q.k < S.tiers) {                     // upper tiers sit in shade; a dark line marks each row's front edge
       b.fillStyle = `rgba(0,0,0,${(sc.shade * q.k / S.tiers).toFixed(3)})`; b.fill();
@@ -663,27 +701,27 @@ function poly(pts, color) {
   pts.forEach((p, i) => i ? b.lineTo(p.x, p.y) : b.moveTo(p.x, p.y));
   b.closePath(); b.fill();
 }
+/* LINE WIDTH (Ryan, Dec 11: "make the lines thicker"): the painted widths are the rule's own (LineCalls.LINE, metres), so a ball that
+   touches the white you see is in. Never thinner than 1.5 design pixels, so the far lines read too. */
+const LINE_MIN = 1.5;
 function line(x1, y1, x2, y2, w = 0.05) {
-  const a = proj(x1 - w, y1), c = proj(x2 + w, y2), a2 = proj(x1 + w, y1), c2 = proj(x2 - w, y2);
-  // Horizontal fills share the ball's q() grid, then snap to whole actor pixels so a PX-tall line stays crisp (centre within 1/(2·AS) of q).
-  const p1 = proj(x1, y1), p2 = proj(x2, y2);
-  b.strokeStyle = "#f4f6f8"; b.lineWidth = PX; b.fillStyle = "#f4f6f8";
+  const p1 = proj(x1, y1), p2 = proj(x2, y2);              // w = half the painted width, metres
+  b.fillStyle = "#f4f6f8";
   // Choose by COURT geometry, not screen slope: a tapered sideline can have |dx| >= |dy| on screen (PR #61 bars).
   if (y1 === y2) {                                         // horizontal on court (baselines, service lines): snap y onto q, then whole actor pixels
-    const dx = p2.x - p1.x;
-    const y = q((p1.y + p2.y) / 2);
-    // 3 actor rows cannot be centred on an integer actor coord; closest block is ≤ 1/(2·AS) from q.
-    const yA = Math.round((y - PX / 2) * AS) / AS;
-    b.fillRect(Math.min(p1.x, p2.x), yA, Math.abs(dx), PX);
-  } else {                                                 // sidelines, centre service line, centre marks: stroke, snap only x onto q (stay slanted)
-    b.lineWidth = PX; b.beginPath();
-    b.moveTo(q(p1.x), p1.y); b.lineTo(q(p2.x), p2.y); b.stroke();
+    const tall = Math.abs(proj(0, y1 - w).y - proj(0, y1 + w).y), hA = Math.max(1, Math.round(Math.max(LINE_MIN * PX, Math.min(tall, BH)) * AS)) / AS;
+    // an odd number of actor rows cannot be centred on an integer actor coord; closest block is ≤ 1/(2·AS) from q.
+    const yA = Math.round((q(p1.y) - hA / 2) * AS) / AS;
+    b.fillRect(Math.min(p1.x, p2.x), yA, Math.abs(p2.x - p1.x), hA);
+  } else {                                                 // sidelines, centre service line, centre marks: a tapered strip, only x snapped onto q (stays slanted)
+    const h1 = Math.max(LINE_MIN * PX / 2, w * p1.s), h2 = Math.max(LINE_MIN * PX / 2, w * p2.s);
+    b.beginPath(); b.moveTo(q(p1.x - h1), p1.y); b.lineTo(q(p2.x - h2), p2.y); b.lineTo(q(p2.x + h2), p2.y); b.lineTo(q(p1.x + h1), p1.y); b.closePath(); b.fill();
   }
 }
 function drawCourtLines() {                               // on the actor layer (AS=3), so q() centres are actual pixels, not 1×-buffer fringes
-  const { L, DBL, SGL, SVC } = COURT;
-  [[-DBL, -L, DBL, -L], [-DBL, L, DBL, L], [-DBL, -L, -DBL, L], [DBL, -L, DBL, L], [-SGL, -L, -SGL, L], [SGL, -L, SGL, L],
-   [-SGL, -SVC, SGL, -SVC], [-SGL, SVC, SGL, SVC], [0, -SVC, 0, SVC], [0, -L, 0, -L + 0.2], [0, L, 0, L - 0.2]].forEach(l => line(...l));
+  const { L, DBL, SGL, SVC } = COURT, hb = LineCalls.LINE.base / 2;
+  [[-DBL, -L, DBL, -L, hb], [-DBL, L, DBL, L, hb], [-DBL, -L, -DBL, L], [DBL, -L, DBL, L], [-SGL, -L, -SGL, L], [SGL, -L, SGL, L],
+   [-SGL, -SVC, SGL, -SVC], [-SGL, SVC, SGL, SVC], [0, -SVC, 0, SVC], [0, -L, 0, -L + 0.2], [0, L, 0, L - 0.2]].forEach(l => line(...l, ...(l.length > 4 ? [] : [LineCalls.LINE.side / 2])));
 }
 
 /* Court surfaces. Colours here; pace (ball speed after the bounce) and bounce height used by the point flow.
@@ -750,12 +788,12 @@ function drawShadows() {
       }
       continue;
     }
-    const p = pos[i], H = PLAYERS[i].heightM + (p.air > 0 ? 0.15 : 0);
+    const p = pos[i], H = PLAYERS[i].heightM + (p.air > 0 ? 0.15 : 0), lz = leapZ(p);
     // silhouette widths (metres) from the feet (t = 0) to the top of the head (t = 1)
     const prof = [[0, 0.16], [0.28, 0.2], [0.5, 0.2], [0.62, 0.17], [0.78, 0.25], [0.84, 0.12], [0.9, 0.12], [0.96, 0.09], [1, 0.02]];
     for (const d of L.shadows) {
       const len = Math.hypot(d.x, d.y), ux = d.x / len, uy = d.y / len, nx = -uy, ny = ux;
-      const side = (sgn) => prof.map(([t, wd]) => proj(p.x + d.x * H * t + sgn * nx * wd, p.y + d.y * H * t + sgn * ny * wd));
+      const side = (sgn) => prof.map(([t, wd]) => proj(p.x + d.x * (H * t + lz) + sgn * nx * wd, p.y + d.y * (H * t + lz) + sgn * ny * wd));
       const pts = side(1).concat(side(-1).reverse());
       b.fillStyle = `rgba(8,12,24,${d.a})`; b.beginPath(); pts.forEach((v, k) => (k ? b.lineTo(v.x, v.y) : b.moveTo(v.x, v.y))); b.closePath(); b.fill();
     }
@@ -1609,17 +1647,22 @@ function racketPose(i, p, ago = 0) {
    The stroke kind is locked from 0.25 s before contact (the pro has committed) until the stroke ends; before that a
    change of mind (forehand ↔ backhand) blends over 0.25 s. */
 const ONE_HANDED_BH = new Set(["federer", "tsitsipas"]);   // the roster's one-handed backhands (Federer: ATP profile, handedness.js)
-function strokeKind(i, p, fh, slice, lob, smash) {
-  if (smash) return "smash";
-  if (lob) return fh ? "fhLob" : "bhLob";
+// style: p.strokeStyle ("power" | "stretch" | null; PowerShots, plan docs/plans/POWER-LOB-STRETCH-PLAN.md). A stretch is the body's
+// lunge for a drive or a lob (a lob or floater comes off it); a slice keeps its own motion (the player's choice, and already a
+// reaching block); a power drive replaces only a plain drive. bhPower resolves to the one-hander's keys in keysFor (oneHanded).
+function strokeKind(i, p, fh, slice, lob, smash, style) {
+  if (smash) return leaping(p) ? "smashJump" : "smash";
   if (slice) return fh ? "fhSlice" : "slice";
+  if (style === "stretch") return fh ? "fhStretch" : "bhStretch";
+  if (lob) return fh ? "fhLob" : "bhLob";
+  if (style === "power") return fh ? "fhPower" : "bhPower";
   return fh ? "fh" : (ONE_HANDED_BH.has(PLAYERS[i].id) ? "bh1" : "bh2");
 }
 /* When will player i meet this ball? Fly the ball forward on its own path (stepRally's formulas) from now and return the
    first moment the hit rule would fire from where he stands (in reach after the bounce, at the ideal point or passing),
    or the usual estimate if it never comes in reach. Used only to time the swing (no effect on the ball). */
 function contactETA(sh, i) {
-  const r = pos[i], reach = BODY[i].reach * (sh.isServe ? 1.15 : 1), dt = 1 / 60, pace = SURF().bounce;
+  const r = pos[i], reach = BODY[i].reach * (sh.isServe ? 1.15 : 1) + stretchOf(r), dt = 1 / 60, pace = SURF().bounce;
   let prevD = Infinity;
   for (let t = Math.max(sh.t, sh.t1); t < sh.t1 + 1.3 * sh.t2; t += dt) {
     const u = (t - sh.t1) / sh.t2;
@@ -1629,15 +1672,45 @@ function contactETA(sh, i) {
   }
   return sh.t1 + 0.85 * sh.t2 - sh.t;
 }
+/* POWER DRIVE / FULL STRETCH (Skills Coach, src/skills/power-shots.js; plan docs/plans/POWER-LOB-STRETCH-PLAN.md §2).
+   Once per incoming ball, when the stroke kind locks (0.25 s before contact by contactETA), PowerShots.styleFor decides
+   "power" | "stretch" | null from where he stands and how the ball comes; stored on the body (p.strokeStyle, p.stretchReach),
+   cleared 1.0 s after his contact. need = the closest the ball comes to him if he runs for it now (first step from his
+   speed, accel and top speed, 0.05 s to react): the reach he needs. The extra stretch reach counts in the hit rule. */
+const stretchOf = p => (p.strokeStyle === "stretch" ? p.stretchReach || 0 : 0);
+function lockStyle(sh) {
+  const i = sh.recv, p = pos[i];
+  if (!window.PowerShots || sh.styled || remoteBall(sh) || sh.t1 + 0.85 * sh.t2 - sh.t > 0.9) return;
+  const ttc = contactETA(sh, i); if (ttc > 0.25) return;
+  sh.styled = true;
+  const B = BODY[i], P = PLAYERS[i], pace = SURF().bounce, reach = B.reach * (sh.isServe ? 1.15 : 1);
+  const at = t => { const u = (t - sh.t1) / sh.t2;
+    return { x: sh.bounce.x + (sh.end.x - sh.bounce.x) * u + sh.kick.side * u, y: sh.bounce.y + (sh.end.y - sh.bounce.y) * u,
+             z: Math.max(0, sh.end.z * u + 3.6 * pace * sh.kick.up * u * (1 - u)) }; };
+  let need = Infinity;
+  for (let t = Math.max(sh.t, sh.t1 + 0.3 * sh.t2); t < sh.t1 + 1.28 * sh.t2; t += 1 / 60) {
+    const b = at(t), dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy), tau = Math.max(0, t - sh.t - 0.05);
+    const v0 = d > 1e-6 ? Math.max(0, (p.vx * dx + p.vy * dy) / d) : 0;
+    need = Math.min(need, Math.max(0, d - Math.min(B.top * tau, v0 * tau + 0.5 * B.accel * tau * tau)));
+  }
+  const sp = Math.hypot(p.vx, p.vy), b = at(sh.t + Math.max(0, ttc));
+  const style = PowerShots.styleFor(i, p, sh, {
+    id: P.id, reach, need, onTime: need <= 0.8 * reach, set: sp < PowerShots.PARAMS.SET_SPEED * B.top, isServe: !!sh.isServe,
+    posture: Math.max(0, Math.abs(p.y) - COURT.L) / 3, q: Math.max(0, 1 - Math.max(0, sp / B.top - 0.25) * 1.3), z: b.z,
+    speedFrac: sp / B.top, forward: -sideSign(i) * p.vy, fatigue: 1 - clamp((p.stam ?? 100) / 100, 0, 1), heightM: P.heightM,
+    volley: false, slice: i === 0 ? !!(input.keys.has("e") || input.slice) : !!p.planSlice, ace: !!(sh.serve && sh.serve.ace) });
+  p.strokeStyle = style; p.styleAt = clock;
+  if (style === "stretch" && sh.serve && sh.serve.ace) sh.serve.ace = false;   // a would-be ace he gets a racket on at full stretch
+}
 function strokeFK(i, p) {
   const SC = window.StrokeChain; if (!SC) return null;
-  if ((rally && rally.serve) || p.hitServe || (p.motion && (p.motion.world || p.motion.invalid))) { p.sc = null; return null; }
+  if ((rally && rally.serve) || (p.hitServe && clock - (p.hitT ?? -9) < 1.0) ||   /* only his serve's own follow-through: the next ball gets a real backswing */ (p.motion && (p.motion.world || p.motion.invalid))) { p.sc = null; return null; }
   const P = PLAYERS[i], R = P.side === "near" ? 1 : -1, RH = R * handSign(P), sh = rally && rally.shot;   // no rally (point over): fade out below
   let sc = p.sc, tau = null, kind = null, zc = 1;
   const tt = clock - (p.hitT ?? -9);
   if (rally && tt >= 0 && tt < 1.0) {                                           // after contact: this stroke's follow-through
     tau = tt; zc = p.hitZ ?? 1;
-    kind = strokeKind(i, p, (p.strokeSide || 1) > 0, p.strokeType === "slice", !!p.hitLob, !!p.hitSmash);
+    kind = strokeKind(i, p, (p.strokeSide || 1) > 0, p.strokeType === "slice", !!p.hitLob, !!p.hitSmash, p.strokeStyle || null);
   } else if (sh && sh.recv === i && ball) {                                      // the ball is coming: the swing times itself to it
     let ttc = contactETA(sh, i);
     if (sh.lob) { const sp = smashSpot(sh, i); if (sp && Math.hypot(sp.x - p.x, sp.y - p.y) < 2.5) ttc = sp.u * sh.t1 - sh.t; }   // smashed out of the air
@@ -1646,7 +1719,7 @@ function strokeFK(i, p) {
       const lat = (sh.end.x - p.x) * RH, wasFh = sc ? !/^(bh|slice$)/.test(sc.kind) : lat >= 0;
       const fh = Math.abs(lat) < 0.12 ? wasFh : lat >= 0;                        // a ball near the middle keeps the side already chosen
       const slice = i === 0 ? (input.keys.has("e") || input.slice) : !!p.planSlice;
-      kind = strokeKind(i, p, fh, slice, !!p.planLob, !!sh.smash);
+      kind = strokeKind(i, p, fh, slice, !!p.planLob, !!sh.smash, tau >= -0.25 ? p.strokeStyle || null : null);   // a style counts from the kind lock on
     }
   }
   if (tau == null) {                                                             // fade out, never cut (the last pose moves with him)
@@ -1657,7 +1730,7 @@ function strokeFK(i, p) {
     }
     p.sc = null; return null;
   }
-  const H = visHeight(P), se = SLICE_END[P.id] ?? 4.5, keysOf = k => SC.keysFor(k, { sliceEnd: se });
+  const H = visHeight(P), se = SLICE_END[P.id] ?? 4.5, keysOf = k => SC.keysFor(k, { sliceEnd: se, oneHanded: ONE_HANDED_BH.has(P.id) });
   const dt = sc ? Math.max(0, clock - sc.at) : 0;
   // NEW STROKE or a big jump of the clock: restart. A contact a little early or late is caught up smoothly instead (the
   // swing speeds up or waits). Every restart and every change of mind cross-fades from the pose that is on screen now,
@@ -1669,9 +1742,10 @@ function strokeFK(i, p) {
     const pred = sc.tau + dt;
     sc.tau = pred + (tau - pred) * Math.min(1, dt * 8); sc.at = clock;         // runs with the clock, eases to the estimate
     sc.zc += (zc - sc.zc) * Math.min(1, dt * 10);
-    if (kind !== sc.kind && sc.tau < -0.25) { sc.fromQ = sc.lastQ; sc.fromAt = clock; sc.fade = 0.25; sc.kind = kind; }   // a change of mind, early enough
+    const early = sc.tau < -0.25, late = !early && SC.styleSwitchOk && SC.styleSwitchOk(sc.kind, kind, sc.tau);   // late: drive → its power / stretch variant
+    if (kind !== sc.kind && (early || late)) { sc.fromQ = sc.lastQ; sc.fromAt = clock; sc.fade = late ? SC.STYLE_SWITCH.fade : SC.fadeFor ? SC.fadeFor(sc.kind, kind) : 0.25; sc.kind = kind; }   // a change of mind, early enough
   }
-  const ctx = { id: P.id, zc: Math.max(0.3, Math.min(2.5, sc.zc)), s: H / 1.85 };   // the sprite's height (visHeight), so joints and sprite agree
+  const ctx = { id: P.id, zc: Math.max(0.3, Math.min(2.5, sc.zc)), s: H / 1.85, reach: p.stretchReach || 0 };   // the sprite's height (visHeight), so joints and sprite agree; reach: the stretch's extra reach (m)
   let q = SC.sample(keysOf(sc.kind), sc.tau, ctx);
   if (sc.fromQ) {
     const bw = (clock - sc.fromAt) / sc.fade;
@@ -1756,6 +1830,67 @@ function drawSignature(P, near, H) {
   }
 }
 
+/* WALK-ON CARRY (Ryan, Dec 9; facts from Grokbot's film notes, src/walkon/walkon-data.js CARRY): on the walk-on a pro has no
+   racket in his hand, his racket bag is on one shoulder (s4 00:03, s6 00:08, s7 00:35), and coming out of the tunnel the free
+   hand waves to the crowd (s4 03:32, s3 00:14, s10 01:38). body.carry = { bag: "right"|"left", waveHand: "right"|"left",
+   wave: 0..1, bagDown: 0..1 }. Both hands are targets for the same rig that draws the match (SpriteRig): the racket hand through
+   rp.g, the other through the "throat" point. Hand heights and the arm swing are GAME-DESIGN (knuckles at ~0.47 H standing,
+   swing ±0.11 H at walking pace, a wave hand at ~1.13 H beside the head). */
+function carryPose(i, p, rp) {
+  const P = PLAYERS[i], R = P.side === "near" ? 1 : -1, RH = R * handSign(P), Hv = visHeight(P), c = p.carry;
+  const racketSide = handSign(P) > 0 ? "right" : "left";
+  const ph = (p._phase || 0) * Math.PI * 2, sp = Math.hypot(p.vx || 0, p.vy || 0), sw = Math.min(1, sp / 1.4) * 0.11 * Hv;
+  const hang = (side, a) => ({ x: p.x + side * 0.2 * Hv, y: p.y + R * Math.sin(a) * sw, z: 0.47 * Hv });
+  const wobble = Math.sin((p.run || 0) * 7) * 0.035 * Hv;                                  // a hand waving side to side
+  const up = side => ({ x: p.x + side * (0.26 * Hv + wobble), y: p.y + R * 0.05 * Hv, z: 1.12 * Hv });
+  const mix = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t });
+  // BALL KID (s13, s14): one arm snapped straight up, the ball in the open palm (raise 0..1 on raiseHand); the other hand behind
+  // the back (s13's waiting position) or in front of the hip (s13, Tennis Australia: it shows the ball count), c.other.
+  const lift = side => ({ x: p.x + side * 0.12 * Hv, y: p.y, z: 1.27 * Hv });
+  const rest = side => c.other === "behind" ? { x: p.x + side * 0.1 * Hv, y: p.y - R * 0.13 * Hv, z: 0.5 * Hv }
+                     : c.other === "front" ? { x: p.x + side * 0.08 * Hv, y: p.y + R * 0.14 * Hv, z: 0.52 * Hv } : null;
+  const w = Math.max(0, Math.min(1, c.wave || 0)), waveR = w > 0 && c.waveHand === racketSide;
+  const r = Math.max(0, Math.min(1, c.raise || 0)), raiseR = c.raiseHand ? c.raiseHand === racketSide : true;
+  const handFor = (side, mine, a) => r > 0 && mine === raiseR ? mix(rest(side) || hang(side, a), lift(side), r)
+                                   : r > 0 && rest(side) ? rest(side)
+                                   : w > 0 && mine === waveR ? mix(hang(side, a), up(side), w) : hang(side, a);
+  rp.g = handFor(RH, true, ph);
+  rp.u = { x: 0, y: 0, z: -1 }; rp.n = { x: 1, y: 0, z: 0 };
+  rp.twoHands = false; rp.throat = false; rp.slice = false; rp.tilt = 0; rp.crouch = 0;
+  c.freePoint = handFor(-RH, false, ph + Math.PI);
+  c.handAt = { racket: rp.g, free: c.freePoint };                                          // where the hands are (the walk-on puts the ball there)
+}
+/* The racket bag: a long padded bag (~0.78 m, GAME-DESIGN) across the back from the bag shoulder to the other hip, strap over the
+   shoulder. From behind you see the whole bag; from the front, the strap across the chest and the bag's ends behind the shoulder
+   and the hip. Colours: his racket line's paint (RACKET_LOOK, src/players/rackets.js), GAME-DESIGN (pros carry their brand's bag). */
+function drawCarryBag(P, near, SR, P2, s, look, c) {
+  if ((c.bagDown || 0) >= 1 || !c.bag) return;
+  const racketSide = handSign(P) > 0 ? "right" : "left", sh = c.bag === racketSide ? SR.racket.shoulder : SR.free.shoulder;
+  const S0 = P2(sh), hA = P2(SR.hip[0]), hB = P2(SR.hip[1]), Hp = Math.abs(hA.x - S0.x) > Math.abs(hB.x - S0.x) ? hA : hB;
+  const dx = Hp.x - S0.x, dy = Hp.y - S0.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+  const frame = look.frame || "#1b1b1f", acc = look.accent || "#e8e8e6", wpx = Math.max(1 / AS, 0.12 * s);
+  const seg = (x1, y1, x2, y2, col, lw) => { b.strokeStyle = col; b.lineWidth = Math.max(1 / AS, lw); b.lineCap = "round"; b.beginPath(); b.moveTo(q(x1), q(y1)); b.lineTo(q(x2), q(y2)); b.stroke(); };
+  const top = { x: S0.x - ux * 0.16 * s, y: S0.y - uy * 0.16 * s - 0.06 * s }, bot = { x: Hp.x + ux * 0.12 * s, y: Hp.y + uy * 0.12 * s };
+  if (near) {                                                                              // from behind: the whole bag on his back
+    seg(top.x, top.y, bot.x, bot.y, shade(frame, -0.3), wpx * 1.15);
+    seg(top.x, top.y, bot.x, bot.y, frame, wpx * 0.85);
+    seg(top.x + 0.02 * s, top.y, bot.x + 0.02 * s, bot.y, acc, wpx * 0.22);                // the brand stripe down the bag
+  } else {                                                                                 // from the front: the strap, and the bag's two ends
+    seg(S0.x, S0.y + 0.02 * s, Hp.x, Hp.y, shade(frame, 0.45), Math.max(1 / AS, 0.016 * s));            // the strap across the chest
+    const oT = { x: top.x - ux * 0.05 * s, y: top.y - uy * 0.05 * s - 0.04 * s };                       // the bag's top end over the shoulder
+    seg(oT.x, oT.y, S0.x - ux * 0.02 * s, S0.y - 0.05 * s, shade(frame, -0.3), wpx * 1.15);
+    seg(oT.x, oT.y, S0.x - ux * 0.02 * s, S0.y - 0.05 * s, frame, wpx * 0.85);
+    seg(oT.x, oT.y, oT.x + ux * 0.03 * s, oT.y + uy * 0.03 * s, acc, wpx * 0.5);
+    seg(bot.x, bot.y, bot.x + ux * 0.07 * s, bot.y + uy * 0.07 * s, frame, wpx * 0.9);                  // its bottom end past the other hip
+  }
+}
+/* Where player i's run is going, for the run cycle's side-on / turn-and-run choice (Anim.frame, run-cycle.js): the
+   incoming ball's end point and the seconds to contact, or null (no ball coming to him: recovery, between points). */
+function animGoal(i) {
+  const sh = rally && !rally.serve && rally.shot;
+  if (!sh || sh.recv !== i || !sh.end) return null;
+  return { x: sh.end.x, y: sh.end.y, t: contactETA(sh, i) };
+}
 function drawPlayer(i, pos, swing) {
   if (pos.motion && pos.motion.invalid) return;           // HQ-20261207-001.PM.17b (f): packFrame threw for this frame: the WHOLE figure is void (no partial draw, no fallback sprite)
   if (pos.motion && pos.motion.world) return drawCapturedFigure(i, pos, pos.motion.world);
@@ -1763,11 +1898,12 @@ function drawPlayer(i, pos, swing) {
   const g = proj(pos.x, pos.y), s = g.s;
   const h = Math.max(6, visHeight(P) * s), w = h * 0.30 * buildWidth(P), skin = P.skin || "#e1b48b", skinD = shade(skin, -0.18), skinL = shade(skin, 0.12);
   if (!window.Anim) throw new Error("drawPlayer: src/animation/run-cycle.js (Anim) must load first; no fallback pose");
-  const A = Anim.frame(pos, BODY[i], near, P.id);
-  const turn = A.turn || 0;
+  const A = Anim.frame(pos, BODY[i], near, P.id, animGoal(i));
+  const turn = A.turn || 0, hTurn = A.headTurn ?? turn;   // body side-on on a long run, the head stays turned back to the ball (Animator)
   const look = RACKET_LOOK[P.id] || RACKET_LOOK.sinner;
   RP_A[i] = A;                                              // racketPose's reach guard builds the rig's shoulders from this frame (racket-coach, PM.10 r2)
   const rp = racketPose(i, pos);
+  if (pos.carry) carryPose(i, pos, rp);                     // WALK-ON: no racket in hand, hands hang and swing, one may wave (carryPose)
   // STROKE CHAIN: the jointed body takes over the sprite through a stroke (weight fw), see strokeFK
   const fk = strokeFK(i, pos), fw = fk ? fk.w : 0, mixN = (a, c, t) => a + (c - a) * t;
   const mix3 = (a, c, t) => ({ x: mixN(a.x, c.x, t), y: mixN(a.y, c.y, t), z: mixN(a.z, c.z, t) });
@@ -1799,11 +1935,13 @@ function drawPlayer(i, pos, swing) {
      pro's bones, StrokeChain.bodyOf(id) x H (H = visHeight, the same H as the stroke chain), projected with proj(). The run cycle
      and racketPose only give targets; the chain is blended in 3D (end points + poles, then IK), so no bone stretches. */
   // legs follow the chain only while the feet are (nearly) planted; running, the stride cycle keeps them
-  const legW = fw * Math.max(0, Math.min(1, 1 - (Math.hypot(pos.vx || 0, pos.vy || 0) - 0.8) / 1.5));
+  const legW = fk && fk.kind === "smashJump" && pos.leapT != null && clock - pos.leapT >= 0 && clock - pos.leapT < 0.9 ? fw   // JUMP SMASH: the legs are in the air with him
+    : fw * Math.max(0, Math.min(1, 1 - (Math.hypot(pos.vx || 0, pos.vy || 0) - 0.8) / 1.5));
   const Hv = visHeight(P), dropF = A.crouch + (rp.crouch || 0) - A.bob;
   const off3 = wp => ({ x: wp.x + 0.5 * A.lean * Hv * (1 - fw), y: wp.y, z: wp.z - dropF * Hv * (1 - fw) });   // the sprite's lean / crouch carries the racket hand (as before, faded out by the chain)
   const gripT = off3(rp.g), swingDir0 = A.dir === "right" ? 1 : A.dir === "left" ? -1 : 0, swingUp0 = A.dir === "away" ? 1 : A.dir === "toward" ? -1 : 0;
-  const freeSpec = rp.twoHands ? { mode: "two", point: { x: gripT.x, y: gripT.y, z: gripT.z - 0.02 * Hv } }
+  const freeSpec = pos.carry ? { mode: "throat", point: pos.carry.freePoint }
+    : rp.twoHands ? { mode: "two", point: { x: gripT.x, y: gripT.y, z: gripT.z - 0.02 * Hv } }
     : rp.throat && A.kind !== "run" && A.kind !== "backpedal" ? { mode: "throat", point: off3({ x: rp.g.x + rp.u.x * (RACKET.handle + 0.06), y: rp.g.y + rp.u.y * (RACKET.handle + 0.06), z: rp.g.z + rp.u.z * (RACKET.handle + 0.06) }) }
     : { mode: "swing", dir: swingDir0, up: swingUp0, arm: A.arms[0] };
   const SR = SpriteRig.solve({ id: P.id, H: Hv, build: buildWidth(P), x: pos.x, y: pos.y, R, RH, A, crouchX: rp.crouch || 0, tilt: rp.tilt || 0, yawT: yaw, yawH: yawHip,
@@ -1813,7 +1951,7 @@ function drawPlayer(i, pos, swing) {
   const hipY = pelS.y, hipX = pelS.x, shXc = smS.x;
   tx = shXc;                                                // the jersey and shorts are drawn round the shoulder middle, sheared to the hips (below)
   const rG = { x: rp.g.x + (gripT.x - rp.g.x) + SR.racketShift.x, y: rp.g.y + (gripT.y - rp.g.y) + SR.racketShift.y, z: rp.g.z + (gripT.z - rp.g.z) + SR.racketShift.z };   // the racket stays in the (reached) hand
-  if (behind) drawRacket(rG, rp.u, rp.n, look);
+  if (behind && !pos.carry) drawRacket(rG, rp.u, rp.n, look);
   const lit = litLeft() ? -1 : 1;                          // which screen side faces the sun / main light
   const Lr = (x1, y1, x2, y2, c, lw) => {                  // a ROUND limb: shaded edge, base colour, highlight toward the light
     const o = lit * lw * 0.17;
@@ -1889,17 +2027,20 @@ function drawPlayer(i, pos, swing) {
   const freeFront = fw > 0.5 ? (fk.J["hand" + fk.freeArm].y - pos.y) * R > 0.02 || crosses(lS, freeHand)
                   : rp.twoHands || freeOnThroat ? racketFront || crosses(lS, freeHand)
                   : crosses(lS, freeHand) || ((A.kind === "run" || A.kind === "backpedal") && A.arms[0] > 0.2);
-  const stub = (a, k) => {                                   // the top of a hidden arm still shows at the shoulder (along its real upper arm)
-    const S0 = a.s, ex = a.e.x, ey = a.e.y;
-    Ln(S0.x, S0.y, S0.x + (ex - S0.x) * k, S0.y + (ey - S0.y) * k, skin, w * 0.2);
-    Ln(S0.x, S0.y, S0.x + (ex - S0.x) * 0.45, S0.y + (ey - S0.y) * 0.45, shirt, w * 0.26);
+  /* SHOULDER CAP of an arm hidden in front of the chest, seen from behind. The whole arm is already drawn behind the torso, so whatever
+     sticks out past his side shows by itself; here only the sleeve's round top goes over the jersey. No skin, and never toward the spine:
+     in the ready stance the elbows point inward, and the old stub painted a piece of bare arm on his back (Ryan, Dec 11). */
+  const stub = (a) => {
+    if (P.sleeveless) return;
+    const S0 = a.s, sd = Math.sign(S0.x - tx) || 1, dx = (a.e.x - S0.x) * 0.45, dy = (a.e.y - S0.y) * 0.45;
+    Ln(S0.x, S0.y, S0.x + (dx * sd > 0 ? dx : 0), S0.y + Math.max(0, Math.min(dy, h * 0.05)), shirt, w * 0.26);
   };
   const drawArms = (front) => {
     const freeHidden = near ? freeFront : !freeFront, racketHidden = near ? racketFront : !racketFront;
     if (freeHidden !== front) arm(armF, -RH, null);
-    else if (front && near) stub(armF, 0.6);
+    else if (front && near) stub(armF);
     if (racketHidden !== front) arm(armR, RH, P.sleeve);
-    else if (front && near) stub(armR, 0.6);
+    else if (front && near) stub(armR);
   };
   drawArms(false);                                                                           // arms hidden behind the torso first
   b.save();
@@ -1942,9 +2083,9 @@ function drawPlayer(i, pos, swing) {
   // HEAD: neck, ears, hair with strands (or cap with seams and the hair showing under it); face from the front
   const noseS = P2(SR.nose), topS = P2(SR.headTop);
   tx = noseS.x;                                                                              // the head sits on his neck: shoulder middle + headNeck x H (table r4, ESTIMATED)
-  const hw = w * 0.42 * (1 - 0.15 * Math.abs(turn)), hh = h * 0.115,   // smaller heads (Ryan, Nov 29; GAME-DESIGN size)
-        hx0 = tx - hw / 2 + tR * 0.6 + turn * w * 0.06, hy0 = topS.y;                         // the top of the head at 1.0 H (shoulder level + (1 - shoulderZ) x H)
-  const [hair, hairD, hairL] = HAIR[P.id] || P.hairTone || [P.hair, shade(P.hair, -0.35), shade(P.hair, 0.25)];
+  const hw = w * 0.42 * (1 - 0.15 * Math.abs(hTurn)), hh = h * 0.115,   // smaller heads (Ryan, Nov 29; GAME-DESIGN size)
+        hx0 = tx - hw / 2 + tR * 0.6 + hTurn * w * 0.06, hy0 = topS.y;                         // the top of the head at 1.0 H (shoulder level + (1 - shoulderZ) x H)
+  const [hair, hairD, hairL] = (P.extra && P.hairTone) || HAIR[P.id] || P.hairTone || [P.hair, shade(P.hair, -0.35), shade(P.hair, 0.25)];   // P.extra: a walk-on extra borrowing a pro's proportions keeps his own hair
   Rr(tx - w * 0.12, hy0 + hh - h * 0.01, w * 0.24, Math.max(h * 0.02, shY + h * 0.01 - (hy0 + hh - h * 0.01)), skinD);   // neck: from under the head down to the shoulders
   Rr(hx0, hy0, hw, hh, skin);                                                                // head
   Rr(lit > 0 ? hx0 : hx0 + hw * 0.74, hy0 + hh * 0.08, hw * 0.26, hh * 0.86, skinD);         // round: the side away from the light in shade
@@ -1994,8 +2135,8 @@ function drawPlayer(i, pos, swing) {
         Rr(hx0 + hw * k / 5, hy0 + hh * 0.9, hw / 5 + 0.5 / AS, hh * (0.08 + 0.07 * ((k * 3) % 3)), k % 2 ? hairD : hair);
       else Rr(hx0 + 1 / AS, hy0 + hh * 0.84, hw - 2 / AS, 1 / AS, hairD);                                                            // a clean, slightly uneven neckline
     }
-    if (Math.abs(turn) > 0.5) {
-      const sd = Math.sign(turn);
+    if (Math.abs(hTurn) > 0.5) {
+      const sd = Math.sign(hTurn);
       Rr(sd > 0 ? hx0 + hw - 2 / AS : hx0, hy0 + hh * 0.42, 2 / AS, hh * 0.42, skin);       // cheek edge
       Rr(sd > 0 ? hx0 + hw : hx0 - 1 / AS, hy0 + hh * 0.56, 1 / AS, hh * 0.12, skin);        // nose tip
     }
@@ -2007,7 +2148,7 @@ function drawPlayer(i, pos, swing) {
     else if (P.cap) { Rr(hx0, hy0 - hh * 0.04, hw, hh * 0.4, P.cap); Rr(hx0 - hw * 0.1, hy0 + hh * 0.3, hw * 1.2, hh * 0.08, shade(P.cap, -0.25)); }   // cap + brim
     else { strands(hx0, hy0 - hh * 0.06, hw, hh * 0.38); Rr(hx0, hy0 + hh * 0.25, hw * 0.18, hh * 0.3, hair); Rr(hx0 + hw * 0.82, hy0 + hh * 0.25, hw * 0.18, hh * 0.3, hair); }
     const px = 1 / AS, eyeY = hy0 + hh * 0.5;
-    const fo = turn * hw * 0.22; b.save(); b.translate(q(fo), 0);                        // turning: the face slides toward where they run
+    const fo = hTurn * hw * 0.22; b.save(); b.translate(q(fo), 0);                        // turning: the face slides toward where they run
     if (P.cap && !capBackF) Rr(hx0, hy0 + hh * 0.38, hw, hh * 0.08, skinD);                  // shadow under the brim
     if (!P.cap && (P.look || {}).fringe) { Rr(tx - hw * 0.4, hy0 + hh * 0.12, hw * 0.8, hh * 0.18, hair); Rr(tx - hw * 0.4, hy0 + hh * 0.3, hw * 0.8, 1 / AS, hairL); }   // X7: a fringe
     // X1 (Appearance Scout): brows thin and lifted with a row of skin under them, small eyes: no "sunglasses" bar
@@ -2019,14 +2160,15 @@ function drawPlayer(i, pos, swing) {
     Rr(tx - hw * 0.14, hy0 + hh * 0.8, hw * 0.28, px, "#a4574a");                             // mouth
     Rr(hx0 + px, hy0 + hh * 0.66, px * 2, px * 2, shade(skin, -0.08)); Rr(hx0 + hw - px * 3, hy0 + hh * 0.66, px * 2, px * 2, shade(skin, -0.08));   // cheeks
     b.restore();
-    if (Math.abs(turn) > 0.5) {                                                              // in profile: the far eye is hidden, the nose sticks out
-      const sd = Math.sign(turn), tx2 = tx + fo;
+    if (Math.abs(hTurn) > 0.5) {                                                              // in profile: the far eye is hidden, the nose sticks out
+      const sd = Math.sign(hTurn), tx2 = tx + fo;
       Rr(tx2 - sd * hw * 0.32, eyeY - hh * 0.12, hw * 0.22, hh * 0.18, skin);
       Rr(sd > 0 ? hx0 + hw : hx0 - 2 / AS, eyeY + hh * 0.06, 2 / AS, hh * 0.16, skin);
     }
   }
-  drawSignature(P, near, { hx0, hy0, hw, hh, tx, turn, hair, hairD, hairL, skin, Rr, strands });
-  if (!behind) drawRacket(rG, rp.u, rp.n, look);
+  drawSignature(P, near, { hx0, hy0, hw, hh, tx, turn: hTurn, hair, hairD, hairL, skin, Rr, strands });
+  if (!behind && !pos.carry) drawRacket(rG, rp.u, rp.n, look);
+  if (pos.carry) drawCarryBag(P, near, SR, P2, s, look, pos.carry);   // WALK-ON: the racket bag on his shoulder (drawCarryBag)
   if (rp.slice && !matchMedia("(prefers-reduced-motion: reduce)").matches) {   // SLICE TRAIL: the head's path, so the high-to-low sweep reads
     for (let k = 1; k <= 5; k++) {
       const o = racketPose(i, pos, k * 0.035), hd = proj(o.g.x + o.u.x * (RACKET.len - 0.16), o.g.y + o.u.y * (RACKET.len - 0.16), o.g.z + o.u.z * (RACKET.len - 0.16));
@@ -2058,7 +2200,8 @@ function drawBall(ball, inset = false) {
   const p = proj(ball.x, ball.y, ball.z), r = ballRadiusPx(p, ball.y), cx = q(p.x), cy = q(p.y);
   const tr = ball._trail || (ball._trail = []);
   const sp = tr.length ? Math.hypot(ball.x - tr[0].x, ball.y - tr[0].y, ball.z - tr[0].z) : 0;
-  if (sp > 0.12 && !matchMedia("(prefers-reduced-motion: reduce)").matches)      // moving fast: a short fading trail
+  const lobMk = !inset && LobView.drawBallMarks({ b, ball, proj, r, cx, cy, PX, now: clock || gameT, sh: rally && rally.shot, reduced: matchMedia("(prefers-reduced-motion: reduce)").matches });   // LOB: dark rim + dark-edged trail against the sky
+  if (!lobMk && sp > 0.12 && !matchMedia("(prefers-reduced-motion: reduce)").matches)      // moving fast: a short fading trail
     tr.slice(0, 3).forEach((o, k) => { const t = proj(o.x, o.y, o.z);
       b.fillStyle = `rgba(216,238,76,${0.22 - k * 0.06})`; b.beginPath(); b.arc(q(t.x), q(t.y), r * (0.9 - k * 0.15), 0, Math.PI * 2); b.fill(); });
   if (!inset) { tr.unshift({ x: ball.x, y: ball.y, z: ball.z }); tr.length = Math.min(tr.length, 4); }
@@ -2166,6 +2309,9 @@ function moveBody(i, ix, iy, dt) {
     const k = p.slide / SLIDE.dur;                    // speed falls linearly to zero over the slide
     p.vx = p.slideV.x * k; p.vy = p.slideV.y * k;
     if (p.slide === 0) p.slideRec = SLIDE.recover;    // you have to plant and recover after a slide
+  } else if (p.leap > 0) {                            // JUMP SMASH: in the air, momentum carries you; landing costs a moment
+    p.leap = Math.max(0, p.leap - dt); p.vx *= Math.exp(-1.2 * dt); p.vy *= Math.exp(-1.2 * dt);
+    if (p.leap === 0) { p.slideRec = LEAP.recover; p.leapPlan = false; }
   } else if (p.air > 0) {                             // airborne: no push-off, momentum carries you
     p.air -= dt;
     if (p.air <= 0) { p.landT = clock; gradeSplit(i); }
@@ -2847,6 +2993,8 @@ function stepMotion(i, dt) {
 /* Rhythm: point ends → 0.9 s → players reset → GET SET (POSITION s: move with WASD, aim) → the serve sequence:
    ball bounces (routine), toss and windup, contact. Contact lands ~4 s after the previous point ended. */
 const BETWEEN_POINTS = 2.0, POSITION = 1.1, BETWEEN_SERVES = 1.6;   // seconds until the serve sequence starts
+const SERVE_THINK = 1.0;                                             // Ryan, Dec 11: "stay a second longer for the person to choose their serve": added to GET SET when YOU serve
+const thinkTime = () => (S.server === 0 ? SERVE_THINK : 0), positionTime = () => POSITION + thinkTime();
 const READY = POSITION;                                              // (old name, still used by the start of a match)
 const ROUTINE = { bounces: 2, seconds: 1.3, toss: 0.8 };             // serve routine when no captured motion exists
 let firstPersonServe = false;                                        // V toggles: watch your windup, or serve through your own eyes
@@ -2858,7 +3006,7 @@ function runTimers() {
 }
 let nextServe = null;                                    // { at, no, ready } — the serve that's coming up
 function queueServe(delay, no = 1) { nextServe = { at: gameT + delay, no, ready: false }; }
-function cancelServe() { nextServe = null; timers.length = 0; }
+function cancelServe() { nextServe = null; timers.length = 0; VAR.rec = VAR.on = null; if (VarReview.isOpen()) VarReview.close(); }
 const clamp = (v, a, c) => Math.max(Math.min(a, c), Math.min(Math.max(a, c), v));
 const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.41;   // ≈ normal, sd 1
 
@@ -2869,6 +3017,7 @@ function serviceBox(server) {
   return { xlo: Math.min(wide, 0), xhi: Math.max(wide, 0), ylo: Math.min(0, sy * COURT.SVC), yhi: Math.max(0, sy * COURT.SVC),
            wide, t: 0, back: sy * COURT.SVC, sy, mid: wide / 2 };
 }
+const serveBoxOf = bx => ({ side: Math.sign(bx.wide) || 1, sy: bx.sy });   // the same box for LineCalls
 /* Your aim, while you serve. Starts in the middle of the box; ← → move it sideways, ↑ ↓ deeper or shorter (aimInput). */
 const aim = { x: 0, y: 0 };
 function resetAim() { const bx = serviceBox(0); aim.x = bx.mid; aim.y = bx.back * 0.8; }
@@ -2924,8 +3073,8 @@ function serveMix(i, no) {
    Recommendation: the type he uses most on this serve (1st or 2nd). You pick with F (flat) · E (slice) · R (kick), or a flick
    (down = flat, sideways = slice, up = kick) from GET SET until the toss leaves the hand; nothing picked = the recommendation.
    SERVE_SPOT (GAME-DESIGN): where each type is served from, metres along the baseline from the usual spot (0.9 m from the centre
-   mark): a slice from wider (more angle out wide), a kick from closer to the centre mark. The computer walks there; you see a
-   mark at your feet's spot and walk there yourself (no automated movement). */
+   mark): a slice from wider (more angle out wide), a kick from closer to the centre mark. The computer walks there; you
+   walk where you like (no automated movement), with a bar under your feet that moves with you. */
 const SERVE_CAP = { speed: 0.08, spin: 0.35, scatter: 0.4, net: 0.6, upFloor: 0.5 };
 const SERVE_SPOT = { flat: 0, slice: 0.45, kick: -0.35 };
 function serveCap(i, kind) {
@@ -2989,7 +3138,7 @@ function planServe(server, no) {
   const sd = (second ? 0.65 : 1.35) * B.errMul * (1 + SERVE_CAP.scatter * weak);   // Control tightens the spread; a 2nd serve plays safe (tuned: ~35% 1st-serve faults, few double faults)
   const land = { x: target.x + gauss() * sd, y: target.y + gauss() * sd * 0.8 };
   const net = Math.random() < (second ? 0.04 : 0.09) * B.errMul * (1 + SERVE_CAP.net * weak);
-  const inBox = land.x >= bx.xlo && land.x <= bx.xhi && land.y >= bx.ylo && land.y <= bx.yhi;
+  const inBox = LineCalls.isIn(land, serveBoxOf(bx));   // the ball is in when it touches the paint (src/court/line-calls.js)
   const fault = net || !inBox;
   const isLet = !fault && Math.random() < (PLAYERS[server].letRate || 0.02);
   const edge = Math.min(Math.abs(land.x - bx.wide), Math.abs(land.x - bx.t), Math.abs(land.y - bx.back));
@@ -3006,7 +3155,7 @@ function planServe(server, no) {
 function readyStep(dt) {
   if (!nextServe || rally || S.over) return;
   const left = nextServe.at - gameT;
-  if (left <= POSITION && !nextServe.ready) {            // GET SET starts: set up once
+  if (left <= positionTime() && !nextServe.ready) {            // GET SET starts: set up once
     nextServe.ready = true;
     if (S.server === 0) openServePick(nextServe.no);     // your quick pick starts on the recommended type
     else if (!NETPLAY.on) nextServe.kind = pickServeKind(1, nextServe.no);   // the computer picks by his own mix and walks to that spot
@@ -3024,6 +3173,7 @@ function readyStep(dt) {
       const a = aiInput(); moveBody(1, a[0], a[1], dt); keepServeStance(1);
     }
   }
+  if (nextServe.ready && ball) { ball.x = pos[S.server].x + 0.35; ball.y = pos[S.server].y; ball.z = 1.0; }   // the ball is in his hand: it walks with him (Ryan, Dec 11)
   if (left <= 0) {
     if (NETPLAY.on && S.server === 1) return;            // ONLINE: wait for your opponent's device to start his serve
     const no = nextServe.no, kind = S.server === 0 ? servePick.kind : nextServe.kind; nextServe = null; startRally(no, kind);
@@ -3116,15 +3266,37 @@ const flatAt = z => clamp((z - FLAT.zLo) / (FLAT.zHi - FLAT.zLo), 0, 1);        
    POSTURE: how defensive the hitter is at contact, 0 (set, inside the court) … 1 (stretched, late, far behind the baseline).
      A defensive ball is slower (−3 m/s at 1) and climbs higher over the net (arc × 1.5 at 1), so every ball is different.
    LOB: from a defensive spot (chance 0.35 × posture, +0.25 if the opponent is at the net) the hitter may throw up a high,
-     slow, deep ball: apex ~8–10 m, ~2.2–2.7 s in the air, a high bounce.
+     slow, deep ball (POV Camera, Dec 10: LobView.plan: topspin / normal / defensive / a short mishit; apex 6.5–9 m, 1.8–2.4 s,
+     0.5–3 m inside the baseline; a landing ring in the receiver's colour tightens as it comes down).
    SMASH: any ball that comes down above SMASH.zMin and inside your overhead reach (ESTIMATED: hand overhead ≈ 1.25 × height,
-     plus most of the racket) is smashed: fast and steep, a big bounce. You smash a lob in FIRST PERSON (smash cam) and
+     plus most of the racket) is smashed: fast and steep, a big bounce; LobView.smashTiming: a sweet smash ≥ 36 m/s. You smash a lob
+     from a high over-the-shoulder SMASH CAM (first person with V) and
      aim it like a serve (←↑→, a flick, or tap the court); the computer aims for the open court. */
-const LOB = { chanceK: 0.35, netBonus: 0.25, arc: [32, 40], t: [2.2, 2.7], deep: [8.6, 10.9], up: 1.25 };
+const LOB = { chanceK: 0.35, netBonus: 0.25 };   // when a lob is chosen; its flight (apex 6.5–9 m, 1.8–2.4 s, 0.5–3 m inside the baseline) is LobView.plan (src/camera/lob-view.js)
 const SMASH = { zMin: 1.85, speed: 33, racket: 0.55 };
 let shotPosture = 0;                                       // set by hitBall for the shot being planned
-const smashTop = i => PLAYERS[i].heightM * 1.25 + SMASH.racket;
+let shotStyle = null;                                      // POWER / STRETCH: the hitter's locked p.strokeStyle while hitBall plans this shot
+const smashTop = i => PLAYERS[i].heightM * 1.25 + SMASH.racket + (pos[i].leapPlan ? LEAP.lift : 0);
+/* JUMP SMASH (Ryan, Dec 11: "make the character jump and twist his entire body when hitting a crazy smash from a high curved ball").
+   A lob with an apex of LEAP.apex m or more, with you under it (within LEAP.near m of the smash spot) and the legs for it (stamina
+   over LEAP.minStam), is met in the air: coil, take off LEAP.before s before contact, strike at the top of the jump, the whole body
+   turning through (kind "smashJump" in src/body/stroke-chain.js), land and recover. Trade-off: + LEAP.speed m/s and a higher contact,
+   but it costs stamina, you can't steer in the air, and the first step after landing is slow. Not under it = the smash from the ground. */
+const LEAP = { apex: 6, near: 1.1, decide: 0.3, before: 0.28, air: 0.58, lift: 0.4, speed: 2.5, stamina: 4, minStam: 15, recover: 0.2 };
+function planLeap(sh) {
+  const i = sh.recv, p = pos[i]; if (sh.bounced && !(p.leap > 0)) p.leapPlan = false; if (!sh.lob || sh.leapt || sh.bounced || remoteBall(sh)) return;
+  const apex = (sh.arc + sh.from.z) ** 2 / (4 * sh.arc); if (apex < LEAP.apex) return;
+  const was = p.leapPlan; p.leapPlan = true; const sp = smashSpot(sh, i), ttc = sp ? sp.u * sh.t1 - sh.t : 9;
+  p.leapPlan = was;
+  if (ttc > 0.9 || !sp) { p.leapPlan = false; return; }
+  if (ttc > LEAP.decide) p.leapPlan = (p.stam ?? 100) > LEAP.minStam && !(p.slide > 0) && Math.hypot(sp.x - p.x - p.vx * ttc * 0.5, sp.y - p.y - p.vy * ttc * 0.5) < LEAP.near;
+  else if (ttc <= LEAP.before) { sh.leapt = true; if (p.leapPlan) { p.leap = LEAP.air; p.leapT = clock; p.stam = Math.max(0, p.stam - LEAP.stamina); if (i === 0) buzz(12); } }
+}
+const leaping = p => !!p.leapPlan || (p.leapT != null && clock - p.leapT >= 0 && clock - p.leapT < 1.5);
+/* Height of the feet, m: up to LEAP.lift and down again (the same arc as the kind's `jump` keys); used by the shadow. */
+const leapZ = p => { const u = p.leap > 0 ? 1 - p.leap / LEAP.air : 0; return u > 0 ? LEAP.lift * 4 * u * (1 - u) : 0; };
 let smashAim = null;                                       // your smash target (court metres) while a lob comes to you
+const smashTTC = () => { const sh = rally && rally.shot; if (!sh || sh.type !== "lob") return null; const sp = smashSpot(sh, 0); return Math.max(0, sp ? sp.u * sh.t1 - sh.t : sh.t1 - sh.t + 0.5 * sh.t2); };   // s until your smash (or the bounce)
 const smashWindow = () => !!(rally && rally.shot && rally.shot.type === "lob" && rally.shot.recv === 0 && !paused && !S.over);
 function steerSmash(dt) {
   if (!smashWindow()) { smashAim = null; return; }
@@ -3154,10 +3326,18 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null
     bx = (Math.random() < 0.6 ? away : -away) * rand(0.3, 2.6 + 1.3 * q + BODY[hitter].aimBonus);   // Control: sharper angles
     by = slice ? sign * rand(2.0, 4.8) : sign * rand(6.5, 10.8);   // a slice lands short, near the service line or closer
   }
+  const pw = !isServe && type === "drive" && shotStyle === "power" ? PowerShots.plan(hitter, pos[hitter], rally && rally.shot) : null;   // POWER DRIVE
+  const fl = !isServe && type === "drive" && shotStyle === "stretch";   // STRETCH floater: slow, high, anywhere back over
+  if (pw && !aim) {                                       // down the line (his side of the court) or across, deep
+    const sx = Math.sign(from.x) || (Math.random() < 0.5 ? 1 : -1);
+    bx = (pw.target === "line" ? sx : -sx) * rand(2.4, 3.6); by = sign * rand(9.2, 11.2);
+  } else if (fl && !aim) { bx = rand(-2.8, 2.8); by = sign * rand(5.5, 10.5); }
   if (out && !isServe && !aim) {
     if (Math.random() < 0.5) by = sign * rand(12.2, 13.4);
     else bx = Math.sign(bx || 1) * rand(4.25, 5.0);
   }
+  if (!isServe && !out) bx = clamp(bx, -COURT.SGL, COURT.SGL);
+  if (out && !isServe) ({ x: bx, y: by } = LineCalls.clearOut(bx, by));   // a miss looks like a miss: clearly past the paint
   const cy = slice ? by + sign * rand(1.2, 2.6)          // a slice barely carries after the bounce: the receiver must come forward
                    : sign * rand(11.6, 13.0);           // ideal contact depth after the bounce
   const k = (cy - from.y) / (by - from.y);
@@ -3168,15 +3348,17 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null
   if (!isServe && (type === "lob" || type === "smash")) return planHigh(hitter, q, out, type, aim, from, legs);
   const dpo = isServe ? 0 : shotPosture;                  // POSTURE: defensive → slower, higher over the net
   const mo = isServe ? { mom: 0, flat: 0, arcMin: 0 } : shotMomentum(hitter, from, bx, by, slice);   // MOMENTUM + FLAT LINE DRIVE (below)
+  const flat0 = mo.flat; if (pw) mo.flat = pw.flat;        // a power drive is driven fully flat (still clears the tape: arcMin)
   const SK = isServe ? SERVE_KIND[sv.kind] || SERVE_KIND[sv.no === 2 ? "kick" : "flat"] : null;   // SERVE TYPES (above)
   const speed = legs * (isServe ? serveSpeed(hitter, sv.no, sv.kind || (sv.no === 2 ? "kick" : "flat"))
               : slice ? 10.5 + 2.5 * q + rand(0, 1.5) + BODY[hitter].shotBonus * 0.3 + mo.mom * MOMENTUM.slice   // a slice is clearly slower than a drive: it floats
-              : 19 + 6 * q + rand(0, 3) + BODY[hitter].shotBonus + mo.mom + FLAT.speed * mo.flat - 3 * dpo);   // 2nd serves are slower, safer
+              : fl ? rand(PowerShots.STRETCH.speed[0], PowerShots.STRETCH.speed[1])   // STRETCH: a floater, barely got
+              : 19 + 6 * q + rand(0, 3) + BODY[hitter].shotBonus + mo.mom + FLAT.speed * flat0 - 3 * dpo + (pw ? pw.speedAdd : 0));   // 2nd serves are slower, safer; POWER: + speedAdd over the normal drive
   /* CURVE. arc = how much the ball rises above a straight line (net clearance); curve = sideways bend in flight.
      Serves: SERVE_KIND (flat / slice / kick) and the pro's spinK, see SERVE TYPES above.
      Rally shots: topspin — a higher arc and a little sideways drift. */
   const toWide = Math.sign(bx - from.x) || 1;
-  const arc = isServe ? SK.arc : slice ? 2.4
+  const arc = isServe ? SK.arc : slice ? 2.4 : fl ? rand(PowerShots.STRETCH.arc[0], PowerShots.STRETCH.arc[1])
             : (6 + (Math.max(FLAT.arcLo, mo.arcMin) - 6) * mo.flat) * (1 + 0.5 * dpo);   // topspin arc (higher when defensive); a high ball hit flat flies the straight line
   let curve = slice ? toWide * rand(0.2, 0.45) : rand(-0.35, 0.35);
   let kick = slice ? { up: 0.4, side: 0 } : { up: 1 - FLAT.bounce * mo.flat, side: 0 };   // backspin: the slice stays low and stops; a flat ball skids low
@@ -3194,30 +3376,32 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null
   }
   return { hitter, recv, from, bounce: { x: bx, y: by }, end: { x: cx, y: cy, z: endZ }, isServe, serve: sv, arc, curve: curve * (1 - 0.6 * mo.flat), kick, type,
            t1: dist / speed, t2: (0.42 - 0.08 * q) / SURF().pace * (slice ? 1.5 : 1) * (1 - FLAT.skid * mo.flat) * (isServe ? SK.skid : 1), t: 0, out, bounced: false, prevD: Infinity, prevV: Infinity,
-           speed, mom: mo.mom, flat: mo.flat };
+           speed, mom: mo.mom, flat: mo.flat, power: !!pw, stretch: !isServe && shotStyle === "stretch" };
 }
 
 /* LOB and SMASH flights (see LOB / SMASH above). Same shot object as planShot, so stepRally flies them unchanged. */
 function planHigh(hitter, q, out, type, aim, from, legs) {
   const recv = 1 - hitter, sign = sideSign(recv), lob = type === "lob";
   let bx, by;
+  const LP = lob ? LobView.plan({ posture: shotPosture, stretch: pos[hitter].strokeStyle === "stretch", q, fromZ: from.z, sign, aim }) : null;   // LOB FLIGHT (POV Camera)
   if (aim) { bx = aim.x; by = aim.y; }
-  else if (lob) { bx = rand(-2.6, 2.6); by = sign * rand(LOB.deep[0], LOB.deep[1]); }
+  else if (lob) { bx = LP.bx; by = LP.by; }
   else { const away = -Math.sign(pos[recv].x || (Math.random() - 0.5)); bx = away * rand(1.2, 3.6); by = sign * rand(4.0, 9.5); }   // smash: the open court
   if (out && !aim) { if (Math.random() < 0.5) by = sign * rand(12.2, 13.2); else bx = Math.sign(bx || 1) * rand(4.25, 4.9); }
+  if (out) ({ x: bx, y: by } = LineCalls.clearOut(bx, by));
   const dist = Math.hypot(bx - from.x, by - from.y);
   let t1, arc, speed;
-  if (lob) { t1 = rand(LOB.t[0], LOB.t[1]) * (1 + 0.1 * (1 - q)); arc = rand(LOB.arc[0], LOB.arc[1]); speed = dist / t1; }
+  if (lob) { t1 = LP.t1; arc = LP.arc; speed = dist / t1; }
   else {
-    speed = legs * (SMASH.speed + 3 * q + rand(0, 3) + BODY[hitter].shotBonus); t1 = dist / speed;
+    speed = LobView.smashSpeed({ tm: pos[hitter].smashTm, legs, bonus: BODY[hitter].shotBonus }) + (leaping(pos[hitter]) ? LEAP.speed : 0); t1 = dist / speed;   // SMASH TIMING: sweet ≥ 36 m/s
     const u0 = clamp((0 - from.y) / (by - from.y), 0.05, 0.95);                  // where it crosses the net
     arc = Math.max(0.3, (1.05 - from.z * (1 - u0)) / (u0 * (1 - u0)));           // steep, but it clears the tape
   }
-  const cy = lob ? sign * rand(12.8, 14.2) : by + sign * rand(4.5, 6.5);
+  const cy = lob ? (aim ? sign * rand(12.8, 14.2) : LP.cy) : by + sign * rand(4.5, 6.5);
   const k = (cy - from.y) / (by - from.y), cx = Math.max(-6.5, Math.min(6.5, from.x + (bx - from.x) * k));
-  const kick = lob ? { up: LOB.up, side: 0 } : { up: 1.5, side: 0 };
-  return { hitter, recv, from, bounce: { x: bx, y: by }, end: { x: cx, y: cy, z: lob ? 2.3 : 1.7 }, isServe: false, serve: null, arc,
-           curve: rand(-0.15, 0.15), kick, type, t1, t2: (lob ? 1.0 : 0.55) / SURF().pace, t: 0, out, bounced: false, prevD: Infinity, prevV: Infinity,
+  const kick = lob ? { up: LP.up, side: 0 } : { up: 1.5, side: 0 };
+  return { hitter, recv, from, bounce: { x: bx, y: by }, end: { x: cx, y: cy, z: lob ? LP.endZ : 1.7 }, isServe: false, serve: null, arc,
+           curve: rand(-0.15, 0.15), kick, type, t1, t2: (lob ? LP.t2 : 0.55) / SURF().pace, lobKind: lob ? LP.kind : null, smashT: lob ? null : pos[hitter].smashTm, t: 0, out, bounced: false, prevD: Infinity, prevV: Infinity,
            speed, mom: 0, flat: 0, lob, smash: lob, smashZ: lob ? Math.min(2.6, smashTop(recv) * 0.9) : 0 };
 }
 
@@ -3276,8 +3460,23 @@ function shotOutChance(i, q, risk, flat = 0) {
   const k = (0.8 + 0.6 * (1 - q)) * (1 + 1.2 * fatigue) * (0.88 + 0.12 * (B.errMul || 1)) * (1 + FLAT.risk * flat);   // a flat ball has less margin
   return clamp(OUT_BASE[clamp(risk | 0, 0, 2)] * k, 0.02, 0.3);
 }
+/* NET PRECISION (Ryan, Dec 11: "the closer to the net, the more accuracy the character has to hit the ball to a direct spot ... but it
+   isn't always, make the probability around 80%"). The chance that a ball goes exactly where it was aimed (within about 0.25 m, and
+   in) instead of taking the usual scatter: NET_PIN.top at NET_PIN.near m from the net or closer, falling in a straight line to
+   NET_PIN.base at the baseline. The same for you and the computer; serves are not part of it. GAME-DESIGN except Ryan's 80 %. */
+const NET_PIN = { top: 0.80, near: 3, base: 0.25, sd: 0.12 };
+const pinChance = i => NET_PIN.base + (NET_PIN.top - NET_PIN.base) * clamp((COURT.L - Math.abs(pos[i].y)) / (COURT.L - NET_PIN.near), 0, 1);
+function pinSpot(i, x, y) {                              // the exact spot (a hair of spread, kept in), or null = the usual scatter
+  const c = pinChance(i); if (Math.random() >= c) return null;
+  if (i === 0 && Math.abs(pos[0].y) < 7 && !PHONE.matches) say(0, `PINPOINT ${Math.round(c * 100)}%`);
+  const sy = Math.sign(y) || 1;
+  return { x: clamp(x + gauss() * NET_PIN.sd, -COURT.SGL, COURT.SGL), y: sy * clamp(Math.abs(y + gauss() * NET_PIN.sd), 1.2, COURT.L) };
+}
 function shotToTarget(route, q, err) {
-  const land = ShotRoutes.sampleLanding(route, q, err, Math.random, shotOutChance(route.hitter ?? 0, q, route.risk, route.type === "slice" ? 0 : flatAt(ball.z)));   // rolls the miss and the scatter
+  const hp = route.hitter ?? 0, pin = shotStyle === "stretch" ? null : pinSpot(hp, route.target.x, route.target.y);
+  if (pin) return planShot(hp, false, q, false, null, route.type, pin);
+  const pw = shotStyle === "power" && route.type !== "slice";   // POWER DRIVE on your picked route: fully flat, × OUT_MUL
+  const land = ShotRoutes.sampleLanding(route, q, err, Math.random, shotOutChance(route.hitter ?? 0, q, route.risk, pw ? 1 : route.type === "slice" ? 0 : flatAt(ball.z)) * (pw ? PowerShots.PARAMS.OUT_MUL : 1));   // rolls the miss and the scatter
   return planShot(route.hitter ?? 0, false, q, land.out, null, route.type, { x: land.x, y: land.y });
 }
 window.routesFor = routesFor; window.shotToTarget = shotToTarget;
@@ -3331,7 +3530,7 @@ window.routePick = routePick; window.ROUTE_TUNE = ROUTE_TUNE; window.routeStats 
 function hitBall(i, isServe, volley = false, smash = false) {
   if (NETPLAY.on && i === 1) return;                     // ONLINE: your opponent's device hits for him (netHit)
   const p = pos[i], B = BODY[i];
-  let q = 1, err = 0;
+  let q = 1, err = 0, netSpot = null;
   if (!isServe) {
     const reach = B.reach * (volley ? B.volleyReach : 1);
     const sp = Math.hypot(p.vx, p.vy), stretch = Math.hypot(ball.x - p.x, ball.y - p.y) / reach;
@@ -3344,15 +3543,23 @@ function hitBall(i, isServe, volley = false, smash = false) {
     p.posture = shotPosture;
     // LOB: a defensive hitter may throw it up (more often when the opponent is at the net); your own route pick wins
     const oppNet = Math.abs(pos[1 - i].y) < 6.5;
-    if (!(i === 0 && routePick.isOpen()) && !(i === 1 && HARD()) && Math.random() < LOB.chanceK * shotPosture + (oppNet ? LOB.netBonus * shotPosture : 0)) p.planLob = true;
+    shotStyle = window.PowerShots && !smash ? p.strokeStyle || null : null;   // POWER / STRETCH, locked 0.25 s before contact
+    if (shotStyle === "power" && (volley || q < 0.5)) shotStyle = null;        // it turned into a volley or a scramble: a normal stroke
+    if (shotStyle === "stretch") {                       // FULL STRETCH: barely got a piece of it; a defensive lob or a floater
+      q = Math.min(q, 0.35); shotPosture = Math.max(shotPosture, 0.8); p.posture = shotPosture;
+      p.planLob = PowerShots.stretchLob(oppNet, Math.abs(rally.shot.bounce.y) > 9 || Math.abs(p.y) > COURT.L + 0.5);
+    } else if (shotStyle !== "power" && !(i === 0 && routePick.isOpen()) && !(i === 1 && HARD()) && Math.random() < LOB.chanceK * shotPosture + (oppNet ? LOB.netBonus * shotPosture : 0)) p.planLob = true;
   }
   // SHOT TYPE: you slice by holding E (or the Slice button) as you hit; the computer slices now and then,
   // more when it's stretched. A slice is a touch shot: a bit riskier.
   let type = isServe ? "drive" : (i === 0 ? (input.keys.has("e") || input.slice) : p.planSlice || (q < 0.6 && Math.random() < 0.12)) ? "slice" : "drive";
   p.planSlice = false;
-  if (smash) { type = "smash"; say(i, "SMASH"); }
+  p.smashTm = null;
+  if (smash) { type = "smash"; say(i, "SMASH");
+    p.smashTm = LobView.smashTiming({ z: ball.z, top: smashTop(i), d: Math.hypot(ball.x - p.x, ball.y - p.y), reach: B.reach }); }   // SMASH TIMING (src/camera/lob-view.js)
   else if (!isServe && type === "drive" && p.planLob) type = "lob";
   p.planLob = false;
+  if (type !== "drive" && shotStyle === "power") shotStyle = null;   // a slice or a lob is never a power drive
   if (type === "slice") { err *= 1.25; if (i === 0) say(0, "SLICE"); }
   if (i === 0 && input.slice) setSliceArmed(false);   // an armed slice lasts one shot
   swing[i] = 1;
@@ -3367,21 +3574,30 @@ function hitBall(i, isServe, volley = false, smash = false) {
   } else if (type === "smash" || type === "lob") {         // LOB / SMASH: their own flights; your smash goes where you aimed it
     let aimS = null;
     if (i === 0 && smashAim && type === "smash") {
-      const sd = 0.55 * BODY[0].errMul * (1.3 - 0.3 * q);
-      aimS = { x: smashAim.x + gauss() * sd, y: smashAim.y + gauss() * sd };
+      const sd = 0.55 * BODY[0].errMul * (1.3 - 0.3 * q) * (type === "smash" ? LobView.smashOutMul(p.smashTm) : 1);   // a sweet smash scatters less
+      aimS = pinSpot(0, smashAim.x, smashAim.y) || { x: smashAim.x + gauss() * sd, y: smashAim.y + gauss() * sd };   // NET PRECISION
     }
-    const outS = aimS ? Math.abs(aimS.x) > COURT.SGL || Math.abs(aimS.y) > COURT.L || Math.sign(aimS.y) !== sideSign(1) : Math.random() < shotOutChance(i, q, 1, 0);
+    const outS = aimS ? !LineCalls.isIn(aimS) || Math.sign(aimS.y) !== sideSign(1) : Math.random() < shotOutChance(i, q, 1, 0) * (type === "smash" ? LobView.smashOutMul(p.smashTm) : 1) * (shotStyle === "stretch" ? PowerShots.STRETCH.outMul : 1);
     rally.shot = planShot(i, false, q, outS, null, type, aimS);
     smashAim = null;
+  } else if (shotStyle === "stretch") {                   // FULL STRETCH floater (or a stretched slice): slow, high, riskier
+    rally.shot = planShot(i, false, q, Math.random() < shotOutChance(i, q, 2, 0) * PowerShots.STRETCH.outMul, null, type);
+  } else if (shotStyle === "power" && !(i === 0 && routePick.isOpen() && routePick.state().selId)) {   // POWER DRIVE (your picked route still wins)
+    rally.shot = planShot(i, false, q, Math.random() < shotOutChance(i, q, 1, 1) * PowerShots.PARAMS.OUT_MUL, null, "drive");
   } else if (i === 0 && routePick.isOpen()) {             // SHOT ROUTES: your picked route (or the default) sets where it lands
     const r = routePick.resolve();                       // the window's set as it stands: no recompute at contact (STEER 6)
     routeStats.contacts++; if (routeSide === (p.strokeSide > 0 ? "fh" : "bh")) routeStats.sideMatched++;   // the set's side vs the stroke side hitBall just set
     if (r.type !== type) { routeStats.typeMismatch++; if (type === "slice") routeStats.driveAsSlice++; }
     rally.shot = shotToTarget(r, q, err);                // rolls its own miss (not Math.random() < err); type = the route's
   } else if (i === 1 && HARD()) rally.shot = hardShot(q, type, err);   // THE REAL SINNER: deep, into the open court
+  else if (Math.abs(p.y) < 7 && (netSpot = pinSpot(i, (-Math.sign(pos[1 - i].x) || 1) * 3.4, sideSign(1 - i) * (type === "slice" ? 3 : 8.5)))) rally.shot = planShot(i, false, q, false, null, type, netSpot);   // at the net, the open side
   else rally.shot = planShot(i, isServe, q, Math.random() < shotOutChance(i, q, type === "slice" ? 2 : 1, type === "slice" ? 0 : flatAt(ball.z)), null, type);   // same table as yours
-  shotPosture = 0;
-  if (i === 0 && !isServe && rally.shot.flat > 0.6) say(0, "FLAT");   // a high ball driven on the straight line
+  if (!(p.leap > 0)) p.leapPlan = false;                 // a planned jump that never left the ground
+  judgeCall(rally.shot);                                 // LINE JUDGES: the call this bounce will get (a close one may be wrong: that is what a challenge is for)
+  if (shotStyle === "stretch") rally.shot.stretch = true;   // the stretch lob too (planHigh)
+  shotPosture = 0; shotStyle = null;
+  if (i === 0 && !isServe && rally.shot.power && !PHONE.matches) say(0, "POWER");   // desktop only, like FLAT (phones: no callouts)
+  else if (i === 0 && !isServe && rally.shot.flat > 0.6) say(0, "FLAT");   // a high ball driven on the straight line
   if (NETPLAY.on) netSend({ t: "hit", shot: mirrorShot(rally.shot), serve: isServe, type, side: p.strokeSide });
   if (i === 0) routePick.close();                        // locked at contact: a later pick is ignored
   const o = 1 - i, op = pos[o];
@@ -3403,15 +3619,15 @@ function hitBall(i, isServe, volley = false, smash = false) {
 }
 
 function startRally(no = 1, kind = null) {              // no = 1st or 2nd serve; kind = flat / slice / kick (online: the server's pick)
-  if (S.over || rally) return;
-  routePick.close();
+  if (S.over || rally || VAR.on) return;
+  routePick.close(); VAR.rec = null; VAR.signal = null;
   const sp = pos[S.server];
   Object.assign(sp, { vx: 0, vy: 0, slide: 0 });
   ball = { x: sp.x + 0.35, y: sp.y, z: 1.0 };
   if (no === 1) pos.forEach(p => (p.stamAtStart = p.stam));
   clock = 0;
   ReceiverHold.clear(recvHold); resetSplitBonus();
-  pos.forEach(p => { p.landT = -9; p.gradedFor = -1; });   // the rally clock restarts at 0 every point: a landing from an earlier point must not be graded against this point's contact (stale landT = a free PERFECT SPLIT + the ×1.8/×1.45 boost + the +5 push-off)
+  pos.forEach(p => { p.landT = -9; p.gradedFor = -1; p.strokeStyle = null; p.stretchReach = 0; p.styleAt = -9; p.leap = 0; p.leapPlan = false; p.leapT = -9; });   // the rally clock restarts at 0 every point: a landing from an earlier point must not be graded against this point's contact (stale landT = a free PERFECT SPLIT + the ×1.8/×1.45 boost + the +5 push-off)
   rally = { shot: null, games: gamesPlayed(), sets: S.sets.length, serveNo: no, serve: { t: 0 },   // every serve: routine → windup → contact
             serveKind: SERVE_KIND[kind] ? kind : pickServeKind(S.server, no) };                     // SERVE TYPES: his own mix
   if (capturedServe(S.server)) {                           // the server plays his own serve motion (1st or 2nd)
@@ -3455,6 +3671,7 @@ function smashSpot(sh, i) {
 }
 function stepRally(dt) {
   pos.forEach((p, i) => { if (p.motion) stepMotion(i, dt); });
+  pos.forEach(p => { if (p.strokeStyle && (p.hitT ?? -9) >= p.styleAt && clock - p.hitT >= 1.0) { p.strokeStyle = null; p.stretchReach = 0; } });   // POWER / STRETCH: 1.0 s after contact
   if (!rally) return;
   if (rally.serve) {                                    // routine and windup: the server's feet are planted
     if (S.server === 0) steerAim(dt);                    // you can aim until contact
@@ -3472,6 +3689,8 @@ function stepRally(dt) {
   moveBody(0, ui[0] * k0, ui[1] * k0, dt);
   if (!NETPLAY.on) moveBody(1, ain[0] * k1, ain[1] * k1, dt);
   syncRoutes();                                          // SHOT ROUTES: recompute on a forehand/backhand or slice flip
+  planLeap(sh);                                          // JUMP SMASH: under a high lob, take off
+  lockStyle(sh);                                         // POWER / STRETCH: decided once, at the stroke-kind lock
   swing = swing.map(v => Math.max(0, v - dt * 4));
 
   if (sh.t < sh.t1) {
@@ -3518,13 +3737,96 @@ function stepRally(dt) {
     const r = pos[sh.recv], d = Math.hypot(ball.x - r.x, ball.y - r.y);
     const passing = d > sh.prevD;
     sh.prevD = d;
-    const reach = BODY[sh.recv].reach * (sh.isServe ? 1.15 : 1);    // returners stretch further for a serve
+    const reach = BODY[sh.recv].reach * (sh.isServe ? 1.15 : 1) + stretchOf(r);    // returners stretch further for a serve; a full stretch further still
     if (d <= reach && (u >= 0.95 || passing)) return hitBall(sh.recv, false, false, !sh.isServe && ball.z >= SMASH.zMin);   // a high bounce is smashed too
   }
   if (u >= 1.28) {                                 // second bounce
     const who = PLAYERS[sh.hitter].last;
     callPoint(sh.hitter, sh.serve && sh.serve.ace ? `ACE — ${who}` : sh.recv === 0 ? `${who} — OUT OF REACH` : `WINNER — ${who}`);
   }
+}
+
+/* =====================================================================
+   LINE JUDGES, VAR CHALLENGE (Ryan, Dec 11). Rules: src/court/line-calls.js; replay: src/hud/var-review.js; figures: src/court/officials.js.
+   judgeCall runs once per shot, at contact, on the hitter's device (it rides in the shot online). The call is remembered when the ball
+   ends the point (or a serve is called a fault); until the next serve starts the player it hurt may contest it: C, or the CHALLENGE
+   button, which only exists in that gap. Play stops for the replay, then the call stands, the point turns round or it is played again.
+   The computer challenges too: most wrong calls against it, and now and then a close one it had wrong.
+   ===================================================================== */
+const VAR = { left: [LineCalls.PER_SET, LineCalls.PER_SET], set: 0, tb: false, rec: null, until: 0, on: null, signal: null };
+function judgeCall(sh) {
+  const sv = sh.serve;
+  if (sv && sv.net) { sh.call = { net: true }; return; }
+  if (!sv && Math.sign(sh.bounce.y) !== sideSign(sh.recv)) { sh.out = true; sh.call = { net: true }; return; }   // never got over
+  const j = LineCalls.judge(sh.bounce, sv ? serveBoxOf(serviceBox(sh.hitter)) : null);
+  sh.call = { truthIn: j.truthIn, calledIn: j.calledIn, m: j.m, line: j.line, at: j.at };
+  if (sv) { sv.fault = !j.calledIn; if (!j.calledIn) sv.let = sv.ace = false; } else sh.out = !j.calledIn;
+}
+/* The bounce that just ended the point (or the serve): called from endPoint / retakeServe before the rally is cleared. */
+function noteCall(r, scored) {
+  VAR.rec = null;
+  const sh = r && r.shot, c = sh && sh.call; if (!c || c.net || (!NETPLAY.on && sh.t < sh.t1 - 0.05)) return;
+  if (!scored && c.calledIn) return;                       // a let: nothing to contest
+  const p = pos[sh.recv], B = BODY[sh.recv], d = Math.hypot(sh.end.x - p.x, sh.end.y - p.y);
+  const rec = { hitter: sh.hitter, recv: sh.recv, net: false, truthIn: c.truthIn, calledIn: c.calledIn, m: c.m, line: c.line, at: c.at || {},
+                bounce: { ...sh.bounce }, from: { ...sh.from }, scored, serveNo: sh.isServe ? r.serveNo : 0, clean: d - B.reach > B.top * sh.t2 };
+  rec.who = LineCalls.contestable(rec);
+  if (!c.calledIn || Math.abs(c.m) < 0.35) VAR.signal = { ...(Officials.signalFor(rec) || {}), at: gameT };
+  if (rec.who == null) return;
+  VAR.rec = rec; VAR.until = gameT + (S.over ? 2.6 : 3.4);
+  if (rec.who === 1 && !NETPLAY.on) {                      // the computer's own challenge
+    const wrong = c.truthIn !== c.calledIn;
+    if (Math.random() < (wrong ? 0.75 : Math.abs(c.m) < 0.08 ? 0.2 : 0)) after(0.8, () => { if (VAR.rec === rec && !rally) challenge(1); });
+  }
+}
+function varSets() {                                       // three a set, one more when it reaches a tiebreak
+  if (VAR.set !== S.sets.length) { VAR.set = S.sets.length; VAR.tb = false; VAR.left = [LineCalls.PER_SET, LineCalls.PER_SET]; }
+  if (S.tb && !VAR.tb) { VAR.tb = true; VAR.left = VAR.left.map(n => n + 1); }
+}
+const canChallenge = i => { varSets(); return !!(VAR.rec && VAR.rec.who === i && !VAR.on && !rally && !paused && VAR.left[i] > 0 && gameT < VAR.until); };
+function challenge(i) {
+  if (!canChallenge(i)) return false;
+  const res = LineCalls.resolve(VAR.rec);
+  if (NETPLAY.on) netSend({ t: "var", rec: VAR.rec, res });
+  startReview(i, VAR.rec, res);
+  return true;
+}
+function startReview(i, rec, res) {
+  const no = nextServe ? nextServe.no : 1, name = k => PLAYERS[k].last;
+  cancelServe();                                           // the countdown stops for the replay
+  pos.forEach(p => { if (p.restTo != null) { p.stam = Math.min(p.cap, p.restTo); p.restTo = null; } });
+  VAR.on = { i, rec, res };
+  document.getElementById("toast").hidden = true;
+  if (!res.ok) VAR.left[i]--;
+  const su = SURF(), result = !res.ok ? "call stands" : res.award != null ? `point ${name(res.award)}` : rec.truthIn ? "play it again" : "fault, second serve";
+  VarReview.open({ rec, who: `${name(i)} CHALLENGES`, from: rec.from, result, colors: { court: su.court, runoff: su.runoff } });
+  VAR.t0 = gameT;
+  after(VarReview.DUR, () => endReview(no));
+}
+function endReview(no) {
+  const { res } = VAR.on; VAR.on = null; VarReview.close();
+  if (res.undo && history.length) S = JSON.parse(history.pop());
+  if (res.award != null) awardPoint(res.award);
+  Venue.react(res.ok ? "roar" : "clap", gameT);
+  document.getElementById("result").hidden = true; bug.classList.remove("live");
+  renderScore();
+  if (S.over) { showResult(); return; }
+  resetPositions(); queueServe(positionTime() + 0.6, res.ok ? res.no : no);
+}
+const varBtn = document.getElementById("varBtn");
+function varSync() {
+  const on = canChallenge(0);
+  if (varBtn.hidden === on) varBtn.hidden = !on;
+  if (on) document.getElementById("varLeft").textContent = VAR.left[0];
+  if (VAR.on) VarReview.draw(gameT - VAR.t0);
+}
+varBtn.addEventListener("pointerdown", e => { e.preventDefault(); challenge(0); });
+varBtn.addEventListener("click", () => challenge(0));      // keyboard and switch access (the pointer path already ran)
+/* Chair umpire, line judges, benches, ball kids, cameramen... for this frame's depth sort. */
+function officialsItems() {
+  const vn = WalkOnData.VENUES[cfg.venue] || {}, vs = SCENE().lights && vn.night ? vn.night : vn.day || vn.night, k = vs && vs.umpire;
+  const sg = VAR.signal && gameT - VAR.signal.at < 1.6 && gameT >= VAR.signal.at ? VAR.signal : null;
+  return Venue.items(venueEnv(1 / AS)).concat(Officials.items({ get b() { return b; }, proj, q, AS, kit: { shirt: k ? k.shirt : "#1d2a4a", trousers: k ? k.trousers : "#1d2a4a", wall: SCENE().wall }, ballX: ball ? ball.x : 0, signal: sg }));
 }
 
 function gamesPlayed() {
@@ -3537,6 +3839,8 @@ function endPoint(winner, call) {
   const before = rally;
   rally = null;
   awardPoint(winner);
+  noteCall(before, true);
+  Venue.react(/^DOUBLE/.test(call) ? null : /^(ACE|WINNER)/.test(call) || clock > 14 || gamesPlayed() !== before.games ? "roar" : "clap", gameT);   // the crowd
   toast(call);
   // stamina only partly comes back: more at a changeover or set break, and the ceiling slowly drops
   const setBreak = S.sets.length !== before.sets;
@@ -3551,20 +3855,23 @@ function endPoint(winner, call) {
 
 function afterPoint() {
   renderScore();
-  if (S.over) { bug.classList.remove("live"); showResult(); return; }
+  if (S.over) {                                          // match point can be contested too: the result waits for that
+    bug.classList.remove("live"); if (VAR.rec) after(2.8, showResult); else showResult(); return;
+  }
   after(0.9, () => {                                     // game time, so a pause freezes it
     pos.forEach(p => { if (p.restTo != null) { p.stam = Math.min(p.cap, p.restTo); p.restTo = null; } });
     bug.classList.remove("live"); resetPositions(); renderScore();
   });
-  queueServe(BETWEEN_POINTS, 1);                         // next point serves itself ~4 s later
+  queueServe(BETWEEN_POINTS + thinkTime(), 1);                         // next point serves itself ~4 s later
 }
 /* A fault or a let: no point is played; serve again (2nd serve after a fault, the same serve after a let). */
 function retakeServe(no, call) {
   routePick.close(); resetSplitBonus();
+  noteCall(rally, false);
   rally = null;
   toast(call);
   after(0.4, () => { resetPositions(); renderScore(); });
-  queueServe(BETWEEN_SERVES, no);
+  queueServe(BETWEEN_SERVES + thinkTime(), no);
 }
 
 /* =====================================================================
@@ -3636,7 +3943,7 @@ function frame(now) {
   lastDraw = now;
   if (walking()) { walkOn.draw(ctx, canvas.width, canvas.height); return; }   // the walk-on owns the frame (not counted for the FPS tier)
   drawCourt();
-  const firstPerson = camMode === "pov" || camMode === "smash";   // in first person you don't see yourself
+  const firstPerson = camMode === "pov" || (camMode === "smash" && firstPersonServe);   // in first person you don't see yourself (the smash cam is over the shoulder unless V)
   const items = [
     { y: pos[1].y, draw: () => drawPlayer(1, pos[1], swing[1]) },
     { y: 0, draw: drawNet },
@@ -3649,12 +3956,15 @@ function frame(now) {
   ];
   if (!firstPerson) items.push({ y: pos[0].y + 0.001, draw: drawReach }, { y: pos[0].y, draw: () => drawPlayer(0, pos[0], swing[0]) });
   if (ball) items.push({ y: ball.y - 0.01, draw: () => drawBall(ball) });
+  items.push(...officialsItems());                      // REFS: the chair umpire and the line judges
   actx.setTransform(1, 0, 0, 1, 0, 0); actx.clearRect(0, 0, abuf.width, abuf.height);
   actx.setTransform(AS, 0, 0, AS, 0, 0); actx.imageSmoothingEnabled = false;
   b = actx;                                              // actors go on the finer layer, far to near
+  drawWalls();                                           // sponsor walls and the fence, behind everything
   drawCourtLines();                                      // lines on the 1/AS grid, under shadows (same stack as when they lived on buf)
   b.globalCompositeOperation = "source-atop"; drawStandShade(LINE_SHADE_BOX); b.globalCompositeOperation = "source-over"; // stands' shade falls on the lines too (abuf holds only lines here; x clamp to the doubles lines + 0.3 m keeps the fill small)
   drawShadows();                                         // cast shadows first: everything stands on top of them
+  if (rally && rally.shot) LobView.drawGround({ b, proj, sh: rally.shot, ball, col: PLAYERS[rally.shot.recv].sig || "#d8ee4c", PX, ballR: ballRadiusPx });   // LOB: landing ring + the spot under the ball
   items.sort((a, c) => c.y - a.y).forEach(it => it.draw());
   b = bMain;
   // Main's two-blit path onto the DPR backing store. With a backing-matched canvas, buf→canvas is ~3:1
@@ -3669,7 +3979,7 @@ function frame(now) {
   drawSunlight();
   drawServeInset();
   renderHud();
-  renderReady(); smSync(); guideCheck();
+  renderReady(); smSync(); varSync(); guideCheck();
   adaptFps(performance.now() - work0, paintMs);          // only draw frames count toward work/paint p90
 }
 
@@ -3720,7 +4030,7 @@ function drawSmashAim() {
 }
 /* SMASH CAM: you see your own racket arm (the stroke chain's shoulder, elbow, hand and racket) reach up and swing down. */
 function drawOwnArm() {
-  if (camMode !== "smash") return;
+  if (camMode !== "smash" || !firstPersonServe) return;   // over the shoulder you see your whole body
   const fk = strokeFK(0, pos[0]); if (!fk) return;
   const P = PLAYERS[0], J = fk.J, a = fk.racketArm, sk = P.skin || "#e1b48b";
   const S0 = proj(J["shoulder" + a].x, J["shoulder" + a].y, J["shoulder" + a].z), E0 = proj(J["elbow" + a].x, J["elbow" + a].y, J["elbow" + a].z),
@@ -3739,10 +4049,10 @@ function drawAim() {
   const c = [proj(bx.xlo, bx.ylo), proj(bx.xhi, bx.ylo), proj(bx.xhi, bx.yhi), proj(bx.xlo, bx.yhi)];
   b.beginPath(); c.forEach((p, i) => (i ? b.lineTo(p.x, p.y) : b.moveTo(p.x, p.y))); b.closePath(); b.stroke();
   const kind = (rally && rally.serveKind) || servePick.kind, col = PLAYERS[0].sig || "#d8ee4c";   // your colour (src/players/colors.js)
-  if (servePickOpen()) {                                 // SERVE_SPOT: a short mark on the baseline where this type is served from
-    const fx = serveSpotX(0, kind), fy = sideSign(0) * (COURT.L + 0.25), m0 = proj(fx - 0.22, fy), m1 = proj(fx + 0.22, fy);
-    b.strokeStyle = col; b.lineWidth = 2 * PX; b.globalAlpha = 0.7;
-    b.beginPath(); b.moveTo(Math.round(m0.x), Math.round(m0.y)); b.lineTo(Math.round(m1.x), Math.round(m1.y)); b.stroke(); b.globalAlpha = 1;
+  if (servePickOpen()) {                                 // a short bar on the ground under your feet: it walks with you (Ryan, Dec 11)
+    const fx = pos[0].x, fy = pos[0].y - 0.12, m0 = proj(fx - 0.3, fy), m1 = proj(fx + 0.3, fy);
+    b.strokeStyle = col; b.lineWidth = 2 * PX; b.globalAlpha = 0.8;
+    b.beginPath(); b.moveTo(q(m0.x), q(m0.y)); b.lineTo(q(m1.x), q(m1.y)); b.stroke(); b.globalAlpha = 1;
   }
   // AIM HEAD (Ryan, Dec 6: "make the aim mark smaller and ... the head pics of the actual player"): your pixel head, ringed in
   // your colour, a little smaller than the old cross, standing on a dot at the exact aim point.
@@ -3832,6 +4142,61 @@ window.Portrait = {
     }
     g.imageSmoothingEnabled = false; g.clearRect(0, 0, size, size); g.drawImage(c, 0, 0, size, size);
   },
+};
+/* PRO PAINT (Ryan, Dec 9: the locker-room figures "look like a worm without human features"; the walk-on "way too inaccurate").
+   ONE painter for every pro outside the match pair: the match's own drawPlayer (face, hair, cap or band, collar, sleeves,
+   hands, socks, shoes, his kit for the court, his real height). withPro() puts a dressed copy of any roster pro in seat 1 for
+   one call and puts the match pair back after it, the same borrow drawServeInset does for the camera. The view decides the
+   side: "front" = seen from the front (the far side's view), "back" = from behind (the near side's view).
+   body: a pos-like object (newBody) that keeps his walk phase between calls; extra fields it reads:
+     carry: { bag: "right"|"left", wave: 0..1, wave hand "right"|"left", bagDown: 0..1 }  (walk-on: no racket in hand, bag on the shoulder)
+   Used by the gallery (src/lockerroom/gallery.js, ProPaint.figure) and the walk-on (src/walkon/walkon.js, ProPaint.drawAt). */
+function dressPro(P, surface, view) {
+  const D = { ...P, ui: P.shirt, ...(P.outfits && P.outfits[surface] || {}), lefty: handed(P), side: view === "back" ? "near" : "far" };
+  if (window.SigColors) D.sig = SigColors.sigInfo(D, surface).color;
+  return D;
+}
+let rosterBmi = 0;                                         // MEASURED: the median BMI (weightKg / heightM^2) of the ROSTER, the locker room's build reference
+function rosterBmiMedian() {
+  if (!rosterBmi) { const v = ROSTER.map(P => P.weightKg / (P.heightM * P.heightM)).sort((a, c) => a - c), m = v.length >> 1; rosterBmi = v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; }
+  return rosterBmi;
+}
+function withPro(D, fn) {
+  const k = 1, keepP = PLAYERS[k], keepB = BODY[k], keepA = RP_A[k];
+  PLAYERS[k] = D; BODY[k] = bodyFor(D);
+  try { return fn(k); } finally { PLAYERS[k] = keepP; BODY[k] = keepB; RP_A[k] = keepA; }
+}
+window.ProPaint = {
+  /* A standing figure, W × H design pixels tall frame covering `metres` of height from the ground (true scale for every pro),
+     returned as a canvas of (W × AS) × (H × AS) device pixels on the match's actor grid. */
+  figure(P, surface, view, W, H, metres) {
+    const c = document.createElement("canvas"); c.width = W * AS; c.height = H * AS;
+    /* REAL BODIES (Ryan, Dec 10: "make them seem like real people with normal body structures"): the locker room paints with the
+       gallery-scale painter (src/lockerroom/figure-paint.js) on the pro's own GalleryPose joints (his bone table, his gallery pose),
+       true scale (pxPerM is the same for every pro). The match sprite below stays the painter for the walk-on and the serve inset. */
+    if (window.FigurePaint && window.GalleryPose && window.GalleryLogic) {
+      const D = dressPro(P, surface, view), sk = GalleryPose.skeletonOf(P.id);
+      const J = GalleryPose.pose(GalleryLogic.poseFor(P.id), 0, P.id, view === "front" ? 1 : 0), Jc = {};
+      for (const k in J) Jc[k] = [J[k][0], J[k][1], J[k][2]];                          // GalleryPose hands out one shared buffer
+      FigurePaint.paint(c, D, Jc, view, { pxPerM: (c.height - 2 * AS) / metres, groundY: c.height - 2 * AS, radii: sk.radiiM, bmiRef: rosterBmiMedian(),
+        hairType, lookOf, hairTones: (D.hairTone || HAIR[D.id] || [D.hair, shade(D.hair, -0.35), shade(D.hair, 0.25)]) });
+      return c;
+    }
+    const g = c.getContext("2d"), D = dressPro(P, surface, view), body = Object.assign(newBody(0), { x: 0, y: 0 });
+    const keep = { BW, BH, F, HZ, CAM_X, CAM_H, CAM_BACK, b, PX }, d = 8;
+    try {
+      PX = 1; BW = W; BH = H; CAM_BACK = d; CAM_X = 0; CAM_H = metres * 0.5;
+      // TRUE HEIGHT: the match draws height differences ×HEIGHT_CONTRAST (visHeight) so you feel them on court; the locker room
+      // shows the real ones, so the lens undoes that factor for this pro (drawn height = heightM, measured: tallest/shortest = real ratio)
+      F = (H - 2) * d / metres * (P.heightM / visHeight(P)); HZ = H - 2 - CAM_H * F / d;   // the ground is 2 px above the bottom edge
+      b = g; g.setTransform(AS, 0, 0, AS, 0, 0); g.imageSmoothingEnabled = false;
+      withPro(D, k => drawPlayer(k, body, 0));
+    } finally { BW = keep.BW; BH = keep.BH; F = keep.F; HZ = keep.HZ; CAM_X = keep.CAM_X; CAM_H = keep.CAM_H; CAM_BACK = keep.CAM_BACK; b = keep.b; PX = keep.PX; }
+    return c;
+  },
+  /* Draw a pro into the CURRENT scene (b, proj and the camera as they are now) at body.x, body.y. */
+  drawAt(P, surface, view, body) { const D = dressPro(P, surface, view); withPro(D, k => drawPlayer(k, body, 0)); },
+  dress: dressPro,
 };
 
 /* =====================================================================
@@ -3933,7 +4298,7 @@ function guideCheck() {
     const p = proj(aim.x, aim.y);
     if (guide("serve-aim", "YOUR AIM",
       "Your head marks where the serve goes: arrow keys, or click the service box. The short line on the baseline is where this serve is hit from: walk there with WASD. V = first person.",
-      "Your head marks where the serve goes: tap or drag in the service box. The short line on the baseline is where this serve is hit from: walk there.",
+      "Your head marks where the serve goes: tap or drag in the service box. The bar under your feet walks with you: move to change where you serve from.",
       toCss(p))) return;
   }
   if (S.server === 1 && rally && rally.serve && camMode !== "pov") {
@@ -4070,17 +4435,19 @@ labelPlayers();
    UI WIRING
    ===================================================================== */
 function manualPoint(p) {
-  if (S.over || rally) return;
+  if (S.over || rally || VAR.on) return;
+  VAR.rec = null;
   awardPoint(p);
   renderScore();
   resetPositions();
-  if (S.over) { cancelServe(); showResult(); } else queueServe(BETWEEN_POINTS, 1);
+  if (S.over) { cancelServe(); showResult(); } else queueServe(BETWEEN_POINTS + thinkTime(), 1);
 }
 function undo() {
-  if (!history.length || rally) return;
+  if (!history.length || rally || VAR.on) return;
+  VAR.rec = null;
   S = JSON.parse(history.pop());
   document.getElementById("result").hidden = true;
-  resetPositions(); renderScore(); queueServe(BETWEEN_POINTS, 1);
+  resetPositions(); renderScore(); queueServe(BETWEEN_POINTS + thinkTime(), 1);
 }
 function showResult() {
   const w = S.winner;
@@ -4100,7 +4467,7 @@ function openSetup(step = 0) {                           // exit to the start fl
 }
 let matchOn = false;                                     // set when a match starts, so you can go back to it from the menu
 const matchLive = () => matchOn && !S.over;
-function resumeFromMenu() { resetPositions(); renderScore(); queueServe(READY + 0.5, 1); }   // "Back to match" from the welcome page
+function resumeFromMenu() { resetPositions(); renderScore(); queueServe(READY + 0.5 + thinkTime(), 1); }   // "Back to match" from the welcome page
 
 /* PAUSE (Esc): freezes the game clock, the rally and the serve countdown. */
 const pauseEl = document.getElementById("pause");
@@ -4123,14 +4490,15 @@ function startMatch({ bestOf, tbTo, surface, venue, playerId, firstServer, oppon
   if (cfg.opp === "net") netJoinMatch(net.conn);
   cfg.firstServer = firstServer === "r" ? (Math.random() < 0.5 ? 0 : 1) : +firstServer;
   S = freshState(); history = []; matchOn = true;
+  VAR.set = -1; varSets();
   rally = null; cancelServe(); setPaused(false);
   resetBodies(); resetPositions(); renderScore();
   const begin = () => {                                  // after the walk-on (or at once without it): the match, no warm-up
     document.body.classList.remove("walkon"); resetPositions(); renderScore();
     if (firstServer === "r") toast(`Coin toss: ${PLAYERS[cfg.firstServer].last} serves first`);
-    queueServe(READY + 1.0, 1);                          // the first serve comes by itself after a short READY
+    queueServe(READY + 1.0 + thinkTime(), 1);                          // the first serve comes by itself after a short READY
   };
-  if (WALKON_ON && cfg.opp !== "net") {
+  if (WALKON_ON && cfg.opp !== "net" && !REDUCED()) {          // reduced motion: straight to the match (no camera moves at all)
     document.body.classList.add("walkon");               // the scoreboard and HUD hide while you walk on (CSS)
     walkOn.start(begin, { you: PLAYERS[0], opp: PLAYERS[1], venue, session: SCENES[surface].lights ? "night" : "day", look: walkLook, still: REDUCED() });
   } else begin();
@@ -4187,7 +4555,7 @@ function netSend(m) { if (NETPLAY.on && NETPLAY.conn) NETPLAY.conn.send(m); }
 function mirrorShot(sh) {
   return { ...sh, hitter: 1 - sh.hitter, recv: 1 - sh.recv, from: mx(sh.from), bounce: mx(sh.bounce), end: mx(sh.end), curve: -sh.curve,
            kick: { ...sh.kick, side: -sh.kick.side }, serve: sh.serve && { ...sh.serve, land: mx(sh.serve.land), target: mx(sh.serve.target) },
-           t: 0, bounced: false, prevD: 0, prevV: 0 };
+           call: sh.call && { ...sh.call, at: sh.call.at && Object.fromEntries(Object.entries(sh.call.at).map(([k, v]) => [k, -v])) }, t: 0, bounced: false, prevD: 0, prevV: 0 };
 }
 function callPoint(winner, call) { netSend({ t: "end", w: 1 - winner, call }); endPoint(winner, call); }
 function callRetake(no, call) { netSend({ t: "retake", no, call }); retakeServe(no, call); }
@@ -4207,7 +4575,7 @@ function netHit(m) {
   gradeSplit(0); openRoutes();
   if (Math.abs(op.vx) > 1.6 && op.vx * (sh.end.x - op.x) < 0) say(0, "WRONG-FOOTED");
 }
-const BODY_KEYS = ["air", "slide", "plant", "dash", "stam", "cap", "moving"];
+const BODY_KEYS = ["air", "slide", "plant", "dash", "stam", "cap", "moving", "leap", "leapPlan"];
 function netTick(dt) {
   const t = NETPLAY.body, p = pos[1];
   if (t) {                                              // his body: glide to the last state he sent
@@ -4215,6 +4583,7 @@ function netTick(dt) {
     const ahead = Math.min(0.25, (performance.now() - (t.at || performance.now())) / 1000 + ((NETPLAY.conn && NETPLAY.conn.rtt) || 0) / 2);
     const k = Math.min(1, dt * 18), tx = t.x + t.vx * ahead, ty = t.y + t.vy * ahead;
     p.x += (tx - p.x) * k; p.y += (ty - p.y) * k; p.vx = t.vx; p.vy = t.vy;
+    if (t.leap > 0 && !(p.leap > 0) && !(clock - p.leapT < 1)) p.leapT = clock - (LEAP.air - t.leap);   // his jump smash starts
     BODY_KEYS.forEach(key => { if (t[key] != null) p[key] = t[key]; });
     p.run = (p.run || 0) + dt * (0.4 + Math.hypot(p.vx, p.vy) / 3);
   }
@@ -4229,13 +4598,23 @@ function netTick(dt) {
 function netMessage(m) {
   if (!m || !NETPLAY.on) return;
   if (m.t === "b") { m.at = performance.now(); NETPLAY.body = m; }
-  else if (m.t === "serve") { if (!rally && !S.over) { nextServe = null; startRally(m.no, m.kind); } }
+  else if (m.t === "serve") { if (!rally && !S.over && !VAR.on) { nextServe = null; startRally(m.no, m.kind); } }
+  else if (m.t === "var") netChallenge(m);
   else if (m.t === "kind") { if (rally && rally.serve && S.server === 1 && SERVE_KIND[m.kind]) { rally.serveKind = m.kind; if (pos[1].motion) pos[1].motion.kind = m.kind; } }
   else if (m.t === "hit") netHit(m);
   else if (m.t === "end") { if (rally) endPoint(m.w, m.call); }
   else if (m.t === "retake") { if (rally) retakeServe(m.no, m.call); }
   else if (m.t === "pause") setPaused(!!m.on, true);
   else if (m.t === "bye") netGone();
+}
+/* ONLINE CHALLENGE: your opponent contested a call. Same replay, his world turned round; both devices settle it the same way. */
+function netChallenge(m) {
+  if (VAR.on || !m.rec || !m.res) return;
+  const f = k => (k == null ? null : 1 - k), r = m.rec, at = {};
+  if (r.at && r.at.x != null) at.x = -r.at.x; if (r.at && r.at.y != null) at.y = -r.at.y;
+  if (rally) { rally = null; pos.forEach(p => (p.motion = null)); }   // his challenge crossed your next serve on the way
+  varSets();
+  startReview(1, { ...r, hitter: f(r.hitter), recv: f(r.recv), who: f(r.who), bounce: mx(r.bounce), from: mx(r.from), at }, { ...m.res, award: f(m.res.award) });
 }
 function netJoinMatch(conn) {
   NETPLAY.on = true; NETPLAY.conn = conn; NETPLAY.body = null; NETPLAY.sendT = 0;
@@ -4245,8 +4624,8 @@ function netJoinMatch(conn) {
 function netGone() {                                     // your opponent left: the computer takes over his pro
   if (!NETPLAY.on) return;
   NETPLAY.on = false; NETPLAY.conn = null; NETPLAY.body = null; cfg.opp = "bot";
-  if (rally) { rally = null; resetPositions(); queueServe(BETWEEN_POINTS, 1); }
-  else if (!nextServe && !S.over) queueServe(BETWEEN_POINTS, 1);
+  if (rally) { rally = null; resetPositions(); queueServe(BETWEEN_POINTS + thinkTime(), 1); }
+  else if (!nextServe && !S.over) queueServe(BETWEEN_POINTS + thinkTime(), 1);
   if (paused) setPaused(false, true);
   toastAlways("Your opponent left. The computer plays his pro now.");
 }
@@ -4314,6 +4693,7 @@ addEventListener("keydown", e => {
   if (SERVE_KEYS[keyOf(e)] && servePickOpen()) { e.preventDefault(); if (!e.repeat) pickServe(SERVE_KEYS[keyOf(e)]); return; }   // F / R: flat / kick serve
   if (keyOf(e) === "e" && !e.repeat && servePickOpen()) pickServe("slice");   // E = the ONLY slice-serve key (Ryan t222u, Kyle r2); falls through so E is still held
   if (MOVE_KEYS.includes(keyOf(e))) { e.preventDefault(); input.keys.add(keyOf(e)); return; }
+  if (keyOf(e) === "c" && !e.repeat && challenge(0)) { e.preventDefault(); return; }   // C = contest the call (only between points)
   if (e.key === "Shift") { if (!e.repeat) splitStep(0); return; }
   if (e.key === "q" || e.key === "Q") { if (!e.repeat) dash(0); return; }   // Q = dash the way you're moving
   if (e.target.closest && e.target.closest("button") && e.code === "Space") return;
@@ -4425,7 +4805,9 @@ resize(); resetPositions(); renderScore(); requestAnimationFrame(frame);
 <script>GalleryPose.registerSkeletons(GallerySkeletons.source, GallerySkeletons.entries); for (const id of GalleryPose.registeredIds()) GalleryPose.skeletonOf(id);   // gallery-only bone tables (ESTIMATED, low n); the match never reads them. The loop runs the segment overrides step ONCE per pro at load (throws for a pro missing from segment-ratios.json)</script>
 <script src="src/lockerroom/venues.js?v=0.1.0"></script>
 <script src="src/lockerroom/gallery-data.js?v=0.1.0"></script>
-<script src="src/lockerroom/gallery.js?v=0.18.0"></script>
+<script src="src/lockerroom/figure-paint.js?v=0.1.0"></script>
+<script src="src/players/profiles.js?v=0.1.0"></script>   <!-- real player profiles for the locker-room card (Body Scout; generated by datasets/players/tools/build_profiles.py) -->
+<script src="src/lockerroom/gallery.js?v=0.20.0"></script>
 <script src="src/start/flow.js?v=0.13.2"></script>
 <!-- Captured serves. Roster loads first and does not set Alcaraz's first serve.
      alcaraz-poetry.js is the input; alcaraz-tracked.js (generated from it and Ryan's leg-overlay clip) loads last and

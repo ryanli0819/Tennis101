@@ -1,0 +1,87 @@
+{
+  "_about": "Real player profile for the locker-room card (Body Scout, Ryan's order of Dec 10, 2026). Every value is SOURCED: 'source' names an entry in 'sources' (URL + retrieved date); a null carries its reason. Load path: python3 -I datasets/players/tools/build_profiles.py -> src/players/profiles.js.",
+  "player": "fils",
+  "sources": {
+    "atp": {
+      "url": "https://www.atptour.com/en/players/arthur-fils/f0f1/overview",
+      "title": "ATP Tour player overview (Personal details + Career block)",
+      "retrieved": "2026-12-10"
+    },
+    "atp_rankings": {
+      "url": "https://www.atptour.com/en/rankings/singles",
+      "title": "PIF ATP Rankings (Singles), week of 2026-12-07",
+      "retrieved": "2026-12-10"
+    },
+    "wikipedia": {
+      "url": "https://en.wikipedia.org/wiki/Arthur_Fils",
+      "title": "Wikipedia (English), infobox and lead (page 'updated' field December 2026)",
+      "retrieved": "2026-12-10"
+    }
+  },
+  "full_name": {
+    "value": "Arthur Fils",
+    "source": "wikipedia"
+  },
+  "born": {
+    "date": "2004-06-12",
+    "place": "Bondoufle, France",
+    "source": "atp"
+  },
+  "plays": {
+    "hand": "right",
+    "backhand": "two-handed",
+    "source": "atp"
+  },
+  "turned_pro": {
+    "value": 2021,
+    "source": "atp"
+  },
+  "career_high_singles": {
+    "rank": 6,
+    "date": "2026-11-23",
+    "source": "atp"
+  },
+  "current_singles": {
+    "rank": 6,
+    "as_of": "2026-12-07",
+    "status": "active",
+    "source": "atp"
+  },
+  "singles_titles": {
+    "value": 5,
+    "source": "atp"
+  },
+  "grand_slam_singles": {
+    "count": 0,
+    "list": [],
+    "source": "wikipedia",
+    "note": "the 'W' years in the infobox lines australian_open / french_open / wimbledon / us_open"
+  },
+  "singles_win_loss": {
+    "won": 123,
+    "lost": 76,
+    "source": "atp"
+  },
+  "olympic_medals": {
+    "list": [],
+    "source": "wikipedia",
+    "note": "empty list = no Olympic medal (Wikipedia infobox medal table)"
+  },
+  "coach": {
+    "value": [
+      "Ivan Cinkus",
+      "Goran Ivanisevic"
+    ],
+    "as_of": "2026-12-10",
+    "source": "atp"
+  },
+  "serve": {
+    "link": "datasets/players/fils/serve.json",
+    "fastest": null,
+    "average_first": null,
+    "reason": "serve.json has no SOURCED fastest serve and no 1st-serve average for this pro (not duplicated or guessed here)"
+  },
+  "contradictions": [
+    "Birthplace: ATP 'Bondoufle, France', Wikipedia 'Courcouronnes, France'. Not resolved; the ATP value is kept."
+  ]
+}

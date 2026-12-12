@@ -76,10 +76,14 @@
       start(done, c) {
         if (typeof done !== "function") throw new Error("WalkOn.start: done must be a function");
         conf = prepare(c); t = 0; on = true; onEnd = done;
+        if (root.WalkOnScene) root.WalkOnScene.begin(conf);
       },
-      skip() { if (!on) return; on = false; const f = onEnd; onEnd = null; f(); },
+      skip() { if (!on) return; on = false; if (root.WalkOnScene) root.WalkOnScene.finish(); const f = onEnd; onEnd = null; f(); },
       step(dt) { if (!on) return false; t += dt; if (t >= T_END) { w.skip(); return false; } return true; },
-      draw(ctx, backW, backH) { if (on) render(ctx, backW, backH, t, conf); },
+      /* Dec 9 (Ryan: "way too inaccurate"): with src/walkon/walkon-scene.js loaded, the walk-on is drawn by the match's own
+         renderer (TV shots, the real faces, kits and stadium); this module keeps the timeline, the checks and the data.
+         The block renderer below stays for the tests that load walkon.js alone. */
+      draw(ctx, backW, backH) { if (!on) return; if (root.WalkOnScene) root.WalkOnScene.render(t, conf, ctx); else render(ctx, backW, backH, t, conf); },
     };
     return w;
   }

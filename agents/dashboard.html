@@ -56,6 +56,18 @@ a { color: var(--ball); }
 details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
 pre.log { white-space: pre-wrap; font-size: 11.5px; background: var(--night); border: 1px solid var(--line); border-radius: 5px; padding: 8px; max-height: 240px; overflow: auto; margin: 6px 0 0; }
 .note { font-size: 12px; color: var(--muted); }
+.treats { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.treats h3 { margin: 0 0 6px; font: 10px var(--f-pix); letter-spacing: .08em; color: var(--ball); }
+.board { width: 100%; border-collapse: collapse; font-size: 12px; }
+.board th { text-align: left; font: 9px var(--f-pix); color: var(--muted); padding: 3px 4px; border-bottom: 1px solid var(--line); }
+.board td { padding: 4px; border-bottom: 1px dashed var(--line); }
+.board td.n { text-align: right; font: 600 15px var(--f-name); }
+.board tr.lead td { color: var(--ball); }
+.perk { font: 8px var(--f-pix); letter-spacing: .05em; padding: 2px 5px; border-radius: 3px; background: var(--ball); color: var(--night); margin-left: 6px; white-space: nowrap; }
+.feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 12px; }
+.feed li { background: var(--panel-2); border-left: 3px solid var(--ball); padding: 6px 8px; }
+.feed .sz { font: 8px var(--f-pix); color: var(--ball); }
+.treat-ico { display: inline-block; width: 8px; height: 8px; background: var(--ball); box-shadow: 2px 2px 0 #7f8c2a; margin-right: 6px; image-rendering: pixelated; }
 @media (prefers-reduced-motion: no-preference) { .pulse { animation: pulse 1.6s ease-in-out infinite; } }
 @keyframes pulse { 50% { opacity: .45; } }
 </style>
@@ -86,6 +98,12 @@ pre.log { white-space: pre-wrap; font-size: 11.5px; background: var(--night); bo
     <h2>Tonight's schedule <span class="muted" style="font:12px var(--f-mono)">(Eastern time; the yellow line is now)</span></h2>
     <div class="track" id="track"></div>
     <div style="height:14px"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="treats-h">
+    <h2 id="treats-h"><i class="treat-ico" aria-hidden="true"></i>Treats · Ryan's rewards</h2>
+    <p class="note" style="margin:0 0 10px">Treat 1 pt · big treat 3 · golden racket 5 (credits). This week's top agent picks first from the backlog; this week's top team runs one effort level higher tomorrow night.</p>
+    <div class="treats" id="treats"><span class="muted">Loading treats…</span></div>
   </section>
 
   <section>
@@ -254,8 +272,46 @@ function drawCards() {
   }).join("");
 }
 
+/* ---------- treats (agents/treats.json; same rules as tools/treats/ledger.py) ---------- */
+const TREAT_PTS = { "treat": 1, "big treat": 3, "golden racket": 5 };
+async function loadTreats() {
+  const box = $("treats");
+  try {
+    const [led, sup] = await Promise.all([
+      fetch("treats.json", { cache: "no-store" }).then(r => r.json()),
+      fetch("supervisors.json", { cache: "no-store" }).then(r => r.json()).catch(() => ({ supervisors: {} }))]);
+    const teams = sup.supervisors || {}, title = n => REG?.agents.find(a => a.name === n)?.title || n;
+    const from = new Date(); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - 6);
+    const tally = since => {
+      const ag = {}, tm = {}, add = (o, k, p) => (o[k] = (o[k] || 0) + p);
+      for (const t of led.treats || []) {
+        if (since && new Date(t.date + "T00:00") < since) continue;
+        const p = TREAT_PTS[t.size] || 1, c = t.credited || {};
+        const ags = c.agents || (t.kind === "team" ? teams[t.to]?.members || [] : [t.to]);
+        ags.forEach(a => add(ag, a, p));
+        if (t.kind === "team") add(tm, t.to, p);
+        else for (const [k, v] of Object.entries(teams)) if (v.members.includes(t.to)) add(tm, k, p);
+      }
+      return { ag, tm };
+    };
+    const wk = tally(from), all = tally(null);
+    const rank = o => Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const lead = o => { const r = rank(o); return r.length && !(r[1] && r[1][1] === r[0][1]) ? r[0][0] : null; };
+    const la = lead(wk.ag), lt = lead(wk.tm);
+    const table = (rows, name, perk, leader) => rows.length ? `<table class="board"><tr><th>WHO</th><th>WEEK</th><th>ALL</th></tr>${
+      rows.map(([k, p]) => `<tr class="${k === leader ? "lead" : ""}"><td>${esc(name(k))}${k === leader ? `<span class="perk">${perk}</span>` : ""}</td><td class="n">${p.w}</td><td class="n">${p.a}</td></tr>`).join("")}</table>`
+      : `<p class="note">No treats yet. Ryan gives the first one when he loves a feature.</p>`;
+    const rowsOf = (w, a) => rank(a).map(([k, v]) => [k, { w: w[k] || 0, a: v }]);
+    const latest = [...(led.treats || [])].reverse().slice(0, 5);
+    box.innerHTML = `<div><h3>AGENTS</h3>${table(rowsOf(wk.ag, all.ag), title, "FIRST PICK", la)}</div>
+      <div><h3>TEAMS</h3>${table(rowsOf(wk.tm, all.tm), k => teams[k]?.name || k, "+1 EFFORT", lt)}</div>
+      <div><h3>LATEST 5</h3>${latest.length ? `<ul class="feed">${latest.map(t => `<li><span class="sz">${esc(t.size.toUpperCase())}</span> → <b>${esc(t.kind === "team" ? teams[t.to]?.name || t.to : title(t.to))}</b> · ${esc(t.date)}<br>“${esc(t.for)}”</li>`).join("")}</ul>` : `<p class="note">Nothing yet.</p>`}</div>`;
+  } catch (e) { box.innerHTML = `<p class="note">Treats unavailable (${esc(e.message)}).</p>`; }
+}
+
 function render() { if (!REG) return; drawFlow(); drawClock(); drawCards(); }
-$("refresh").onclick = () => load(true);
+$("refresh").onclick = () => { load(true); loadTreats(); };
+fetch("agents.json", { cache: "no-store" }).then(r => r.json()).then(r => { REG = REG || r; loadTreats(); }).catch(loadTreats);
 load(false);
 setInterval(() => load(false), 5 * 60e3);
 </script>

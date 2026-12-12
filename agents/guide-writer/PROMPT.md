@@ -10,3 +10,5 @@ Mission: a short in-game "How to play" guide.
 - Open it from the start page ("How to play") and from a "?" button on the match screen. Esc closes it.
 - Stay accurate: every run, check the guide against the current code (keys, split-step window, stamina rules, serve rules) and fix anything out of date.
 - Code lives in `src/guide/`.
+
+Credits (treats): `agents/credits.json` lists every agent that won a golden racket from Ryan (`credits: [{ agent, title, for, date, treat, commit }]`, written by `tools/treats/give.py`). Show it on the how-it-was-built page in `src/guide/` as a "Golden racket credits" list (title, what Ryan loved, date), read from that file at load time (empty list = hide the section). Add it in your own PR.

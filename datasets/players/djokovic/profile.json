@@ -1,0 +1,197 @@
+{
+  "_about": "Real player profile for the locker-room card (Body Scout, Ryan's order of Dec 10, 2026). Every value is SOURCED: 'source' names an entry in 'sources' (URL + retrieved date); a null carries its reason. Load path: python3 -I datasets/players/tools/build_profiles.py -> src/players/profiles.js.",
+  "player": "djokovic",
+  "sources": {
+    "atp": {
+      "url": "https://www.atptour.com/en/players/novak-djokovic/d643/overview",
+      "title": "ATP Tour player overview (Personal details + Career block)",
+      "retrieved": "2026-12-10"
+    },
+    "atp_rankings": {
+      "url": "https://www.atptour.com/en/rankings/singles",
+      "title": "PIF ATP Rankings (Singles), week of 2026-12-07",
+      "retrieved": "2026-12-10"
+    },
+    "wikipedia": {
+      "url": "https://en.wikipedia.org/wiki/Novak_Djokovic",
+      "title": "Wikipedia (English), infobox and lead (page 'updated' field December 2026)",
+      "retrieved": "2026-12-10"
+    }
+  },
+  "full_name": {
+    "value": "Novak Djokovic",
+    "source": "wikipedia"
+  },
+  "born": {
+    "date": "1987-05-22",
+    "place": "Belgrade, Serbia",
+    "source": "atp"
+  },
+  "plays": {
+    "hand": "right",
+    "backhand": "two-handed",
+    "source": "atp"
+  },
+  "turned_pro": {
+    "value": 2003,
+    "source": "atp"
+  },
+  "career_high_singles": {
+    "rank": 1,
+    "date": "2011-07-04",
+    "source": "atp"
+  },
+  "current_singles": {
+    "rank": 12,
+    "as_of": "2026-12-07",
+    "status": "active",
+    "source": "atp"
+  },
+  "singles_titles": {
+    "value": 102,
+    "source": "atp"
+  },
+  "grand_slam_singles": {
+    "count": 24,
+    "list": [
+      {
+        "event": "Australian Open",
+        "year": 2008
+      },
+      {
+        "event": "Australian Open",
+        "year": 2011
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2011
+      },
+      {
+        "event": "US Open",
+        "year": 2011
+      },
+      {
+        "event": "Australian Open",
+        "year": 2012
+      },
+      {
+        "event": "Australian Open",
+        "year": 2013
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2014
+      },
+      {
+        "event": "Australian Open",
+        "year": 2015
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2015
+      },
+      {
+        "event": "US Open",
+        "year": 2015
+      },
+      {
+        "event": "Australian Open",
+        "year": 2016
+      },
+      {
+        "event": "French Open",
+        "year": 2016
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2018
+      },
+      {
+        "event": "US Open",
+        "year": 2018
+      },
+      {
+        "event": "Australian Open",
+        "year": 2019
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2019
+      },
+      {
+        "event": "Australian Open",
+        "year": 2020
+      },
+      {
+        "event": "Australian Open",
+        "year": 2021
+      },
+      {
+        "event": "French Open",
+        "year": 2021
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2021
+      },
+      {
+        "event": "Wimbledon",
+        "year": 2022
+      },
+      {
+        "event": "Australian Open",
+        "year": 2023
+      },
+      {
+        "event": "French Open",
+        "year": 2023
+      },
+      {
+        "event": "US Open",
+        "year": 2023
+      }
+    ],
+    "source": "wikipedia",
+    "note": "the 'W' years in the infobox lines australian_open / french_open / wimbledon / us_open"
+  },
+  "singles_win_loss": {
+    "won": 1184,
+    "lost": 243,
+    "source": "atp"
+  },
+  "olympic_medals": {
+    "list": [
+      {
+        "medal": "gold",
+        "year": 2024,
+        "city": "Paris",
+        "event": "singles"
+      },
+      {
+        "medal": "bronze",
+        "year": 2008,
+        "city": "Beijing",
+        "event": "singles"
+      }
+    ],
+    "source": "wikipedia",
+    "note": "empty list = no Olympic medal (Wikipedia infobox medal table)"
+  },
+  "coach": {
+    "value": [
+      "Viktor Troicki"
+    ],
+    "as_of": "2026-12-10",
+    "source": "atp"
+  },
+  "serve": {
+    "link": "datasets/players/djokovic/serve.json",
+    "fastest": "speed.fastest",
+    "average_first": "speed.first",
+    "reason": null
+  },
+  "contradictions": [
+    "Birthplace: ATP 'Belgrade, Serbia', Wikipedia 'Belgrade, SR Serbia, Yugoslavia' (the country's name in 1987). Same city.",
+    "Coach: ATP lists Viktor Troicki; Wikipedia lists Boris Bošnjaković, Viktor Troicki. The ATP list is kept."
+  ]
+}

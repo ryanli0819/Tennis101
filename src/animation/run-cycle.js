@@ -54,21 +54,21 @@
                feet: [0, 1].map(k => ({ dx: (k ? 1 : -1) * open + s * 0.05 * Math.sin(2 * Math.PI * ph), dy: 0, lift: k === lead ? hopL * 1.4 : hopL, sole: 0 })),
                knees: [{ dx: 0, dy: 0 }, { dx: 0, dy: 0 }], arms: [0.25, 0.25] };
       } else {
-        const back = kind === "backpedal", side = kind === "siderun";
+        const back = kind === "backpedal", side = kind === "siderun", drop = kind === "droprun";
         const S = (back ? 0.12 : 0.24) * g.stride, L = (back ? 0.06 : 0.18) * g.stride, K = (back ? 0.03 : 0.08) * g.knee;
         const legs = [leg(ph, S, L, K, back ? 0.5 : 0.38), leg(ph + 0.5, S, L, K, back ? 0.5 : 0.38)];
         const flight = (0.5 + 0.5 * two);                  // 1 at push-off/flight, 0 at mid-stance
         const bob = (back ? 0.008 : 0.022) * g.bounce * flight - (back ? 0.004 : 0.012) * g.bounce;
         const feet = [], knees = [];
         for (let k = 0; k < 2; k++) {
-          const l = legs[k], base = k ? 0.17 : -0.17;
+          const l = legs[k], base = (k ? 0.17 : -0.17) * (drop ? 0.45 : 1);   // turn-and-run: hips side-on, the feet nearly in one line
           if (side) {                                       // profile: the stride runs along screen x, legs nearly overlap
             const s = dir === "right" ? 1 : -1;
             feet.push({ dx: base * 0.35 + s * l.along / 0.3, dy: (k ? -0.012 : 0.012), lift: l.lift, sole: 0 });
             knees.push({ dx: s * l.knee / 0.3 * 1.4, dy: 0 });
           } else {                                          // away / toward: the stride runs in depth
             const s = dir === "away" ? 1 : -1;
-            feet.push({ dx: base, dy: s * l.along, lift: l.lift, sole: dir === "away" && !back ? l.kick : 0 });
+            feet.push({ dx: base, dy: s * l.along, lift: l.lift, sole: dir === "away" && !back && !drop ? l.kick : 0 });
             knees.push({ dx: 0, dy: s * l.knee });
           }
         }
@@ -98,7 +98,85 @@
   const still = (o) => Object.assign({ turn: 0, knees: [{ dx: 0, dy: 0 }, { dx: 0, dy: 0 }] }, o,
     { feet: o.feet.map(f => ({ dy: 0, sole: 0, ...f })) });
 
-  function pick(p, B, near, id) {
+  /* SIDE-ON RUNNING AND TURN-AND-RUN (Ryan, Dec 10: "running across the court facing to a side of the court").
+     Standards and sources: datasets/anatomy/movements/MOTION-STANDARDS.md. A "run" is one continuous move in one
+     direction (it starts when the body leaves the ready pose or reverses). Its LENGTH = metres already covered in this
+     run + metres still to go. Still to go comes from the goal drawPlayer passes in ({ x, y, t }: the ball's end point,
+     t = seconds to contact; the body stops ~0.75 × reach beside it); with no goal (recovery, walking about) only a clear
+     sprint turns side-on.
+       - sideways run of ≥ SIDE.enter m (still ≥ SIDE.minLeft to go; from the first step, speed ≥ SIDE.minSpeed) → "siderun": the body turns
+         side-on (turn ±SIDE.turn, eased in frame()); shorter → "shuffle", square to the net (SOURCED: shuffle for a step
+         or two, crossover and run for longer);
+       - squares up (back to "shuffle": the adjustment steps into the plant) when < SIDE.exitLeft m, or < SIDE.exitT s with
+         < SIDE.lateLeft m to go (further than that he cannot set up anyway: he keeps sprinting side-on),
+         or the speed falls under SIDE.exitSpeed; no second side-on turn in the same run unless ≥ SIDE.reenter m
+         remain;
+       - backward run of ≥ SIDE.enter m → "droprun" (drop step, turn and run, hips open to the
+         ball's side) instead of a long "backpedal"; short backward moves stay a backpedal (SOURCED: pivot and run,
+         don't backpedal, for deep balls and lobs).
+     Hysteresis: enter > exit, and lateral vs depth needs 1.2× to enter and 0.85× to stay, so kinds never flicker.
+     All thresholds GAME-DESIGN (the ~2 m line is the plan's; the rest tuned by the sim in agents/animator/LOG.md). */
+  const SIDE = { enter: 2.0, minLeft: 0.9, minSpeed: 0.6, exitLeft: 0.55, exitT: 0.32, lateLeft: 1.5, exitSpeed: 1.1, reenter: 1.8, turn: 0.9, dropTurn: 0.7, head: 0.35, noGoalSpeed: 0.62, noGoalCovered: 0.5 };
+  function runPlan(p, B, near, goal, sp, side, fwd, top) {
+    let r = p._rp;
+    const latNow = r && !r.fresh && r.lat ? Math.abs(side) > Math.abs(fwd) * 0.85 : Math.abs(side) > Math.abs(fwd) * 1.2;
+    const sgn = latNow ? Math.sign(side) : Math.sign(fwd);
+    if (!r || r.lat !== latNow || r.sgn !== sgn || r.fresh) {     // a new run: new direction, or out of the ready pose
+      r = p._rp = { lat: latNow, sgn, x0: p.x, y0: p.y, on: false, done: false, fresh: false, turnSign: null };
+    }
+    const covered = latNow ? Math.abs(p.x - r.x0) : Math.abs(p.y - r.y0);
+    const hasGoal = !!(goal && Number.isFinite(goal.x) && Number.isFinite(goal.y));
+    let left = 0, t = Infinity;
+    if (hasGoal) {                                                // metres still to go toward the hitting spot, in this run's direction
+      const reach = (B && B.reach) || 1.6;
+      const d = latNow ? (goal.x - p.x) * sgn : Math.abs(goal.y - p.y);
+      left = Math.max(0, d - (latNow ? 0.75 : 0.3) * reach);
+      if (Number.isFinite(goal.t)) t = goal.t;
+    }
+    r.left = left; r.covered = covered;
+    const back = !latNow && (fwd < -0.3 || (r.back && fwd < 0));   // once going back, the slow end of the run is still a backpedal (no "run" toward the camera)
+    r.back = back;
+    if (latNow || back) {
+      const canEnter = hasGoal ? covered + left >= SIDE.enter && left >= SIDE.minLeft
+                               : sp >= top * SIDE.noGoalSpeed && covered >= SIDE.noGoalCovered;   // no goal: only a clear sprint
+      const quit = hasGoal ? left < SIDE.exitLeft || (t < SIDE.exitT && left < SIDE.lateLeft) || (sp < SIDE.exitSpeed && covered > 0.5)   // a stopped run squares up too
+                           : sp < top * 0.42;
+      const minSp = hasGoal ? SIDE.minSpeed : top * SIDE.noGoalSpeed;   // with a goal the first step is already the crossover
+      if (!r.on && canEnter && !quit && sp >= minSp && (!r.done || left >= SIDE.reenter)) r.on = true;
+      else if (r.on && quit) { r.on = false; r.done = true; }
+    } else r.on = false;
+    const kind = latNow ? (r.on ? "siderun" : "shuffle") : back ? (r.on ? "droprun" : "backpedal") : "run";
+    // turn-and-run opens the hips toward the ball's side (screen x = court x for both ends), else the way he drifts
+    if (kind === "droprun" && r.turnSign == null) r.turnSign = Math.sign(hasGoal ? goal.x - p.x : side) || 1;
+    return { kind, lat: latNow, turnSign: r.turnSign || 1 };
+  }
+
+  /* STANCE HINT for the stroke chain (the Body Animator reads it later):
+     Anim.stanceFor(p, ballSide, timeToContact, opts) → "open" | "semi" | "neutral" | "closed"
+       p        the body (pos[i]; reads vx)
+       ballSide "fh" | "bh", or a number (> 0 forehand side, < 0 backhand side)
+       timeToContact  seconds until contact (null = plenty)
+       opts     { top: m/s (default 6), oneHanded, slice, forward: m/s toward the net (+ = stepping in),
+                  wide: m the ball is beyond a comfortable reach }
+     Rules (the situations are SOURCED in MOTION-STANDARDS.md; the thresholds are GAME-DESIGN):
+       forehand: rushed (< 0.35 s), wide (> 0.25 m) or sprinting sideways (> 0.6 × top) → "open";
+                 stepping in (≥ 1.5 m/s toward the net: short ball, approach) → "neutral"; otherwise → "semi"
+       backhand: slice or one-handed → "closed" (a rushed two-handed slice → "open");
+                 rushed (< 0.35 s) or wide (> 0.35 m) → "open"; on the run sideways with time → "closed";
+                 otherwise → "neutral" */
+  function stanceFor(p, ballSide, timeToContact, opts) {
+    const o = opts || {}, top = o.top || 6, fh = typeof ballSide === "number" ? ballSide > 0 : ballSide !== "bh";
+    const t = timeToContact == null ? 9 : timeToContact, lat = Math.abs((p && p.vx) || 0) / top, fwd = o.forward || 0, wide = o.wide || 0;
+    if (fh) {
+      if (t < 0.35 || wide > 0.25 || lat > 0.6) return "open";
+      return fwd >= 1.5 ? "neutral" : "semi";
+    }
+    if (o.slice || o.oneHanded) return o.slice && !o.oneHanded && t < 0.25 ? "open" : "closed";
+    if (t < 0.35 || wide > 0.35) return "open";
+    return lat > 0.6 ? "closed" : "neutral";
+  }
+
+  function pick(p, B, near, id, goal) {
     const sp = Math.hypot(p.vx, p.vy), top = B.top || 6;
     const fwd = near ? p.vy : -p.vy;                       // + = toward the net, whichever side you're on
     const side = p.vx;                                     // + = screen right (court x)
@@ -131,14 +209,8 @@
     const rate = (0.9 + 0.11 * sp) * g.cadence / (0.4 + sp / 3);   // phase per unit of p.run (which moveBody advances)
     const dRun = p._animRun == null ? 0 : Math.max(0, p.run - p._animRun);
     p._animRun = p.run; p._phase = ((p._phase || 0) + dRun * rate) % 1;
-    let kind, dir;
-    if (Math.abs(side) > Math.abs(fwd) * 1.2) {            // mostly sideways
-      dir = side > 0 ? "right" : "left";
-      kind = sp < top * 0.62 ? "shuffle" : "siderun";      // short moves: side-step; long ones: turn and run
-    } else {
-      dir = up ? "away" : "toward";
-      kind = fwd < -0.6 ? "backpedal" : "run";
-    }
+    const plan = runPlan(p, B, near, goal, sp, side, fwd, top);
+    const kind = plan.kind, dir = plan.lat ? (side > 0 ? "right" : "left") : (up ? "away" : "toward");
     const F = framesFor(id || "_", kind, dir), x = p._phase * N, k = Math.floor(x) % N;
     const fr = tween(F[k], F[(k + 1) % N], reduce() ? 0 : x - Math.floor(x));   // a fresh copy: the cache stays clean
     const stride = Math.min(1, sp / top);                  // faster = longer, higher steps
@@ -150,32 +222,39 @@
     const tilt = Math.max(-1, Math.min(1, side / top));
     if (kind === "run" || kind === "backpedal") fr.lean += tilt * g.lean;   // lean into a diagonal
     if (kind === "siderun") fr.lean += Math.sign(side) * g.lean * stride;  // lean into the run
-    return Object.assign(fr, { kind, dir, frame: k });
+    if (kind === "siderun") fr.turn = Math.sign(side) * SIDE.turn;          // side-on: hips and shoulders to the run, chest still a little open to the ball
+    if (kind === "droprun") fr.turn = plan.turnSign * SIDE.dropTurn;       // turn and run back: hips open toward the ball's side
+    return Object.assign(fr, { kind, dir, frame: k, headTurn: fr.turn * SIDE.head });
   }
 
   // FLUENT TRANSITIONS. Inside a cycle the 20 frames are already tweened. When the movement changes kind
   // (ready → shuffle → side run → plant → run …) the new pose is cross-faded from the last pose drawn over
   // BLEND seconds, so feet, knees and arms travel to their new place instead of jumping. Turn and lean ease too.
+  const TURN_RATE = 8;  // 1/s: ~0.37 s to 95 % of the side-on turn (GAME-DESIGN; the feet's 12/s read as a snap on a 2 m run)
+  const RUN_KINDS = /^(run|backpedal|droprun|siderun|shuffle)$/;
   const BLEND = 0.1;   // Nov 30: 0.2 s made a direction change look late (Ryan: "too lagged")
-  function frame(p, B, near, id) {
-    const fr = pick(p, B, near, id), now = performance.now() / 1000;
+  function frame(p, B, near, id, goal, clockS) {
+    const fr = pick(p, B, near, id, goal), now = clockS != null ? clockS : performance.now() / 1000;
+    if (!RUN_KINDS.test(fr.kind) && p._rp) p._rp.fresh = true;   // out of the run: the next move is a new run
     const s = p._animSmooth || (p._animSmooth = { turn: 0, lean: 0, kind: fr.kind, from: null, t: 9, last: null, at: now });
     const dt = Math.min(0.1, Math.max(0, now - s.at)); s.at = now;
-    if (reduce()) { s.last = fr; s.kind = fr.kind; return fr; }
+    if (reduce()) { s.last = fr; s.kind = fr.kind; if (fr.headTurn == null) fr.headTurn = fr.turn; return fr; }
     if (fr.kind !== s.kind || fr.dir !== s.dir) { s.from = s.last; s.t = 0; s.kind = fr.kind; s.dir = fr.dir; }
     s.t += dt;
     const k = 1 - Math.exp(-dt * 12);                      // time-based easing: the same feel at 30, 60 or 120 fps
-    s.turn += (fr.turn - s.turn) * k; s.lean += (fr.lean - s.lean) * k;
+    const kt = 1 - Math.exp(-dt * TURN_RATE);             // the side-on turn eases slower than the feet: hips and shoulders swing round, never snap
+    s.turn += (fr.turn - s.turn) * kt; s.lean += (fr.lean - s.lean) * k;
+    s.head = (s.head || 0) + ((fr.headTurn || 0) - (s.head || 0)) * kt;
     let out = fr;
     if (s.from && s.t < BLEND) {
       const w = 1 - s.t / BLEND, e = w * w * (3 - 2 * w); // smoothstep from the old pose to the new one
       out = Object.assign(tween(fr, s.from, e), { kind: fr.kind, dir: fr.dir, frame: fr.frame });
     }
-    out.turn = s.turn; out.lean = s.lean;
+    out.turn = s.turn; out.lean = s.lean; out.headTurn = s.head;
     s.last = out;
     return out;
   }
 
 
-  window.Anim = { frame, FRAMES: N, GAIT, framesFor };
+  window.Anim = { frame, FRAMES: N, GAIT, framesFor, stanceFor, SIDE };
 })();

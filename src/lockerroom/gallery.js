@@ -13,7 +13,7 @@
 // Camera: critically damped spring (GAME-DESIGN, INTERFACE.md), turn starts at 60 % of the snap.
 // One canvas, its own rAF loop (started in open(), cancelled in close()), every listener removed on close. The per-frame code is
 // whole-number maths on typed arrays (V8's baseline tiers box every double); what is still allocated per frame is measured and
-// named in SELF-REVIEW. Panel numbers come only from ROSTER, bodyFor (the game's own skill-adjusted body: applySkills(bodyStats(P), getSkills(P.id))), getSkills, PLAYER_SKILLS and HANDEDNESS; missing = "—" + GAP.
+// named in SELF-REVIEW. Panel numbers come only from ROSTER, bodyFor (the game's own skill-adjusted body: applySkills(bodyStats(P), getSkills(P.id))), getSkills, PLAYER_SKILLS and HANDEDNESS, and the PROFILE block from PlayerProfiles (src/players/profiles.js); missing = "—" + GAP.
 // =====================================================================
 (function (root) {
   "use strict";
@@ -23,7 +23,7 @@
      GAME-DESIGN numbers. Every one is a proposal for the Camera Director (his order, step 2) to tune; Ryan approves.
      --------------------------------------------------------------------------------------------------------- */
   const GD = Object.freeze({
-    R_FRAC: 0.5,            // GAME-DESIGN: cylinder radius R as a fraction of the stage width (x = cx + R·sin φ)
+    R_FRAC: 0.85,           // GAME-DESIGN: cylinder radius R as a fraction of the stage width (x = cx + R·sin φ). 0.5 → 0.85 on Dec 9: the match-painter figures (arms, racket) are wider than the old capsules and overlapped like a wall
     C: 1.1,                 // GAME-DESIGN: perspective constant, depth scale = (cos φ + C) / (1 + C)
     CULL_DEG: 70,           // SOURCED: ORDERS 2.1 "cull to ±70°"
     FADE_FROM_DEG: 50,      // GAME-DESIGN: cards fade out between this angle and the cull angle, so none pops in or out
@@ -220,6 +220,48 @@
     return { tiles, skills, gaps };
   }
 
+  /* ---- PROFILE block (Body Scout, Ryan Dec 10: "fill in all the stats"): the real player card, from window.PlayerProfiles
+     (src/players/profiles.js, generated from datasets/players/<id>/profile.json; every value SOURCED, a null has its reason there).
+     prof = PlayerProfiles[P.id] or undefined; now = a Date (today: AGE is computed from the birth date at this date).
+     Same gap rule as statRows: a missing value is "—" and is listed in gaps. Returns { items: [{ key, label, t, gap }], aria, gaps }. */
+  function ageOn(born, now) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(born || "")); if (!m || !now || !isFinite(now.getTime())) return null;
+    const y = +m[1], mo = +m[2], d = +m[3], ny = now.getFullYear(), nm = now.getMonth() + 1, nd = now.getDate();
+    const a = ny - y - (nm < mo || (nm === mo && nd < d) ? 1 : 0);
+    return a >= 0 && a < 120 ? a : null;
+  }
+  const isInt = v => typeof v === "number" && isFinite(v) && Math.floor(v) === v;
+  function profileRows(P, prof, now) {
+    const p = prof && typeof prof === "object" ? prof : null, gaps = [];
+    if (!p) gaps.push("PlayerProfiles(" + P.id + ")");
+    const g = k => (p ? p[k] : null);
+    const age = p ? ageOn(p.born, now) : null;
+    const retired = g("status") === "retired";
+    const rank = retired ? "RETIRED" : isInt(g("rank")) ? "#" + g("rank") : null;
+    const hand = g("hand") === "right" ? "RH" : g("hand") === "left" ? "LH" : null;
+    const bh = g("backhand") === "two-handed" ? "2HBH" : g("backhand") === "one-handed" ? "1HBH" : null;
+    const won = g("won"), lost = g("lost");
+    const items = [
+      { key: "age",    label: "AGE",         t: age == null ? null : String(age) },
+      { key: "rank",   label: "RANK",        t: rank },
+      { key: "high",   label: "CAREER HIGH", t: isInt(g("careerHigh")) ? "#" + g("careerHigh") : null },
+      { key: "titles", label: "TITLES",      t: isInt(g("titles")) ? String(g("titles")) : null },
+      { key: "slams",  label: "SLAMS",       t: isInt(g("slams")) ? String(g("slams")) : null },
+      { key: "wl",     label: "W–L",         t: isInt(won) && isInt(lost) ? won + "–" + lost : null },
+      { key: "plays",  label: "PLAYS",       t: hand && bh ? hand + " · " + bh : null },
+      { key: "pro",    label: "TURNED PRO",  t: isInt(g("turnedPro")) ? String(g("turnedPro")) : null },
+    ];
+    for (const r of items) { r.gap = r.t == null; if (r.gap) { if (p) gaps.push("profile " + r.key + "(" + P.id + ")"); r.t = DASH; } }
+    const by = Object.fromEntries(items.map(r => [r.key, r]));
+    const list = p && Array.isArray(p.slamList) ? p.slamList : [];
+    const slams = by.slams.gap ? "Grand Slam titles unknown" : by.slams.t + " Grand Slam title" + (by.slams.t === "1" ? "" : "s") + (list.length ? " (" + list.join(", ") + ")" : "");
+    const aria = !p ? "No profile yet." :
+      "Age " + by.age.t + ", " + (retired ? "retired" : by.rank.gap ? "ranking unknown" : "ranked " + by.rank.t.slice(1) + (p.rankAsOf ? " as of " + p.rankAsOf : "")) +
+      ", career high " + (by.high.gap ? "unknown" : by.high.t.slice(1)) + ", " + by.titles.t + " titles, " + slams + ", win–loss " + by.wl.t +
+      ", turned pro " + by.pro.t + ".";
+    return { items, aria, gaps };
+  }
+
   /* ---- colours of a pro's kit for the court ---- */
   function shade(hex, amt) {
     const c = hexToRgb(hex); if (!c) return hex;
@@ -254,7 +296,7 @@
   }
 
   const logic = Object.freeze({ GD, OPEN_DECISIONS, cardDelta, cardPhi, depthScale, cardX, fadeFor, dimFor, nearest, selectedIndex, springStepQ, releaseVelocity, snapTarget, snapDuration,
-    tables, makeBufsQ, layoutQ, yawQ, CIRC, CULL_U, hexToRgb, accentStyle, handLabel, titleName, statRows, shade, outfitFor, mod, clamp, DASH, SPR_W, SPR_H, POSE_DEFAULT, POSE_BY_PRO, poseFor, SEAMS });
+    tables, makeBufsQ, layoutQ, yawQ, CIRC, CULL_U, hexToRgb, accentStyle, handLabel, titleName, statRows, profileRows, ageOn, shade, outfitFor, mod, clamp, DASH, SPR_W, SPR_H, POSE_DEFAULT, POSE_BY_PRO, poseFor, SEAMS });
 
   if (typeof document === "undefined") {                     // node: logic only
     if (typeof module !== "undefined" && module.exports) module.exports = { GalleryLogic: logic };
@@ -292,6 +334,10 @@
   .gx-skill .bar i { position: absolute; inset: 0 auto 0 0; background: var(--gx-fill, ${MUTED}); border-radius: 2px; }
   .gx-skill .n { font: 600 13px var(--f-num, monospace); text-align: right; color: ${INK}; }
   .gx-skill .n.gap { color: var(--muted, ${MUTED}); }
+  .gx-prof { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; border-top: 1px solid var(--line, #2a3b5e); padding-top: 6px; }   /* PROFILE: the real player card (src/players/profiles.js) */
+  .gx-prof .gx-tile { padding: 3px 5px; }
+  .gx-prof .gx-tile b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  .gx-prof .gx-tile span { font-size: 10px; line-height: 1.15; }
   .gx-r { opacity: 0; transform: translateY(5px); }
   .gx-r.on { opacity: 1; transform: none; transition: opacity .14s, transform .14s; }
   .gx-exit { grid-column: 2; grid-row: 1; align-self: start; min-width: 44px; padding: 0 10px; font-size: 14px; }
@@ -315,6 +361,7 @@
     .gx-stage { grid-column: 1; grid-row: 2; }
   }
   @media (max-height: 520px) { .gx-skills { grid-template-columns: 1fr 1fr; } .gx-head { padding-top: 4px; padding-bottom: 2px; } .gx-panel { padding: 6px 10px; gap: 6px; } .gx-skill { grid-template-columns: 58px 1fr 22px; gap: 6px; } }
+  @media (max-width: 699px) { .gx-panel { max-height: 48vh; max-height: 48dvh; } }   /* portrait: the panel scrolls instead of squeezing the figure */
   @media (prefers-reduced-motion: reduce) { .gx-r.on, .gx-nopose { transition: none; } }`;
 
   /* ---- scene state ----
@@ -374,7 +421,19 @@
   }
   const SIDE = ["left", "right"].map(n => ({ sh: n + "Shoulder", el: n + "Elbow", wr: n + "Wrist", ix: n + "Index", hip: n + "Hip", kn: n + "Knee", an: n + "Ankle", toe: n + "Toe" }));   // joint names built once, not per call
   function pfPart(out, A, B, f) { out[0] = A[0] + (B[0] - A[0]) * f; out[1] = A[1] + (B[1] - A[1]) * f; out[2] = A[2] + (B[2] - A[2]) * f; }
+  /* THE MATCH PAINTER (Ryan, Dec 9: the capsule figures "look like a worm without human features"). With window.ProPaint (index.html)
+     every pro is the match's own drawPlayer at his real height in his kit for the court: face, hair, collar, hands, shoes. Both views
+     are painted once per dress (S.fig[i]); the back-to-front turn is a flip: the back view narrows to its edge, then the front view
+     opens out (|cos| of the turn), on the same 0.9 s timeline. */
+  function paintFigureFP(i) {
+    const g = S.sg[i], f = S.fig[i], u = S.u[i], front = u >= 512, k = Math.abs(Math.cos(Math.PI * u / 1024));
+    const W = g.canvas.width, H = g.canvas.height, w = Math.max(Math.round(W * 0.14), Math.round(W * k));   // never thinner than his side view
+    S.pu[i] = u; dbg.figurePaints++;
+    g.clearRect(0, 0, W, H); g.imageSmoothingEnabled = false;
+    g.drawImage(front ? f.front : f.back, Math.round((W - w) / 2), 0, w, H);
+  }
   function paintFigure(i) {
+    if (S.fp) return paintFigureFP(i);
     const P = S.roster[i], o = S.outfits[i], g = S.sg[i], rad = S.skel[i].radiiM, shoulderM = S.skel[i].L.shoulder, uq = S.u[i];
     const tms = i === K[K_SEL] ? K[K_LAST] - K[K_SEL0] : 0;
     const J = S.pose.pose(S.poseId[i], tms >= 0 && tms < TQ.length - 1 ? TQ[tms] : tms * 0.001, P.id, UQ[uq]);                     // already-turned joints; read now, before the next call for this id
@@ -413,7 +472,8 @@
     const n = S.roster.length;
     for (let i = 0; i < n; i++) {
       const P = S.roster[i]; S.outfits[i] = outfitFor(P, S.surface); S.heads[i] = seam("HeadPaint").prepare(P, S.outfits[i]);
-      const c = S.spr[i] || (S.spr[i] = mk("canvas")); c.width = SPR_W; c.height = SPR_H; S.sg[i] = c.getContext("2d");
+      if (S.fp) S.fig[i] = { back: S.fp.figure(P, S.surface, "back", SPR_W, SPR_H, FIG_M), front: S.fp.figure(P, S.surface, "front", SPR_W, SPR_H, FIG_M) };
+      const c = S.spr[i] || (S.spr[i] = mk("canvas")); c.width = S.fp ? S.fig[i].back.width : SPR_W; c.height = S.fp ? S.fig[i].back.height : SPR_H; S.sg[i] = c.getContext("2d");
       if (S.has[i] === 1) paintFigure(i); else paintCard(i);
     }
     K[K_DIRTY] = 1;
@@ -448,7 +508,7 @@
   }
 
   /* ---- selection: banner, panel text and the turn/reveal timeline restart; the old content hides first ---- */
-  function hideRows() { for (let i = 0; i < S.rows.length; i++) S.rows[i].classList.remove("on"); S.shown = 0; }
+  function hideRows() { for (let i = 0; i < S.rows.length; i++) S.rows[i].classList.remove("on"); S.shown = 0; if (S.el && S.el.prof) S.el.prof.classList.remove("on"); }
   function resetTimeline() { K[K_TURN_ON] = 0; K[K_REVEAL_ON] = 0; K[K_REVEAL] = 0; K[K_NOPOSE_ON] = 0; if (S.el) S.el.nopose.classList.remove("on"); }
   /* Does this pro have a bone table? Asked of GalleryPose itself, once per pro at open, with the contract's first call (t01 = 0): a pro whose
      call throws NO_BONE_TABLE has no table; any other error is a bug and goes up. No list of names lives in this file, so a pro stops being a
@@ -470,9 +530,12 @@
     for (let i = 0; i < rows.skills.length; i++) {
       const k = rows.skills[i], e = el.skills[i]; e.lbl.textContent = k.name; e.num.textContent = k.t; e.num.className = "n" + (k.gap ? " gap" : ""); e.bar.style.width = (k.frac * 100) + "%";
     }
-    if (rows.gaps.length && S.gapsSeen.indexOf(P.id) < 0) { S.gapsSeen.push(P.id); if (root.console) console.warn("[Gallery] GAP (shown as —): " + rows.gaps.join(", ")); }
+    const pr = profileRows(P, S.src.PlayerProfiles ? S.src.PlayerProfiles[P.id] : null, new Date());
+    for (let i = 0; i < pr.items.length; i++) { const t = pr.items[i], e = el.ptiles[i]; e.val.textContent = t.t; e.val.className = t.gap ? "gap" : ""; e.lab.textContent = t.label; }
+    const gaps = rows.gaps.concat(pr.gaps);
+    if (gaps.length && S.gapsSeen.indexOf(P.id) < 0) { S.gapsSeen.push(P.id); if (root.console) console.warn("[Gallery] GAP (shown as —): " + gaps.join(", ")); }
     paintPortrait();
-    el.live.textContent = titleName(P) + ", " + (idx + 1) + " of " + S.roster.length + ", " + hand.toLowerCase() + (nopose ? ", no pose data yet" : "") + (S.seats === 2 ? ", player " + (S.seat + 1) + " picks" : "") + ". Enter to pick.";
+    el.live.textContent = titleName(P) + ", " + (idx + 1) + " of " + S.roster.length + ", " + hand.toLowerCase() + (nopose ? ", no pose data yet" : "") + ". " + pr.aria.replace(/\.$/, "") + (S.seats === 2 ? ", player " + (S.seat + 1) + " picks" : "") + ". Enter to pick.";
     K[K_DIRTY] = 1;
   }
   /* velocity (cards/s) is the spring's starting speed: NaN keeps the current one (a retarget mid-snap carries it over, so there is no jump);
@@ -621,6 +684,7 @@
     if (K[K_RESIZE] === 1) resize();
     const now = ts | 0, busy = advance(now), want = K[K_WANT], n = K[K_N], has = S.has, U = S.u;
     while (S.shown < want) S.rows[S.shown++].classList.add("on");     // at most 14 rows per selection
+    if (S.shown === S.rows.length && S.shown > 0 && !S.el.prof.classList.contains("on")) S.el.prof.classList.add("on");   // the PROFILE block follows the last stat row
     if (K[K_NOPOSE_ON] === 0 && K[K_REVEAL_ON] === 1 && K[K_POSED] === 0) { K[K_NOPOSE_ON] = 1; S.el.nopose.classList.add("on"); }
     for (let i = 0; i < n; i++) if (has[i] === 1 && U[i] !== S.pu[i]) { paintFigure(i); K[K_DIRTY] = 1; }
     if (busy === 1 || K[K_DIRTY] === 1) { project(); K[K_DIRTY] = busy; paint(); }
@@ -666,7 +730,9 @@
       const r = mk("div", "gx-skill gx-r"), lbl = mk("span", "lbl"), bar = mk("span", "bar"), fill = mk("i"), nn = mk("span", "n"); bar.append(fill); r.append(lbl, bar, nn); skills.append(r);
       el.skills.push({ lbl, bar: fill, num: nn }); S.rows.push(r);
     }
-    top.append(el.portrait, tiles); panel.append(top, skills);
+    const prof = el.prof = mk("div", "gx-prof gx-r"); prof.setAttribute("aria-label", "Profile"); el.ptiles = [];
+    for (let i = 0; i < 8; i++) { const t = mk("div", "gx-tile"), v = mk("b"), l = mk("span"); t.append(v, l); prof.append(t); el.ptiles.push({ val: v, lab: l }); }
+    top.append(el.portrait, tiles); panel.append(top, skills, prof);
     const foot = mk("div", "gx-foot");
     el.btnBack = mk("button", "gx-btn"); el.btnBack.type = "button"; el.btnBack.textContent = "BACK"; el.btnBack.setAttribute("aria-label", "Back to the court choice");
     el.btnPrev = mk("button", "gx-btn"); el.btnPrev.type = "button"; el.btnPrev.textContent = "◀"; el.btnPrev.setAttribute("aria-label", "Previous pro");
@@ -694,13 +760,15 @@
     for (let i = 0; i < n; i++) if (!gd.get(roster[i].id, venue.surface)) throw new Error("GALLERY: GalleryData has no entry for player " + roster[i].id + " (no default accent)");
     if (n > 64) throw new Error("GALLERY: more than 64 pros is not supported by the pooled arrays");
     Object.assign(S, { open: true, opts, roster, venue: venue.id, surface: venue.surface, poseId: roster.map(P => poseFor(P.id)), seats: opts.seats, seat: 0, picks: {}, done: false, ls: [], spr: new Array(n),
-      src: { bodyFor: root.bodyFor, getSkills: root.getSkills, SKILLS: root.SKILLS, HANDEDNESS: root.HANDEDNESS, PLAYER_SKILLS: root.PLAYER_SKILLS },
+      src: { bodyFor: root.bodyFor, getSkills: root.getSkills, SKILLS: root.SKILLS, HANDEDNESS: root.HANDEDNESS, PLAYER_SKILLS: root.PLAYER_SKILLS, PlayerProfiles: root.PlayerProfiles },
       pose: seam("GalleryPose"), bufs: makeBufsQ(n), has: new Uint8Array(n), u: new Int16Array(n), pu: new Int16Array(n).fill(-1), skel: new Array(n), outfits: new Array(n), heads: new Array(n), sg: new Array(n), gapsSeen: [], rows: null, shown: 0,
+      fp: root.ProPaint && typeof root.ProPaint.figure === "function" ? root.ProPaint : null, fig: new Array(n),
       dragId: -1, wheelAcc: 0, wheelAt: -1e9, wheelLast: -1e9, bg: null, spot: null, prevFocus: document.activeElement });
     tables(n);
     K.fill(0); K[K_LAST] = -1; K[K_POS] = K[K_TO] = start << 10; K[K_TURNAT] = K[K_SEL0] = performance.now() | 0; K[K_P1] = -1; K[K_TARGET] = start; K[K_SEL] = -1; K[K_N] = n; K[K_RESIZE] = 1; K[K_DIRTY] = 1; K[K_REDUCED] = reduced() ? 1 : 0;
     try {
       for (let i = 0; i < n; i++) {                              // who has a bone table is asked of GalleryPose, not listed here
+        if (S.fp) { S.has[i] = 1; continue; }                    // the match painter needs no bone table: every pro is a figure
         S.has[i] = hasTable(roster[i].id);
         if (S.has[i] === 1) {
           const sk = S.pose.skeletonOf(roster[i].id);           // main's table, or the gallery-only registered one (src/body/gallery-skeletons.js)
