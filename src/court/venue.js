@@ -13,6 +13,11 @@
 (function (root) {
   const rngOf = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
+  /* CALM (Ryan, Dec 12: "Dont accentuate the background too much"): everything behind play is mixed toward its own backdrop, so the
+     players, the ball and the lines are the brightest things on screen. 0 = full colour, 1 = gone into the backdrop. GAME-DESIGN. */
+  const CALM = { crowd: 0.5, ink: 0.55, rail: 0.5 };
+  const mix = (a, c, k) => { const m = parseInt(a.slice(1), 16), n = parseInt(c.slice(1), 16), f = s => Math.round((m >> s & 255) * (1 - k) + (n >> s & 255) * k); return "#" + [16, 8, 0].map(s => f(s).toString(16).padStart(2, "0")).join(""); };
+
   /* ---------- the crowd: one entry per seat, the same people every time ---------- */
   const HAIR = ["#1b1b1f", "#2a1c14", "#5a4232", "#3a2a20", "#8a8a8a", "#c9b48a", "#b08a52", "#7a3a20"], HATS = ["#f2efe8", "#e7d9b0", "#23355f", "#b04a4a"];
   const crowds = {};
@@ -26,30 +31,29 @@
         const ang = (j + (k % 2) * 0.5) / n * Math.PI * 2, seg = Math.floor(ang / (Math.PI * 2) * S.segs) % S.segs;
         if (seg % S.aisleEvery === 0 || r() < 0.05) continue;               // the aisles, and a few empty seats
         const y = c * Math.sin(ang); if (y < -14) { r(); continue; }          // the near end is behind the camera
-        const dim = -E.sc.shade * k / S.tiers, shirt = pick(E.sc.crowd), skin = pick(E.sc.skin), hat = r() < (E.sc.lights ? 0.08 : 0.28) ? pick(HATS) : null;
-        out.push({ x: a * Math.cos(ang), y, z: S.wallH + k * S.rise, k, shirt: E.shade(shirt, dim), dark: E.shade(shirt, dim - 0.25), skin: E.shade(skin, dim), top: E.shade(hat || pick(HAIR), dim), hat: !!hat,
+        const dim = -E.sc.shade * k / S.tiers, back = c => mix(c, E.sc.stands, CALM.crowd), shirt = back(pick(E.sc.crowd)), skin = back(pick(E.sc.skin)), hat = r() < (E.sc.lights ? 0.08 : 0.28) ? pick(HATS) : null;
+        out.push({ x: a * Math.cos(ang), y, z: S.wallH + k * S.rise, k, shirt: E.shade(shirt, dim), dark: E.shade(shirt, dim - 0.25), skin: E.shade(skin, dim), top: E.shade(back(hat || pick(HAIR)), dim), hat: !!hat,
                    long: r() < 0.3, ph: r(), mood: r(), tall: 0.94 + r() * 0.14, fan: r() < 0.5 ? 0 : 1 });
       }
     }
     out.sort((p, q) => q.y - p.y || q.k - p.k);                              // far to near, upper rows first
     return (crowds[E.surface] = out);
   }
-  const excited = E => (react.kind && E.now - react.at < (react.kind === "roar" ? 3.4 : 2.2) && E.now >= react.at ? react.kind : null);
-  const beat = E => (E.still ? 0 : excited(E) ? "x" + Math.floor(E.now * 7) : "q" + Math.floor(E.now * 1.2) + ":" + look(E));
+  const excited = E => (react.kind && E.now - react.at < (react.kind === "roar" ? 2.4 : 1.8) && E.now >= react.at ? react.kind : null);
+  const beat = E => (E.still ? 0 : excited(E) ? "x" + Math.floor(E.now * 5) : "q" + look(E));
   const look = E => (E.ballX == null ? 0 : E.ballX < -1.6 ? -1 : E.ballX > 1.6 ? 1 : 0);
   function people(E) {
-    const { b, proj, W, H, min } = E, ex = E.still ? null : excited(E), step = Math.floor(E.now * 7), idle = Math.floor(E.now * 1.2), lk = E.still ? 0 : look(E);
+    const { b, proj, W, H, min } = E, ex = E.still ? null : excited(E), step = Math.floor(E.now * 5), lk = E.still ? 0 : look(E);
     const R = (x, y, w, h, c) => { b.fillStyle = c; b.fillRect(Math.round(x), Math.round(y), Math.max(min, Math.round(w)), Math.max(min, Math.round(h))); };
     for (const p of crowdOf(E)) {
       const d = p.y + E.camBack; if (d < 2) continue;
       const g = proj(p.x, p.y, p.z), s = g.s * p.tall; if (g.x < -s || g.x > W + s || g.y < 0 || g.y > H + s) continue;
-      const up = ex === "roar" ? p.mood < 0.72 : ex === "clap" ? p.mood < 0.12 : false;        // on their feet
-      const hop = ex === "roar" && up && ((step + (p.ph * 7 | 0)) % 3 === 0) ? 0.1 : 0, sway = !ex && !E.still && (idle + (p.ph * 9 | 0)) % 9 === 0 ? 0.06 : 0;
-      const base = g.y - (up ? 0.42 + hop : 0) * s, x = g.x + sway * s, w = 0.46 * s, body = 0.5 * s, hd = 0.25 * s;
+      const up = ex === "roar" ? p.mood < 0.35 : false;        // on their feet
+      const base = g.y - (up ? 0.42 : 0) * s, x = g.x, w = 0.46 * s, body = 0.5 * s, hd = 0.25 * s;
       if (up) R(x - w * 0.36, base, w * 0.72, 0.44 * s, p.dark);
       R(x - w / 2, base - body, w, body, p.shirt);
       if (s > 9 * min) R(x + w * 0.18, base - body, w * 0.32, body, p.dark);
-      const hx = x - hd / 2 + (sway || ex ? 0 : lk * 0.035 * s);                                 // between swings every head follows the ball
+      const hx = x - hd / 2 + (ex ? 0 : lk * 0.035 * s);                                 // between swings every head follows the ball
       R(hx, base - body - hd, hd, hd, p.skin);
       R(hx - (p.hat ? 0.03 * s : 0), base - body - hd - 0.05 * s, hd + (p.hat ? 0.06 * s : 0), 0.12 * s, p.top);
       if (p.long && s > 7 * min) R(hx - 0.04 * s, base - body - hd, 0.07 * s, hd * 1.2, p.top);
@@ -88,7 +92,7 @@
     hard: { a: "#16306e", b: "#1b3f94", ink: "#eef4ff", rail: "#5b78b8" },
   };
   function walls(E) {
-    const { b, proj, stadium: S, camBack } = E, C = BOARD[E.surface] || BOARD.hard, a0 = S.a0 - 0.06, b0 = S.b0 - 0.06;
+    const { b, proj, stadium: S, camBack } = E, C0 = BOARD[E.surface] || BOARD.hard, C = { a: C0.a, b: mix(C0.b, C0.a, 0.7), ink: mix(C0.ink, C0.a, CALM.ink), rail: mix(C0.rail, C0.a, CALM.rail) }, a0 = S.a0 - 0.06, b0 = S.b0 - 0.06;
     const pt = (ang, z, g = 0) => proj((a0 - g) * Math.cos(ang), (b0 - g) * Math.sin(ang), z), seen = ang => b0 * Math.sin(ang) + camBack > 1.6;
     const along = (ang, m) => { for (let k = 0, n = Math.max(1, Math.ceil(Math.abs(m) / 0.5)); k < n; k++) ang -= m / n / Math.hypot(a0 * Math.sin(ang), b0 * Math.cos(ang)); return ang; };   // m metres to the right along the wall
     const quad = (p, c) => { b.fillStyle = c; b.beginPath(); p.forEach((v, k) => (k ? b.lineTo(v.x, v.y) : b.moveTo(v.x, v.y))); b.closePath(); b.fill(); };
@@ -136,17 +140,17 @@
     if (!E.sc.lights) {                                      // a sunny day: the umbrella someone holds over him is on a stand here
       const { b, proj } = E, p = proj(x + 0.35, y, 0), t = proj(x + 0.35, y, 2.45); b.fillStyle = "#d8dce4"; b.fillRect(p.x - 0.025 * p.s, t.y, Math.max(E.min, 0.05 * p.s), p.y - t.y);
     }
-    box(E, x - 0.25, x + 0.25, y - 0.75, y + 0.75, 0.42, 0.5, "#e9ecf2"); box(E, x + 0.2, x + 0.28, y - 0.75, y + 0.75, 0.5, 0.98, "#e9ecf2");
+    box(E, x - 0.25, x + 0.25, y - 0.75, y + 0.75, 0.42, 0.5, "#b9bec8"); box(E, x + 0.2, x + 0.28, y - 0.75, y + 0.75, 0.5, 0.98, "#b9bec8");
     box(E, x - 0.2, x + 0.2, y + 0.1, y + 0.68, 0.5, 0.56, who.towel); box(E, x - 0.25, x - 0.2, y + 0.1, y + 0.68, 0.2, 0.56, who.towel);   // his towel over the edge
     box(E, x - 0.22, x + 0.18, y - 0.7, y - 0.02, 0.5, 0.82, who.bag); box(E, x - 0.225, x + 0.185, y - 0.705, y - 0.015, 0.62, 0.68, who.trim);                                    // the racket bag
     for (const [k, c] of [[0, "#58b6e8"], [1, "#f0a43c"]]) box(E, x - 0.5 + k * 0.12, x - 0.43 + k * 0.12, y + 0.4, y + 0.47, 0, 0.26, c);     // two bottles, lined up
     if (!E.sc.lights) { const { b, proj } = E, c = proj(x + 0.35, y, 2.2), r = 1.15 * c.s, tp = proj(x + 0.35, y, 2.75);
-      const n = 6; for (let k = 0; k < n; k++) { b.fillStyle = k % 2 ? "#f3efe2" : E.board.rail; b.beginPath(); b.moveTo(c.x, tp.y); b.lineTo(c.x - r + 2 * r * k / n, c.y); b.lineTo(c.x - r + 2 * r * (k + 1) / n, c.y); b.closePath(); b.fill(); } }
+      const n = 6; for (let k = 0; k < n; k++) { b.fillStyle = k % 2 ? "#c9c7bc" : E.board.rail; b.beginPath(); b.moveTo(c.x, tp.y); b.lineTo(c.x - r + 2 * r * k / n, c.y); b.lineTo(c.x - r + 2 * r * (k + 1) / n, c.y); b.closePath(); b.fill(); } }
   }
-  function cooler(E, x, y) { ground(E, x, y, 0.5, 0.4); box(E, x - 0.3, x + 0.3, y - 0.22, y + 0.22, 0, 0.42, "#d94f3d"); box(E, x - 0.31, x + 0.31, y - 0.23, y + 0.23, 0.42, 0.5, "#f4f4f0"); }
+  function cooler(E, x, y) { ground(E, x, y, 0.5, 0.4); box(E, x - 0.3, x + 0.3, y - 0.22, y + 0.22, 0, 0.42, "#8f4a42"); box(E, x - 0.31, x + 0.31, y - 0.23, y + 0.23, 0.42, 0.5, "#b9bab6"); }
   function flowers(E, x, y) {
-    box(E, x - 0.7, x + 0.7, y - 0.18, y + 0.18, 0, 0.3, "#e8e4d6"); const r = rngOf(17 + Math.round(Math.abs(x * 31 + y * 7)));
-    for (let k = 0; k < 22; k++) { const p = E.proj(x - 0.68 + r() * 1.36, y - 0.1, 0.3 + r() * 0.3), w = Math.max(E.min, 0.1 * p.s); E.b.fillStyle = k % 3 ? "#3f7a3a" : ["#f4f4f0", "#e86a8a", "#f0c94a"][k % 9 / 3 | 0]; E.b.fillRect(p.x, p.y, w, w); }
+    box(E, x - 0.7, x + 0.7, y - 0.18, y + 0.18, 0, 0.3, "#a9a698"); const r = rngOf(17 + Math.round(Math.abs(x * 31 + y * 7)));
+    for (let k = 0; k < 22; k++) { const p = E.proj(x - 0.68 + r() * 1.36, y - 0.1, 0.3 + r() * 0.3), w = Math.max(E.min, 0.1 * p.s); E.b.fillStyle = k % 3 ? "#3f7a3a" : ["#bdbdb6", "#a8697a", "#b39a55"][k % 9 / 3 | 0]; E.b.fillRect(p.x, p.y, w, w); }
   }
   function cameraman(E, x, y, k, dir) {
     const { b, proj, min } = E; ground(E, x, y, 0.6, 0.5);
