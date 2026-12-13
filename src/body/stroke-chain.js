@@ -431,9 +431,28 @@
       pR: v(-0.3, 0, -0.95), pF: v(-0.7, -0.6, -0.4) })];
   });
 
+  /* LASSO FOREHAND (Ryan, Dec 12: Nadal v Shelton film, youtube RZqWsxd9WlY, 60 fps, watched frame by frame; datasets/players/
+     {nadal,shelton}/style.json). Same turn, drop and contact as FH; after contact the racket does NOT wrap round the far shoulder:
+     it goes straight up, the hand finishes above the head on its OWN side and the racket lies over the head pointing the other way,
+     then comes back down outside. MEASURED (+-0.02 s): racket above the head +0.04 s, hand over the head +0.10 s, held to ~+0.25 s
+     (Nadal 90.79-91.03 and 651.8-652.3), ready again ~+0.6 s; the FRONT foot leaves the ground round contact, weight on the back leg
+     (Nadal 90.70-90.85, Shelton 375.54-375.78). Angles and metres: ESTIMATED by eye from those frames. */
+  const FH_LASSO = FH.filter(([t]) => t <= 0).map(([t, k]) => t < -0.01 ? [t, k] : [t, Object.assign({}, k, { sx: 0.0, sy: 0.04, fL: Object.assign({}, k.fL, { lift: 0.05, heel: 1 }) })]).concat([
+    [0.045, K({ pY: -22, tY: -30, lean: 8, tilt: 1, drop: 0.045, sx: 0.03, sy: 0.03, fL: { x: -0.30, y: 0.08, yaw: 0, heel: 1, lift: 0.10 }, fR: { x: 0.33, y: -0.05, yaw: 12, heel: 0.5 },
+               hand: { x: 0.52, y: 0.66, z: 0.30 }, zf: 1, u: v(0.45, 0.30, 0.84), n: v(-0.75, 0.6, 0.2), free: { x: -0.15, y: 0.30, z: 1.24 }, pR: v(0.95, 0.1, -0.2), pF: v(-0.8, -0.3, 0.3), thr: 0 })],
+    [0.10, K({ pY: -28, tY: -45, lean: 3, tilt: 2, drop: 0.04, sx: 0.05, sy: 0.02, fL: { x: -0.30, y: 0.08, yaw: -4, heel: 0.8, lift: 0.08 }, fR: { x: 0.32, y: -0.04, yaw: 0, heel: 0.6 },
+               hand: { x: 0.44, y: 0.44, z: 1.86 }, zf: 0.2, u: v(-0.35, 0.15, 0.92), n: v(-0.3, 0.9, -0.2), free: { x: -0.30, y: 0.25, z: 1.28 }, pR: v(0.95, 0.15, -0.1), pF: v(-0.8, -0.3, 0.3), thr: 0 })],
+    [0.19, K({ pY: -26, tY: -40, lean: 1, tilt: 4, drop: 0.045, sx: 0.04, sy: 0.02, fL: { x: -0.30, y: 0.06, yaw: -8, heel: 0.3, lift: 0.02 }, fR: { x: 0.31, y: -0.03, yaw: -8, heel: 0.6 },
+               hand: { x: 0.26, y: 0.20, z: 2.00 }, u: v(-0.93, -0.30, 0.12), n: v(0.2, 0.5, 0.85), free: { x: -0.32, y: 0.24, z: 1.22 }, pR: v(0.95, 0.1, 0), pF: v(-0.8, -0.3, 0.2), thr: 0 })],
+    [0.29, K({ pY: -22, tY: -34, lean: 4, tilt: 2, drop: 0.05, sx: 0.02, sy: 0.02, fL: { x: -0.29, y: 0.05, yaw: -8 }, fR: { x: 0.30, y: -0.02, yaw: -8, heel: 0.4 },
+               hand: { x: 0.30, y: 0.14, z: 1.97 }, u: v(-0.80, -0.50, 0.12), n: v(0.4, 0.2, 0.89), free: { x: -0.30, y: 0.26, z: 1.22 }, pR: v(0.95, 0, 0), pF: v(-0.8, -0.3, 0), thr: 0 })],
+    [0.48, K({ pY: -10, tY: -14, lean: 9, drop: 0.05, sx: 0.01, hand: { x: 0.48, y: 0.30, z: 1.42 }, u: v(0.05, -0.15, 0.99), n: v(0.9, 0.2, 0), free: { x: -0.18, y: 0.34, z: 1.18 }, pR: v(0.85, -0.2, -0.45), thr: 0 })],
+    [0.85, K({})],
+  ]);
+
   /* ---------- the kinds ---------- */
   const KINDS = {
-    fh: FH, bh2: BH2, bh1: BH1, smash: SMASH, smashJump: SMASH_JUMP,
+    fh: FH, fhLasso: FH_LASSO, bh2: BH2, bh1: BH1, smash: SMASH, smashJump: SMASH_JUMP,
     fhLob: lobOf(FH, 1), bhLob: lobOf(BH2, -1),
     fhPower: FH_POWER, bhPower: BH_POWER, bhPower1: BH1_POWER, fhStretch: FH_STRETCH, bhStretch: BH_STRETCH,
   };
@@ -756,7 +775,7 @@
        turn into its own power or stretch variant ON THE SAME SIDE until 0.20 s before contact, cross-fading over 0.25 s (the same as
        any change of mind; it is ~90 % done at contact). strokeFK honours a style only from the lock on, so a power or stretch kind
        never changes side (fadeFor 0.35 covers it anyway if a style ever arrives earlier). */
-  const sideOf = k => /^(bh|slice$)/.test(k) ? -1 : 1, isStyle = k => /Power|Stretch/.test(k);
+  const sideOf = k => /^(bh|slice$)/.test(k) ? -1 : 1, isStyle = k => /Power|Stretch|Lasso/.test(k);
   const fadeFor = (a, b) => (isStyle(a) || isStyle(b)) && sideOf(a) !== sideOf(b) ? 0.35 : 0.25;
   const STYLE_SWITCH = Object.freeze({ until: -0.20, fade: 0.25 });
   const styleSwitchOk = (from, to, tau) => tau < STYLE_SWITCH.until && isStyle(to) && sideOf(from) === sideOf(to);
