@@ -11,6 +11,15 @@
       "surface": "hard (indoor)",
       "camera": "broadcast (high, wide) plus close-ups between points",
       "watchedOn": "2026-11-09"
+    },
+    {
+      "id": "v4",
+      "url": "https://www.youtube.com/watch?v=RZqWsxd9WlY",
+      "title": "Rafael Nadal vs Ben Shelton | Intense Battle of the Lefties [Full Version]",
+      "event": "practice set (the scoreboard runs to at least Shelton 5, Nadal 5); date and place not stated on screen",
+      "surface": "hard (outdoor, blue)",
+      "camera": "court-level, behind the near player, real time at 60 fps; some zooms across the net",
+      "watchedOn": "2026-12-12"
     }
   ],
   "appearance": {
@@ -45,9 +54,18 @@
     "seen": [
       "v2 75.3-76.1",
       "v2 166.0-166.4",
-      "v2 10.0-10.6 (broadcast, small)"
+      "v2 10.0-10.6 (broadcast, small)",
+      "v4 375.2-376.1",
+      "v4 20.2-21.2",
+      "v4 729.5-729.9",
+      "v4 1166.6-1167.9"
     ],
-    "confidence": "clear"
+    "confidence": "clear",
+    "finishes": {
+      "lasso": "hand above the head on his own left side, racket over the head pointing right, then back down outside; right foot off the ground round contact (v4 375.42-376.1, 20.6-21.2, 1167.7-1167.9)",
+      "wrap": "over the right shoulder (v4 729.6-729.9, v2 75.3-76.1)"
+    },
+    "wrist": "racket above the head ~0.05 s after contact (v4 375.60-375.66)"
   },
   "backhand": {
     "hands": "two",
@@ -57,9 +75,11 @@
     "finish": "high, both hands up by the left shoulder",
     "seen": [
       "v2 39.4-40.2",
-      "v2 78.5-78.75"
+      "v2 78.5-78.75",
+      "v4 299.07-299.43"
     ],
-    "confidence": "partial"
+    "confidence": "partial",
+    "wide": "long lunge to his right with the right leg out straight, both feet wide, contact at ~299.10 (v4)"
   },
   "running": {
     "ready": "very wide receiving stance, knees bent",
@@ -78,22 +98,74 @@
   ],
   "gameHints": {
     "player-artist": "All dark navy kit, white headband, white wristband, white shoes and socks; left-handed, racket in the left hand; colourful racket frame.",
-    "racket-coach": "Left-handed: mirror everything. Forehand: compact low takeback, fast swing, finish over the right shoulder. Backhand (two hands): low takeback, high finish by the left shoulder.",
+    "racket-coach": "Left-handed: mirror everything. Forehand: compact low takeback, fast swing, finish over the right shoulder. Backhand (two hands): low takeback, high finish by the left shoulder. Forehand finish: lasso on 3 of 4 clear forehands in v4 (stroke-chain fhLasso). Serve: SERVE_WRIST keys in index.html.",
     "animator": "Very wide, low receiving stance and a deep split step; long driving first strides; holds the racket in front with both hands between shots.",
-    "body-animator": "Serve: very deep knee bend at the trophy, jumps into the court; recovery split step right after the serve."
+    "body-animator": "Serve: very deep knee bend at the trophy, jumps into the court; recovery split step right after the serve. After the serve the back (left) leg kicks up to hip height (SERVE_KICK)."
   },
   "notSeen": [
     "slice",
-    "a close-up of the forehand from the side"
+    "a close-up of the forehand from the side",
+    "a slide we can be sure of (v4: he plants and lunges)"
   ],
   "serve": {
     "toss": "right arm straight up, high",
-    "trophy": "very deep knee bend, racket dropped behind the back",
+    "trophy": "feet together (the back foot comes up to the front foot), very deep knee bend 0.3-0.4 s before contact, body leaning back",
     "contact": "jumps up and into the court at full stretch",
     "seen": [
-      "v2 73.2-73.6"
+      "v2 73.2-73.6",
+      "v4 9.85-11.61",
+      "v4 26.8-28.1",
+      "v4 33.4-34.7",
+      "v4 411.3-412.2"
     ],
     "speed": "212 km/h on the board at v2 78.5",
-    "confidence": "partial"
-  }
+    "confidence": "clear",
+    "wrist": "read +-0.017 s: -0.06 s racket head straight down behind the back; -0.035 s coming up edge-on; 0 racket up, strings turning to the net; +0.017 s tipped ~25 deg to the hitting side, strings full to the net (forearm pronated); +0.034 s ~60-70 deg over; +0.05 s past level, hand still at head height or above; +0.07 s pointing down; then across to the other hip by ~+0.2 s",
+    "finish": "racket down on the left, then across to the right hip",
+    "legs": "off the ground ~0.07 s before contact, lands on the right foot inside the baseline ~0.2 s after, left leg kicks up behind with the heel near hip height (+0.25 to +0.35 s), foot down ~+0.5 s",
+    "fpsNotes": "0.1 s over the motion, 0.017-0.03 s round contact; contacts 11.03, 27.79, 34.39 (and 411.55 +-0.05)"
+  },
+  "motionSequences": [
+    {
+      "stroke": "serve-first",
+      "video": "v4",
+      "start": 9.85,
+      "end": 11.15,
+      "step": 0.1,
+      "camera": "court-level behind",
+      "notes": "contact 11.03; 10.96-11.11 at 0.017 s",
+      "keyFrames": [
+        "trophy",
+        "contact",
+        "landing"
+      ]
+    },
+    {
+      "stroke": "forehand",
+      "video": "v4",
+      "start": 375.42,
+      "end": 375.94,
+      "step": 0.04,
+      "camera": "court-level behind",
+      "notes": "contact ~375.60, lasso finish",
+      "keyFrames": [
+        "drop",
+        "contact",
+        "lasso"
+      ]
+    },
+    {
+      "stroke": "backhand",
+      "video": "v4",
+      "start": 299.07,
+      "end": 299.43,
+      "step": 0.033,
+      "camera": "court-level behind",
+      "notes": "wide lunge",
+      "keyFrames": [
+        "contact",
+        "recovery"
+      ]
+    }
+  ]
 }

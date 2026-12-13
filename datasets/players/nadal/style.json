@@ -1,0 +1,172 @@
+{
+  "player": "nadal",
+  "name": "Rafael Nadal",
+  "hand": "left",
+  "observed": [
+    {
+      "id": "v4",
+      "url": "https://www.youtube.com/watch?v=RZqWsxd9WlY",
+      "title": "Rafael Nadal vs Ben Shelton | Intense Battle of the Lefties [Full Version]",
+      "event": "practice set (the scoreboard runs to at least Shelton 5, Nadal 5); date and place not stated on screen",
+      "surface": "hard (outdoor, blue)",
+      "camera": "court-level, behind the near player, real time at 60 fps; some zooms across the net",
+      "watchedOn": "2026-12-12"
+    }
+  ],
+  "appearance": {
+    "outfit": {
+      "event": "practice v Shelton (v4)",
+      "shirt": "red sleeveless top",
+      "shorts": "off-white, above the knee",
+      "shoes": "white with pale green, white socks",
+      "accessories": [
+        "mint-green wristbands, both wrists",
+        "white cap worn backwards"
+      ]
+    },
+    "racket": "yellow, pink and purple frame",
+    "seen": [
+      "v4 64.5-69.0",
+      "v4 160.4-161.7"
+    ]
+  },
+  "forehand": {
+    "stance": "open, weight on the left (back) leg",
+    "takeback": "both hands up, racket head high beside the head, then a big drop: head at shin height",
+    "contact": "left side, about hip height",
+    "finish": "LASSO: hand above the head on his own left side, elbow high, racket lying over the head and pointing right; held ~0.15-0.25 s, then down outside",
+    "legs": "the right (front) foot leaves the ground round contact",
+    "wrist": "racket lags below the hand until ~0.05 s before contact, then turns straight up (forearm rolling over) and is above the head ~0.04 s after",
+    "seen": [
+      "v4 90.10-91.03",
+      "v4 651.6-652.4"
+    ],
+    "confidence": "clear"
+  },
+  "backhand": {
+    "hands": "two",
+    "stance": "semi-open to neutral; wide one on the run",
+    "takeback": "low, racket head under the hands, knees very bent",
+    "contact": "right side, low",
+    "finish": "both hands up by the left ear, racket behind the head",
+    "legs": "left foot dragged up behind after contact; pushes back off the right leg",
+    "seen": [
+      "v4 143.6-144.9",
+      "v4 95.6-96.9",
+      "v4 98.8-99.4"
+    ],
+    "confidence": "clear"
+  },
+  "serve": {
+    "type": "not readable",
+    "toss": "right arm straight up, held up until the racket drops",
+    "trophy": "feet apart first, the back (left) foot slides up to the front foot, then a deep knee bend 0.25-0.4 s before contact",
+    "contact": "arm nearly straight, body leaning left, ball a little to his left",
+    "wrist": "read +-0.017 s: -0.06 s racket head straight down behind the back; -0.035 s coming up edge-on; 0 racket up, strings turning to the net; +0.017 s tipped ~25 deg to the hitting side, strings full to the net (forearm pronated); +0.034 s ~60-70 deg over; +0.05 s past level, hand still at head height or above; +0.07 s pointing down; then across to the other hip by ~+0.2 s",
+    "finish": "elbow stays high, racket drops on the left, then across to the right hip",
+    "legs": "off the ground ~0.04 s before contact, lands on the right foot ~0.2 s after, left heel up behind to about knee height (+0.25 to +0.3 s)",
+    "seen": [
+      "v4 88.0-88.66",
+      "v4 160.4-161.9"
+    ],
+    "confidence": "clear",
+    "fpsNotes": "0.1 s over the motion, 0.017 s round contact; contacts 88.58 and 161.28"
+  },
+  "running": {
+    "ready": "wide, racket in both hands",
+    "splitStep": "wide split with both feet landing apart (v4 110.23, 1205.6-1205.7)",
+    "firstStep": "outside foot turns, then a crossover stride",
+    "braking": "low plant on the outside leg, body very low on a short ball (v4 929.0-929.5)",
+    "recovery": "side shuffle back to the middle, then square",
+    "seen": [
+      "v4 100.6-101.8",
+      "v4 110.0-110.9",
+      "v4 929.0-929.9",
+      "v4 1205.1-1206.4"
+    ]
+  },
+  "motionSequences": [
+    {
+      "stroke": "serve-first",
+      "video": "v4",
+      "start": 160.4,
+      "end": 161.7,
+      "step": 0.1,
+      "camera": "court-level behind",
+      "notes": "contact 161.28; also 161.209-161.36 at 0.017 s",
+      "keyFrames": [
+        "trophy",
+        "contact",
+        "landing"
+      ]
+    },
+    {
+      "stroke": "serve-first",
+      "video": "v4",
+      "start": 88.0,
+      "end": 88.66,
+      "step": 0.05,
+      "camera": "court-level behind",
+      "notes": "contact 88.58",
+      "keyFrames": [
+        "trophy",
+        "contact"
+      ]
+    },
+    {
+      "stroke": "forehand",
+      "video": "v4",
+      "start": 90.1,
+      "end": 91.03,
+      "step": 0.03,
+      "camera": "court-level behind",
+      "notes": "contact ~90.79",
+      "keyFrames": [
+        "drop",
+        "contact",
+        "lasso"
+      ]
+    },
+    {
+      "stroke": "backhand",
+      "video": "v4",
+      "start": 143.6,
+      "end": 144.9,
+      "step": 0.1,
+      "camera": "court-level behind",
+      "notes": "contact ~144.35",
+      "keyFrames": [
+        "turn",
+        "contact",
+        "finish"
+      ]
+    },
+    {
+      "stroke": "running",
+      "video": "v4",
+      "start": 929.0,
+      "end": 929.9,
+      "step": 0.075,
+      "camera": "court-level behind",
+      "notes": "short ball, stays low",
+      "keyFrames": [
+        "reach",
+        "recover"
+      ]
+    }
+  ],
+  "mannerisms": [],
+  "gameHints": {
+    "racket-coach": "Forehand: lasso finish (stroke-chain fhLasso). Serve: SERVE_WRIST keys in index.html.",
+    "body-animator": "Front foot lifts at forehand contact; back leg kicks to knee height after the serve.",
+    "animator": "No slide was seen in the parts watched; he brakes with a planted outside leg.",
+    "serve-analyst": "Back foot slides up beside the front foot before the knee bend."
+  },
+  "notSeen": [
+    "a slide we can be sure of",
+    "a volley",
+    "a slice",
+    "whether a given serve was a 1st or 2nd",
+    "depth (toward the net) of the racket: the camera is behind him"
+  ]
+}
