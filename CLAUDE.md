@@ -155,6 +155,8 @@ Nightly cloud agents build parts of the game in parallel. Each agent has a folde
 
 In the Claude app the demo is also an artifact (Tennis101 Demo, https://claude.ai/artifact/7mjj7wfUN25EXyJAWnGEVb): after each release run `python3 -I tools/build_demo_artifact.py` and republish `build/demo/index.html` with the files in `build/demo/files.json`. The command center is Tennis101 HQ (https://claude.ai/artifact/T2eXNa7ibx52NiDNAo9GoF, source `agents/command-center/hq.html`; player photos from Wikimedia Commons, credited on the page).
 
+Local install: `install.sh` (Mac, Linux) and `install.ps1` (Windows) read the script list from the live `index.html`, so a new `<script src="src/…">` needs no change there. A file loaded any other way (`fetch`, like `datasets/anatomy/joints.json`) must be added to both. `.github/workflows/install.yml` tests all three systems.
+
 The game is published as a website by GitHub Pages straight from `main`: https://ryanli0819.github.io/Tennis101/ . Every push to `main` updates it within a minute or two, so `main` must always be playable.
 
 ## Next task for Claude Code

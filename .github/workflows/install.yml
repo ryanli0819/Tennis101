@@ -1,0 +1,46 @@
+# Installs Tennis101 from this commit the way a player would, on Mac, Linux and Windows, then loads every file from the local copy.
+name: install
+on:
+  pull_request:
+    paths: [install.sh, install.ps1, index.html, .github/workflows/install.yml]
+  workflow_dispatch:
+permissions: { contents: read }
+env: { TENNIS101_SITE: "http://127.0.0.1:9000", NO_START: "1", NO_OPEN: "1" }
+jobs:
+  unix:
+    strategy: { matrix: { os: [ubuntu-latest, macos-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          python3 -m http.server 9000 --bind 127.0.0.1 >/dev/null 2>&1 &
+          sleep 2
+          curl -fsSL $TENNIS101_SITE/install.sh | bash
+          curl -fsSL $TENNIS101_SITE/install.sh | bash   # a second run updates
+          ~/Tennis101/play & sleep 3
+          grep -oE 'src="src/[^"]+' ~/Tennis101/index.html | sed 's/src="//' | while read -r f; do curl -fsS "http://localhost:8101/$f" -o /dev/null; done
+          curl -fsS http://localhost:8101/ | cmp - index.html
+          curl -fsS http://localhost:8101/datasets/anatomy/joints.json | cmp - datasets/anatomy/joints.json
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Start-Process python -ArgumentList '-m','http.server','9000','--bind','127.0.0.1' -WindowStyle Hidden
+          Start-Sleep 3
+          irm "$env:TENNIS101_SITE/install.ps1" | iex
+          irm "$env:TENNIS101_SITE/install.ps1" | iex   # a second run updates
+          Start-Process (Join-Path $HOME 'Tennis101\play.cmd') -WindowStyle Hidden
+          Start-Sleep 5
+          $page = (Invoke-WebRequest -UseBasicParsing http://localhost:8101/).Content
+          $files = [regex]::Matches($page, 'src="(src/[^"]+)') | ForEach-Object { $_.Groups[1].Value }
+          if ($files.Count -lt 10) { throw "only $($files.Count) scripts" }
+          foreach ($f in $files) { Invoke-WebRequest -UseBasicParsing "http://localhost:8101/$f" | Out-Null }
+          Invoke-WebRequest -UseBasicParsing http://localhost:8101/datasets/anatomy/joints.json | Out-Null
+          try { Invoke-WebRequest -UseBasicParsing http://localhost:8101/nope.js | Out-Null; throw 'missing file was served' } catch { if ($_.Exception.Message -notmatch '404') { throw } }
+          "ok: $($files.Count) scripts"
