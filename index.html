@@ -298,7 +298,8 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/body/skeleton.js?v=0.16.0"></script>
 <script src="src/body/stroke-chain.js?v=0.7.0"></script>
 <!-- Match sprite on true-scale bones (body-motion-engineer, HQ-20261207-001.PM.6): drawPlayer's hip, knee, ankle, toe, shoulder, elbow, wrist, hand and head from StrokeChain.bodyOf(id) x H, IK, no fallback body -->
-<script src="src/body/sprite-rig.js?v=0.1.0"></script>
+<script src="src/body/sprite-rig.js?v=0.2.0"></script>
+<script src="src/players/shoe.js?v=0.1.0"></script>   <!-- the one 3D shoe of every player on court -->
 <!-- Racket targets in the pro's own reach (racket-coach, HQ-20261207-001.PM.10 r1): racketPose's guard, RacketReach.fit (translation only) on the rig's lean- and turn-aware shoulders (spriteShoulders), bodyOf(id) x H; racketPose throws without it -->
 <script src="src/racket/reach.js?v=0.4.0"></script>
 <!-- Per-segment paint order + near-tie hysteresis (player-artist, HQ-20261117-002.PM.1). HOOK, pinned: SegmentPaint.API === 1 (window.SegmentPaint, v0.14.0-paint.1); drawCapturedFigure uses it only for players with a skeleton and falls back to the old figure without it. -->
@@ -888,7 +889,7 @@ function drawCapturedFigure(i, p, W) {
     pts.forEach((v, k) => (k ? b.lineTo(v.x, v.y) : b.moveTo(v.x, v.y)));
     b.closePath(); b.fill();
   };
-  const capsule = (Aw, Cw, col, r0, r1) => {
+  const capsule = (Aw, Cw, col, r0, r1, cap = true) => {   // cap = false: a straight edge at A (a sock top), not a ball
     if (!Aw || !Cw) return;
     const A = proj(Aw.x, Aw.y, Aw.z), C = proj(Cw.x, Cw.y, Cw.z);
     const dx = C.x - A.x, dy = C.y - A.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
@@ -902,7 +903,7 @@ function drawCapturedFigure(i, p, W) {
       { x: A.x + nx * wA * o, y: A.y + ny * wA * o }, { x: C.x + nx * wC * o, y: C.y + ny * wC * o },
       { x: C.x - nx * wC * 0.35, y: C.y - ny * wC * 0.35 }, { x: A.x - nx * wA * 0.35, y: A.y - ny * wA * 0.35 },
     ], col);
-    b.fillStyle = shade(col, -0.08); b.beginPath(); b.arc(A.x, A.y, wA, 0, Math.PI * 2); b.fill();
+    if (cap) { b.fillStyle = shade(col, -0.08); b.beginPath(); b.arc(A.x, A.y, wA, 0, Math.PI * 2); b.fill(); }
     b.beginPath(); b.arc(C.x, C.y, wC, 0, Math.PI * 2); b.fill();
   };
   const LS = W.leftShoulder, RS = W.rightShoulder, LH = W.leftHip, RH = W.rightHip;
@@ -1007,7 +1008,7 @@ function drawCapturedFigure(i, p, W) {
     const J = {}; for (const n in W) { const v = W[n]; if (v && typeof v.x === "number" && typeof v.z === "number") J[n] = A3(v); }
     const hitSide = HANDEDNESS.lefty(P.id) ? "left" : "right";   // PM.17b: his SOURCED racket hand (helper-space names are his own anatomy), never the clip's tag
     const shortsC = P.shorts || "#1f2024", shoeC = P.shoes || "#f2f2f2";
-    const paint = {}, done = new Set();
+    const paint = {}, done = new Set(), shoes = {};
     /* crease on the concave side of a hinge (A–B–C, B = knee or elbow), only once it is clearly bent (GAME-DESIGN 35°) */
     const crease = (Aw, Bw, Cw, r, col) => {
       if (!Aw || !Bw || !Cw) return;
@@ -1034,15 +1035,11 @@ function drawCapturedFigure(i, p, W) {
         capsule(Kn, An, skin, 0.048 * Hm, 0.036 * Hm);
         const cf = A("calf_" + s);                                              // the calf bunches up when he rises on the toes
         if (cf > 0.05) capsule(V3.lerp(Kn, An, 0.18), V3.lerp(Kn, An, 0.5), skin, 0.050 * Hm * (1 + 0.16 * cf), 0.044 * Hm * (1 + 0.10 * cf));
-        capsule(V3.lerp(An, Kn, 0.22), An, P.socks || "#f1f1ee", 0.040 * Hm, 0.034 * Hm);
+        capsule(V3.lerp(An, Kn, 0.22), An, P.socks || "#f1f1ee", 0.040 * Hm, 0.036 * Hm, false);
+        if (done.has(s + "Foot") && shoes[s]) shoes[s].over();                  // the sock goes INTO the shoe: its near half is painted over the sock
         if (done.has(s + "Thigh")) knee(); };
       paint[s + "Foot"] = () => { if (!An) return;
-        // the skeleton's own foot bone (ankle → toe, fixed length) sets the shoe, so it foreshortens with the foot
-        const d = Toe ? V3.norm(sub3(Toe, An)) : { x: fx, y: fy, z: 0 }, Lf = Toe ? Math.hypot(Toe.x - An.x, Toe.y - An.y, Toe.z - An.z) : Bh.foot * Hd;   // no toe joint: his own foot length (was 0.13 m for all)
-        const toe = { x: An.x + d.x * Lf, y: An.y + d.y * Lf, z: Math.max(0.012, An.z + d.z * Lf - 0.01) };
-        const heel = { x: An.x - d.x * 0.045, y: An.y - d.y * 0.045, z: Math.max(0.012, An.z - d.z * 0.045 - 0.008) };
-        capsule(heel, toe, shade(shoeC, -0.42), 0.030 * Hm, 0.022 * Hm);
-        capsule({ x: heel.x, y: heel.y, z: heel.z + 0.018 }, { x: toe.x, y: toe.y, z: toe.z + 0.012 }, shoeC, 0.034 * Hm, 0.026 * Hm); };
+        const Hv = visHeight(P), shoe = shoeOf(P, An, Toe ? Shoe.levelDir(An, Toe, Hv) : { x: fx, y: fy, z: 0 }, Hv); shoes[s] = shoe; shoe.under(); shoe.over(); };   // SHOES: the skeleton's own foot direction
       const Sh = W[s + "Shoulder"], El = W[s + "Elbow"], Wr = W[s + "Wrist"], Hd = W[s + "Index"] || W[s + "Hand"];
       const armC = P.armSleeves || skin;                                     // Fils: white sleeves on both arms
       const foreC = P.armSleeves || (s === "right" && P.sleeve ? P.sleeve : skin);
@@ -1218,13 +1215,10 @@ function drawCapturedFigure(i, p, W) {
     if (Kn && An) capsule(Kn, An, skin, 0.048 * Hm, 0.036 * Hm);
     if (Kn && An) {
       const sockTop = V3.lerp(An, Kn, 0.22);
-      capsule(sockTop, An, P.socks || "#f1f1ee", 0.040 * Hm, 0.034 * Hm);
+      capsule(sockTop, An, P.socks || "#f1f1ee", 0.040 * Hm, 0.036 * Hm, false);
     }
     if (An) {
-      const Lf = Bh.foot * Hd, toe = { x: An.x + fx * Lf, y: An.y + fy * Lf, z: Math.max(0.012, An.z - 0.01) };   // his own foot length (was 0.13 m for all)
-      const heel = { x: An.x - fx * 0.045, y: An.y - fy * 0.045, z: Math.max(0.012, An.z - 0.008) };
-      capsule(heel, toe, shade(P.shoes || "#f2f2f2", -0.42), 0.030 * Hm, 0.022 * Hm);
-      capsule({ x: heel.x, y: heel.y, z: heel.z + 0.018 }, { x: toe.x, y: toe.y, z: toe.z + 0.012 }, P.shoes || "#f2f2f2", 0.034 * Hm, 0.026 * Hm);
+      const Toe = W[s + "Toe"], shoe = shoeOf(P, An, Toe ? Shoe.levelDir(An, Toe, Hd) : { x: fx, y: fy, z: 0 }, Hd); shoe.under(); shoe.over();
     }
   }
   // hips and waist: shorts are wider at the pelvis and pinch at the waist
@@ -1420,6 +1414,7 @@ function shade(hex, amt) {                               // lighten (+) or darke
   const n = parseInt(hex.slice(1), 16), f = c => Math.max(0, Math.min(255, Math.round(c + (amt > 0 ? (255 - c) : c) * amt)));
   return "#" + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map(v => v.toString(16).padStart(2, "0")).join("");
 }
+const shoeOf = (P, ankle, dir, H) => Shoe.make({ b, proj, shade, cam: { x: CAM_X, y: -CAM_BACK, z: CAM_H }, ankle, dir, H, col: P.shoes || "#f2f2f2", ui: P.ui || "#d23a3a", px: 1 / AS });   // on the current scene and camera
 const V3 = { norm: v => { const l = Math.hypot(v.x, v.y, v.z) || 1; return { x: v.x / l, y: v.y / l, z: v.z / l }; },
              lerp: (a, c, t) => ({ x: a.x + (c.x - a.x) * t, y: a.y + (c.y - a.y) * t, z: a.z + (c.z - a.z) * t }) };
 const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
@@ -1987,30 +1982,17 @@ function drawPlayer(i, pos, swing) {
   // LEGS: thigh and shin (lit and shaded sides), white socks, shoes with a sole and an accent stripe
   const legOrder = [0, 1].sort((a, c) => SR.ankle[c].y - SR.ankle[a].y);   // the farther leg first (court depth of the ankle)
   for (const k of legOrder) {
-    const f = A.feet[k], hp = P2(SR.hip[k]), kp = P2(SR.knee[k]), ap = P2(SR.ankle[k]), tp = P2(SR.toe[k]), sp = P2(SR.sole[k]);
-    const hx = hp.x, hy = hp.y, kx = kp.x, ky = kp.y, fx = sp.x, fy = sp.y;
-    Ln(ap.x, ap.y, tp.x, tp.y, shade(P.shoes || "#f2f2f2", -0.3), w * 0.2);                // the foot: ankle -> toe, his own foot length (behind the shoe from the back)
+    const hp = P2(SR.hip[k]), kp = P2(SR.knee[k]), ap = P2(SR.ankle[k]);
+    const hx = hp.x, hy = hp.y, kx = kp.x, ky = kp.y;
+    const an = SR.ankle[k], to = SR.toe[k], shoe = shoeOf(P, an, { x: to.x - an.x, y: to.y - an.y, z: to.z - an.z }, Hv);   // SHOES: src/players/shoe.js, on his own foot's direction
+    shoe.under();
     Lr(hx, hy, kx, ky, skin, w * 0.29); Lr(kx, ky, ap.x, ap.y, skin, w * 0.23);             // thigh and shin, round: his own bones
     if (P.capri) Lr(hx, hy, kx + (ap.x - kx) * 0.15, ky + (ap.y - ky) * 0.15, P.shorts, w * 0.31);   // X8: knee-length "pirate" shorts (Nadal on clay)
-    Ln(fx, fy - h * 0.085, fx, fy - h * 0.05, P.socks || "#f1f1ee", w * 0.21);              // sock
-    Rr(fx - w * 0.19, fy - h * 0.058, w * 0.38, h * 0.045, P.shoes || "#f2f2f2");            // shoe upper
-    Rr(fx - w * 0.2, fy - h * 0.016, w * 0.4, h * 0.016, shade(P.shoes || "#f2f2f2", -0.45)); // sole
-    Rr(fx - w * 0.12, fy - h * 0.04, w * 0.22, 1 / AS, P.ui || "#d23a3a");                   // accent stripe
-    const sc = P.shoes || "#f2f2f2";
-    if ((f.sole || 0) > 0.35) {                                                             // HEEL KICK seen from behind: the sole faces you
-      Rr(fx - w * 0.17, fy - h * 0.075, w * 0.34, h * 0.07, shade(sc, -0.5));
-      Rr(fx - w * 0.12, fy - h * 0.06, w * 0.24, h * 0.012, shade(sc, -0.25));               // tread
-      Rr(fx - w * 0.12, fy - h * 0.035, w * 0.24, h * 0.012, shade(sc, -0.25));
-    } else if (near) {                                                                              // from behind: the heel counter and pull tab
-      Rr(fx - w * 0.1, fy - h * 0.058, w * 0.2, h * 0.034, shade(sc, -0.35));
-      Rr(fx - w * 0.04, fy - h * 0.066, w * 0.08, h * 0.012, P.ui || "#d23a3a");
-      Rr(kx - w * 0.07, ky + h * 0.01, w * 0.14, 1 / AS, skinD);                            // the crease behind the knee
-    } else {                                                                                 // from the front: laces, a toe cap, kneecaps
-      Rr(fx - w * 0.07, fy - h * 0.058, w * 0.14, h * 0.026, "#ffffff");
-      for (let r = 0; r < 3; r++) Rr(fx - w * 0.07, fy - h * 0.055 + r * h * 0.009, w * 0.14, 1 / AS, shade(sc, -0.4));
-      Rr(fx - w * 0.17, fy - h * 0.03, w * 0.34, h * 0.014, shade(sc, -0.12));
-      Rr(kx - w * 0.05, ky - h * 0.012, w * 0.1, h * 0.022, skinL);
-    }
+    const shinL = Math.hypot(kx - ap.x, ky - ap.y) || 1, sk = Math.min(0.5, h * 0.062 / shinL);
+    Lr(ap.x + (kx - ap.x) * sk, ap.y + (ky - ap.y) * sk, ap.x, ap.y, P.socks || "#f1f1ee", w * 0.22);   // sock, along the shin
+    shoe.over();
+    if (near) Rr(kx - w * 0.07, ky + h * 0.01, w * 0.14, 1 / AS, skinD);                     // from behind: the crease behind the knee
+    else Rr(kx - w * 0.05, ky - h * 0.012, w * 0.1, h * 0.022, skinL);                       // from the front: the kneecap
   }
   const shY = smS.y - h * 0.05, shirt = P.shirt;          // the jersey's top line sits 0.05 h above the shoulder joints (GAME-DESIGN, as before); bend is in the 3D trunk
   // ARMS: sleeve, upper arm, forearm, wristband, hand. Racket arm reaches the grip; the other swings (or joins a backhand).
