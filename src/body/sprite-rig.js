@@ -150,7 +150,7 @@
         normI(S.pole, mixI(S.tmp3, poleS, poleC, legW), fH), SC.LIM.kneeMax, fH, fH);
       cp(O.hip[k], S.tmp1); cp(O.knee[k], K.mid); cp(O.ankle[k], K.end); legShort = Math.max(legShort, K.short);
       const f = A.feet[k], ph = (f.sole || 0) * FOOT_PITCH_MAX;
-      const dS = normI(S.dS, addI(S.tmp2, mulI(S.tmp3, fH, Math.cos(ph)), set(S.tmp1, 0, 0, Math.sin(ph))), fH);
+      const dS = normI(S.dS, addI(S.tmp2, mulI(S.tmp3, fH, Math.cos(ph)), set(S.tmp1, 0, 0, -Math.sin(ph))), fH);   // a heel kicked up behind: toes down, the sole faces back
       const dC = J && legW > 0 && J["toe" + n] ? normI(S.dC, subI(S.tmp1, J["toe" + n], J["ankle" + n]), fH) : dS;
       addI(O.toe[k], K.end, mulI(S.tmp1, normI(S.tmp2, mixI(S.tmp3, dS, dC, legW), fH), footL));
       set(O.sole[k], K.end.x, K.end.y, Math.max(0, K.end.z - ankZ));

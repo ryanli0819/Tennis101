@@ -115,6 +115,7 @@ Ryan's decision (Nov 30, replaces the Nov 18 top strip): a **compact board in th
   - Jump smash: `LEAP`, `planLeap`, kind `smashJump` in stroke-chain; only for lobs with apex ≥ 6 m and enough stamina.
   - Net precision: `NET_PIN`: the ball lands on the aimed spot 80 % of the time within 3 m of the net, easing to 25 % at the baseline (measured 80 / 24 %).
   - Tests: `jsc tests/line-calls.jsc.js` and `jsc tests/line-joints.jsc.js` must read ALL PASS.
+- **Shoes** (Ryan, Dec 13: "Fix the feets of everyone"): `src/players/shoe.js` (`Shoe.make`, `shoeOf` in index.html) is the one 3D shoe for the match sprite, the walk-on and the captured serves: built in court metres on the foot's own direction, never below the court, sole visible on a heel kick. Draw `under()`, then sock and shin, then `over()`. Never paint a screen-aligned box for a shoe. The locker room has its own matching shoe in `figure-paint.js`. Test: `jsc tests/shoe.jsc.js`.
 - **Shelton and Nadal from film** (Ryan, Dec 12; youtube RZqWsxd9WlY at 60 fps, notes in `datasets/players/{nadal,shelton}/style.json`; these two only):
   - Serve wrist: `SERVE_WRIST` / `serveRacket` (index.html) turn the racket through the drop, edge-on, pronation and finish; every other pro's serve racket still continues the forearm in a straight line. Keys are MEASURED in time, depth is ESTIMATED.
   - Landing kick: `SERVE_KICK` / `landKick`: the back leg swings up behind as they land (Shelton near hip height, Nadal about knee height).
