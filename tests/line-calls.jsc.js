@@ -10,6 +10,11 @@ ok(L.isIn({ x: 2, y: -6.4 }, box) && L.isIn({ x: 0, y: -4 }, box) && L.isIn({ x:
 ok(!L.isIn({ x: 2, y: -6.55 }, box) && !L.isIn({ x: -0.2, y: -4 }, box) && !L.isIn({ x: 4.3, y: -4 }, box), "serve past the box lines = out");
 for (let k = 0; k < 4000; k++) { const side = Math.random() < 0.5, x = side ? (Math.random() < 0.5 ? -1 : 1) * (4.25 + Math.random() * 0.75) : Math.random() * 8 - 4, y = side ? 6 + Math.random() * 5 : 12.2 + Math.random() * 1.2;
   const p = L.clearOut(x, y); ok(!L.isIn(p) && L.margin(p) <= -0.079, "a rolled miss lands clearly out"); }
+// the oval mark: touches the paint exactly when the ball is in, whatever the direction and the steepness; always longer than wide
+for (let k = 0; k < 4000; k++) { const a = Math.random() * 2 * Math.PI, ux = Math.cos(a), uy = Math.sin(a), sv = Math.random() < 0.5, b = sv ? box : null;
+  const p = sv ? { x: Math.random() * 4.8 - 0.4, y: -Math.random() * 6.8 } : { x: Math.random() * 9 - 4.5, y: 11.885 + Math.random() - 0.5 }, e = L.edges(p, b).reduce((x, y) => (y.m < x.m ? y : x));
+  const o = L.mark(ux, uy, e.line, Math.random() * 1.3), flat = e.at.x == null, n = flat ? uy : ux, t = flat ? ux : uy, reachO = Math.hypot(o.len * n, o.wid * t);
+  ok(Math.abs(reachO - L.LINE.touch) < 1e-9, "the mark reaches exactly touch toward the line"); ok(o.len / o.wid > 1.34, "the mark is an oval"); }
 let wrong = 0; for (let k = 0; k < 20000; k++) { const j = L.judge({ x: 4.115 + L.LINE.side / 2 + L.LINE.touch, y: 5 }); if (j.truthIn !== j.calledIn) wrong++; } ok(Math.abs(wrong / 20000 - 0.4) < 0.02, "judge error on the limit 40 %");
 for (let k = 0; k < 2000; k++) { const j = L.judge({ x: 3.5, y: 5 }); ok(j.calledIn, "a clear ball is never called wrong"); }
 const R = o => ({ hitter: 0, recv: 1, net: false, truthIn: true, calledIn: false, m: 0.05, scored: true, serveNo: 0, clean: false, ...o });

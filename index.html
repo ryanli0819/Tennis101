@@ -317,10 +317,10 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/serve/control/receiver-hold.js?v=0.1.0"></script>
 <script src="src/players/colors.js?v=0.1.1"></script>
 <script src="src/hud/sticky-notes.js?v=0.1.1"></script>
-<script src="src/court/line-calls.js?v=0.3.0"></script>   <!-- line calls: touches the paint = in; judges, challenges -->
+<script src="src/court/line-calls.js?v=0.4.0"></script>   <!-- line calls: touches the paint = in; judges, challenges -->
 <script src="src/court/officials.js?v=0.2.0"></script>
 <script src="src/court/venue.js?v=0.3.0"></script>   <!-- crowd, sponsor walls, fence, benches, ball kids -->
-<script src="src/hud/var-review.js?v=0.1.0"></script>
+<script src="src/hud/var-review.js?v=0.2.0"></script>
 <script src="src/camera/lob-view.js?v=0.2.0"></script>   <!-- POV Camera: lob landing ring, ball rim + trail, lob flights, smash timing and smash cam -->
 <script>
 /* =====================================================================
@@ -3839,7 +3839,7 @@ function noteCall(r, scored) {
   if (!scored && c.calledIn) return;                       // a let: nothing to contest
   const p = pos[sh.recv], B = BODY[sh.recv], d = Math.hypot(sh.end.x - p.x, sh.end.y - p.y);
   const rec = { hitter: sh.hitter, recv: sh.recv, net: false, truthIn: c.truthIn, calledIn: c.calledIn, m: c.m, line: c.line, at: c.at || {},
-                bounce: { ...sh.bounce }, from: { ...sh.from }, scored, serveNo: sh.isServe ? r.serveNo : 0, clean: d - B.reach > B.top * sh.t2 };
+                bounce: { ...sh.bounce }, from: { ...sh.from }, fall: (sh.from.z + sh.arc) / Math.max(1, Math.hypot(sh.bounce.x - sh.from.x, sh.bounce.y - sh.from.y)), scored, serveNo: sh.isServe ? r.serveNo : 0, clean: d - B.reach > B.top * sh.t2 };
   rec.who = LineCalls.contestable(rec);
   if (!c.calledIn || Math.abs(c.m) < 0.35) VAR.signal = { ...(Officials.signalFor(rec) || {}), at: gameT };
   if (rec.who == null) return;

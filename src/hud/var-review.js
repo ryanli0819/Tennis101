@@ -1,6 +1,7 @@
 /* VAR REVIEW: the replay after a challenge (Ryan, Dec 11). A small pixel canvas looks straight down on the bounce: the ball comes in
    in slow motion, leaves its mark, the view closes in on the line and the verdict shows. Same numbers as the rule (src/court/line-calls.js):
-   the ball and the mark have radius LINE.touch, the lines their painted widths, so "it touches the paint" is what you see.
+   the ball has radius LINE.touch, its mark is an oval along the flight (LineCalls.mark) that reaches LINE.touch toward the line, and
+   the lines have their painted widths, so "it touches the paint" is what you see.
      VarReview.open({ rec, who, colors: { court, runoff }, from, handed }) ; VarReview.draw(t) (s since the start) ; VarReview.close()
      VarReview.DUR = length in s. Reduced motion: the final picture at once, no zoom. */
 (function () {
@@ -31,7 +32,8 @@
     rect(-s, -C.SVC, s, C.SVC, w);
     const disc = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(X(x), Y(y), Math.max(1, rx * k), Math.max(1, ry * k), 0, 0, Math.PI * 2); g.fill(); };
     const r = L.touch, bx = rec.bounce.x, by = rec.bounce.y;
-    if (t >= T.hit) disc(bx, by, r, r, "rgba(16,20,30,0.78)");                       // the mark
+    const mk = window.LineCalls.mark(R.ux, R.uy, rec.line, rec.fall), oval = pad => { g.beginPath(); g.ellipse(X(bx), Y(by), mk.len * k + pad, mk.wid * k + pad, Math.atan2(-R.uy, R.ux), 0, Math.PI * 2); };
+    if (t >= T.hit) { g.fillStyle = "rgba(16,20,30,0.78)"; oval(0); g.fill(); }      // the mark
     const u = (t - T.hit) / 1.0, far = u * (u < 0 ? 1.9 : 2.4), h = u < 0 ? -u * 0.8 : u * 0.7;   // slow motion: metres along the flight, height
     if (!(t > T.zoom) && Math.abs(far) < 4) {
       const x = bx + R.ux * far, y = by + R.uy * far;
@@ -39,7 +41,7 @@
       disc(x, y, r * (1 + h * 0.5), r * (1 + h * 0.5), "#8fa32a"); disc(x - r * 0.15, y + r * 0.15, r * (0.82 + h * 0.4), r * (0.82 + h * 0.4), "#d8ee4c");
     }
     if (t >= T.zoom) {
-      g.strokeStyle = rec.truthIn ? "#8ef0a0" : "#ff8a7a"; g.lineWidth = 2; g.beginPath(); g.arc(X(bx), Y(by), r * k + 4, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = rec.truthIn ? "#8ef0a0" : "#ff8a7a"; g.lineWidth = 2; oval(4); g.stroke();
       if (!R.said) {
         R.said = true;
         const wide = (rec.line === "baseline" ? L.base : L.side) + 2 * L.touch, cm = Math.max(1, Math.round((rec.truthIn ? rec.m - wide : -rec.m) * 100)), v = $("varVerdict");

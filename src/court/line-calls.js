@@ -43,6 +43,17 @@
     if (long || !wide) y = sy * Math.max(Math.abs(y), my);
     return { x, y };
   }
+  /* THE MARK the ball leaves (Ryan, Dec 13: "an oval shape, instead of a complete circle"): stretched along the flight, longer for a
+     flat ball than for a dropping one. (ux, uy) = flight direction on the court (unit), line = the line it was judged on, fall = how
+     steeply it came down (drop / distance: a serve ~0.15, a lob ~1). Its reach TOWARD THAT LINE is exactly LINE.touch, so the oval
+     touches the paint exactly when the rule says in. Returns the half-length and half-width, m. MARK: GAME-DESIGN. */
+  const MARK = Object.freeze({ flat: 1.9, steep: 1.35 });             // length / width
+  function mark(ux, uy, line, fall = 0.2) {
+    const q = MARK.flat + (MARK.steep - MARK.flat) * Math.min(1, Math.max(0, fall));
+    const n = line === "baseline" || line === "service line" ? uy : ux;  // the part of the flight that runs straight at the line
+    const w = LINE.touch / Math.sqrt(1 + (q * q - 1) * n * n);
+    return { len: q * w, wid: w };
+  }
   /* Can this call be contested, and by whom? rec = { hitter, recv, net, truthIn, calledIn, m }. The player the call hurt, when the
      ball was called out, or was called in and landed within 0.6 m of a line. */
   function contestable(rec) {
@@ -61,5 +72,5 @@
     if (rec.serveNo === 1) return { ok: true, undo: rec.scored, award: null, no: 2 };
     return { ok: true, undo: rec.scored, award: rec.recv, no: 1 };
   }
-  root.LineCalls = { LINE, JUDGE, OUT_GAP, PER_SET, edges, margin, isIn, judge, clearOut, contestable, resolve };
+  root.LineCalls = { LINE, JUDGE, OUT_GAP, PER_SET, MARK, mark, edges, margin, isIn, judge, clearOut, contestable, resolve };
 })(typeof window !== "undefined" ? window : globalThis);
