@@ -296,7 +296,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
      BEFORE skeleton.js (fitWorld accepts only its helper-space W). player-artist HQ-20261207-001.PM.17b -->
 <script src="src/body/capture-court.js?v=0.1.0"></script>
 <script src="src/body/skeleton.js?v=0.16.0"></script>
-<script src="src/body/stroke-chain.js?v=0.6.0"></script>
+<script src="src/body/stroke-chain.js?v=0.7.0"></script>
 <!-- Match sprite on true-scale bones (body-motion-engineer, HQ-20261207-001.PM.6): drawPlayer's hip, knee, ankle, toe, shoulder, elbow, wrist, hand and head from StrokeChain.bodyOf(id) x H, IK, no fallback body -->
 <script src="src/body/sprite-rig.js?v=0.1.0"></script>
 <!-- Racket targets in the pro's own reach (racket-coach, HQ-20261207-001.PM.10 r1): racketPose's guard, RacketReach.fit (translation only) on the rig's lean- and turn-aware shoulders (spriteShoulders), bodyOf(id) x H; racketPose throws without it -->
@@ -1198,8 +1198,8 @@ function drawCapturedFigure(i, p, W) {
     // RACKET: a real 3D racket continuing the hitting forearm (same as below), slotted by depth
     let rk = null;
     if (W[hitSide + "Elbow"] && W[hitSide + "Wrist"]) {
-      const e = W[hitSide + "Elbow"], r = W[hitSide + "Wrist"], u = V3.norm(sub3(r, e));
-      rk = { r, u, n: V3.norm({ x: 0, y: u.z, z: -u.y }) };
+      const r = W[hitSide + "Wrist"];
+      rk = { r, ...serveRacket(i, p, W[hitSide + "Elbow"], r) };
       paint.racket = () => drawRacket(rk.r, rk.u, rk.n, RACKET_LOOK[P.id] || RACKET_LOOK.sinner);
     }
     const extras = [];
@@ -1263,8 +1263,7 @@ function drawCapturedFigure(i, p, W) {
   // racket: a real 3D racket continuing the hitting forearm (right for a right-hander, left for Shelton, Nadal, Tien)
   const hitArm = HANDEDNESS.lefty(P.id) ? "left" : "right";   // PM.17b: HANDEDNESS, helper-space names
   if (W[hitArm + "Elbow"] && W[hitArm + "Wrist"]) {
-    const e = W[hitArm + "Elbow"], r = W[hitArm + "Wrist"], u = V3.norm({ x: r.x - e.x, y: r.y - e.y, z: r.z - e.z });
-    const n = V3.norm({ x: 0, y: u.z, z: -u.y });          // face square to the forearm, toward the net
+    const r = W[hitArm + "Wrist"], { u, n } = serveRacket(i, p, W[hitArm + "Elbow"], r);
     drawRacket(r, u, n, RACKET_LOOK[P.id] || RACKET_LOOK.sinner);
   }
   // head: a skull with depth. The face is on the front hemisphere, so a slant or side camera sees it and a behind camera sees hair.
@@ -1654,12 +1653,17 @@ const ONE_HANDED_BH = new Set(["federer", "tsitsipas"]);   // the roster's one-h
 // style: p.strokeStyle ("power" | "stretch" | null; PowerShots, plan docs/plans/POWER-LOB-STRETCH-PLAN.md). A stretch is the body's
 // lunge for a drive or a lob (a lob or floater comes off it); a slice keeps its own motion (the player's choice, and already a
 // reaching block); a power drive replaces only a plain drive. bhPower resolves to the one-hander's keys in keysFor (oneHanded).
+/* LASSO FINISH (Ryan, Dec 12: the Nadal v Shelton film; stroke-chain.js FH_LASSO): the share of plain forehands that finish over the head
+   on the hitting side instead of round the far shoulder. SEEN: Nadal 2 of 2, Shelton 3 of 4 clear forehands (few, so the shares are
+   GAME-DESIGN). Looks only: the ball is not changed. Picked once per ball when the kind locks, like the power and stretch styles. */
+const LASSO_FH = { nadal: 0.9, shelton: 0.7 };
 function strokeKind(i, p, fh, slice, lob, smash, style) {
   if (smash) return leaping(p) ? "smashJump" : "smash";
   if (slice) return fh ? "fhSlice" : "slice";
   if (style === "stretch") return fh ? "fhStretch" : "bhStretch";
   if (lob) return fh ? "fhLob" : "bhLob";
   if (style === "power") return fh ? "fhPower" : "bhPower";
+  if (fh && p.lasso) return "fhLasso";
   return fh ? "fh" : (ONE_HANDED_BH.has(PLAYERS[i].id) ? "bh1" : "bh2");
 }
 /* When will player i meet this ball? Fly the ball forward on its own path (stepRally's formulas) from now and return the
@@ -1723,6 +1727,7 @@ function strokeFK(i, p) {
       const lat = (sh.end.x - p.x) * RH, wasFh = sc ? !/^(bh|slice$)/.test(sc.kind) : lat >= 0;
       const fh = Math.abs(lat) < 0.12 ? wasFh : lat >= 0;                        // a ball near the middle keeps the side already chosen
       const slice = i === 0 ? (input.keys.has("e") || input.slice) : !!p.planSlice;
+      if (p.lassoFor !== sh) { if (tau >= -0.25) { p.lassoFor = sh; p.lasso = Math.random() < (LASSO_FH[P.id] || 0); } else p.lasso = false; }
       kind = strokeKind(i, p, fh, slice, !!p.planLob, !!sh.smash, tau >= -0.25 ? p.strokeStyle || null : null);   // a style counts from the kind lock on
     }
   }
@@ -2820,6 +2825,53 @@ function applyTravel(i, W, m, t) {
   for (const n in W) { const v = W[n]; if (v && typeof v.z === "number") { v.z += tr.up; v.y += tr.fwd * dir; } }
   return tr;
 }
+/* SERVE WRIST (Ryan, Dec 12: "learn ... the wrist pronation"). Until now a server's racket was a straight line out of his forearm.
+   These keys are the racket's own direction, MEASURED (+-0.017 s) from Nadal v Shelton (youtube RZqWsxd9WlY, 60 fps, from behind:
+   Shelton contacts at 11.03, 27.79 and 34.39, Nadal at 88.58 and 161.28): the head falls behind the back, points straight down,
+   comes up EDGE-ON, and within 0.02 s of contact the forearm turns over (pronation) so the strings face the net; 0.05 s after contact
+   the racket is past level on the HITTING side with the hand still up at head height, 0.07 s after it points down, and only then does
+   it cross to the other hip. The depth (f) cannot be read from behind: ESTIMATED.
+   [seconds from contact, u (racket direction), n (string face)], each [h toward his hitting side, f toward the net, z up]. */
+const SERVE_WRIST_PROS = new Set(["shelton", "nadal"]);   // only the two the film shows
+const SERVE_WRIST = [
+  [-0.185, [-0.50, -0.80, 0.20], [0.80, -0.50, 0.10]], [-0.12, [-0.35, -0.50, -0.80], [0.90, -0.30, -0.15]],
+  [-0.065, [-0.15, -0.30, -0.95], [0.98, -0.10, -0.10]], [-0.033, [-0.35, -0.75, 0.55], [0.90, -0.40, 0.0]],
+  [0, [-0.18, 0.05, 0.98], [0.10, 1.00, 0.0]], [0.017, [0.40, 0.35, 0.85], [-0.25, 0.95, -0.2]],
+  [0.034, [0.78, 0.50, 0.36], [-0.60, 0.75, 0.0]], [0.05, [0.72, 0.58, -0.38], [-0.60, 0.70, 0.3]],
+  [0.07, [0.38, 0.48, -0.80], [-0.80, 0.55, 0.0]], [0.12, [-0.10, 0.15, -0.98], [-0.95, 0.20, 0.1]],
+  [0.22, [-0.65, -0.15, -0.72], [-0.60, 0.60, 0.4]], [0.36, [-0.72, -0.10, -0.60], [-0.50, 0.70, 0.4]] ];
+/* LANDING KICK (the same film): both land on the front foot ~0.2 s after contact while the back leg swings up behind them. Shelton's
+   heel gets near hip height, out to his hitting side (all 4 serves watched, peak +0.25 to +0.35 s); Nadal's to about knee height
+   (both serves watched, +0.25 to +0.3 s). up = ankle height, out = sideways, back = behind him (fractions of height, ESTIMATED by eye).
+   It ends with the clip's own landing (~+0.41 s), a little sooner than the film, so it never delays your first step. */
+const SERVE_KICK = { shelton: { up: 0.43, out: 0.20, back: 0.22 }, nadal: { up: 0.29, out: 0.02, back: 0.24 } };
+function landKick(i, W, t, hit) {
+  const K = SERVE_KICK[PLAYERS[i].id]; if (!K || t < 0.06) return;
+  const sm = x => { const c = clamp(x, 0, 1); return c * c * (3 - 2 * c); }, w = sm((t - 0.06) / 0.19), dn = sm((t - 0.29) / 0.12);   // up behind him, then down to the court (dn)
+  const hp = W[hit + "Hip"], an = W[hit + "Ankle"], kn = W[hit + "Knee"]; if (w <= 0 || !hp || !an || !kn) return;
+  const H = visHeight(PLAYERS[i]), f = -sideSign(i), h = f * handSign(PLAYERS[i]), o = { x: an.x, y: an.y, z: an.z };
+  const go = (p, x, y, z) => { p.x += (x - p.x) * w; p.y += (y - p.y) * w; p.z += (z - p.z) * w; };
+  go(kn, hp.x + h * K.out * 0.6 * H, hp.y - f * (0.07 - 0.07 * dn) * H, hp.z - 0.21 * H);
+  go(an, hp.x + h * K.out * (1 - 0.4 * dn) * H, hp.y - f * K.back * (1 - 0.6 * dn) * H, (K.up + (0.08 - K.up) * dn) * H);
+  for (const n of ["Heel", "Toe"]) { const q = W[hit + n]; if (!q) continue;   // the foot goes with the ankle, toes hanging down behind
+    const d = { x: q.x - o.x, y: q.y - o.y, z: q.z - o.z }, L = Math.hypot(d.x, d.y, d.z), k = n === "Toe" ? 1 : -0.35;
+    q.x = an.x + d.x * (1 - w); q.y = an.y + d.y * (1 - w) - f * 0.5 * L * w * k; q.z = an.z + d.z * (1 - w) - 0.86 * L * w * k; }
+}
+/* The racket of a captured serve: u and n in court axes. Other pros, and outside the keys, keep the forearm's line; the film's
+   direction fades in from 0.30 s to 0.185 s before contact (the racket drop) and out 0.36-0.60 s after it. */
+function serveRacket(i, p, e, r) {
+  const u0 = V3.norm({ x: r.x - e.x, y: r.y - e.y, z: r.z - e.z }), n0 = V3.norm({ x: 0, y: u0.z, z: -u0.y }), mo = p.motion;
+  const E = mo && mo.m && mo.m.events;
+  if (!E || !SERVE_WRIST_PROS.has(PLAYERS[i].id)) return { u: u0, n: n0 };
+  const t = mo.t - E.contact, sm = x => { const c = clamp(x, 0, 1); return c * c * (3 - 2 * c); }, w = t < 0 ? sm((t + 0.30) / 0.115) : 1 - sm((t - 0.36) / 0.24);
+  if (w <= 0) return { u: u0, n: n0 };
+  const K = SERVE_WRIST, f = -sideSign(i), h = f * handSign(PLAYERS[i]), tc = clamp(t, K[0][0], K[K.length - 1][0]);
+  let k = 0; while (k < K.length - 2 && tc > K[k + 1][0]) k++;
+  const s = (tc - K[k][0]) / (K[k + 1][0] - K[k][0]);
+  const at = j => { const a = K[k][j], c = K[k + 1][j]; return V3.norm({ x: h * (a[0] + (c[0] - a[0]) * s), y: f * (a[1] + (c[1] - a[1]) * s), z: a[2] + (c[2] - a[2]) * s }); };
+  const u = V3.norm(V3.lerp(u0, at(1), w)), nb = V3.lerp(n0, at(2), w), d = nb.x * u.x + nb.y * u.y + nb.z * u.z;
+  return { u, n: V3.norm({ x: nb.x - u.x * d, y: nb.y - u.y * d, z: nb.z - u.z * d }) };   // the face stays square to the shaft
+}
 /* SIDE PROFILE (Ryan, Nov 29: "make sure that ben is facing the side lines of his view as he serves ... so the entire
    motion is a side profile"). Each frame the whole pose turns round the pelvis so the lead line (tossing shoulder and
    hip) points at the net from the stance to the landing, keeping the arm action; the figure faces the sideline
@@ -2965,6 +3017,7 @@ function stepMotion(i, dt) {
     }
     for (const n of ["leftKnee", "rightKnee"]) if (W[n]) W[n].z -= 0.012 * H * wgt * (1 + bump(0.06, 0.08));   // a little knee give
   }
+  landKick(i, W, mo.t - E.contact, hit);                   // SERVE WRIST film: the back leg kicks up behind him as he lands on the front foot
   // BODY SKELETON (HQ-20261117-002): refit the displayed joints onto the player's fixed-length skeleton (bones keep their
   // length, joints stay in SOURCED limits). Guarded: only players with a skeleton (Alcaraz, Sinner), only once limits load.
   fitCapture(i, W, mo, { H: visHeight(PLAYERS[i]) });   // HQ-20261207-001.PM.6: the drawn height, every pro; PM.17b: helper-space W only
