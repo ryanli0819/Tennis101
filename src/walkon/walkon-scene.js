@@ -22,6 +22,8 @@
 (function (root) {
   const D = root.WalkOnData;
   if (!D) throw new Error("WalkOnScene: src/walkon/walkon-data.js must load first");
+  const WalkGait = root.WalkGait;
+  if (!WalkGait) throw new Error("WalkOnScene: src/animation/walk-gait.js must load first");
   const SHOTS = [
     { id: "A", t0: 0.0 }, { id: "B", t0: 4.6 }, { id: "C", t0: 8.4 }, { id: "D", t0: 11.6 }, { id: "E", t0: 14.6 }, { id: "F", t0: 16.4 },
   ];
@@ -77,12 +79,38 @@
     for (const k in C.ex) if (C.ex[k]) C.bodyStats[k] = bodyFor(C.ex[k]);
   }
   function body(name) { return C.bodies[name] || (C.bodies[name] = Object.assign(newBody(0), { x: 0, y: 0 })); }
-  /* Move a body to (x, y) at time t: velocity from the path (so the stride matches the ground covered), run phase like moveBody. */
+  const HOP_M = 0.045;   // GAME-DESIGN metres: the sourced coin-toss jump has no measured height (WalkOnData entrance, nadal)
+  /* Move a body along the path at HIS walking speed (WalkGait: speed = stride × cadence). The path's last point
+     is the goal; a shot cut snaps him to that shot's start (TV cuts). The old clock `p.run += dt * (0.4 + sp/3)`
+     advanced a run cycle that was not distance/stride, so the stance foot skated. */
   function place(name, path, t, dt, carry) {
-    const p = body(name), h = 0.04, a = path(t - h), c = path(t + h), at = path(t);
-    p.vx = (c.x - a.x) / (2 * h); p.vy = (c.y - a.y) / (2 * h); p.x = at.x; p.y = at.y;
-    const sp = Math.hypot(p.vx, p.vy); p.moving = sp > 0.4; p.run += dt * (0.4 + sp / 3);
+    const p = body(name);
+    const st = p._wg || (p._wg = WalkGait.make());
+    const who = name === "you" ? PLAYERS[0] : name === "opp" ? PLAYERS[1] : C.ex[name];
+    const H = who.heightM, id = who.id;
+    const ent = id && D.CARRY[id] ? D.entrance(id) : D.COMMON;
+    const mode = ent.paceShot && ent.paceShot.indexOf(C.shot) >= 0 ? "fast" : "normal";
+    const hop = ent.hopShot && ent.hopShot.indexOf(C.shot) >= 0 ? HOP_M : 0;
+    st.hopAmp = hop;
+    if (p._cut !== C.shot) {
+      p._cut = C.shot;
+      const at = path(t), end = path(1e9);
+      let hx = end.x - at.x, hy = end.y - at.y, d = Math.hypot(hx, hy);
+      if (d < 1e-4) { hx = 0; hy = 1; d = 1; }
+      WalkGait.seed(st, at.x, at.y, hx / d, hy / d, H, mode);
+    } else {
+      const end = path(1e9);
+      WalkGait.advance(st, dt, H, end.x, end.y, mode);
+    }
+    p.x = st.x; p.y = st.y;
+    p.vx = st.hx * st.speedUsed; p.vy = st.hy * st.speedUsed;
+    p.moving = st.speedUsed > 0.2;
+    p._phase = st.frac; p.gait = st;
     p.carry = carry || null;
+    if (p.carry) {
+      if (ent.shoesShots && ent.shoesShots.indexOf(C.shot) >= 0) p.carry.shoes = 1;
+      if (ent.bags === 2) p.carry.bags = 2;
+    }
     return p;
   }
   function stand(name, x, y, dt, carry) { return place(name, () => ({ x, y }), 0, dt, carry); }
@@ -272,6 +300,7 @@
     if (!C || C.conf !== conf) begin(conf);
     const dt = C.last < 0 ? 0 : Math.max(0, Math.min(0.1, t - C.last)); C.last = t;
     const shot = shotAt(t).id, items = [];
+    C.shot = shot;
     b = bMain; bMain.setTransform(1, 0, 0, 1, 0, 0); bMain.imageSmoothingEnabled = false;
     if (shot === "A") corridor(items, t, dt); else bowl(items, t, dt, shot);
     items.sort((a, c) => c.y - a.y).forEach(it => it.draw());

@@ -146,7 +146,9 @@
       const n = (k ? 1 : -1) * R > 0 ? "R" : "L";           // screen side k -> his anatomical side
       const tgt = J && legW > 0 ? mixI(S.tgt, S.ankS[k], J["ankle" + n], legW) : cp(S.tgt, S.ankS[k]);
       const poleC = J && legW > 0 ? normI(S.poleC, subI(S.tmp1, J["knee" + n], mulI(S.tmp2, addI(S.tmp3, J["hip" + n], J["ankle" + n]), 0.5)), fH) : poleS;
-      const K = ikInto(S, S.K, addI(S.tmp1, pel, J ? mixI(S.tmp3, S.hipOffS[k], subI(S.tmp2, J["hip" + n], J.pelvis), fw) : S.hipOffS[k]), tgt, thigh, shank,
+      const hipP = addI(S.tmp1, pel, J ? mixI(S.tmp3, S.hipOffS[k], subI(S.tmp2, J["hip" + n], J.pelvis), fw) : S.hipOffS[k]);
+      if (A.obliquity) hipP.z += (k ? -1 : 1) * A.obliquity * HIP_HALF * Wd;   // walk gait only: pelvic drop, ±4° (Perry). 0 / absent on every match frame, so the hip is unchanged.
+      const K = ikInto(S, S.K, hipP, tgt, thigh, shank,
         normI(S.pole, mixI(S.tmp3, poleS, poleC, legW), fH), SC.LIM.kneeMax, fH, fH);
       cp(O.hip[k], S.tmp1); cp(O.knee[k], K.mid); cp(O.ankle[k], K.end); legShort = Math.max(legShort, K.short);
       const f = A.feet[k], ph = (f.sole || 0) * FOOT_PITCH_MAX;
