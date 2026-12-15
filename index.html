@@ -284,6 +284,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/skills/power-shots.js?v=0.1.0"></script>
 <script src="src/skills/split-step.js?v=0.11.0"></script>
 <script src="src/animation/run-cycle.js?v=0.13.2"></script>
+<script src="src/animation/walk-gait.js?v=1.0.0"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
 <script src="src/serve/serve-types.js?v=0.2.0"></script>
 <script src="src/players/handedness.js?v=0.14.0"></script>
@@ -1844,7 +1845,19 @@ function carryPose(i, p, rp) {
   const P = PLAYERS[i], R = P.side === "near" ? 1 : -1, RH = R * handSign(P), Hv = visHeight(P), c = p.carry;
   const racketSide = handSign(P) > 0 ? "right" : "left";
   const ph = (p._phase || 0) * Math.PI * 2, sp = Math.hypot(p.vx || 0, p.vy || 0), sw = Math.min(1, sp / 1.4) * 0.11 * Hv;
-  const hang = (side, a) => ({ x: p.x + side * 0.2 * Hv, y: p.y + R * Math.sin(a) * sw, z: 0.47 * Hv });
+  const g = p.gait;
+  // Walk-on: each hand swings opposite ITS leg (WalkGait.armL/armR are already −along). The old sin(phase)
+  // swing went backward once a stride and drawPlayer read that as a racket take-back, which yawed the hips.
+  const yWalk = (anatomicalRight) => {
+    if (!g || g.speedUsed < 0.15) return null;
+    const along = anatomicalRight ? g.armR : g.armL;
+    return p.y + R * Math.max(-0.2, Math.min(0.2, along)) * 0.45;   // GAME-DESIGN: cap the hand at ±0.2 m so a long stride stays a walk swing
+  };
+  const hang = (side, a) => {
+    const anatomicalRight = side === RH ? handSign(P) > 0 : !(handSign(P) > 0);
+    const yw = yWalk(anatomicalRight);
+    return { x: p.x + side * 0.2 * Hv, y: yw == null ? p.y + R * Math.sin(a) * sw : yw, z: 0.47 * Hv };
+  };
   const wobble = Math.sin((p.run || 0) * 7) * 0.035 * Hv;                                  // a hand waving side to side
   const up = side => ({ x: p.x + side * (0.26 * Hv + wobble), y: p.y + R * 0.05 * Hv, z: 1.12 * Hv });
   const mix = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t });
@@ -1869,6 +1882,10 @@ function carryPose(i, p, rp) {
    and the hip. Colours: his racket line's paint (RACKET_LOOK, src/players/rackets.js), GAME-DESIGN (pros carry their brand's bag). */
 function drawCarryBag(P, near, SR, P2, s, look, c) {
   if ((c.bagDown || 0) >= 1 || !c.bag) return;
+  if (c.bags === 2 && !c._bag2) {                                                              // Nadal: two bags, one on each shoulder (sourced; see WalkOnData)
+    c._bag2 = 1; const keep = c.bag; c.bag = keep === "left" ? "right" : "left";
+    drawCarryBag(P, near, SR, P2, s, look, c); c.bag = keep; c._bag2 = 0;
+  }
   const racketSide = handSign(P) > 0 ? "right" : "left", sh = c.bag === racketSide ? SR.racket.shoulder : SR.free.shoulder;
   const S0 = P2(sh), hA = P2(SR.hip[0]), hB = P2(SR.hip[1]), Hp = Math.abs(hA.x - S0.x) > Math.abs(hB.x - S0.x) ? hA : hB;
   const dx = Hp.x - S0.x, dy = Hp.y - S0.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
@@ -1920,12 +1937,26 @@ function drawPlayer(i, pos, swing) {
      body (turn); taking the racket back turns the shoulders (the unit turn), so a swing reads as a rotation too.
      Turned sideways = narrower, and the seams, logo and shading slide round the body (see cyl below). */
   const dxR = (rp.g.x - pos.x) * RH, dyR = (rp.g.y - pos.y) * R;
+  /* HIP TWIST (walk-on, Dec 15). The line below turns a hand that has swung BEHIND the body into a shoulder
+     yaw, which is what a racket take-back should do. On the walk-on the arms swing every stride, so once a
+     step the backward half was rectified (`max(0, −dy)`) into a ~30° hip/chest snap. Normal walking pelvis
+     rotation is ±5° (Perry & Burnfield 2010, ch. 7; WalkGait.ROT). While pos.gait is set, that take-back is
+     not applied: hip yaw is the gait's sine, thorax the opposite sine, both inside ±5°. */
   const twistS = Math.max(0, Math.min(1, -dyR * 2.6)) * Math.sign(dxR) * 0.8 * RH;
-  const yaw0 = Math.max(-1, Math.min(1, turn + twistS * (1 - Math.abs(turn))));
   const clamp1 = v0 => Math.max(-1, Math.min(1, v0));
-  // with the chain: chest yaw for the jersey, hip yaw for the shorts (they turn separately: the X-factor shows)
-  const yaw = fw > 0 ? mixN(yaw0, clamp1(R * fk.thoraxYaw / 95), fw) : yaw0, tw = 1 - 0.36 * Math.abs(yaw);
-  const yawHip = fw > 0 ? mixN(yaw0, clamp1(R * fk.pelvisYaw / 95), fw) : yaw;
+  let yaw0, yaw, yawHip;
+  if (pos.gait) {
+    if (!window.WalkGait) throw new Error("drawPlayer: src/animation/walk-gait.js must load before a walk-on");
+    yawHip = WalkGait.toYaw(pos.gait.rot);
+    yaw0 = WalkGait.toYaw(-pos.gait.rot * 0.8);          // thorax opposite the pelvis, still inside the ±5° arc
+    yaw = yaw0;
+  } else {
+    yaw0 = Math.max(-1, Math.min(1, turn + twistS * (1 - Math.abs(turn))));
+    yaw = fw > 0 ? mixN(yaw0, clamp1(R * fk.thoraxYaw / 95), fw) : yaw0;
+    yawHip = fw > 0 ? mixN(yaw0, clamp1(R * fk.pelvisYaw / 95), fw) : yaw;
+  }
+  const tw = 1 - 0.36 * Math.abs(yaw);
+  if (pos.gait) WalkGait.apply(A, pos.gait, visHeight(P), buildWidth(P), R);   // foot-locked walk: overwrites the run-cycle feet in place
   const hop = pos.air > 0 ? h * 0.07 : 0, drop = (A.crouch + (rp.crouch || 0) - A.bob) * h;
   const tiltR = (rp.tilt || 0) * h;                         // + = racket shoulder lower (a slice finishing low), − = higher
   const x = g.x, y = g.y - hop, lx = A.lean * h;
@@ -1949,7 +1980,7 @@ function drawPlayer(i, pos, swing) {
     : rp.throat && A.kind !== "run" && A.kind !== "backpedal" ? { mode: "throat", point: off3({ x: rp.g.x + rp.u.x * (RACKET.handle + 0.06), y: rp.g.y + rp.u.y * (RACKET.handle + 0.06), z: rp.g.z + rp.u.z * (RACKET.handle + 0.06) }) }
     : { mode: "swing", dir: swingDir0, up: swingUp0, arm: A.arms[0] };
   const SR = SpriteRig.solve({ id: P.id, H: Hv, build: buildWidth(P), x: pos.x, y: pos.y, R, RH, A, crouchX: rp.crouch || 0, tilt: rp.tilt || 0, yawT: yaw, yawH: yawHip,
-                               hop: pos.air > 0 ? 0.07 * Hv : 0, grip: gripT, free: freeSpec, fk, fw, legW, tag: i });
+                               hop: (pos.air > 0 ? 0.07 * Hv : 0) + (pos.gait ? pos.gait.hop : 0), grip: gripT, free: freeSpec, fk, fw: pos.gait ? 0 : fw, legW: pos.gait ? 0 : legW, tag: i });
   const P2 = wp => proj(wp.x, wp.y, wp.z);
   const pelS = P2(SR.pelvis), smS = P2(SR.shoulderMid);
   const hipY = pelS.y, hipX = pelS.x, shXc = smS.x;
@@ -1967,6 +1998,12 @@ function drawPlayer(i, pos, swing) {
      gone round the far side. */
   const yawA = yaw * Math.PI / 2 * 0.85, ys = near ? -1 : 1;
   const cyl = (x0, x1, y0, y1, col) => {
+    if (pos.gait) {                                                              // walk-on: the 8-band shade turns a small shirt into mud. Flat kit colour, one dark edge.
+      b.fillStyle = col; b.fillRect(x0, y0, Math.max(1 / AS, x1 - x0), Math.max(1 / AS, y1 - y0));
+      b.fillStyle = shade(col, -0.5); b.fillRect(x0, y0, Math.max(1 / AS, x1 - x0), 1 / AS);
+      b.fillRect(x0, y1 - 1 / AS, Math.max(1 / AS, x1 - x0), 1 / AS);
+      return;
+    }
     b.save(); b.clip(); const NB = 8, bw = (x1 - x0) / NB;
     for (let k = 0; k < NB; k++) {
       const th = Math.asin(-1 + (2 * k + 1) / NB), Lt = 0.6 * Math.cos(th) + 0.5 * lit * Math.sin(th);
@@ -2078,6 +2115,7 @@ function drawPlayer(i, pos, swing) {
         hx0 = tx - hw / 2 + tR * 0.6 + hTurn * w * 0.06, hy0 = topS.y;                         // the top of the head at 1.0 H (shoulder level + (1 - shoulderZ) x H)
   const [hair, hairD, hairL] = (P.extra && P.hairTone) || HAIR[P.id] || P.hairTone || [P.hair, shade(P.hair, -0.35), shade(P.hair, 0.25)];   // P.extra: a walk-on extra borrowing a pro's proportions keeps his own hair
   Rr(tx - w * 0.12, hy0 + hh - h * 0.01, w * 0.24, Math.max(h * 0.02, shY + h * 0.01 - (hy0 + hh - h * 0.01)), skinD);   // neck: from under the head down to the shoulders
+  if (pos.gait) Rr(hx0 - 1 / AS, hy0 - 1 / AS, hw + 2 / AS, hh + 2 / AS, hairD);             // walk-on: a hair-coloured rim so the head reads against the crowd
   Rr(hx0, hy0, hw, hh, skin);                                                                // head
   Rr(lit > 0 ? hx0 : hx0 + hw * 0.74, hy0 + hh * 0.08, hw * 0.26, hh * 0.86, skinD);         // round: the side away from the light in shade
   Rr(hx0 - 1 / AS, hy0 + hh * 0.4, 1 / AS, hh * 0.25, skinD); Rr(hx0 + hw, hy0 + hh * 0.4, 1 / AS, hh * 0.25, skinD);   // ears
@@ -2138,7 +2176,7 @@ function drawPlayer(i, pos, swing) {
       Rr(tx - hw * 0.22, hy0 + hh * 0.17, hw * 0.44, 1 / AS, shade(P.cap, -0.3)); }
     else if (P.cap) { Rr(hx0, hy0 - hh * 0.04, hw, hh * 0.4, P.cap); Rr(hx0 - hw * 0.1, hy0 + hh * 0.3, hw * 1.2, hh * 0.08, shade(P.cap, -0.25)); }   // cap + brim
     else { strands(hx0, hy0 - hh * 0.06, hw, hh * 0.38); Rr(hx0, hy0 + hh * 0.25, hw * 0.18, hh * 0.3, hair); Rr(hx0 + hw * 0.82, hy0 + hh * 0.25, hw * 0.18, hh * 0.3, hair); }
-    const px = 1 / AS, eyeY = hy0 + hh * 0.5;
+    const px = pos.gait ? Math.max(1 / AS, 2 / AS) : 1 / AS, eyeY = hy0 + hh * 0.5;   // walk-on: eyes and mouth at least 2 actor pixels, or they vanish at this scale
     const fo = hTurn * hw * 0.22; b.save(); b.translate(q(fo), 0);                        // turning: the face slides toward where they run
     if (P.cap && !capBackF) Rr(hx0, hy0 + hh * 0.38, hw, hh * 0.08, skinD);                  // shadow under the brim
     if (!P.cap && (P.look || {}).fringe) { Rr(tx - hw * 0.4, hy0 + hh * 0.12, hw * 0.8, hh * 0.18, hair); Rr(tx - hw * 0.4, hy0 + hh * 0.3, hw * 0.8, 1 / AS, hairL); }   // X7: a fringe
@@ -2160,6 +2198,11 @@ function drawPlayer(i, pos, swing) {
   drawSignature(P, near, { hx0, hy0, hw, hh, tx, turn: hTurn, hair, hairD, hairL, skin, Rr, strands });
   if (!behind && !pos.carry) drawRacket(rG, rp.u, rp.n, look);
   if (pos.carry) drawCarryBag(P, near, SR, P2, s, look, pos.carry);   // WALK-ON: the racket bag on his shoulder (drawCarryBag)
+  if (pos.carry && pos.carry.shoes) {                                  // Kyrgios: tennis shoes in the free hand until he changes at the chair (sourced)
+    const sc = P.shoes || "#f2f2ef", hxS = freeHand.x, hyS = freeHand.y;
+    Rr(hxS - w * 0.16, hyS - w * 0.06, w * 0.32, w * 0.1, sc);
+    Rr(hxS - w * 0.14, hyS + w * 0.04, w * 0.28, w * 0.08, shade(sc, -0.3));
+  }
   if (rp.slice && !matchMedia("(prefers-reduced-motion: reduce)").matches) {   // SLICE TRAIL: the head's path, so the high-to-low sweep reads
     for (let k = 1; k <= 5; k++) {
       const o = racketPose(i, pos, k * 0.035), hd = proj(o.g.x + o.u.x * (RACKET.len - 0.16), o.g.y + o.u.y * (RACKET.len - 0.16), o.g.z + o.u.z * (RACKET.len - 0.16));

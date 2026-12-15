@@ -32,8 +32,31 @@
     cobolli: R(null), fils: R(null), tiafoe: R(null), "de-minaur": R(null), jodar: R(null), djokovic: R("s7 00:35"), fritz: R(null),
     "auger-aliassime": R(null), paul: R(null), lehecka: R(null), mensik: R(null), "davidovich-fokina": R(null), nakashima: R(null),
     tien: L(), federer: R(null), kyrgios: R(null),
-    nadal: { bag: "right", wave: "left", label: "MEASURED", src: "s6 00:08-00:10 (bag on the right shoulder); wave hand GAME-DESIGN (free hand)" },
+    nadal: { bag: "right", wave: "right", bags: 2, label: "MEASURED", src: "s6 00:08-00:10 (bag on the right shoulder). Wave hand SOURCED, not the free-hand mirror: he carries the racket in the left hand and greets with the right (RMC Sport, 2 Jun 2022, https://rmcsport.bfmtv.com/tennis/roland-garros/roland-garros-du-placement-des-bouteilles-au-service-les-rituels-et-tocs-de-nadal-sur-le-court_AV-202206020451.html ; USA TODAY, 5 Jun 2014, https://ftw.usatoday.com/story/sports/tennis/2014/06/05/rafael-nadal-ritual-tic-pick-water-bottles/82150364007/). Two bags SOURCED: L'Internaute, https://www.linternaute.com/sport/tennis/1378391-les-tocs-surprenants-de-rafael-nadal/1378631-les-sacs-et-la-raquette" },
   };
+
+  /* ENTRANCE. The common route is the film order and it is not changed: tunnel, then the court, then the
+     chair (BEATS). A variant is added only where a published source describes this pro's own entrance.
+     Everyone else is "common". paceShot is the walk-on shot letter that uses Öberg's fast gait (the
+     sourced "sprint / run to the baseline" — a court jog, not a 100 m sprint). hopShot is a small
+     in-place jump (height GAME-DESIGN, the fact of the jump is SOURCED). shoesShots: he carries his
+     tennis shoes in his hand on those shot letters. */
+  const COMMON = Object.freeze({ variant: "common", paceShot: "", hopShot: "", shoesShots: "", bags: 1,
+    src: "film order: tunnel, court, then the chair (BEATS). No published entrance variant for this pro." });
+  const VARIANTS = {
+    nadal: Object.freeze({
+      variant: "sprint-baseline", paceShot: "F", hopShot: "D", shoesShots: "", bags: 2,
+      src: "SOURCED: after the coin toss he sprints from the net to the baseline to start the warm-up, and he jumps on the spot at the toss. RMC Sport, 2 Jun 2022, https://rmcsport.bfmtv.com/tennis/roland-garros/roland-garros-du-placement-des-bouteilles-au-service-les-rituels-et-tocs-de-nadal-sur-le-court_AV-202206020451.html ; USA TODAY, 5 Jun 2014, items 9 and 10, https://ftw.usatoday.com/story/sports/tennis/2014/06/05/rafael-nadal-ritual-tic-pick-water-bottles/82150364007/ ; EssentiallySports, 18 Feb 2021, https://www.essentiallysports.com/stories/unique-rafael-nadal-on-court-routine-and-rituals-atp-tennis-news/ . The fast gait numbers are Öberg 1993 fast gait (see src/animation/walk-gait.js), not a made-up sprint speed. Jump height is GAME-DESIGN.",
+    }),
+    kyrgios: Object.freeze({
+      variant: "shoes-in-hand", paceShot: "", hopShot: "", shoesShots: "AB", bags: 1,
+      src: "SOURCED: his own words, Tennis TV interview as reported by Punto de Break, 12 Apr 2020, https://www.puntodebreak.com/2020/04/12/manias-del-vestuario-atp — he walks on carrying his tennis shoes and changes into them on court. Shots A and B (tunnel and emerge) show the shoes in his free hand; from the chair onward they are on his feet.",
+    }),
+  };
+  function entrance(id) {
+    if (!Object.prototype.hasOwnProperty.call(CARRY, id)) throw new Error(`WalkOnData: no entrance for "${id}"`);
+    return VARIANTS[id] || COMMON;
+  }
 
   /* VENUES. Colours: m = MEASURED median of a storyboard patch (clip and time given), d = GAME-DESIGN shade drawn after the
      still named in the comment. Session = the game's light for that court; a venue without that session in the film throws. */
@@ -126,7 +149,7 @@
   }
   const venueFor = surface => ({ grass: ["wimbledon"], clay: ["roland-garros"], hard: ["us-open", "australian-open"] })[surface] ||
     (() => { throw new Error(`WalkOnData: no venue for court "${surface}"`); })();
-  const api = { BEATS, T_END, CARRY, VENUES, venue, carry, venueFor };
+  const api = { BEATS, T_END, CARRY, VENUES, venue, carry, venueFor, entrance, COMMON };
   root.WalkOnData = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
