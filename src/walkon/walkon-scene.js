@@ -6,8 +6,9 @@
    Shots (each starts with a cut, as on TV; times in seconds of the walk-on, beats from WalkOnData.BEATS):
      A 0.0-2.5   tunnel      a camera walks backwards in front of you down the corridor (s18), venue walls and deco, escort
      P 2.5-4.6   portrait    head-and-shoulders close-up and the pro's name (same look data, drawn once)
-     B 4.6-6.3   emerge      you come out of the mouth into the bowl
-     W 6.3-7.6   wave        the free hand (CARRY.wave; Nadal's right hand is sourced) comes up
+     B 4.6-6.3   emerge      you come out of the mouth into the bowl, close enough to read the build
+     W 6.3-6.95  wave        the free hand (CARRY.wave; Nadal's right hand is sourced) comes up
+     M 6.95-7.6  mid         a short waist-up cut while the wave is up
      V 7.6-8.4   wide        the bowl, then the chair
      C 8.4-11.6  bench       to your chair beside the umpire's chair (s1 02:31, s4 03:50); the bag comes off the shoulder
      D 11.6-14.6 coin toss   both players and the umpire at the net (guest and coin-toss child where the film has them)
@@ -31,7 +32,8 @@
     { id: "A", t0: 0.0 },   // tunnel tracking
     { id: "P", t0: 2.5 },   // head-and-shoulders close-up, name caption (still inside the tunnel beat)
     { id: "B", t0: 4.6 },   // emerge onto the court
-    { id: "W", t0: 6.3 },   // wave
+    { id: "W", t0: 6.3 },   // wave, full body
+    { id: "M", t0: 6.95 },  // short mid-shot during the wave
     { id: "V", t0: 7.6 },   // wide
     { id: "C", t0: 8.4 }, { id: "D", t0: 11.6 }, { id: "E", t0: 14.6 }, { id: "F", t0: 16.4 },
   ];
@@ -224,12 +226,17 @@
   /* ---------- the bowl (shots B-F) ---------- */
   function bowl(items, t, dt, shot) {
     const v = C.v, k = C.bag, pw = { bag: k.bag, waveHand: k.wave };
-    if (shot === "B" || shot === "W" || shot === "V") {                                    // EMERGE, WAVE, WIDE (mirrored: your door at -x, +y)
+    if (shot === "B" || shot === "W" || shot === "M" || shot === "V") {                    // EMERGE, WAVE, MID, WIDE (mirrored: your door at -x, +y)
       const path = u => walk([[4.6, -3.55, 19.2], [8.4, -4.4, 14.4]], u);
+      const here = path(t);
       const wave = clamp01((t - 6.5) / 0.3) * clamp01((8.4 - t) / 0.3);
-      const cz = shot === "V" ? 3.4 : shot === "W" ? lerp(5.4, 4.6, ease((t - 6.3) / 1.3)) : lerp(5.6, 6.2, ease((t - 4.6) / 1.7));
-      const zoom = shot === "V" ? 1.15 : shot === "W" ? 1.7 : 2.15;
-      cam(shot === "V" ? -1.2 : lerp(-2.5, -3.1, ease((t - 4.6) / 3.8)), cz, shot === "V" ? 2.4 : 1.6, zoom, BH * 0.5);
+      // B and W hold the player about 10.6 m off the lens at zoom 2.35, which is ~40% of
+      // the frame for a ~1.9 m pro (screen height = stature × 0.95 × zoom / distance).
+      // M steps in for a waist-up cut. V is the wide bowl, unchanged.
+      let cx = here.x + 1.25, cy = here.y - 10.6, ch = 1.5, zoom = 2.35, hz = BH * 0.55;
+      if (shot === "M") { cy = here.y - 6.3; ch = 1.55; zoom = 2.55; hz = BH * 0.62; }
+      if (shot === "V") { cx = -1.2; cy = 3.4; ch = 2.4; zoom = 1.15; hz = BH * 0.5; }
+      cam(cx, cy, ch, zoom, hz);
       drawCourt(); mouth(-4.4, -2.75); startActors();
       pro(items, "you", "front", place("you", path, t, dt, { ...pw, wave }));
       if (v.ballKids.walkOn === "behind") { ext(items, "kid", "front", place("kid", u => { const p = path(u - 1.4); return { x: p.x + 0.5, y: p.y + 0.6 }; }, t, dt, {}));
@@ -315,15 +322,18 @@
     items.sort((a, c) => c.y - a.y).forEach(it => it.draw());
     b = bMain;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+    if (shot === "P") { ctx.filter = "blur(8px)"; }
     ctx.drawImage(buf, 0, 0, canvas.width, canvas.height);
     ctx.drawImage(abuf, 0, 0, canvas.width, canvas.height);
+    if (shot === "P") { ctx.filter = "none"; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (shot !== "A" && shot !== "P") drawSunlight();
     if (shot === "P" && root.WalkFigure) {
       const card = WalkFigure.card(PLAYERS[0]);
-      ctx.fillStyle = "rgba(6,10,18,0.55)"; ctx.fillRect(0, 0, cssW, cssH);
+      ctx.fillStyle = "rgba(8,12,20,0.28)"; ctx.fillRect(0, 0, cssW, cssH);
       if (card) {
-        const dw = Math.min(cssW * 0.46, cssH * 0.78), dh = dw * card.height / card.width;
+        let dh = cssH * 0.60, dw = dh * card.width / card.height;
+        if (dw > cssW * 0.86) { dw = cssW * 0.86; dh = dw * card.height / card.width; }
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(card, (cssW - dw) / 2, (cssH - dh) / 2, dw, dh);
         ctx.imageSmoothingEnabled = false;

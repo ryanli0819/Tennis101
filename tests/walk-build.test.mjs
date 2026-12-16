@@ -23,6 +23,30 @@ test("waist width follows the body: Sinner is narrower than a heavier man of the
   assert.equal(WB.cacheSize(), n);
   // biacromial is bone: it does not grow when the weight does
   assert.equal(sinner.biacromial, heavy.biacromial);
+  // a 3x crop has to show Nadal and Shelton broader than Sinner. Compare width / height,
+  // because each sprite is scaled to its own stature. GAME-DESIGN factor, roster kg and m.
+  const pros = [
+    ["sinner", 1.91, 77],
+    ["nadal", 1.85, 85],
+    ["shelton", 1.93, 88],
+  ];
+  const bodyPx = 320; // 40% of an 800 px frame
+  const row = {};
+  for (const [id, hm, kg] of pros) {
+    const m = WB.measures(hm, kg);
+    row[id] = {
+      bmi: m.bmi,
+      waistPx: m.waist / hm * bodyPx,
+      shoulderPx: m.shoulder / hm * bodyPx,
+      thighOverH: m.thigh / hm,
+      shoulderOverH: m.shoulder / hm,
+    };
+  }
+  assert.ok(row.nadal.shoulderOverH > row.sinner.shoulderOverH * 1.12, JSON.stringify(row));
+  assert.ok(row.shelton.shoulderOverH > row.sinner.shoulderOverH * 1.08, JSON.stringify(row));
+  assert.ok(row.nadal.thighOverH > row.sinner.thighOverH * 1.15, JSON.stringify(row));
+  assert.ok(row.shelton.thighOverH > row.sinner.thighOverH * 1.10, JSON.stringify(row));
+  console.log("WALK-BUILD", JSON.stringify(row));
 });
 
 test("three tones per colour, cached; limb and torso add no fields and return nothing", () => {
@@ -49,7 +73,14 @@ test("portrait card is built once per pro and kit", () => {
   const made = [];
   global.document = {
     createElement() {
-      const c = { width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => {} }) };
+      const c = {
+        width: 0, height: 0,
+        getContext: () => new Proxy({}, {
+          get: (_t, prop) => (prop === "createRadialGradient" || prop === "createLinearGradient")
+            ? () => ({ addColorStop() {} })
+            : () => {},
+        }),
+      };
       made.push(c);
       return c;
     },

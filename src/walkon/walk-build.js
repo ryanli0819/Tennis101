@@ -9,12 +9,15 @@
    Biacromial breadth is bone, so it scales with stature only.
    Bideltoid, hip, abdomen and thigh include soft tissue.
 
-   GAME-DESIGN: at a fixed stature the soft-tissue widths scale with sqrt(BMI / 25). Cross-section
-   area tracks mass per unit height (BMI × stature), and a width is the square root of an area.
-   25 is the WHO overweight threshold used as the reference BMI, not a measured mean of Pheasant's
-   sample (that table has no weight). Waist breadth is 0.80 × the hip breadth at that reference
-   (men's waists sit in from the hips; 0.80 is the tuning). Calf breadth is 0.62 × thigh, upper-arm
-   0.55 × thigh, forearm 0.78 × upper arm, neck 0.42 × biacromial. Those four ratios are GAME-DESIGN.
+   GAME-DESIGN: soft-tissue breadths (bideltoid, hip, waist, thigh, arm) at stature s are the
+   Pheasant 50th times (1 + 0.9 × ((BMI / 25)^1.5 − 1)). At BMI 25 the factor is 1, so the
+   breadth is the sourced 50th percentile. The exponent was 0.5; that left a 4-point BMI gap
+   (Sinner 21, Nadal 25) as only a few percent of width, which did not read in a close crop.
+   1.5 is the tuning that makes that gap visible. 25 is the WHO overweight threshold, not a
+   measured mean of Pheasant's sample (that table has no weight). The shoulder never goes
+   under the biacromial bone. Waist breadth is 0.80 × the hip breadth (men's waists sit in
+   from the hips). Calf is 0.62 × thigh, upper arm 0.55 × thigh, forearm 0.78 × upper arm,
+   neck 0.42 × biacromial. Those ratios are GAME-DESIGN.
 
    A neutral face is used only when a pro has no skin, hair colour, or hair style on the roster. */
 (function (root) {
@@ -26,6 +29,7 @@
   const ABD = 0.275;           // SOURCED abdominal depth (front-to-back; used as a depth, not the waist width)
   const THIGH = 0.155;         // SOURCED thigh thickness
   const WAIST_OF_HIP = 0.80;   // GAME-DESIGN
+  const SOFT_EXP = 1.5, SOFT_GAIN = 0.9;   // GAME-DESIGN, see the header
   const CALF_OF_THIGH = 0.62, UARM_OF_THIGH = 0.55, FARM_OF_UARM = 0.78, NECK_OF_BIAC = 0.42; // GAME-DESIGN
   const NEUTRAL = Object.freeze({ skin: "#e1b48b", hair: "#3a2a20", hairStyle: "short" });
 
@@ -44,16 +48,16 @@
     if (hit) return hit;
     const s = heightM / H0;
     const bmi = weightKg / (heightM * heightM);
-    const soft = Math.sqrt(bmi / BMI0);                 // GAME-DESIGN, see the header
+    const soft = Math.pow(bmi / BMI0, SOFT_EXP);        // GAME-DESIGN, see the header
+    const factor = 1 + SOFT_GAIN * (soft - 1);
     const biac = BIAC * s;
-    const deltoid = (BIDEL - BIAC) * s * soft;          // the two deltoids together, the soft part of bideltoid
-    const shoulder = biac + deltoid;
-    const hip = HIP * s * soft;
+    const shoulder = Math.max(biac, BIDEL * s * factor);
+    const hip = HIP * s * factor;
     const waist = hip * WAIST_OF_HIP;
-    const thigh = THIGH * s * soft;
+    const thigh = THIGH * s * factor;
     const o = {
-      bmi, shoulder, biacromial: biac, hip, waist,
-      abdomen: ABD * s * soft,
+      bmi, factor, shoulder, biacromial: biac, hip, waist,
+      abdomen: ABD * s * factor,
       thigh, knee: thigh * 0.72, calf: thigh * CALF_OF_THIGH,
       upperArm: thigh * UARM_OF_THIGH, forearm: thigh * UARM_OF_THIGH * FARM_OF_UARM,
       neck: biac * NECK_OF_BIAC, wrist: thigh * UARM_OF_THIGH * FARM_OF_UARM * 0.72,

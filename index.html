@@ -1892,19 +1892,23 @@ function drawCarryBag(P, near, SR, P2, s, look, c) {
   const S0 = P2(sh), hA = P2(SR.hip[0]), hB = P2(SR.hip[1]), Hp = Math.abs(hA.x - S0.x) > Math.abs(hB.x - S0.x) ? hA : hB;
   const dx = Hp.x - S0.x, dy = Hp.y - S0.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
   const frame = look.frame || "#1b1b1f", acc = look.accent || "#e8e8e6", wpx = Math.max(1 / AS, 0.12 * s);
+  const bagT = window.WalkBuild ? WalkBuild.tones(frame) : [frame, frame, frame];
+  const accCol = window.WalkBuild ? WalkBuild.tones(acc)[0] : acc;
   const seg = (x1, y1, x2, y2, col, lw) => { b.strokeStyle = col; b.lineWidth = Math.max(1 / AS, lw); b.lineCap = "round"; b.beginPath(); b.moveTo(q(x1), q(y1)); b.lineTo(q(x2), q(y2)); b.stroke(); };
-  const top = { x: S0.x - ux * 0.16 * s, y: S0.y - uy * 0.16 * s - 0.06 * s }, bot = { x: Hp.x + ux * 0.12 * s, y: Hp.y + uy * 0.12 * s };
-  if (near) {                                                                              // from behind: the whole bag on his back
-    seg(top.x, top.y, bot.x, bot.y, shade(frame, -0.3), wpx * 1.15);
-    seg(top.x, top.y, bot.x, bot.y, frame, wpx * 0.85);
-    seg(top.x + 0.02 * s, top.y, bot.x + 0.02 * s, bot.y, acc, wpx * 0.22);                // the brand stripe down the bag
-  } else {                                                                                 // from the front: the strap, and the bag's two ends
-    seg(S0.x, S0.y + 0.02 * s, Hp.x, Hp.y, shade(frame, 0.45), Math.max(1 / AS, 0.016 * s));            // the strap across the chest
-    const oT = { x: top.x - ux * 0.05 * s, y: top.y - uy * 0.05 * s - 0.04 * s };                       // the bag's top end over the shoulder
-    seg(oT.x, oT.y, S0.x - ux * 0.02 * s, S0.y - 0.05 * s, shade(frame, -0.3), wpx * 1.15);
-    seg(oT.x, oT.y, S0.x - ux * 0.02 * s, S0.y - 0.05 * s, frame, wpx * 0.85);
-    seg(oT.x, oT.y, oT.x + ux * 0.03 * s, oT.y + uy * 0.03 * s, acc, wpx * 0.5);
-    seg(bot.x, bot.y, bot.x + ux * 0.07 * s, bot.y + uy * 0.07 * s, frame, wpx * 0.9);                  // its bottom end past the other hip
+  // Both the strap and the bag start on the shoulder joint. An offset here left Nadal's two bags floating.
+  const bot = { x: Hp.x + ux * 0.10 * s, y: Hp.y + uy * 0.10 * s };
+  if (near) {                                                                              // from behind: the bag hangs from the shoulder down the back
+    seg(S0.x, S0.y, bot.x, bot.y, bagT[2], wpx * 1.15);
+    seg(S0.x, S0.y, bot.x, bot.y, bagT[1], wpx * 0.85);
+    seg(S0.x + 0.02 * s, S0.y, bot.x + 0.02 * s, bot.y, accCol, wpx * 0.22);
+  } else {                                                                                 // from the front: a strap over this shoulder, the bag hanging from that same point
+    const mid = { x: (hA.x + hB.x) * 0.5, y: S0.y + 0.16 * s };
+    const out = Math.sign(S0.x - mid.x) || 1;
+    const hang = { x: S0.x + out * 0.05 * s, y: S0.y + 0.58 * s };
+    seg(S0.x, S0.y, hang.x, hang.y, bagT[2], wpx * 1.05);
+    seg(S0.x, S0.y, hang.x, hang.y, bagT[1], wpx * 0.72);
+    seg(S0.x, S0.y, mid.x, mid.y, bagT[0], Math.max(1 / AS, 0.02 * s));
+    seg(S0.x, S0.y, S0.x + out * 0.02 * s, S0.y + 0.05 * s, accCol, wpx * 0.35);
   }
 }
 /* Where player i's run is going, for the run cycle's side-on / turn-and-run choice (Anim.frame, run-cycle.js): the
@@ -2030,9 +2034,9 @@ function drawPlayer(i, pos, swing) {
     shoe.under();
     if (pos.gait && window.WalkFigure && window.WalkBuild) {
       const M = WalkBuild.measures(P.heightM, P.weightKg), ppm = h / Math.max(0.01, Hv), skinT = WalkBuild.tones(skin);
-      WalkFigure.limb(b, hx, hy, kx, ky, M.thigh * 0.5 * ppm, M.knee * 0.42 * ppm, skinT);
-      WalkFigure.limb(b, kx, ky, ap.x, ap.y, M.knee * 0.38 * ppm, M.calf * 0.42 * ppm, skinT);
-      WalkFigure.joint(b, kx, ky, M.knee * 0.48 * ppm, skinT);
+      const kox = (kx - hx) * 0.16, koy = (ky - hy) * 0.16;
+      WalkFigure.limb(b, hx, hy, kx + kox, ky + koy, M.thigh * 0.52 * ppm, M.knee * 0.36 * ppm, skinT, 0.32);
+      WalkFigure.limb(b, kx - kox, ky - koy, ap.x, ap.y, M.knee * 0.36 * ppm, M.calf * 0.40 * ppm, skinT, 0.28);
       const sockT = WalkBuild.tones(P.socks || "#f1f1ee");
       WalkFigure.limb(b, ap.x + (kx - ap.x) * 0.22, ap.y + (ky - ap.y) * 0.22, ap.x, ap.y, M.calf * 0.36 * ppm, M.calf * 0.32 * ppm, sockT);
     } else {
@@ -2053,11 +2057,16 @@ function drawPlayer(i, pos, swing) {
     if (pos.gait && window.WalkFigure && window.WalkBuild) {
       const M = WalkBuild.measures(P.heightM, P.weightKg), ppm = h / Math.max(0.01, Hv);
       const skinT = WalkBuild.tones(P.armSleeves || skin), shirtT = WalkBuild.tones(shirt);
-      WalkFigure.limb(b, sx, sy, ex, ey, M.upperArm * 0.5 * ppm, M.upperArm * 0.42 * ppm, skinT);
-      WalkFigure.limb(b, ex, ey, wx, wy, M.forearm * 0.5 * ppm, M.wrist * 0.5 * ppm, skinT);
-      if (!P.sleeveless) WalkFigure.limb(b, sx, sy, sx + (ex - sx) * 0.42, sy + (ey - sy) * 0.42, M.upperArm * 0.62 * ppm, M.upperArm * 0.5 * ppm, shirtT);
-      WalkFigure.limb(b, wx + (ex - wx) * 0.2, wy + (ey - wy) * 0.2, wx, wy, M.wrist * 0.55 * ppm, M.wrist * 0.48 * ppm, WalkBuild.tones(P.wrist || P.ui || "#f2f2f2"));
-      WalkFigure.joint(b, hx2, hy2, Math.max(1.5 / AS, M.wrist * 0.7 * ppm), skinT);
+      const eox = (ex - sx) * 0.18, eoy = (ey - sy) * 0.18;
+      WalkFigure.limb(b, sx, sy, ex + eox, ey + eoy, M.upperArm * 0.62 * ppm, M.upperArm * 0.40 * ppm, skinT, 0.34);
+      WalkFigure.limb(b, ex - eox, ey - eoy, wx, wy, M.forearm * 0.42 * ppm, M.wrist * 0.32 * ppm, skinT, 0.06);
+      if (!P.sleeveless) {
+        const hxS = sx + (ex - sx) * 0.46, hyS = sy + (ey - sy) * 0.46;
+        WalkFigure.limb(b, sx, sy, hxS, hyS, M.upperArm * 0.68 * ppm, M.upperArm * 0.50 * ppm, shirtT, 0.06);
+        WalkFigure.limb(b, sx + (ex - sx) * 0.40, sy + (ey - sy) * 0.40, hxS, hyS, M.upperArm * 0.52 * ppm, M.upperArm * 0.50 * ppm, [shirtT[2], shirtT[2], shirtT[2]], 0);
+      }
+      WalkFigure.limb(b, wx + (ex - wx) * 0.15, wy + (ey - wy) * 0.15, wx, wy, M.wrist * 0.42 * ppm, M.wrist * 0.36 * ppm, WalkBuild.tones(P.wrist || P.ui || "#f2f2f2"), 0);
+      WalkFigure.limb(b, wx, wy, hx2, hy2, M.wrist * 0.40 * ppm, M.wrist * 0.26 * ppm, skinT, 0.04);
       return;
     }
     Lr(sx, sy, ex, ey, P.armSleeves || skin, w * 0.21); Lr(ex, ey, wx, wy, P.armSleeves || sleeve || skin, w * 0.18);   // upper arm, forearm (or sleeves)
@@ -2148,7 +2157,7 @@ function drawPlayer(i, pos, swing) {
   const [hair, hairD, hairL] = (P.extra && P.hairTone) || HAIR[P.id] || P.hairTone || [P.hair, shade(P.hair, -0.35), shade(P.hair, 0.25)];   // P.extra: a walk-on extra borrowing a pro's proportions keeps his own hair
   if (pos.gait && window.WalkFigure && window.WalkBuild) {
     const M = WalkBuild.measures(P.heightM, P.weightKg), ppm = h / Math.max(0.01, Hv), skinT = WalkBuild.tones(skin);
-    WalkFigure.limb(b, tx, hy0 + hh * 0.85, tx, shY + h * 0.02, M.neck * 0.34 * ppm, M.neck * 0.42 * ppm, skinT);
+    WalkFigure.limb(b, tx, hy0 + hh * 0.78, tx, shY + h * 0.045, M.neck * 0.48 * ppm, M.neck * 0.78 * ppm, skinT, 0.16);
     WalkFigure.headEllipse(b, hx0 + hw / 2, hy0 + hh * 0.5, hw * 0.54, hh * 0.58, skinT);
   } else {
   Rr(tx - w * 0.12, hy0 + hh - h * 0.01, w * 0.24, Math.max(h * 0.02, shY + h * 0.01 - (hy0 + hh - h * 0.01)), skinD);   // neck: from under the head down to the shoulders
