@@ -1861,7 +1861,9 @@ function carryPose(i, p, rp) {
     return { x: p.x + side * 0.2 * Hv, y: yw == null ? p.y + R * Math.sin(a) * sw : yw, z: 0.47 * Hv };
   };
   const wobble = Math.sin((p.run || 0) * 7) * 0.035 * Hv;                                  // a hand waving side to side
-  const up = side => ({ x: p.x + side * (0.26 * Hv + wobble), y: p.y + R * 0.05 * Hv, z: 1.12 * Hv });
+  // A wave with the elbow bent about 35°: the hand sits beside the head, closer than a straight arm
+  // (upper arm + forearm is ~0.33 H; this point is ~0.31 H from the shoulder). GAME-DESIGN.
+  const up = side => ({ x: p.x + side * (0.16 * Hv + wobble), y: p.y + R * 0.10 * Hv, z: 1.04 * Hv });
   const mix = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t });
   // BALL KID (s13, s14): one arm snapped straight up, the ball in the open palm (raise 0..1 on raiseHand); the other hand behind
   // the back (s13's waiting position) or in front of the hip (s13, Tennis Australia: it shows the ball count), c.other.
@@ -1882,33 +1884,39 @@ function carryPose(i, p, rp) {
 /* The racket bag: a long padded bag (~0.78 m, GAME-DESIGN) across the back from the bag shoulder to the other hip, strap over the
    shoulder. From behind you see the whole bag; from the front, the strap across the chest and the bag's ends behind the shoulder
    and the hip. Colours: his racket line's paint (RACKET_LOOK, src/players/rackets.js), GAME-DESIGN (pros carry their brand's bag). */
-function drawCarryBag(P, near, SR, P2, s, look, c) {
+function drawCarryBag(P, near, SR, P2, s, look, c, layer) {
   if ((c.bagDown || 0) >= 1 || !c.bag) return;
-  if (c.bags === 2 && !c._bag2) {                                                              // Nadal: two bags, one on each shoulder (sourced; see WalkOnData)
+  // The second bag (Nadal) is only the body behind the other hip. One strap crosses the chest.
+  if (c.bags === 2 && !c._bag2 && layer !== "strap") {
     c._bag2 = 1; const keep = c.bag; c.bag = keep === "left" ? "right" : "left";
-    drawCarryBag(P, near, SR, P2, s, look, c); c.bag = keep; c._bag2 = 0;
+    drawCarryBag(P, near, SR, P2, s, look, c, "body"); c.bag = keep; c._bag2 = 0;
   }
+  if (layer === "strap" && c._bag2) return;
   const racketSide = handSign(P) > 0 ? "right" : "left", sh = c.bag === racketSide ? SR.racket.shoulder : SR.free.shoulder;
   const S0 = P2(sh), hA = P2(SR.hip[0]), hB = P2(SR.hip[1]), Hp = Math.abs(hA.x - S0.x) > Math.abs(hB.x - S0.x) ? hA : hB;
   const dx = Hp.x - S0.x, dy = Hp.y - S0.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
-  const frame = look.frame || "#1b1b1f", acc = look.accent || "#e8e8e6", wpx = Math.max(1 / AS, 0.12 * s);
+  const frame = look.frame || "#1b1b1f", acc = look.accent || "#e8e8e6", wpx = Math.max(1 / AS, 0.045 * s);
   const bagT = window.WalkBuild ? WalkBuild.tones(frame) : [frame, frame, frame];
   const accCol = window.WalkBuild ? WalkBuild.tones(acc)[0] : acc;
   const seg = (x1, y1, x2, y2, col, lw) => { b.strokeStyle = col; b.lineWidth = Math.max(1 / AS, lw); b.lineCap = "round"; b.beginPath(); b.moveTo(q(x1), q(y1)); b.lineTo(q(x2), q(y2)); b.stroke(); };
-  // Both the strap and the bag start on the shoulder joint. An offset here left Nadal's two bags floating.
-  const bot = { x: Hp.x + ux * 0.10 * s, y: Hp.y + uy * 0.10 * s };
-  if (near) {                                                                              // from behind: the bag hangs from the shoulder down the back
-    seg(S0.x, S0.y, bot.x, bot.y, bagT[2], wpx * 1.15);
-    seg(S0.x, S0.y, bot.x, bot.y, bagT[1], wpx * 0.85);
-    seg(S0.x + 0.02 * s, S0.y, bot.x + 0.02 * s, bot.y, accCol, wpx * 0.22);
-  } else {                                                                                 // from the front: a strap over this shoulder, the bag hanging from that same point
-    const mid = { x: (hA.x + hB.x) * 0.5, y: S0.y + 0.16 * s };
-    const out = Math.sign(S0.x - mid.x) || 1;
-    const hang = { x: S0.x + out * 0.05 * s, y: S0.y + 0.58 * s };
-    seg(S0.x, S0.y, hang.x, hang.y, bagT[2], wpx * 1.05);
-    seg(S0.x, S0.y, hang.x, hang.y, bagT[1], wpx * 0.72);
-    seg(S0.x, S0.y, mid.x, mid.y, bagT[0], Math.max(1 / AS, 0.02 * s));
-    seg(S0.x, S0.y, S0.x + out * 0.02 * s, S0.y + 0.05 * s, accCol, wpx * 0.35);
+  const hipC = { x: (hA.x + hB.x) * 0.5, y: (hA.y + hB.y) * 0.5 };
+  const out = Math.sign(S0.x - hipC.x) || 1;
+  if (layer !== "strap") {
+    if (near) {                                                                            // from behind: the bag hangs from the shoulder down the back
+      const bot = { x: Hp.x + ux * 0.08 * s, y: Hp.y + uy * 0.08 * s };
+      seg(S0.x, S0.y, bot.x, bot.y, bagT[2], wpx * 1.05);
+      seg(S0.x, S0.y, bot.x, bot.y, bagT[1], wpx * 0.72);
+      seg(S0.x + 0.02 * s, S0.y, bot.x + 0.02 * s, bot.y, accCol, wpx * 0.2);
+    } else {                                                                               // from the front: the bag is outside the hip, drawn before the body so the torso covers it
+      const top = { x: S0.x + out * 0.01 * s, y: S0.y + 0.04 * s };
+      const bot = { x: hipC.x + out * 0.07 * s, y: hipC.y + 0.06 * s };
+      seg(top.x, top.y, bot.x, bot.y, bagT[2], wpx * 0.95);
+      seg(top.x, top.y, bot.x, bot.y, bagT[1], wpx * 0.62);
+      seg(top.x, top.y, top.x + out * 0.03 * s, top.y + 0.04 * s, accCol, wpx * 0.28);
+    }
+  }
+  if (layer !== "body" && !near && !c._bag2) {                                             // one thin strap, shoulder to the far hip, across the chest
+    seg(S0.x, S0.y, Hp.x, Hp.y, bagT[0], Math.max(1 / AS, 0.016 * s));
   }
 }
 /* Where player i's run is going, for the run cycle's side-on / turn-and-run choice (Anim.frame, run-cycle.js): the
@@ -2025,6 +2033,7 @@ function drawPlayer(i, pos, swing) {
   const markHip = (beta, half) => { const th = beta + ys * yawHA; return Math.cos(th) > 0.12 ? tx + Math.sin(th) * half : null; };
   const mixHex = (a, c, t) => { const A = parseInt(a.slice(1), 16), C = parseInt(c.slice(1), 16), m = sh => Math.round(((A >> sh) & 255) * (1 - t) + ((C >> sh) & 255) * t);
     return "#" + [16, 8, 0].map(sh => m(sh).toString(16).padStart(2, "0")).join(""); };
+  if (pos.carry && !near) drawCarryBag(P, near, SR, P2, s, look, pos.carry, "body");   // bags behind the body, so the torso and arms cover them
   // LEGS: thigh and shin (lit and shaded sides), white socks, shoes with a sole and an accent stripe
   const legOrder = [0, 1].sort((a, c) => SR.ankle[c].y - SR.ankle[a].y);   // the farther leg first (court depth of the ankle)
   for (const k of legOrder) {
@@ -2063,10 +2072,20 @@ function drawPlayer(i, pos, swing) {
       if (!P.sleeveless) {
         const hxS = sx + (ex - sx) * 0.46, hyS = sy + (ey - sy) * 0.46;
         WalkFigure.limb(b, sx, sy, hxS, hyS, M.upperArm * 0.68 * ppm, M.upperArm * 0.50 * ppm, shirtT, 0.06);
-        WalkFigure.limb(b, sx + (ex - sx) * 0.40, sy + (ey - sy) * 0.40, hxS, hyS, M.upperArm * 0.52 * ppm, M.upperArm * 0.50 * ppm, [shirtT[2], shirtT[2], shirtT[2]], 0);
+        WalkFigure.limb(b, sx + (ex - sx) * 0.40, sy + (ey - sy) * 0.40, hxS, hyS, M.upperArm * 0.52 * ppm, M.upperArm * 0.50 * ppm, shirtT, 0);
       }
       WalkFigure.limb(b, wx + (ex - wx) * 0.15, wy + (ey - wy) * 0.15, wx, wy, M.wrist * 0.42 * ppm, M.wrist * 0.36 * ppm, WalkBuild.tones(P.wrist || P.ui || "#f2f2f2"), 0);
       WalkFigure.limb(b, wx, wy, hx2, hy2, M.wrist * 0.40 * ppm, M.wrist * 0.26 * ppm, skinT, 0.04);
+      const waveSide = handSign(P) > 0 ? "right" : "left";
+      const thisSide = out === RH ? waveSide : (waveSide === "right" ? "left" : "right");
+      if (pos.carry && (pos.carry.wave || 0) > 0.35 && pos.carry.waveHand === thisSide) {
+        const fL = Math.hypot(hx2 - wx, hy2 - wy) || 1, fx = (hx2 - wx) / fL, fy = (hy2 - wy) / fL, px = -fy, py = fx;
+        for (let k = 0; k < 4; k++) {
+          const ang = (k - 1.5) * 0.28, cs = Math.cos(ang), sn = Math.sin(ang);
+          const dx = fx * cs + px * sn, dy = fy * cs + py * sn, fl = fL * (k === 0 || k === 3 ? 0.55 : 0.85);
+          WalkFigure.limb(b, hx2, hy2, hx2 + dx * fl, hy2 + dy * fl, M.wrist * 0.14 * ppm, M.wrist * 0.06 * ppm, skinT, 0);
+        }
+      }
       return;
     }
     Lr(sx, sy, ex, ey, P.armSleeves || skin, w * 0.21); Lr(ex, ey, wx, wy, P.armSleeves || sleeve || skin, w * 0.18);   // upper arm, forearm (or sleeves)
@@ -2148,6 +2167,7 @@ function drawPlayer(i, pos, swing) {
   }
   }
   b.restore();
+  if (pos.carry && !near) drawCarryBag(P, near, SR, P2, s, look, pos.carry, "strap");   // one diagonal strap on the chest, under the arms
   drawArms(true);                                                                            // then the ones in front of it
   // HEAD: neck, ears, hair with strands (or cap with seams and the hair showing under it); face from the front
   const noseS = P2(SR.nose), topS = P2(SR.headTop);
@@ -2245,7 +2265,7 @@ function drawPlayer(i, pos, swing) {
   }
   drawSignature(P, near, { hx0, hy0, hw, hh, tx, turn: hTurn, hair, hairD, hairL, skin, Rr, strands });
   if (!behind && !pos.carry) drawRacket(rG, rp.u, rp.n, look);
-  if (pos.carry) drawCarryBag(P, near, SR, P2, s, look, pos.carry);   // WALK-ON: the racket bag on his shoulder (drawCarryBag)
+  if (pos.carry && near) drawCarryBag(P, near, SR, P2, s, look, pos.carry, "body");   // from behind: the bag on his back
   if (pos.carry && pos.carry.shoes) {                                  // Kyrgios: tennis shoes in the free hand until he changes at the chair (sourced)
     const sc = P.shoes || "#f2f2ef", hxS = freeHand.x, hyS = freeHand.y;
     Rr(hxS - w * 0.16, hyS - w * 0.06, w * 0.32, w * 0.1, sc);

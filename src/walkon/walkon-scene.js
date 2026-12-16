@@ -230,15 +230,16 @@
       const path = u => walk([[4.6, -3.55, 19.2], [8.4, -4.4, 14.4]], u);
       const here = path(t);
       const wave = clamp01((t - 6.5) / 0.3) * clamp01((8.4 - t) / 0.3);
+      const you = place("you", path, t, dt, { ...pw, wave });
       // B and W hold the player about 10.6 m off the lens at zoom 2.35, which is ~40% of
       // the frame for a ~1.9 m pro (screen height = stature × 0.95 × zoom / distance).
-      // M steps in for a waist-up cut. V is the wide bowl, unchanged.
+      // M is head to mid-thigh, the player on the left third. V is the wide bowl.
       let cx = here.x + 1.25, cy = here.y - 10.6, ch = 1.5, zoom = 2.35, hz = BH * 0.55;
-      if (shot === "M") { cy = here.y - 6.3; ch = 1.55; zoom = 2.55; hz = BH * 0.62; }
+      if (shot === "M") { cx = you.x + 0.22; cy = you.y - 4.1; ch = 1.35; zoom = 2.8; hz = BH * 0.50; }
       if (shot === "V") { cx = -1.2; cy = 3.4; ch = 2.4; zoom = 1.15; hz = BH * 0.5; }
       cam(cx, cy, ch, zoom, hz);
       drawCourt(); mouth(-4.4, -2.75); startActors();
-      pro(items, "you", "front", place("you", path, t, dt, { ...pw, wave }));
+      pro(items, "you", "front", you);
       if (v.ballKids.walkOn === "behind") { ext(items, "kid", "front", place("kid", u => { const p = path(u - 1.4); return { x: p.x + 0.5, y: p.y + 0.6 }; }, t, dt, {}));
                                             ext(items, "kid2", "front", place("kid2", u => { const p = path(u - 1.9); return { x: p.x - 0.2, y: p.y + 0.9 }; }, t, dt, {})); }
       if (v.ballKids.walkOn === "ahead") ext(items, "kid", "front", place("kid", u => { const p = path(u + 1.2); return { x: p.x + 0.6, y: p.y }; }, t, dt, {}));
@@ -336,6 +337,15 @@
         if (dw > cssW * 0.86) { dw = cssW * 0.86; dh = dw * card.height / card.width; }
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(card, (cssW - dw) / 2, (cssH - dh) / 2, dw, dh);
+        ctx.imageSmoothingEnabled = false;
+      }
+    }
+    if ((shot === "P" || shot === "M") && root.WalkFigure && WalkFigure.lowerThird) {
+      const bar = WalkFigure.lowerThird(PLAYERS[0]);
+      if (bar) {
+        const dw = Math.min(cssW * 0.42, 480), dh = dw * bar.height / bar.width;
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(bar, cssW * 0.045, cssH - dh - cssH * 0.045, dw, dh);
         ctx.imageSmoothingEnabled = false;
       }
     }

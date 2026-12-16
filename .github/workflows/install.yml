@@ -20,9 +20,9 @@ jobs:
           curl -fsSL $TENNIS101_SITE/install.sh | bash
           curl -fsSL $TENNIS101_SITE/install.sh | bash   # a second run updates
           ~/Tennis101/play & sleep 3
-          grep -oE 'src="src/[^"]+' ~/Tennis101/index.html | sed 's/src="//' | while read -r f; do curl -fsS "http://localhost:8101/$f" -o /dev/null; done
-          curl -fsS http://localhost:8101/ | cmp - index.html
-          curl -fsS http://localhost:8101/datasets/anatomy/joints.json | cmp - datasets/anatomy/joints.json
+          grep -oE 'src="src/[^"]+' ~/Tennis101/index.html | sed 's/src="//' | while read -r f; do curl -fsS --ipv4 "http://127.0.0.1:8101/$f" -o /dev/null; done
+          curl -fsS --ipv4 http://127.0.0.1:8101/ | cmp - index.html
+          curl -fsS --ipv4 http://127.0.0.1:8101/datasets/anatomy/joints.json | cmp - datasets/anatomy/joints.json
   windows:
     runs-on: windows-latest
     timeout-minutes: 10

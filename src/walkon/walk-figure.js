@@ -66,6 +66,21 @@
     ctx.quadraticCurveTo(tx, top + h * 0.05, tx - sh * 0.45, top + h * 0.08);
     ctx.closePath();
     ctx.fillStyle = shirt[0]; ctx.fill();
+    // pecs, an abdomen fold and the sleeve openings, so the shirt is not one flat colour
+    ctx.fillStyle = shirt[0];
+    ctx.beginPath(); ctx.ellipse(tx - sh * 0.28, top + h * 0.16, sh * 0.26, h * 0.055, -0.35, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(tx + sh * 0.22, top + h * 0.18, sh * 0.22, h * 0.05, 0.25, 0, TAU); ctx.fill();
+    ctx.fillStyle = shirt[2];
+    ctx.beginPath(); ctx.ellipse(tx, (top + mid) * 0.55, wa * 0.55, h * 0.035, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = shirt[2]; ctx.lineWidth = Math.max(1, h * 0.012);
+    ctx.beginPath();
+    ctx.moveTo(tx - wa * 0.65, mid - h * 0.05);
+    ctx.quadraticCurveTo(tx, mid - h * 0.015, tx + wa * 0.5, mid - h * 0.055);
+    ctx.moveTo(tx - sh, top + h * 0.04);
+    ctx.quadraticCurveTo(tx - sh * 0.7, top + h * 0.1, tx - sh * 0.55, top + h * 0.16);
+    ctx.moveTo(tx + sh, top + h * 0.04);
+    ctx.quadraticCurveTo(tx + sh * 0.7, top + h * 0.1, tx + sh * 0.55, top + h * 0.16);
+    ctx.stroke();
     // shorts: two separate leg openings. The gap is wide enough to read at this scale.
     const sy = hipY - h * 0.045, gap = Math.max(hp * 0.36, h * 0.02), hem = h * 0.02;
     const leg = (sign) => {
@@ -198,7 +213,7 @@
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
     const headTop = H * 0.05, headH = H * 0.42, cheek = W * 0.175, jaw = cheek * 0.70;
     const jawY = headTop + headH * 0.80, neckTop = jawY - H * 0.006, shoulderY = jawY + headH * 0.22;
-    const neckW = jaw * 0.92;
+    const neckW = jaw * 0.85;
     // trapezius and shoulders: the neck flares into them, it does not sit on a block
     g.fillStyle = shirtT[2];
     g.beginPath();
@@ -232,11 +247,11 @@
     g.closePath(); g.fill();
     g.fillStyle = mid;
     g.beginPath();
-    g.moveTo(cx - neckW * 0.72, neckTop);
-    g.lineTo(cx + neckW * 0.62, neckTop);
-    g.quadraticCurveTo(cx + neckW, (neckTop + shoulderY) * 0.55, cx + trap * 0.72, shoulderY - H * 0.01);
-    g.lineTo(cx - trap * 0.85, shoulderY - H * 0.01);
-    g.quadraticCurveTo(cx - neckW * 1.1, (neckTop + shoulderY) * 0.55, cx - neckW * 0.72, neckTop);
+    g.moveTo(cx - neckW * 0.96, neckTop);
+    g.lineTo(cx + neckW * 0.88, neckTop);
+    g.quadraticCurveTo(cx + neckW * 1.15, (neckTop + shoulderY) * 0.55, cx + trap * 0.85, shoulderY - H * 0.008);
+    g.lineTo(cx - trap * 0.95, shoulderY - H * 0.008);
+    g.quadraticCurveTo(cx - neckW * 1.2, (neckTop + shoulderY) * 0.55, cx - neckW * 0.96, neckTop);
     g.closePath(); g.fill();
     g.fillStyle = hi;
     g.beginPath();
@@ -272,7 +287,20 @@
     g.moveTo(cx - W * 0.30, shoulderY + H * 0.06); g.lineTo(cx - W * 0.24, H * 0.90);
     g.moveTo(cx + W * 0.30, shoulderY + H * 0.06); g.lineTo(cx + W * 0.24, H * 0.90);
     g.moveTo(cx - W * 0.08, shoulderY + H * 0.08); g.quadraticCurveTo(cx - W * 0.02, H * 0.78, cx - W * 0.06, H * 0.90);
+    // collarbones and the sleeve seams
+    g.moveTo(cx - neckW * 0.4, collarY + H * 0.03);
+    g.quadraticCurveTo(cx - W * 0.12, collarY + H * 0.055, cx - W * 0.28, shoulderY + H * 0.02);
+    g.moveTo(cx + neckW * 0.35, collarY + H * 0.03);
+    g.quadraticCurveTo(cx + W * 0.1, collarY + H * 0.05, cx + W * 0.26, shoulderY + H * 0.025);
+    g.moveTo(cx - W * 0.38, shoulderY + H * 0.01);
+    g.quadraticCurveTo(cx - W * 0.3, shoulderY + H * 0.06, cx - W * 0.34, shoulderY + H * 0.12);
+    g.moveTo(cx + W * 0.38, shoulderY + H * 0.01);
+    g.quadraticCurveTo(cx + W * 0.3, shoulderY + H * 0.06, cx + W * 0.34, shoulderY + H * 0.12);
     g.stroke();
+    g.fillStyle = shirtT[0];
+    g.beginPath(); g.ellipse(cx - W * 0.1, shoulderY + H * 0.08, W * 0.1, H * 0.035, -0.4, 0, TAU); g.fill();
+    g.fillStyle = shirtT[2];
+    g.beginPath(); g.ellipse(cx + W * 0.06, shoulderY + H * 0.16, W * 0.12, H * 0.03, 0.2, 0, TAU); g.fill();
     // head: cheekbones wider than the jaw. Shading stays inside the silhouette.
     const headPath = (inset) => {
       const k = inset || 0;
@@ -283,13 +311,13 @@
       g.bezierCurveTo(cx - cheek * (1.05 - k * 0.2), headTop + headH * 0.38, cx - cheek * (1.15 - k), headTop + headH * (0.02 + k), cx, headTop + headH * k);
       g.closePath();
     };
-    headPath(0); g.fillStyle = deep; g.fill();
+    // key light from the upper left: a gradient, then a soft jaw and far-cheek shadow. Not a hard half.
     g.save(); headPath(0); g.clip();
-    headPath(0.04); g.fillStyle = mid; g.fill();
-    g.fillStyle = hi;
-    g.beginPath(); g.ellipse(cx - cheek * 0.15, headTop + headH * 0.32, cheek * 0.55, headH * 0.22, -0.3, 0, TAU); g.fill();
+    const lit = g.createLinearGradient(cx - cheek * 1.2, headTop, cx + cheek * 0.85, jawY);
+    lit.addColorStop(0, hi); lit.addColorStop(0.48, mid); lit.addColorStop(1, sh);
+    g.fillStyle = lit; g.fillRect(0, 0, W, H);
     g.fillStyle = sh;
-    g.beginPath(); g.ellipse(cx + cheek * 0.55, headTop + headH * 0.48, cheek * 0.32, headH * 0.28, 0.2, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(cx + cheek * 0.42, headTop + headH * 0.52, cheek * 0.22, headH * 0.16, 0.15, 0, TAU); g.fill();
     g.restore();
     // ears, from the brow line to the base of the nose
     g.fillStyle = sh;
@@ -311,14 +339,24 @@
     };
     if (style === "cap-curls" || (P && P.cap) || L.cap) {
       const cap = (P && P.cap) || "#f4f4f0";
-      g.fillStyle = B.shade(cap, -0.22);
-      g.beginPath(); g.ellipse(cx, headTop + headH * 0.14, cheek * 1.2, headH * 0.16, 0, 0, TAU); g.fill();
+      const capDark = B.shade(cap, -0.28), capHi = B.shade(cap, 0.4);
+      // baseball cap: a crown, a centre seam, a button, and a brim over the forehead
+      g.fillStyle = capDark;
+      g.beginPath(); g.ellipse(cx, headTop + headH * 0.16, cheek * 0.98, headH * 0.15, 0, 0, TAU); g.fill();
       g.fillStyle = cap;
-      g.beginPath(); g.ellipse(cx, headTop + headH * 0.10, cheek * 1.12, headH * 0.13, 0, 0, TAU); g.fill();
-      g.fillStyle = B.shade(cap, 0.4);
-      g.beginPath(); g.ellipse(cx - cheek * 0.25, headTop + headH * 0.06, cheek * 0.4, headH * 0.04, -0.4, 0, TAU); g.fill();
-      hairCap(headTop + headH * 0.18, headTop + headH * 0.34, cheek * 0.95);
-      curlBed(g, cx - cheek * 0.95, headTop + headH * 0.2, cheek * 1.9, headH * 0.12, hairT, 11, 2);
+      g.beginPath(); g.ellipse(cx, headTop + headH * 0.14, cheek * 0.9, headH * 0.12, 0, Math.PI, TAU); g.fill();
+      g.fillStyle = capHi;
+      g.beginPath(); g.ellipse(cx - cheek * 0.2, headTop + headH * 0.08, cheek * 0.28, headH * 0.035, -0.5, 0, TAU); g.fill();
+      g.strokeStyle = capDark; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(cx, headTop + headH * 0.02); g.lineTo(cx, headTop + headH * 0.2); g.stroke();
+      g.fillStyle = capDark;
+      g.beginPath(); g.arc(cx, headTop + headH * 0.03, cheek * 0.06, 0, TAU); g.fill();
+      g.fillStyle = capDark;
+      g.beginPath(); g.ellipse(cx, headTop + headH * 0.30, cheek * 1.15, headH * 0.045, 0, 0, TAU); g.fill();
+      g.fillStyle = cap;
+      g.beginPath(); g.ellipse(cx, headTop + headH * 0.278, cheek * 1.02, headH * 0.022, 0, 0, TAU); g.fill();
+      hairCap(headTop + headH * 0.22, headTop + headH * 0.36, cheek * 0.9);
+      curlBed(g, cx - cheek * 0.95, headTop + headH * 0.24, cheek * 1.9, headH * 0.1, hairT, 11, 2);
     } else if (L.band || style === "long-band" || L.long || style === "long") {
       // scalp above the forehead, then locks only beside the cheeks, never across the eyes
       hairCap(headTop, browY - headH * 0.08, cheek * 0.95);
@@ -396,17 +434,45 @@
     g.restore();
     g.strokeStyle = "rgba(255, 236, 210, 0.35)"; g.lineWidth = 4;
     g.beginPath(); g.moveTo(cx - W * 0.42, shoulderY + H * 0.02); g.lineTo(cx - W * 0.32, H * 0.78); g.stroke();
-    const name = ((P && P.first) ? P.first + " " : "") + ((P && P.last) || "PLAYER");
-    g.fillStyle = "#d8ee4c";
-    g.fillRect(W * 0.08, H * 0.90, W * 0.84, H * 0.065);
-    g.fillStyle = "#10160c";
-    g.font = "700 34px sans-serif";
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.fillText(name, cx, H * 0.932);
   }
 
-  const api = { limb, joint, torso, headEllipse, card, scratch, cards, cardCount: () => Object.keys(cards).length };
+  const bars = Object.create(null);
+  /* A broadcast lower third. Country code comes from the roster. Rank comes from PlayerProfiles
+     when that file has a number for this id. Nothing is invented: no code and no rank means the name only. */
+  function lowerThird(P) {
+    const id = (P && P.id) || "x";
+    const name = ((P && P.first) ? P.first + " " : "") + ((P && P.last) || "PLAYER");
+    const code = P && typeof P.code === "string" ? P.code : "";
+    const prof = root.PlayerProfiles && P && root.PlayerProfiles[id];
+    const rank = prof && typeof prof.rank === "number" ? prof.rank : (P && typeof P.rank === "number" ? P.rank : null);
+    const sub = [code, rank == null ? "" : String(rank)].filter(Boolean).join("   ·   ");
+    const key = id + "|" + name + "|" + sub;
+    const hit = bars[key];
+    if (hit) return hit;
+    const doc = root.document;
+    if (!doc || !doc.createElement) return null;
+    const c = doc.createElement("canvas");
+    c.width = 760; c.height = sub ? 118 : 78;
+    const g = c.getContext("2d");
+    g.fillStyle = "rgba(8, 12, 20, 0.82)";
+    g.fillRect(14, 0, c.width - 14, c.height);
+    g.fillStyle = "#d8ee4c";
+    g.fillRect(0, 0, 10, c.height);
+    g.fillStyle = "#f4f6f2";
+    g.font = "700 46px sans-serif";
+    g.textAlign = "left";
+    g.textBaseline = "middle";
+    g.fillText(name, 32, sub ? 42 : c.height / 2);
+    if (sub) {
+      g.fillStyle = "#d8ee4c";
+      g.font = "600 26px sans-serif";
+      g.fillText(sub, 32, 88);
+    }
+    bars[key] = c;
+    return c;
+  }
+
+  const api = { limb, joint, torso, headEllipse, card, lowerThird, scratch, cards, cardCount: () => Object.keys(cards).length };
   root.WalkFigure = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
