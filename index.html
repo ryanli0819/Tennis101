@@ -314,7 +314,9 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <!-- WALK-ON from film (Grokbot, datasets/walkon/walkon.grok.json): the data first, then the scene painter -->
 <script src="src/walkon/walkon-data.js?v=1.0.0"></script>
 <script src="src/walkon/walkon.js?v=1.2.0"></script>
-<script src="src/walkon/walkon-scene.js?v=1.1.0"></script>
+<script src="src/walkon/walk-build.js?v=1.0.0"></script>
+<script src="src/walkon/walk-figure.js?v=1.0.0"></script>
+<script src="src/walkon/walkon-scene.js?v=1.2.0"></script>
 <script src="src/net/net.js?v=0.2.0"></script>
 <script src="src/serve/control/receiver-hold.js?v=0.1.0"></script>
 <script src="src/players/colors.js?v=0.1.1"></script>
@@ -1998,10 +2000,13 @@ function drawPlayer(i, pos, swing) {
      gone round the far side. */
   const yawA = yaw * Math.PI / 2 * 0.85, ys = near ? -1 : 1;
   const cyl = (x0, x1, y0, y1, col) => {
-    if (pos.gait) {                                                              // walk-on: the 8-band shade turns a small shirt into mud. Flat kit colour, one dark edge.
-      b.fillStyle = col; b.fillRect(x0, y0, Math.max(1 / AS, x1 - x0), Math.max(1 / AS, y1 - y0));
-      b.fillStyle = shade(col, -0.5); b.fillRect(x0, y0, Math.max(1 / AS, x1 - x0), 1 / AS);
-      b.fillRect(x0, y1 - 1 / AS, Math.max(1 / AS, x1 - x0), 1 / AS);
+    if (pos.gait && window.WalkBuild) {                                          // walk-on: clip the tapered path, three cached tones, no rectangle
+      const tones = WalkBuild.tones(col), span = y1 - y0, band = span / 3;
+      b.save(); b.clip();
+      b.fillStyle = tones[0]; b.fillRect(x0, y0, x1 - x0, band + 1);
+      b.fillStyle = tones[1]; b.fillRect(x0, y0 + band, x1 - x0, band + 1);
+      b.fillStyle = tones[2]; b.fillRect(x0, y0 + 2 * band, x1 - x0, span - 2 * band + 1);
+      b.restore();
       return;
     }
     b.save(); b.clip(); const NB = 8, bw = (x1 - x0) / NB;
@@ -2023,19 +2028,38 @@ function drawPlayer(i, pos, swing) {
     const hx = hp.x, hy = hp.y, kx = kp.x, ky = kp.y;
     const an = SR.ankle[k], to = SR.toe[k], shoe = shoeOf(P, an, { x: to.x - an.x, y: to.y - an.y, z: to.z - an.z }, Hv);   // SHOES: src/players/shoe.js, on his own foot's direction
     shoe.under();
-    Lr(hx, hy, kx, ky, skin, w * 0.29); Lr(kx, ky, ap.x, ap.y, skin, w * 0.23);             // thigh and shin, round: his own bones
-    if (P.capri) Lr(hx, hy, kx + (ap.x - kx) * 0.15, ky + (ap.y - ky) * 0.15, P.shorts, w * 0.31);   // X8: knee-length "pirate" shorts (Nadal on clay)
-    const shinL = Math.hypot(kx - ap.x, ky - ap.y) || 1, sk = Math.min(0.5, h * 0.062 / shinL);
-    Lr(ap.x + (kx - ap.x) * sk, ap.y + (ky - ap.y) * sk, ap.x, ap.y, P.socks || "#f1f1ee", w * 0.22);   // sock, along the shin
+    if (pos.gait && window.WalkFigure && window.WalkBuild) {
+      const M = WalkBuild.measures(P.heightM, P.weightKg), ppm = h / Math.max(0.01, Hv), skinT = WalkBuild.tones(skin);
+      WalkFigure.limb(b, hx, hy, kx, ky, M.thigh * 0.5 * ppm, M.knee * 0.42 * ppm, skinT);
+      WalkFigure.limb(b, kx, ky, ap.x, ap.y, M.knee * 0.38 * ppm, M.calf * 0.42 * ppm, skinT);
+      WalkFigure.joint(b, kx, ky, M.knee * 0.48 * ppm, skinT);
+      const sockT = WalkBuild.tones(P.socks || "#f1f1ee");
+      WalkFigure.limb(b, ap.x + (kx - ap.x) * 0.22, ap.y + (ky - ap.y) * 0.22, ap.x, ap.y, M.calf * 0.36 * ppm, M.calf * 0.32 * ppm, sockT);
+    } else {
+      Lr(hx, hy, kx, ky, skin, w * 0.29); Lr(kx, ky, ap.x, ap.y, skin, w * 0.23);             // thigh and shin, round: his own bones
+      if (P.capri) Lr(hx, hy, kx + (ap.x - kx) * 0.15, ky + (ap.y - ky) * 0.15, P.shorts, w * 0.31);   // X8: knee-length "pirate" shorts (Nadal on clay)
+      const shinL = Math.hypot(kx - ap.x, ky - ap.y) || 1, sk = Math.min(0.5, h * 0.062 / shinL);
+      Lr(ap.x + (kx - ap.x) * sk, ap.y + (ky - ap.y) * sk, ap.x, ap.y, P.socks || "#f1f1ee", w * 0.22);   // sock, along the shin
+      if (near) Rr(kx - w * 0.07, ky + h * 0.01, w * 0.14, 1 / AS, skinD);
+      else Rr(kx - w * 0.05, ky - h * 0.012, w * 0.1, h * 0.022, skinL);
+    }
     shoe.over();
-    if (near) Rr(kx - w * 0.07, ky + h * 0.01, w * 0.14, 1 / AS, skinD);                     // from behind: the crease behind the knee
-    else Rr(kx - w * 0.05, ky - h * 0.012, w * 0.1, h * 0.022, skinL);                       // from the front: the kneecap
   }
   const shY = smS.y - h * 0.05, shirt = P.shirt;          // the jersey's top line sits 0.05 h above the shoulder joints (GAME-DESIGN, as before); bend is in the 3D trunk
   // ARMS: sleeve, upper arm, forearm, wristband, hand. Racket arm reaches the grip; the other swings (or joins a backhand).
   // arm a = { shoulder, elbow, wrist, hand } on screen: upper arm and forearm are his own bones (IK in SpriteRig), the hand holds the grip
   const arm = (a, out, sleeve) => {
     const sx = a.s.x, sy = a.s.y, ex = a.e.x, ey = a.e.y, wx = a.w.x, wy = a.w.y, hx2 = a.h.x, hy2 = a.h.y;
+    if (pos.gait && window.WalkFigure && window.WalkBuild) {
+      const M = WalkBuild.measures(P.heightM, P.weightKg), ppm = h / Math.max(0.01, Hv);
+      const skinT = WalkBuild.tones(P.armSleeves || skin), shirtT = WalkBuild.tones(shirt);
+      WalkFigure.limb(b, sx, sy, ex, ey, M.upperArm * 0.5 * ppm, M.upperArm * 0.42 * ppm, skinT);
+      WalkFigure.limb(b, ex, ey, wx, wy, M.forearm * 0.5 * ppm, M.wrist * 0.5 * ppm, skinT);
+      if (!P.sleeveless) WalkFigure.limb(b, sx, sy, sx + (ex - sx) * 0.42, sy + (ey - sy) * 0.42, M.upperArm * 0.62 * ppm, M.upperArm * 0.5 * ppm, shirtT);
+      WalkFigure.limb(b, wx + (ex - wx) * 0.2, wy + (ey - wy) * 0.2, wx, wy, M.wrist * 0.55 * ppm, M.wrist * 0.48 * ppm, WalkBuild.tones(P.wrist || P.ui || "#f2f2f2"));
+      WalkFigure.joint(b, hx2, hy2, Math.max(1.5 / AS, M.wrist * 0.7 * ppm), skinT);
+      return;
+    }
     Lr(sx, sy, ex, ey, P.armSleeves || skin, w * 0.21); Lr(ex, ey, wx, wy, P.armSleeves || sleeve || skin, w * 0.18);   // upper arm, forearm (or sleeves)
     if (!P.sleeveless) Lr(sx, sy, sx + (ex - sx) * 0.45, sy + (ey - sy) * 0.45, shirt, w * 0.28);   // short sleeve (X5: none on a sleeveless top)
     else Ln(sx - out * w * 0.06, sy - h * 0.01, sx - out * w * 0.06, sy + h * 0.04, skinD, 1 / AS);   // armhole edge
@@ -2074,6 +2098,14 @@ function drawPlayer(i, pos, swing) {
   b.save();
   if (Math.abs(shY - hipY) > 1) { const k = (shXc - hipX) / (shY - hipY); b.transform(1, 0, k, 1, hipX - tx - k * hipY, 0); }   // chest over the hips: sheared from the hip centre to the shoulder centre (the 3D trunk's lean)
   b.translate(q(tx), 0); b.scale(tw, 1); b.translate(-q(tx), 0);               // turned sideways: the torso narrows
+  const tR = R > 0 ? tiltR : -tiltR;                        // tilt seen on screen: right corner down by tR, left corner up
+  if (pos.gait && window.WalkFigure && window.WalkBuild) {
+    const M = WalkBuild.measures(P.heightM, P.weightKg), ppm = h / Math.max(0.01, Hv), sc = WalkFigure.scratch;
+    sc.tx = tx; sc.shY = shY; sc.hipY = hipY; sc.h = h; sc.near = near ? 1 : 0;
+    sc.sh = M.shoulder * 0.5 * ppm; sc.wa = M.waist * 0.5 * ppm; sc.hp = M.hip * 0.5 * ppm;
+    sc.shirt = WalkBuild.tones(shirt); sc.shorts = WalkBuild.tones(P.shorts || "#f4f4f0"); sc.skin = WalkBuild.tones(skin);
+    WalkFigure.torso(b, sc);
+  } else {
   // SHORTS: round (cylinder shading), a waistband, the split between the legs and a side seam that turn with the hips
   b.beginPath(); b.moveTo(q(tx - w * 0.45), q(hipY - h * 0.06)); b.lineTo(q(tx + w * 0.45), q(hipY - h * 0.06));
   b.lineTo(q(tx + w * 0.47), q(hipY + h * 0.1)); b.lineTo(q(tx - w * 0.47), q(hipY + h * 0.1)); b.closePath();
@@ -2083,7 +2115,6 @@ function drawPlayer(i, pos, swing) {
   for (const sd of [-1, 1]) { const ms = markHip(sd * Math.PI / 2 * 0.92, w * 0.46); if (ms != null) Rr(ms - 0.5 / AS, hipY - h * 0.04, 1 / AS, h * 0.13, shade(P.shorts, -0.3)); }   // side seams
   // JERSEY: broad round shoulders narrowing to the waist, shaded like a cylinder; the collar, spine seam, side seams and
   // chest logo sit on the body, so they slide round as he turns
-  const tR = R > 0 ? tiltR : -tiltR;                        // tilt seen on screen: right corner down by tR, left corner up
   b.beginPath();
   b.moveTo(q(tx - w * 0.52), q(shY + h * 0.0 - tR)); b.quadraticCurveTo(q(tx), q(shY - h * 0.025), q(tx + w * 0.52), q(shY + h * 0.0 + tR));
   b.quadraticCurveTo(q(tx + w * 0.6), q(shY + h * 0.03 + tR), q(tx + w * 0.54), q(shY + h * 0.09 + tR * 0.7));
@@ -2106,6 +2137,7 @@ function drawPlayer(i, pos, swing) {
     Rr(m0 + 1 / AS, shY + h * 0.05, 1 / AS, 1 / AS, "#f4f4ef"); Rr(m0 + 1 / AS, shY + h * 0.085, 1 / AS, 1 / AS, "#f4f4ef");
     const ml = mark(-R * 0.48, w * 0.5); if (ml != null) Rr(ml - w * 0.05, shY + h * 0.08, w * 0.1, h * 0.03, shade(shirt, shirt === "#f4f4f0" ? -0.25 : 0.55));   // chest logo
   }
+  }
   b.restore();
   drawArms(true);                                                                            // then the ones in front of it
   // HEAD: neck, ears, hair with strands (or cap with seams and the hair showing under it); face from the front
@@ -2114,11 +2146,18 @@ function drawPlayer(i, pos, swing) {
   const hw = w * 0.42 * (1 - 0.15 * Math.abs(hTurn)), hh = h * 0.115,   // smaller heads (Ryan, Nov 29; GAME-DESIGN size)
         hx0 = tx - hw / 2 + tR * 0.6 + hTurn * w * 0.06, hy0 = topS.y;                         // the top of the head at 1.0 H (shoulder level + (1 - shoulderZ) x H)
   const [hair, hairD, hairL] = (P.extra && P.hairTone) || HAIR[P.id] || P.hairTone || [P.hair, shade(P.hair, -0.35), shade(P.hair, 0.25)];   // P.extra: a walk-on extra borrowing a pro's proportions keeps his own hair
+  if (pos.gait && window.WalkFigure && window.WalkBuild) {
+    const M = WalkBuild.measures(P.heightM, P.weightKg), ppm = h / Math.max(0.01, Hv), skinT = WalkBuild.tones(skin);
+    WalkFigure.limb(b, tx, hy0 + hh * 0.85, tx, shY + h * 0.02, M.neck * 0.34 * ppm, M.neck * 0.42 * ppm, skinT);
+    WalkFigure.headEllipse(b, hx0 + hw / 2, hy0 + hh * 0.5, hw * 0.54, hh * 0.58, skinT);
+  } else {
   Rr(tx - w * 0.12, hy0 + hh - h * 0.01, w * 0.24, Math.max(h * 0.02, shY + h * 0.01 - (hy0 + hh - h * 0.01)), skinD);   // neck: from under the head down to the shoulders
-  if (pos.gait) Rr(hx0 - 1 / AS, hy0 - 1 / AS, hw + 2 / AS, hh + 2 / AS, hairD);             // walk-on: a hair-coloured rim so the head reads against the crowd
   Rr(hx0, hy0, hw, hh, skin);                                                                // head
+  }
+  if (!pos.gait) {
   Rr(lit > 0 ? hx0 : hx0 + hw * 0.74, hy0 + hh * 0.08, hw * 0.26, hh * 0.86, skinD);         // round: the side away from the light in shade
   Rr(hx0 - 1 / AS, hy0 + hh * 0.4, 1 / AS, hh * 0.25, skinD); Rr(hx0 + hw, hy0 + hh * 0.4, 1 / AS, hh * 0.25, skinD);   // ears
+  }
   /* HAIR TEXTURE by type (Ryan, Nov 29: "every single one of them has braids right now"). The old crossed sine pattern
      drew diagonal ridges and the ragged nape drew vertical cords: braids on everyone. Now: short = flat with a soft
      highlight on top; wavy = a few horizontal waves; curly / coily = round clusters; long straight = fine vertical fall. */

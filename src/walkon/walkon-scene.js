@@ -4,8 +4,11 @@
    the match uses, so the hand-off to the first point changes nothing on screen). Grokbot's facts stay in charge: the beat
    order and every venue value come from src/walkon/walkon-data.js (WalkOnData; each value names its clip and time).
    Shots (each starts with a cut, as on TV; times in seconds of the walk-on, beats from WalkOnData.BEATS):
-     A 0.0-4.6   tunnel      a camera walks backwards in front of you down the corridor (s18), venue walls and deco, escort
-     B 4.6-8.4   emerge+wave you come out of the mouth into the bowl; your free hand waves from 7.4 (CARRY.wave)
+     A 0.0-2.5   tunnel      a camera walks backwards in front of you down the corridor (s18), venue walls and deco, escort
+     P 2.5-4.6   portrait    head-and-shoulders close-up and the pro's name (same look data, drawn once)
+     B 4.6-6.3   emerge      you come out of the mouth into the bowl
+     W 6.3-7.6   wave        the free hand (CARRY.wave; Nadal's right hand is sourced) comes up
+     V 7.6-8.4   wide        the bowl, then the chair
      C 8.4-11.6  bench       to your chair beside the umpire's chair (s1 02:31, s4 03:50); the bag comes off the shoulder
      D 11.6-14.6 coin toss   both players and the umpire at the net (guest and coin-toss child where the film has them)
      E 14.6-16.4 photo       the line-up at the net, seen from the photographer
@@ -25,7 +28,12 @@
   const WalkGait = root.WalkGait;
   if (!WalkGait) throw new Error("WalkOnScene: src/animation/walk-gait.js must load first");
   const SHOTS = [
-    { id: "A", t0: 0.0 }, { id: "B", t0: 4.6 }, { id: "C", t0: 8.4 }, { id: "D", t0: 11.6 }, { id: "E", t0: 14.6 }, { id: "F", t0: 16.4 },
+    { id: "A", t0: 0.0 },   // tunnel tracking
+    { id: "P", t0: 2.5 },   // head-and-shoulders close-up, name caption (still inside the tunnel beat)
+    { id: "B", t0: 4.6 },   // emerge onto the court
+    { id: "W", t0: 6.3 },   // wave
+    { id: "V", t0: 7.6 },   // wide
+    { id: "C", t0: 8.4 }, { id: "D", t0: 11.6 }, { id: "E", t0: 14.6 }, { id: "F", t0: 16.4 },
   ];
   const T_END = D.T_END;
   const shotAt = t => { let s = SHOTS[0]; for (const x of SHOTS) if (t >= x.t0) s = x; return s; };
@@ -216,11 +224,12 @@
   /* ---------- the bowl (shots B-F) ---------- */
   function bowl(items, t, dt, shot) {
     const v = C.v, k = C.bag, pw = { bag: k.bag, waveHand: k.wave };
-    if (shot === "B") {                                                                    // EMERGE + WAVE (mirrored: your door at -x, +y)
+    if (shot === "B" || shot === "W" || shot === "V") {                                    // EMERGE, WAVE, WIDE (mirrored: your door at -x, +y)
       const path = u => walk([[4.6, -3.55, 19.2], [8.4, -4.4, 14.4]], u);
-      const wave = clamp01((t - 7.4) / 0.25) * clamp01((8.4 - t) / 0.25);
-      const cz = lerp(5.2, 6.0, ease((t - 4.6) / 3.8));
-      cam(lerp(-2.5, -3.1, ease((t - 4.6) / 3.8)), cz, 1.6, 2.1, BH * 0.5);
+      const wave = clamp01((t - 6.5) / 0.3) * clamp01((8.4 - t) / 0.3);
+      const cz = shot === "V" ? 3.4 : shot === "W" ? lerp(5.4, 4.6, ease((t - 6.3) / 1.3)) : lerp(5.6, 6.2, ease((t - 4.6) / 1.7));
+      const zoom = shot === "V" ? 1.15 : shot === "W" ? 1.7 : 2.15;
+      cam(shot === "V" ? -1.2 : lerp(-2.5, -3.1, ease((t - 4.6) / 3.8)), cz, shot === "V" ? 2.4 : 1.6, zoom, BH * 0.5);
       drawCourt(); mouth(-4.4, -2.75); startActors();
       pro(items, "you", "front", place("you", path, t, dt, { ...pw, wave }));
       if (v.ballKids.walkOn === "behind") { ext(items, "kid", "front", place("kid", u => { const p = path(u - 1.4); return { x: p.x + 0.5, y: p.y + 0.6 }; }, t, dt, {}));
@@ -302,16 +311,26 @@
     const shot = shotAt(t).id, items = [];
     C.shot = shot;
     b = bMain; bMain.setTransform(1, 0, 0, 1, 0, 0); bMain.imageSmoothingEnabled = false;
-    if (shot === "A") corridor(items, t, dt); else bowl(items, t, dt, shot);
+    if (shot === "A" || shot === "P") corridor(items, t, dt); else bowl(items, t, dt, shot);
     items.sort((a, c) => c.y - a.y).forEach(it => it.draw());
     b = bMain;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
     ctx.drawImage(buf, 0, 0, canvas.width, canvas.height);
     ctx.drawImage(abuf, 0, 0, canvas.width, canvas.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (shot !== "A") drawSunlight();
+    if (shot !== "A" && shot !== "P") drawSunlight();
+    if (shot === "P" && root.WalkFigure) {
+      const card = WalkFigure.card(PLAYERS[0]);
+      ctx.fillStyle = "rgba(6,10,18,0.55)"; ctx.fillRect(0, 0, cssW, cssH);
+      if (card) {
+        const dw = Math.min(cssW * 0.46, cssH * 0.78), dh = dw * card.height / card.width;
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(card, (cssW - dw) / 2, (cssH - dh) / 2, dw, dh);
+        ctx.imageSmoothingEnabled = false;
+      }
+    }
     // the light at the door: the corridor whites out as the camera backs into the bowl, and the bowl comes up out of it
-    const wash = shot === "A" ? clamp01((t - 4.0) / 0.6) * 0.9 : shot === "B" ? clamp01(1 - (t - 4.6) / 0.35) * 0.9 : 0;
+    const wash = shot === "A" ? clamp01((t - 2.2) / 0.3) * 0.35 : shot === "B" ? clamp01(1 - (t - 4.6) / 0.35) * 0.9 : 0;
     if (wash > 0) { ctx.fillStyle = C.v.tunnel.light; ctx.globalAlpha = wash; ctx.fillRect(0, 0, cssW, cssH); ctx.globalAlpha = 1; }
   }
   /* Leave the match's camera exactly where the match wants it (end or skip). */
