@@ -1930,8 +1930,8 @@ function animGoal(i) {
 function drawPlayer(i, pos, swing) {
   if (pos.motion && pos.motion.invalid) return;           // HQ-20261207-001.PM.17b (f): packFrame threw for this frame: the WHOLE figure is void (no partial draw, no fallback sprite)
   if (pos.motion && pos.motion.world) return drawCapturedFigure(i, pos, pos.motion.world);
-  if (pos.gait && window.SpriteWalk && SpriteWalk.has(PLAYERS[i].id)) {   // a listed sprite pro: the cutout sheet, never the code figure
-    const g0 = proj(pos.x, pos.y), hh = Math.max(6, visHeight(PLAYERS[i]) * g0.s);
+  if (pos.gait && !PLAYERS[i].extra && window.SpriteWalk && SpriteWalk.has(PLAYERS[i].id)) {   // a listed sprite pro: the cutout sheet, never the code figure. Extras copy a pro's id and stay code-drawn.
+    const foot = SpriteWalk.anchor(pos.gait), g0 = proj(foot.x, foot.y, 0), hh = Math.max(6, visHeight(PLAYERS[i]) * g0.s);
     const wv = pos.carry && pos.carry.wave > 0 ? pos.carry.wave : 0;
     SpriteWalk.draw(b, PLAYERS[i].id, pos.gait.frac, g0.x, g0.y, hh, wv);
     return;

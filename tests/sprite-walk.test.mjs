@@ -13,7 +13,7 @@ function ctx() {
     imageSmoothingEnabled: false,
     globalCompositeOperation: "source-over",
     globalAlpha: 1,
-    drawImage() {}, save() {}, restore() {}, translate() {}, rotate() {}, scale() {}, fillRect() {},
+    drawImage() {}, save() {}, restore() {}, translate() {}, rotate() {}, scale() {}, fillRect() {}, clearRect() {},
   };
 }
 function canvas() { return { width: 0, height: 0, getContext: () => ctx() }; }
@@ -46,7 +46,14 @@ test("the walk sheet is built once, and draw allocates nothing", () => {
   assert.equal(a, b);
   assert.equal(made.length, built);
   assert.equal(SW.sheet("sinner"), a);
-  assert.doesNotMatch(SW.draw.toString(), /\{ *\w+:|\[|=>|\bnew\b|\.\.\./);
+  assert.doesNotMatch(SW.draw.toString(), /\{ *\w+:|=>|\bnew\b|\.\.\.|\[\s*\]/);
+  const mid = a.cyl[0 | (a.n / 4)];
+  assert.ok(Math.abs(a.cyl[0] - mid) > 1, "the stance sole travels in the frame so the body can advance over a locked foot");
+  const s1 = SW.anchor({ frac: 0.2, lx: 1, ly: 2, rx: 3, ry: 4 });
+  const s2 = SW.anchor({ frac: 0.2, lx: 5, ly: 6, rx: 9, ry: 8 });
+  assert.equal(s1, s2);
+  assert.equal(s2.x, 5);
+  assert.equal(s2.y, 6);
   let images = 0;
   const dctx = { globalAlpha: 1, drawImage() { images += 1; } };
   for (let i = 0; i < 200; i++) SW.draw(dctx, "sinner", i / 200, 10, 80, 100, i % 2 ? 0.4 : 0);

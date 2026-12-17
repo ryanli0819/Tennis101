@@ -139,7 +139,13 @@
   function pro(items, who, view, p) {
     if (!near(p)) return;
     const k = who === "you" ? 0 : 1, Pd = C[who][view];
-    items.push(actor(p.y, () => { shadowAt(p.x, p.y, 0.34); drawIn(k, Pd, BODY[k], p); }));
+    items.push(actor(p.y, () => {
+      let sx = p.x, sy = p.y;
+      if (p.gait && !Pd.extra && window.SpriteWalk && SpriteWalk.has(Pd.id)) {
+        const f = SpriteWalk.anchor(p.gait); sx = f.x; sy = f.y;
+      }
+      shadowAt(sx, sy, 0.34); drawIn(k, Pd, BODY[k], p);
+    }));
   }
   function ext(items, key, view, p, lift) {
     const Pd0 = C.ex[key]; if (!Pd0 || !near(p)) return;

@@ -3,7 +3,7 @@
   "heightM": 1.91,
   "w": 290,
   "h": 599,
-  "frames": 16,
+  "frames": 24,
   "padX": 48,
   "padTop": 40,
   "footY": 594,
@@ -11,15 +11,15 @@
   "note": "Pixels of stride.png, cell 1 of the walk sheet (left stride, facing the camera). x grows right, y grows down. L and R are the viewer's left and right. Facing him, viewer's right is his left (the stride leg and the free arm). The bag is on the viewer's left and stays on the body piece. px,py is the pivot in the same pixels.",
   "parts": {
     "body": { "x": 14, "y": 0, "w": 196, "h": 352, "px": 145, "py": 342 },
-    "thighL": { "x": 68, "y": 338, "w": 76, "h": 108, "px": 112, "py": 346 },
-    "shinL": { "x": 70, "y": 410, "w": 64, "h": 86, "px": 102, "py": 418 },
-    "footL": { "x": 76, "y": 482, "w": 54, "h": 48, "px": 104, "py": 488 },
-    "thighR": { "x": 126, "y": 338, "w": 84, "h": 118, "px": 156, "py": 346 },
-    "shinR": { "x": 112, "y": 424, "w": 76, "h": 114, "px": 148, "py": 432 },
-    "footR": { "x": 108, "y": 522, "w": 64, "h": 77, "px": 140, "py": 528 },
-    "armUL": { "x": 28, "y": 142, "w": 68, "h": 92, "px": 88, "py": 156 },
-    "armFL": { "x": 16, "y": 220, "w": 52, "h": 100, "px": 52, "py": 228 },
-    "armUR": { "x": 196, "y": 138, "w": 80, "h": 118, "px": 208, "py": 156 },
-    "armFR": { "x": 226, "y": 232, "w": 54, "h": 128, "px": 240, "py": 242 }
+    "thighL": { "x": 62, "y": 300, "w": 84, "h": 150, "px": 112, "py": 346 },
+    "shinL": { "x": 82, "y": 400, "w": 46, "h": 96, "px": 102, "py": 412 },
+    "footL": { "x": 72, "y": 478, "w": 58, "h": 56, "px": 104, "py": 484 },
+    "thighR": { "x": 118, "y": 300, "w": 92, "h": 160, "px": 156, "py": 346 },
+    "shinR": { "x": 128, "y": 412, "w": 52, "h": 120, "px": 148, "py": 424 },
+    "footR": { "x": 104, "y": 516, "w": 68, "h": 83, "px": 140, "py": 522 },
+    "armUL": { "x": 36, "y": 128, "w": 72, "h": 100, "px": 96, "py": 148 },
+    "armFL": { "x": 18, "y": 210, "w": 56, "h": 110, "px": 58, "py": 218 },
+    "armUR": { "x": 176, "y": 124, "w": 100, "h": 140, "px": 198, "py": 148 },
+    "armFR": { "x": 214, "y": 220, "w": 62, "h": 140, "px": 236, "py": 230 }
   }
 }
