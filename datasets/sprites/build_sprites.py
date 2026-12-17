@@ -14,11 +14,11 @@ SRC = os.environ.get("SPRITE_SRC", "/cursor/stores/bot/push/sprites-all")
 OUT = os.path.join(ROOT, "assets", "sprites")
 INDEX = os.path.join(ROOT, "index.html")
 
-# Measured later against the walk-on: the tunnel figure is the tallest full-body draw,
-# about 2x below these caps. The portrait cap is the close-up (60% of an 800 px frame).
+# Walk and gallery figures stay under the mid-shot draw. Portraits keep the source's
+# dark field (no key: a key eats black hair and black shirts) and fill the close-up.
 # Palette keeps the set under 8 MB. Faces get more colours so the skin does not band.
 LIMIT = {
-    "portrait": (512, 512, 128),
+    "portrait": (480, 480, 96),
     "stride": (520, 860, 96),
     "wave": (520, 860, 96),
     "gallery-front": (400, 800, 96),
@@ -33,43 +33,6 @@ def roster():
         for m in re.finditer(r'id:\s*"([^"]+)"[\s\S]{0,240}?heightM:\s*([0-9.]+)', text):
             found[m.group(1)] = float(m.group(2))
     return sorted(found.items())
-
-
-def key_backdrop(im):
-    """Portraits are RGB on a flat dark field. Flood that field out from the edges."""
-    im = im.convert("RGBA")
-    w, h = im.size
-    px = im.load()
-    bg = px[0, 0][:3]
-    if bg[0] + bg[1] + bg[2] > 180:
-        return im
-    seen = bytearray(w * h)
-    stack = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]
-    for x in range(w):
-        stack.append((x, 0))
-        stack.append((x, h - 1))
-    for y in range(h):
-        stack.append((0, y))
-        stack.append((w - 1, y))
-    while stack:
-        x, y = stack.pop()
-        i = y * w + x
-        if seen[i]:
-            continue
-        r, g, b, a = px[x, y]
-        if abs(r - bg[0]) + abs(g - bg[1]) + abs(b - bg[2]) > 42:
-            continue
-        seen[i] = 1
-        px[x, y] = (r, g, b, 0)
-        if x > 0:
-            stack.append((x - 1, y))
-        if x + 1 < w:
-            stack.append((x + 1, y))
-        if y > 0:
-            stack.append((x, y - 1))
-        if y + 1 < h:
-            stack.append((x, y + 1))
-    return im
 
 
 def shrink(im, max_w, max_h, colors):
@@ -366,8 +329,6 @@ def main():
         made = {}
         for key, src_name in mapping.items():
             im = Image.open(os.path.join(folder, src_name))
-            if key == "portrait":
-                im = key_backdrop(im)
             mw, mh, colors = LIMIT[key]
             q = shrink(im, mw, mh, colors)
             out_name = "stride.png" if key == "stride" else src_name

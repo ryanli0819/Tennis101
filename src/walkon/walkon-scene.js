@@ -6,7 +6,7 @@
    Shots (each unaligned cut dips through black for 3 frames at 60 fps, so two framings never
    share the screen. Times in seconds, beats from WalkOnData.BEATS):
      A 0.0-2.5   tunnel      a camera walks backwards in front of you down the corridor (s18), venue walls and deco, escort
-     P 2.5-4.6   portrait    head-and-shoulders close-up and the pro's name (same look data, drawn once)
+     P 2.5-4.6   portrait    the pro's photo fills the frame (its own dark field, not cut out) and his name
      B 4.6-6.3   emerge      you come out of the mouth into the bowl, close enough to read the build
      W 6.3-6.95  wave        the free hand (CARRY.wave; Nadal's right hand is sourced) comes up
      M 6.95-7.6  mid         a short waist-up cut while the wave is up
@@ -389,20 +389,24 @@
     items.sort((a, c) => c.y - a.y).forEach(it => it.draw());
     b = bMain;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-    if (shot === "P") ctx.filter = "blur(8px)";
-    ctx.drawImage(buf, 0, 0, canvas.width, canvas.height);
-    if (shot !== "P") ctx.drawImage(abuf, 0, 0, canvas.width, canvas.height);   // the close-up is the portrait on an empty tunnel, not a second walker
-    if (shot === "P") ctx.filter = "none";
+    const portrait = shot === "P" && root.SpriteWalk && SpriteWalk.portrait && SpriteWalk.portrait(PLAYERS[0].id);
+    if (!portrait && shot === "P") ctx.filter = "blur(8px)";
+    if (!portrait) ctx.drawImage(buf, 0, 0, canvas.width, canvas.height);
+    if (shot !== "P") ctx.drawImage(abuf, 0, 0, canvas.width, canvas.height);   // the close-up hides the walker; the portrait covers the frame
+    if (!portrait && shot === "P") ctx.filter = "none";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (shot !== "A" && shot !== "P") drawSunlight();
-    if (shot === "P" && root.SpriteWalk && SpriteWalk.has(PLAYERS[0].id)) {
-      const img = SpriteWalk.portrait(PLAYERS[0].id);
-      if (img) {
-        let dh = cssH * 0.60, dw = dh * img.width / img.height;
-        if (dw > cssW * 0.86) { dw = cssW * 0.86; dh = dw * img.height / img.width; }
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(img, (cssW - dw) / 2, (cssH - dh) / 2, dw, dh);
-      }
+    if (portrait) {
+      // Cover the frame. The photo keeps its own dark field, so nothing is cut out.
+      // Crop almost none of the top (the cap sits there) and the rest off the bottom.
+      const sc = cssW / portrait.width > cssH / portrait.height ? cssW / portrait.width : cssH / portrait.height;
+      let dw = portrait.width * sc, dh = portrait.height * sc;
+      let dx = (cssW - dw) / 2, dy = (cssH - dh) / 2;
+      const maxTop = dh * 0.012;
+      if (dy < -maxTop) dy = -maxTop;
+      dx = Math.floor(dx); dy = Math.floor(dy); dw = Math.ceil(dw) + 1; dh = Math.ceil(dh) + 1;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(portrait, dx, dy, dw, dh);
     }
     if (shot === "P" || shot === "M") {
       const bar = lowerThird(PLAYERS[0]);
