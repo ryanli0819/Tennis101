@@ -41,23 +41,25 @@ test("the walk sheet is built once, and draw allocates nothing", () => {
   const a = SW.store("sinner", doc, { width: rig.w, height: rig.h }, wave, { width: 8, height: 8 }, rig);
   const built = made.length;
   assert.ok(built > 0);
-  assert.equal(a.n, rig.frames);
+  assert.equal(a.parts.footL.height, rig.parts.footL.h);
   const b = SW.store("sinner", doc, { width: rig.w, height: rig.h }, wave, { width: 8, height: 8 }, rig);
   assert.equal(a, b);
   assert.equal(made.length, built);
   assert.equal(SW.sheet("sinner"), a);
   assert.doesNotMatch(SW.draw.toString(), /\{ *\w+:|=>|\bnew\b|\.\.\.|\[\s*\]/);
-  const mid = a.cyl[0 | (a.n / 4)];
-  assert.ok(Math.abs(a.cyl[0] - mid) > 1, "the stance sole travels in the frame so the body can advance over a locked foot");
   const s1 = SW.anchor({ frac: 0.2, lx: 1, ly: 2, rx: 3, ry: 4 });
   const s2 = SW.anchor({ frac: 0.2, lx: 5, ly: 6, rx: 9, ry: 8 });
   assert.equal(s1, s2);
   assert.equal(s2.x, 5);
   assert.equal(s2.y, 6);
   let images = 0;
-  const dctx = { globalAlpha: 1, drawImage() { images += 1; } };
-  for (let i = 0; i < 200; i++) SW.draw(dctx, "sinner", i / 200, 10, 80, 100, i % 2 ? 0.4 : 0);
-  assert.equal(images, 300);          // 200 walk frames, plus the wave on the odd calls
-  assert.equal(made.length, built);   // draw did not ask for a canvas
+  const dctx = {
+    globalAlpha: 1,
+    drawImage() { images += 1; },
+    save() {}, restore() {}, translate() {}, rotate() {}, scale() {},
+  };
+  for (let i = 0; i < 50; i++) SW.draw(dctx, "sinner", 12, 90, 28, 96, 20, 40, 120, 0, 0.2, -0.2, i % 2 ? 0.5 : 0);
+  assert.equal(images, 25 * 11 + 25 * 12);   // legs, body, arms; the wave crossfade adds one image on the odd calls
+  assert.equal(made.length, built);
   assert.equal(dctx.globalAlpha, 1);
 });

@@ -285,7 +285,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/skills/split-step.js?v=0.11.0"></script>
 <script src="src/animation/run-cycle.js?v=0.13.2"></script>
 <script src="src/animation/walk-gait.js?v=1.0.0"></script>
-<script src="src/walkon/sprite-walk.js?v=1.0.0"></script>
+<script src="src/walkon/sprite-walk.js?v=1.1.0"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
 <script src="src/serve/serve-types.js?v=0.2.0"></script>
 <script src="src/players/handedness.js?v=0.14.0"></script>
@@ -1930,10 +1930,11 @@ function animGoal(i) {
 function drawPlayer(i, pos, swing) {
   if (pos.motion && pos.motion.invalid) return;           // HQ-20261207-001.PM.17b (f): packFrame threw for this frame: the WHOLE figure is void (no partial draw, no fallback sprite)
   if (pos.motion && pos.motion.world) return drawCapturedFigure(i, pos, pos.motion.world);
-  if (pos.gait && !PLAYERS[i].extra && window.SpriteWalk && SpriteWalk.has(PLAYERS[i].id)) {   // a listed sprite pro: the cutout sheet, never the code figure. Extras copy a pro's id and stay code-drawn.
-    const foot = SpriteWalk.anchor(pos.gait), g0 = proj(foot.x, foot.y, 0), hh = Math.max(6, visHeight(PLAYERS[i]) * g0.s);
+  if (pos.gait && !PLAYERS[i].extra && window.SpriteWalk && SpriteWalk.has(PLAYERS[i].id)) {   // a listed sprite pro: each sole on its own projected point. Extras copy a pro's id and stay code-drawn.
+    const g = pos.gait, gl = proj(g.lx, g.ly, g.lz), gr = proj(g.rx, g.ry, g.rz), gg = proj(g.x, g.y, 0);
+    const hh = Math.max(6, visHeight(PLAYERS[i]) * gg.s);
     const wv = pos.carry && pos.carry.wave > 0 ? pos.carry.wave : 0;
-    SpriteWalk.draw(b, PLAYERS[i].id, pos.gait.frac, g0.x, g0.y, hh, wv);
+    SpriteWalk.draw(b, PLAYERS[i].id, gl.x, gl.y, gr.x, gr.y, gg.x, gg.y, hh, -g.bob * gg.s, g.armL, g.armR, wv);
     return;
   }
   const P = PLAYERS[i], near = P.side === "near", R = near ? 1 : -1, RH = R * handSign(P);   // RH: screen side of his racket arm

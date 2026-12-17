@@ -35,12 +35,9 @@
       rig: "assets/sprites/sinner/rig.json",
     },
   };
-  /* Tunnel lens, the long toward-camera walk (walkon-scene corridor: 1.55 m high, 3.3 m ahead).
-     A foot `along` metres closer drops by this fraction of a body-height on the sprite. */
-  const PERSP = 1.55 / 3.3;
-  const ARM_FREE = 0.50;
-  const ARM_BAG = 0.14;
-  const SHIN_BEND = 0.28;
+  const ARM_FREE = 0.55;   // shoulder swing, radians per (arm metres / stride)
+  const ARM_BAG = 0.16;
+  const ELBOW = 0.85;      // extra forearm rotation on top of the shoulder, so the elbow bends
   const FEATHER = 16;
 
   let manifest = EMBED;
@@ -141,104 +138,31 @@
     g.putImageData(img, 0, 0);
   }
 
-  function soleRow(canvas) {
+  /* The sole is the bottom of the shoe, not a skin pixel under it. Rows below the
+     shoe are cleared so a stretched shin cannot show past the leather. */
+  function solePoint(canvas) {
+    const mid = (canvas.width / 2) | 0, bot = canvas.height - 1;
     const img = pixels(canvas);
-    if (!img) return canvas.height - 1;
-    const d = img.data, w = canvas.width;
-    for (let y = canvas.height - 1; y >= 0; y--) {
-      for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 24) return y;
+    if (!img) return { x: mid, y: bot };
+    const d = img.data, w = canvas.width, h = canvas.height;
+    let shoe = -1;
+    for (let y = h - 1; y >= 0 && shoe < 0; y--) {
+      let n = 0;
+      for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 24) n++;
+      if (n >= 2) shoe = y;
     }
-    return canvas.height - 1;
-  }
-
-  /* Hip stays on the shorts. The sole is moved to the perspective target by scaling
-     the leg from the hip, and the shin shortens while the foot is off the ground. */
-  function placeLeg(hip, shin, foot, soleLy, bob, shift, shinS) {
-    const A = shin.py - hip.py;
-    const B = foot.y + soleLy - shin.py;
-    const denom = A + shinS * B;
-    let legS = denom !== 0 ? (A + B + shift) / denom : 1;
-    if (legS < 0.62) legS = 0.62;
-    if (legS > 1.28) legS = 1.28;
-    return {
-      legS: legS,
-      x: hip.px + (foot.x + foot.w * 0.5 - hip.px),
-      y: hip.py + bob + legS * denom,
-    };
-  }
-
-  function paint(g, ox, rig, parts, soles, st, base, i) {
-    const P = rig.parts, SH = rig.h, H = rig.heightM;
-    const stride = st.stride || base.stride || 1;
-    const bob = -(st.bob - base.bob) * (SH / H);
-    const x0 = ox + rig.padX, y0 = rig.padTop;
-    const ppm = SH / H;
-    const legOf = (along, z, baseAlong, baseZ) => {
-      const da = along - baseAlong;
-      const lift = z - baseZ;
-      const up = lift > 0 ? lift * ppm : 0;
-      const bend = lift > 0.004 ? Math.min(1, lift / (base.liftH || 0.06)) : 0;
-      return { shift: da * PERSP * ppm - up, shin: 1 - SHIN_BEND * bend };
-    };
-    const L = legOf(st.alongR, st.rz, base.alongR, base.rz);
-    const R = legOf(st.alongL, st.lz, base.alongL, base.lz);
-    const drawLeg = (side, pose) => {
-      const hip = P[side === "L" ? "thighL" : "thighR"];
-      const shin = P[side === "L" ? "shinL" : "shinR"];
-      const foot = P[side === "L" ? "footL" : "footR"];
-      const soleLy = side === "L" ? soles.l : soles.r;
-      const at = placeLeg(hip, shin, foot, soleLy, bob, pose.shift, pose.shin);
-      const thigh = parts[side === "L" ? "thighL" : "thighR"];
-      const shinC = parts[side === "L" ? "shinL" : "shinR"];
-      const footC = parts[side === "L" ? "footL" : "footR"];
-      g.save();
-      g.translate(x0 + hip.px, y0 + hip.py + bob);
-      g.scale(1, at.legS);
-      g.translate(shin.px - hip.px, shin.py - hip.py);
-      g.scale(1, pose.shin);
-      g.drawImage(shinC, shin.x - shin.px, shin.y - shin.py);
-      g.drawImage(footC, foot.x - shin.px, foot.y - shin.py);
-      g.restore();
-      g.save();
-      g.translate(x0 + hip.px, y0 + hip.py + bob);
-      g.scale(1, at.legS);
-      g.drawImage(thigh, hip.x - hip.px, hip.y - hip.py);
-      g.restore();
-      return at;
-    };
-    const arm = (upper, fore, ang) => {
-      const u = P[upper];
-      g.save();
-      g.translate(x0 + u.px, y0 + u.py + bob);
-      g.rotate(ang);
-      g.drawImage(parts[fore], P[fore].x - u.px, P[fore].y - u.py);
-      g.drawImage(parts[upper], u.x - u.px, u.y - u.py);
-      g.restore();
-    };
-    const farL = st.alongR <= st.alongL;
-    const atL = farL ? drawLeg("L", L) : null;
-    const atR = farL ? null : drawLeg("R", R);
-    const atL2 = farL ? null : drawLeg("L", L);
-    const atR2 = farL ? drawLeg("R", R) : null;
-    const left = atL || atL2, right = atR || atR2;
-    g.save();
-    g.translate(x0, y0 + bob);
-    g.drawImage(parts.body, P.body.x, P.body.y);
-    g.restore();
-    arm("armUL", "armFL", (st.armR - base.armR) / stride * ARM_BAG);
-    arm("armUR", "armFR", (st.armL - base.armL) / stride * ARM_FREE);
-    /* Soles in frame-local pixels. Screen-right (R) is his anatomical left, the stride leg. */
-    return {
-      xl: rig.padX + right.x, yl: right.y + rig.padTop,
-      xr: rig.padX + left.x, yr: left.y + rig.padTop,
-    };
+    if (shoe < 0) return { x: mid, y: bot };
+    let sx = 0, n = 0;
+    for (let x = 0; x < w; x++) if (d[(shoe * w + x) * 4 + 3] > 24) { sx += x; n++; }
+    for (let y = shoe + 1; y < h; y++) {
+      for (let x = 0; x < w; x++) d[(y * w + x) * 4 + 3] = 0;
+    }
+    canvas.getContext("2d").putImageData(img, 0, 0);
+    return { x: n ? Math.round(sx / n) : mid, y: shoe };
   }
 
   function snap(st) {
-    return {
-      alongL: st.alongL, alongR: st.alongR, lz: st.lz, rz: st.rz,
-      armL: st.armL, armR: st.armR, bob: st.bob, stride: st.stride, liftH: st.liftH,
-    };
+    return { stride: st.stride };
   }
 
   function waveSoleOf(doc, wave) {
@@ -249,7 +173,7 @@
     const g = c.getContext("2d");
     if (!g.drawImage || !g.getImageData) return wave.height - 1;
     g.drawImage(wave, 0, 0);
-    return soleRow(c);
+    return solePoint(c).y;
   }
 
   /* Build the cycle sheet once. doc is document in the page, a stand-in in tests. */
@@ -267,27 +191,17 @@
     featherTop(parts.shinL, FEATHER); featherTop(parts.shinR, FEATHER);
     featherTop(parts.armUL, FEATHER); featherTop(parts.armUR, FEATHER);
     featherTop(parts.armFL, 10); featherTop(parts.armFR, 10);
-    const soles = { l: soleRow(parts.footL), r: soleRow(parts.footR) };
-    const n = rig.frames || 24;
+    const pL = solePoint(parts.footL), pR = solePoint(parts.footR);
     const st = G.make();
     G.seed(st, 0, 0, 0, 1, rig.heightM, "normal");
-    const dt = 1 / (st.cadence * n);
     const base = snap(st);
-    const fw = rig.w + rig.padX * 2, fh = rig.h + rig.padTop + 24;
+    /* One canvas, built once, so a second store() does not cut the sprite again.
+       The walk itself is drawn from the parts, each sole on its own projected point. */
     const sheet = doc.createElement("canvas");
-    sheet.width = fw * n; sheet.height = fh;
-    const g = sheet.getContext("2d");
-    g.imageSmoothingEnabled = false;
-    const cxl = new Float64Array(n), cyl = new Float64Array(n);
-    const cxr = new Float64Array(n), cyr = new Float64Array(n);
-    for (let i = 0; i < n; i++) {
-      const c = paint(g, i * fw, rig, parts, soles, st, base, i);
-      cxl[i] = c.xl; cyl[i] = c.yl; cxr[i] = c.xr; cyr[i] = c.yr;
-      G.advance(st, dt, rig.heightM, 0, 1000, "normal");
-    }
+    sheet.width = 1; sheet.height = 1;
     return {
-      sheet, n, fw, fh, srcH: rig.h, heightM: rig.heightM,
-      cxl, cyl, cxr, cyr,
+      sheet, n: 1, fw: 1, fh: 1, srcH: rig.h, heightM: rig.heightM,
+      parts, rig, soleLX: pL.x, soleLY: pL.y, soleRX: pR.x, soleRY: pR.y, stride: base.stride,
       wave: wave || null, waveW: wave ? wave.width : 0, waveH: wave ? wave.height : 1,
       waveSole: waveSoleOf(doc, wave),
       portrait: portraitImg || null,
@@ -331,32 +245,95 @@
     }).catch(() => { for (const id in manifest) start(id); });
   }
 
-  /* Hot path. sx, sy is the stance foot's projected ground point; hh is the body
-     height in pixels (visHeight × the same projection's scale). No allocations. */
-  function draw(ctx, id, frac, sx, sy, hh, wave) {
+  /* One leg. The sole pixel is put on (soleX, soleY) exactly: legS is solved for that,
+     and a raised foot shortens the shin so the knee bends instead of the whole leg shrinking.
+     Screen-left parts are the anatomical right leg. No allocations. */
+  function drawLeg(ctx, hip, shin, foot, thighC, shinC, footC, soleXIn, soleRow, hipX, hipY, soleX, soleY, sc) {
+    const A = shin.py - hip.py;
+    const B = foot.y + soleRow + 1 - shin.py;
+    const straight = hipY + (A + B) * sc;
+    const shinS = straight - soleY > 3 ? 0.72 : 1;
+    const reach = A + shinS * B;
+    const stretch = reach !== 0 ? (soleY - hipY) / (reach * sc) : 1;
+    const yScale = sc * stretch;
+    const soleSrcX = foot.x + soleXIn;
+    const shift = soleX - (hipX + (soleSrcX - hip.px) * sc);
+    ctx.save();
+    ctx.translate(hipX + shift, hipY);
+    ctx.scale(sc, yScale);
+    ctx.translate(shin.px - hip.px, shin.py - hip.py);
+    ctx.scale(1, shinS);
+    ctx.drawImage(shinC, shin.x - shin.px, shin.y - shin.py);
+    ctx.drawImage(footC, foot.x - shin.px, foot.y - shin.py);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(hipX + shift, hipY);
+    ctx.scale(sc, yScale);
+    ctx.drawImage(thighC, hip.x - hip.px, hip.y - hip.py);
+    ctx.restore();
+  }
+
+  function drawArm(ctx, upper, fore, upC, foC, shX, shY, ang, sc) {
+    ctx.save();
+    ctx.translate(shX, shY);
+    ctx.rotate(ang);
+    ctx.scale(sc, sc);
+    ctx.drawImage(upC, upper.x - upper.px, upper.y - upper.py);
+    ctx.translate(fore.px - upper.px, fore.py - upper.py);
+    ctx.rotate(ang * ELBOW);
+    ctx.drawImage(foC, fore.x - fore.px, fore.y - fore.py);
+    ctx.restore();
+  }
+
+  /* lx,ly and rx,ry are the projected soles of the anatomical feet (z included, so a
+     swing foot is already in the air). gx,gy is the ground under the pelvis. hh is
+     visHeight × the pelvis scale. bob is a screen-pixel lift (negative is up).
+     The wave picture fades in across the middle 0.1 s of the scene's 0.3 s ramp,
+     which is 6 frames at 60 fps. No allocations. */
+  function draw(ctx, id, lx, ly, rx, ry, gx, gy, hh, bob, armL, armR, wave) {
     const s = sheets.get(id);
     if (!s) return;
-    let f = frac;
-    if (f < 0) f = 0;
-    else if (f >= 1) f = 0;
-    let i = f * s.n;
-    if (i < 0) i = 0;
-    else if (i >= s.n) i = s.n - 1;
-    else i = i | 0;
-    let w = 0;
-    if (f < 0.1) w = f * 10;
-    else if (f < 0.5) w = 1;
-    else if (f < 0.6) w = 1 - (f - 0.5) * 10;
-    const px = s.cxl[i] * w + s.cxr[i] * (1 - w);
-    const py = s.cyl[i] * w + s.cyr[i] * (1 - w);
-    const sc = hh / s.srcH;
-    const cover = wave > 0.92 && s.wave;
-    if (!cover) ctx.drawImage(s.sheet, i * s.fw, 0, s.fw, s.fh, sx - px * sc, sy - py * sc, s.fw * sc, s.fh * sc);
-    if (!(wave > 0) || !s.wave) return;
+    const P = s.rig.parts, Q = s.parts, sc = hh / s.srcH;
+    const drop = P.footL.y + s.soleLY + 1 - P.thighL.py;
+    const hipY = gy + bob - drop * sc;
+    const hipLX = gx + (P.thighL.px - P.body.px) * sc;
+    const hipRX = gx + (P.thighR.px - P.body.px) * sc;
+    let fade = 0;
+    if (wave > 0 && s.wave) {
+      fade = (wave - 0.333) / 0.334;
+      if (fade < 0) fade = 0;
+      else if (fade > 1) fade = 1;
+      fade = fade * fade * (3 - 2 * fade);
+    }
     const prev = ctx.globalAlpha;
-    const ws = hh / s.srcH;
-    ctx.globalAlpha = prev * (wave > 1 ? 1 : wave);
-    ctx.drawImage(s.wave, sx - s.waveW * ws * 0.5, sy - s.waveSole * ws, s.waveW * ws, s.waveH * ws);
+    if (fade < 1) {
+      if (fade > 0) ctx.globalAlpha = prev * (1 - fade);
+      if (ly <= ry) {
+        drawLeg(ctx, P.thighR, P.shinR, P.footR, Q.thighR, Q.shinR, Q.footR, s.soleRX, s.soleRY, hipRX, hipY, lx, ly, sc);
+        drawLeg(ctx, P.thighL, P.shinL, P.footL, Q.thighL, Q.shinL, Q.footL, s.soleLX, s.soleLY, hipLX, hipY, rx, ry, sc);
+      } else {
+        drawLeg(ctx, P.thighL, P.shinL, P.footL, Q.thighL, Q.shinL, Q.footL, s.soleLX, s.soleLY, hipLX, hipY, rx, ry, sc);
+        drawLeg(ctx, P.thighR, P.shinR, P.footR, Q.thighR, Q.shinR, Q.footR, s.soleRX, s.soleRY, hipRX, hipY, lx, ly, sc);
+      }
+      ctx.save();
+      ctx.translate(gx, hipY);
+      ctx.scale(sc, sc);
+      ctx.drawImage(Q.body, P.body.x - P.body.px, P.body.y - P.body.py);
+      ctx.restore();
+      const shLX = gx + (P.armUL.px - P.body.px) * sc;
+      const shRX = gx + (P.armUR.px - P.body.px) * sc;
+      const shY = hipY + (P.armUL.py - P.body.py) * sc;
+      const stride = s.stride || 1;
+      drawArm(ctx, P.armUL, P.armFL, Q.armUL, Q.armFL, shLX, shY, armR / stride * ARM_BAG, sc);
+      drawArm(ctx, P.armUR, P.armFR, Q.armUR, Q.armFR, shRX, shY, armL / stride * ARM_FREE, sc);
+      if (fade > 0) ctx.globalAlpha = prev;
+    }
+    if (!(fade > 0) || !s.wave) return;
+    let ax = lx, ay = ly;
+    if (ry > ly) { ax = rx; ay = ry; }
+    const ws = sc;
+    ctx.globalAlpha = prev * fade;
+    ctx.drawImage(s.wave, ax - s.waveW * ws * 0.5, ay - s.waveSole * ws, s.waveW * ws, s.waveH * ws);
     ctx.globalAlpha = prev;
   }
 
