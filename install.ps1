@@ -17,7 +17,7 @@
     $web = New-Object Net.WebClient
     $web.DownloadFile("$site/index.html", (Join-Path $tmp 'index.html'))
     $page = [IO.File]::ReadAllText((Join-Path $tmp 'index.html'))
-    $files = @([regex]::Matches($page, '<script src="(src/[A-Za-z0-9_./-]+\.js)') | ForEach-Object { $_.Groups[1].Value }) + 'datasets/anatomy/joints.json' | Sort-Object -Unique
+    $files = @([regex]::Matches($page, '<script src="(src/[A-Za-z0-9_./-]+\.js)') | ForEach-Object { $_.Groups[1].Value }) + 'datasets/anatomy/joints.json','assets/sprites/manifest.json','assets/sprites/sinner/portrait.png','assets/sprites/sinner/stride.png','assets/sprites/sinner/wave.png','assets/sprites/sinner/rig.json' | Sort-Object -Unique
     if ($files.Count -le 10 -or ($files -match '\.\.')) { throw 'The game page did not list its scripts. Try again later.' }
     foreach ($f in $files) {
       $out = Join-Path $tmp $f

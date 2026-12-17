@@ -1,0 +1,8 @@
+{
+  "sinner": {
+    "portrait": "assets/sprites/sinner/portrait.png",
+    "stride": "assets/sprites/sinner/stride.png",
+    "wave": "assets/sprites/sinner/wave.png",
+    "rig": "assets/sprites/sinner/rig.json"
+  }
+}

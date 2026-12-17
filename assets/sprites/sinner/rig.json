@@ -1,0 +1,25 @@
+{
+  "id": "sinner",
+  "heightM": 1.91,
+  "w": 290,
+  "h": 599,
+  "frames": 16,
+  "padX": 48,
+  "padTop": 40,
+  "footY": 594,
+  "bagSide": "L",
+  "note": "Pixels of stride.png, cell 1 of the walk sheet (left stride, facing the camera). x grows right, y grows down. L and R are the viewer's left and right. Facing him, viewer's right is his left (the stride leg and the free arm). The bag is on the viewer's left and stays on the body piece. px,py is the pivot in the same pixels.",
+  "parts": {
+    "body": { "x": 14, "y": 0, "w": 196, "h": 352, "px": 145, "py": 342 },
+    "thighL": { "x": 68, "y": 338, "w": 76, "h": 108, "px": 112, "py": 346 },
+    "shinL": { "x": 70, "y": 410, "w": 64, "h": 86, "px": 102, "py": 418 },
+    "footL": { "x": 76, "y": 482, "w": 54, "h": 48, "px": 104, "py": 488 },
+    "thighR": { "x": 126, "y": 338, "w": 84, "h": 118, "px": 156, "py": 346 },
+    "shinR": { "x": 112, "y": 424, "w": 76, "h": 114, "px": 148, "py": 432 },
+    "footR": { "x": 108, "y": 522, "w": 64, "h": 77, "px": 140, "py": 528 },
+    "armUL": { "x": 28, "y": 142, "w": 68, "h": 92, "px": 88, "py": 156 },
+    "armFL": { "x": 16, "y": 220, "w": 52, "h": 100, "px": 52, "py": 228 },
+    "armUR": { "x": 196, "y": 138, "w": 80, "h": 118, "px": 208, "py": 156 },
+    "armFR": { "x": 226, "y": 232, "w": 54, "h": 128, "px": 240, "py": 242 }
+  }
+}

@@ -329,7 +329,16 @@
     if (shot === "P") { ctx.filter = "none"; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (shot !== "A" && shot !== "P") drawSunlight();
-    if (shot === "P" && root.WalkFigure) {
+    if (shot === "P" && root.SpriteWalk && SpriteWalk.has(PLAYERS[0].id)) {
+      const img = SpriteWalk.portrait(PLAYERS[0].id);
+      ctx.fillStyle = "rgba(8,12,20,0.28)"; ctx.fillRect(0, 0, cssW, cssH);
+      if (img) {
+        let dh = cssH * 0.60, dw = dh * img.width / img.height;
+        if (dw > cssW * 0.86) { dw = cssW * 0.86; dh = dw * img.height / img.width; }
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, (cssW - dw) / 2, (cssH - dh) / 2, dw, dh);
+      }
+    } else if (shot === "P" && root.WalkFigure) {
       const card = WalkFigure.card(PLAYERS[0]);
       ctx.fillStyle = "rgba(8,12,20,0.28)"; ctx.fillRect(0, 0, cssW, cssH);
       if (card) {
