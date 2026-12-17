@@ -285,6 +285,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/skills/split-step.js?v=0.11.0"></script>
 <script src="src/animation/run-cycle.js?v=0.13.2"></script>
 <script src="src/animation/walk-gait.js?v=1.0.0"></script>
+<script src="src/walkon/sprite-walk.js?v=1.2.1"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
 <script src="src/serve/serve-types.js?v=0.2.0"></script>
 <script src="src/players/handedness.js?v=0.14.0"></script>
@@ -314,7 +315,8 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <!-- WALK-ON from film (Grokbot, datasets/walkon/walkon.grok.json): the data first, then the scene painter -->
 <script src="src/walkon/walkon-data.js?v=1.0.0"></script>
 <script src="src/walkon/walkon.js?v=1.2.0"></script>
-<script src="src/walkon/walkon-scene.js?v=1.1.0"></script>
+<script src="src/walkon/walk-build.js?v=1.0.0"></script>
+<script src="src/walkon/walkon-scene.js?v=1.2.4"></script>
 <script src="src/net/net.js?v=0.2.0"></script>
 <script src="src/serve/control/receiver-hold.js?v=0.1.0"></script>
 <script src="src/players/colors.js?v=0.1.1"></script>
@@ -642,8 +644,8 @@ function ringPoint(k, j) {                               // tier k (0 = top of t
 }
 /* LAYERS THAT RARELY CHANGE: the bowl with its crowd, and the sponsor walls, are painted into their own canvas and only repainted when the
    camera moves, the size or court changes, or the crowd's next step is due (Venue.beat). */
-const stadiumLayer = { c: document.createElement("canvas"), key: "" }, wallLayer = { c: document.createElement("canvas"), key: "" };
-function makeCrowd() { stadiumLayer.key = wallLayer.key = ""; }
+const stadiumLayer = { c: document.createElement("canvas"), key: "" }, wallLayer = { c: document.createElement("canvas"), key: "" }, courtFloorLayer = { c: document.createElement("canvas"), key: "" };
+function makeCrowd() { stadiumLayer.key = wallLayer.key = courtFloorLayer.key = ""; }
 const camKey = () => [CAM_X.toFixed(2), CAM_BACK.toFixed(2), CAM_H.toFixed(2), HZ.toFixed(1), F.toFixed(1), BW, BH, cfg.surface].join();
 function paintLayer(L, scale, key, paint) {              // paint with b = the layer's own context (at `scale`), then copy it into the current b
   if (L.key !== key) {
@@ -761,7 +763,32 @@ function drawCourt() {
     for (const sy of [-1, 1]) poly([proj(-2.6, sy * 10.9), proj(2.6, sy * 10.9), proj(2.2, sy * 13.2), proj(-2.2, sy * 13.2)], su.worn);
   }
   drawStandShade();
+  drawCourtSeams();
 }
+/* World-locked seams on the ground, cached with the camera like the bowl. A still camera
+   blits the last paint; a moving one repaints into the same canvas. No objects per seam. */
+const GP = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+const SEAM = "rgba(0,0,0,0.34)";
+function gp(i, x, y) {
+  const d = Math.max(0.4, y + CAM_BACK), p = GP[i];
+  p.x = BW / 2 + (x - CAM_X) * F / d; p.y = HZ + CAM_H * F / d; return p;
+}
+function gquad() {
+  b.beginPath(); b.moveTo(GP[0].x, GP[0].y); b.lineTo(GP[1].x, GP[1].y); b.lineTo(GP[2].x, GP[2].y); b.lineTo(GP[3].x, GP[3].y); b.closePath(); b.fill();
+}
+function paintCourtSeams() {
+  b.fillStyle = SEAM;
+  const near = -CAM_BACK + 0.55;
+  for (let y = -20; y < 22; y += 0.4) {
+    if (y + 0.04 < near) continue;
+    const a = y < near ? near : y;
+    gp(0, -9, a); gp(1, 9, a); gp(2, 9, y + 0.04); gp(3, -9, y + 0.04); gquad();
+  }
+  for (let x = -8.4; x <= 8.4; x += 1.2) {
+    gp(0, x, near); gp(1, x + 0.045, near); gp(2, x + 0.045, 22); gp(3, x, 22); gquad();
+  }
+}
+function drawCourtSeams() { paintLayer(courtFloorLayer, 1, camKey(), paintCourtSeams); }
 const LINE_SHADE_BOX = { x: COURT.DBL + 0.3, y: 99 };     // the lines pass of drawStandShade: doubles lines + 0.3 m (built once, not per frame)
 function drawStandShade(lim) {                           // lim: clamp to a court-metre box (the lines pass: only fill where lines can be)
   const st = LIGHT().stand;
@@ -1859,7 +1886,9 @@ function carryPose(i, p, rp) {
     return { x: p.x + side * 0.2 * Hv, y: yw == null ? p.y + R * Math.sin(a) * sw : yw, z: 0.47 * Hv };
   };
   const wobble = Math.sin((p.run || 0) * 7) * 0.035 * Hv;                                  // a hand waving side to side
-  const up = side => ({ x: p.x + side * (0.26 * Hv + wobble), y: p.y + R * 0.05 * Hv, z: 1.12 * Hv });
+  // A wave with the elbow bent about 35°: the hand sits beside the head, closer than a straight arm
+  // (upper arm + forearm is ~0.33 H; this point is ~0.31 H from the shoulder). GAME-DESIGN.
+  const up = side => ({ x: p.x + side * (0.16 * Hv + wobble), y: p.y + R * 0.10 * Hv, z: 1.04 * Hv });
   const mix = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t });
   // BALL KID (s13, s14): one arm snapped straight up, the ball in the open palm (raise 0..1 on raiseHand); the other hand behind
   // the back (s13's waiting position) or in front of the hip (s13, Tennis Australia: it shows the ball count), c.other.
@@ -1880,29 +1909,39 @@ function carryPose(i, p, rp) {
 /* The racket bag: a long padded bag (~0.78 m, GAME-DESIGN) across the back from the bag shoulder to the other hip, strap over the
    shoulder. From behind you see the whole bag; from the front, the strap across the chest and the bag's ends behind the shoulder
    and the hip. Colours: his racket line's paint (RACKET_LOOK, src/players/rackets.js), GAME-DESIGN (pros carry their brand's bag). */
-function drawCarryBag(P, near, SR, P2, s, look, c) {
+function drawCarryBag(P, near, SR, P2, s, look, c, layer) {
   if ((c.bagDown || 0) >= 1 || !c.bag) return;
-  if (c.bags === 2 && !c._bag2) {                                                              // Nadal: two bags, one on each shoulder (sourced; see WalkOnData)
+  // The second bag (Nadal) is only the body behind the other hip. One strap crosses the chest.
+  if (c.bags === 2 && !c._bag2 && layer !== "strap") {
     c._bag2 = 1; const keep = c.bag; c.bag = keep === "left" ? "right" : "left";
-    drawCarryBag(P, near, SR, P2, s, look, c); c.bag = keep; c._bag2 = 0;
+    drawCarryBag(P, near, SR, P2, s, look, c, "body"); c.bag = keep; c._bag2 = 0;
   }
+  if (layer === "strap" && c._bag2) return;
   const racketSide = handSign(P) > 0 ? "right" : "left", sh = c.bag === racketSide ? SR.racket.shoulder : SR.free.shoulder;
   const S0 = P2(sh), hA = P2(SR.hip[0]), hB = P2(SR.hip[1]), Hp = Math.abs(hA.x - S0.x) > Math.abs(hB.x - S0.x) ? hA : hB;
   const dx = Hp.x - S0.x, dy = Hp.y - S0.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
-  const frame = look.frame || "#1b1b1f", acc = look.accent || "#e8e8e6", wpx = Math.max(1 / AS, 0.12 * s);
+  const frame = look.frame || "#1b1b1f", acc = look.accent || "#e8e8e6", wpx = Math.max(1 / AS, 0.045 * s);
+  const bagT = window.WalkBuild ? WalkBuild.tones(frame) : [frame, frame, frame];
+  const accCol = window.WalkBuild ? WalkBuild.tones(acc)[0] : acc;
   const seg = (x1, y1, x2, y2, col, lw) => { b.strokeStyle = col; b.lineWidth = Math.max(1 / AS, lw); b.lineCap = "round"; b.beginPath(); b.moveTo(q(x1), q(y1)); b.lineTo(q(x2), q(y2)); b.stroke(); };
-  const top = { x: S0.x - ux * 0.16 * s, y: S0.y - uy * 0.16 * s - 0.06 * s }, bot = { x: Hp.x + ux * 0.12 * s, y: Hp.y + uy * 0.12 * s };
-  if (near) {                                                                              // from behind: the whole bag on his back
-    seg(top.x, top.y, bot.x, bot.y, shade(frame, -0.3), wpx * 1.15);
-    seg(top.x, top.y, bot.x, bot.y, frame, wpx * 0.85);
-    seg(top.x + 0.02 * s, top.y, bot.x + 0.02 * s, bot.y, acc, wpx * 0.22);                // the brand stripe down the bag
-  } else {                                                                                 // from the front: the strap, and the bag's two ends
-    seg(S0.x, S0.y + 0.02 * s, Hp.x, Hp.y, shade(frame, 0.45), Math.max(1 / AS, 0.016 * s));            // the strap across the chest
-    const oT = { x: top.x - ux * 0.05 * s, y: top.y - uy * 0.05 * s - 0.04 * s };                       // the bag's top end over the shoulder
-    seg(oT.x, oT.y, S0.x - ux * 0.02 * s, S0.y - 0.05 * s, shade(frame, -0.3), wpx * 1.15);
-    seg(oT.x, oT.y, S0.x - ux * 0.02 * s, S0.y - 0.05 * s, frame, wpx * 0.85);
-    seg(oT.x, oT.y, oT.x + ux * 0.03 * s, oT.y + uy * 0.03 * s, acc, wpx * 0.5);
-    seg(bot.x, bot.y, bot.x + ux * 0.07 * s, bot.y + uy * 0.07 * s, frame, wpx * 0.9);                  // its bottom end past the other hip
+  const hipC = { x: (hA.x + hB.x) * 0.5, y: (hA.y + hB.y) * 0.5 };
+  const out = Math.sign(S0.x - hipC.x) || 1;
+  if (layer !== "strap") {
+    if (near) {                                                                            // from behind: the bag hangs from the shoulder down the back
+      const bot = { x: Hp.x + ux * 0.08 * s, y: Hp.y + uy * 0.08 * s };
+      seg(S0.x, S0.y, bot.x, bot.y, bagT[2], wpx * 1.05);
+      seg(S0.x, S0.y, bot.x, bot.y, bagT[1], wpx * 0.72);
+      seg(S0.x + 0.02 * s, S0.y, bot.x + 0.02 * s, bot.y, accCol, wpx * 0.2);
+    } else {                                                                               // from the front: the bag is outside the hip, drawn before the body so the torso covers it
+      const top = { x: S0.x + out * 0.01 * s, y: S0.y + 0.04 * s };
+      const bot = { x: hipC.x + out * 0.07 * s, y: hipC.y + 0.06 * s };
+      seg(top.x, top.y, bot.x, bot.y, bagT[2], wpx * 0.95);
+      seg(top.x, top.y, bot.x, bot.y, bagT[1], wpx * 0.62);
+      seg(top.x, top.y, top.x + out * 0.03 * s, top.y + 0.04 * s, accCol, wpx * 0.28);
+    }
+  }
+  if (layer !== "body" && !near && !c._bag2) {                                             // one thin strap, shoulder to the far hip, across the chest
+    seg(S0.x, S0.y, Hp.x, Hp.y, bagT[0], Math.max(1 / AS, 0.016 * s));
   }
 }
 /* Where player i's run is going, for the run cycle's side-on / turn-and-run choice (Anim.frame, run-cycle.js): the
@@ -1915,6 +1954,13 @@ function animGoal(i) {
 function drawPlayer(i, pos, swing) {
   if (pos.motion && pos.motion.invalid) return;           // HQ-20261207-001.PM.17b (f): packFrame threw for this frame: the WHOLE figure is void (no partial draw, no fallback sprite)
   if (pos.motion && pos.motion.world) return drawCapturedFigure(i, pos, pos.motion.world);
+  if (pos.gait && !PLAYERS[i].extra && window.SpriteWalk && SpriteWalk.has(PLAYERS[i].id)) {   // a listed sprite pro: each sole on its own projected point. Extras copy a pro's id and stay code-drawn.
+    const g = pos.gait, gl = proj(g.lx, g.ly, g.lz), gr = proj(g.rx, g.ry, g.rz), gg = proj(g.x, g.y, 0);
+    const hh = Math.max(6, visHeight(PLAYERS[i]) * gg.s);
+    const wv = pos.carry && pos.carry.wave > 0 ? pos.carry.wave : 0;
+    SpriteWalk.draw(b, PLAYERS[i].id, gl.x, gl.y, gr.x, gr.y, gg.x, gg.y, hh, -g.bob * gg.s, g.armL, g.armR, wv);
+    return;
+  }
   const P = PLAYERS[i], near = P.side === "near", R = near ? 1 : -1, RH = R * handSign(P);   // RH: screen side of his racket arm
   const g = proj(pos.x, pos.y), s = g.s;
   const h = Math.max(6, visHeight(P) * s), w = h * 0.30 * buildWidth(P), skin = P.skin || "#e1b48b", skinD = shade(skin, -0.18), skinL = shade(skin, 0.12);
@@ -1998,10 +2044,13 @@ function drawPlayer(i, pos, swing) {
      gone round the far side. */
   const yawA = yaw * Math.PI / 2 * 0.85, ys = near ? -1 : 1;
   const cyl = (x0, x1, y0, y1, col) => {
-    if (pos.gait) {                                                              // walk-on: the 8-band shade turns a small shirt into mud. Flat kit colour, one dark edge.
-      b.fillStyle = col; b.fillRect(x0, y0, Math.max(1 / AS, x1 - x0), Math.max(1 / AS, y1 - y0));
-      b.fillStyle = shade(col, -0.5); b.fillRect(x0, y0, Math.max(1 / AS, x1 - x0), 1 / AS);
-      b.fillRect(x0, y1 - 1 / AS, Math.max(1 / AS, x1 - x0), 1 / AS);
+    if (pos.gait && window.WalkBuild) {                                          // walk-on: clip the tapered path, three cached tones, no rectangle
+      const tones = WalkBuild.tones(col), span = y1 - y0, band = span / 3;
+      b.save(); b.clip();
+      b.fillStyle = tones[0]; b.fillRect(x0, y0, x1 - x0, band + 1);
+      b.fillStyle = tones[1]; b.fillRect(x0, y0 + band, x1 - x0, band + 1);
+      b.fillStyle = tones[2]; b.fillRect(x0, y0 + 2 * band, x1 - x0, span - 2 * band + 1);
+      b.restore();
       return;
     }
     b.save(); b.clip(); const NB = 8, bw = (x1 - x0) / NB;
@@ -2016,6 +2065,7 @@ function drawPlayer(i, pos, swing) {
   const markHip = (beta, half) => { const th = beta + ys * yawHA; return Math.cos(th) > 0.12 ? tx + Math.sin(th) * half : null; };
   const mixHex = (a, c, t) => { const A = parseInt(a.slice(1), 16), C = parseInt(c.slice(1), 16), m = sh => Math.round(((A >> sh) & 255) * (1 - t) + ((C >> sh) & 255) * t);
     return "#" + [16, 8, 0].map(sh => m(sh).toString(16).padStart(2, "0")).join(""); };
+  if (pos.carry && !near) drawCarryBag(P, near, SR, P2, s, look, pos.carry, "body");   // bags behind the body, so the torso and arms cover them
   // LEGS: thigh and shin (lit and shaded sides), white socks, shoes with a sole and an accent stripe
   const legOrder = [0, 1].sort((a, c) => SR.ankle[c].y - SR.ankle[a].y);   // the farther leg first (court depth of the ankle)
   for (const k of legOrder) {
@@ -2023,13 +2073,15 @@ function drawPlayer(i, pos, swing) {
     const hx = hp.x, hy = hp.y, kx = kp.x, ky = kp.y;
     const an = SR.ankle[k], to = SR.toe[k], shoe = shoeOf(P, an, { x: to.x - an.x, y: to.y - an.y, z: to.z - an.z }, Hv);   // SHOES: src/players/shoe.js, on his own foot's direction
     shoe.under();
-    Lr(hx, hy, kx, ky, skin, w * 0.29); Lr(kx, ky, ap.x, ap.y, skin, w * 0.23);             // thigh and shin, round: his own bones
-    if (P.capri) Lr(hx, hy, kx + (ap.x - kx) * 0.15, ky + (ap.y - ky) * 0.15, P.shorts, w * 0.31);   // X8: knee-length "pirate" shorts (Nadal on clay)
-    const shinL = Math.hypot(kx - ap.x, ky - ap.y) || 1, sk = Math.min(0.5, h * 0.062 / shinL);
-    Lr(ap.x + (kx - ap.x) * sk, ap.y + (ky - ap.y) * sk, ap.x, ap.y, P.socks || "#f1f1ee", w * 0.22);   // sock, along the shin
+    {
+      Lr(hx, hy, kx, ky, skin, w * 0.29); Lr(kx, ky, ap.x, ap.y, skin, w * 0.23);             // thigh and shin, round: his own bones
+      if (P.capri) Lr(hx, hy, kx + (ap.x - kx) * 0.15, ky + (ap.y - ky) * 0.15, P.shorts, w * 0.31);   // X8: knee-length "pirate" shorts (Nadal on clay)
+      const shinL = Math.hypot(kx - ap.x, ky - ap.y) || 1, sk = Math.min(0.5, h * 0.062 / shinL);
+      Lr(ap.x + (kx - ap.x) * sk, ap.y + (ky - ap.y) * sk, ap.x, ap.y, P.socks || "#f1f1ee", w * 0.22);   // sock, along the shin
+      if (near) Rr(kx - w * 0.07, ky + h * 0.01, w * 0.14, 1 / AS, skinD);
+      else Rr(kx - w * 0.05, ky - h * 0.012, w * 0.1, h * 0.022, skinL);
+    }
     shoe.over();
-    if (near) Rr(kx - w * 0.07, ky + h * 0.01, w * 0.14, 1 / AS, skinD);                     // from behind: the crease behind the knee
-    else Rr(kx - w * 0.05, ky - h * 0.012, w * 0.1, h * 0.022, skinL);                       // from the front: the kneecap
   }
   const shY = smS.y - h * 0.05, shirt = P.shirt;          // the jersey's top line sits 0.05 h above the shoulder joints (GAME-DESIGN, as before); bend is in the 3D trunk
   // ARMS: sleeve, upper arm, forearm, wristband, hand. Racket arm reaches the grip; the other swings (or joins a backhand).
@@ -2074,6 +2126,7 @@ function drawPlayer(i, pos, swing) {
   b.save();
   if (Math.abs(shY - hipY) > 1) { const k = (shXc - hipX) / (shY - hipY); b.transform(1, 0, k, 1, hipX - tx - k * hipY, 0); }   // chest over the hips: sheared from the hip centre to the shoulder centre (the 3D trunk's lean)
   b.translate(q(tx), 0); b.scale(tw, 1); b.translate(-q(tx), 0);               // turned sideways: the torso narrows
+  const tR = R > 0 ? tiltR : -tiltR;                        // tilt seen on screen: right corner down by tR, left corner up
   // SHORTS: round (cylinder shading), a waistband, the split between the legs and a side seam that turn with the hips
   b.beginPath(); b.moveTo(q(tx - w * 0.45), q(hipY - h * 0.06)); b.lineTo(q(tx + w * 0.45), q(hipY - h * 0.06));
   b.lineTo(q(tx + w * 0.47), q(hipY + h * 0.1)); b.lineTo(q(tx - w * 0.47), q(hipY + h * 0.1)); b.closePath();
@@ -2083,7 +2136,6 @@ function drawPlayer(i, pos, swing) {
   for (const sd of [-1, 1]) { const ms = markHip(sd * Math.PI / 2 * 0.92, w * 0.46); if (ms != null) Rr(ms - 0.5 / AS, hipY - h * 0.04, 1 / AS, h * 0.13, shade(P.shorts, -0.3)); }   // side seams
   // JERSEY: broad round shoulders narrowing to the waist, shaded like a cylinder; the collar, spine seam, side seams and
   // chest logo sit on the body, so they slide round as he turns
-  const tR = R > 0 ? tiltR : -tiltR;                        // tilt seen on screen: right corner down by tR, left corner up
   b.beginPath();
   b.moveTo(q(tx - w * 0.52), q(shY + h * 0.0 - tR)); b.quadraticCurveTo(q(tx), q(shY - h * 0.025), q(tx + w * 0.52), q(shY + h * 0.0 + tR));
   b.quadraticCurveTo(q(tx + w * 0.6), q(shY + h * 0.03 + tR), q(tx + w * 0.54), q(shY + h * 0.09 + tR * 0.7));
@@ -2107,6 +2159,7 @@ function drawPlayer(i, pos, swing) {
     const ml = mark(-R * 0.48, w * 0.5); if (ml != null) Rr(ml - w * 0.05, shY + h * 0.08, w * 0.1, h * 0.03, shade(shirt, shirt === "#f4f4f0" ? -0.25 : 0.55));   // chest logo
   }
   b.restore();
+  if (pos.carry && !near) drawCarryBag(P, near, SR, P2, s, look, pos.carry, "strap");   // one diagonal strap on the chest, under the arms
   drawArms(true);                                                                            // then the ones in front of it
   // HEAD: neck, ears, hair with strands (or cap with seams and the hair showing under it); face from the front
   const noseS = P2(SR.nose), topS = P2(SR.headTop);
@@ -2115,10 +2168,11 @@ function drawPlayer(i, pos, swing) {
         hx0 = tx - hw / 2 + tR * 0.6 + hTurn * w * 0.06, hy0 = topS.y;                         // the top of the head at 1.0 H (shoulder level + (1 - shoulderZ) x H)
   const [hair, hairD, hairL] = (P.extra && P.hairTone) || HAIR[P.id] || P.hairTone || [P.hair, shade(P.hair, -0.35), shade(P.hair, 0.25)];   // P.extra: a walk-on extra borrowing a pro's proportions keeps his own hair
   Rr(tx - w * 0.12, hy0 + hh - h * 0.01, w * 0.24, Math.max(h * 0.02, shY + h * 0.01 - (hy0 + hh - h * 0.01)), skinD);   // neck: from under the head down to the shoulders
-  if (pos.gait) Rr(hx0 - 1 / AS, hy0 - 1 / AS, hw + 2 / AS, hh + 2 / AS, hairD);             // walk-on: a hair-coloured rim so the head reads against the crowd
   Rr(hx0, hy0, hw, hh, skin);                                                                // head
+  if (!pos.gait) {
   Rr(lit > 0 ? hx0 : hx0 + hw * 0.74, hy0 + hh * 0.08, hw * 0.26, hh * 0.86, skinD);         // round: the side away from the light in shade
   Rr(hx0 - 1 / AS, hy0 + hh * 0.4, 1 / AS, hh * 0.25, skinD); Rr(hx0 + hw, hy0 + hh * 0.4, 1 / AS, hh * 0.25, skinD);   // ears
+  }
   /* HAIR TEXTURE by type (Ryan, Nov 29: "every single one of them has braids right now"). The old crossed sine pattern
      drew diagonal ridges and the ragged nape drew vertical cords: braids on everyone. Now: short = flat with a soft
      highlight on top; wavy = a few horizontal waves; curly / coily = round clusters; long straight = fine vertical fall. */
@@ -2197,7 +2251,7 @@ function drawPlayer(i, pos, swing) {
   }
   drawSignature(P, near, { hx0, hy0, hw, hh, tx, turn: hTurn, hair, hairD, hairL, skin, Rr, strands });
   if (!behind && !pos.carry) drawRacket(rG, rp.u, rp.n, look);
-  if (pos.carry) drawCarryBag(P, near, SR, P2, s, look, pos.carry);   // WALK-ON: the racket bag on his shoulder (drawCarryBag)
+  if (pos.carry && near) drawCarryBag(P, near, SR, P2, s, look, pos.carry, "body");   // from behind: the bag on his back
   if (pos.carry && pos.carry.shoes) {                                  // Kyrgios: tennis shoes in the free hand until he changes at the chair (sourced)
     const sc = P.shoes || "#f2f2ef", hxS = freeHand.x, hyS = freeHand.y;
     Rr(hxS - w * 0.16, hyS - w * 0.06, w * 0.32, w * 0.1, sc);
@@ -4261,32 +4315,28 @@ function withPro(D, fn) {
   PLAYERS[k] = D; BODY[k] = bodyFor(D);
   try { return fn(k); } finally { PLAYERS[k] = keepP; BODY[k] = keepB; RP_A[k] = keepA; }
 }
+function opaqueSpan(img) {
+  if (img._span) return img._span;
+  const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+  const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data, w = c.width, h = c.height;
+  let top = h, bot = -1, left = w, right = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 24) {
+    if (y < top) top = y; if (y > bot) bot = y; if (x < left) left = x; if (x > right) right = x;
+  }
+  img._span = { top, bot, left, right };
+  return img._span;
+}
 window.ProPaint = {
-  /* A standing figure, W × H design pixels tall frame covering `metres` of height from the ground (true scale for every pro),
-     returned as a canvas of (W × AS) × (H × AS) device pixels on the match's actor grid. */
+  /* The gallery photo, feet on the ground, head-top at the pro's real height inside a frame of `metres`. */
   figure(P, surface, view, W, H, metres) {
-    const c = document.createElement("canvas"); c.width = W * AS; c.height = H * AS;
-    /* REAL BODIES (Ryan, Dec 10: "make them seem like real people with normal body structures"): the locker room paints with the
-       gallery-scale painter (src/lockerroom/figure-paint.js) on the pro's own GalleryPose joints (his bone table, his gallery pose),
-       true scale (pxPerM is the same for every pro). The match sprite below stays the painter for the walk-on and the serve inset. */
-    if (window.FigurePaint && window.GalleryPose && window.GalleryLogic) {
-      const D = dressPro(P, surface, view), sk = GalleryPose.skeletonOf(P.id);
-      const J = GalleryPose.pose(GalleryLogic.poseFor(P.id), 0, P.id, view === "front" ? 1 : 0), Jc = {};
-      for (const k in J) Jc[k] = [J[k][0], J[k][1], J[k][2]];                          // GalleryPose hands out one shared buffer
-      FigurePaint.paint(c, D, Jc, view, { pxPerM: (c.height - 2 * AS) / metres, groundY: c.height - 2 * AS, radii: sk.radiiM, bmiRef: rosterBmiMedian(),
-        hairType, lookOf, hairTones: (D.hairTone || HAIR[D.id] || [D.hair, shade(D.hair, -0.35), shade(D.hair, 0.25)]) });
-      return c;
-    }
-    const g = c.getContext("2d"), D = dressPro(P, surface, view), body = Object.assign(newBody(0), { x: 0, y: 0 });
-    const keep = { BW, BH, F, HZ, CAM_X, CAM_H, CAM_BACK, b, PX }, d = 8;
-    try {
-      PX = 1; BW = W; BH = H; CAM_BACK = d; CAM_X = 0; CAM_H = metres * 0.5;
-      // TRUE HEIGHT: the match draws height differences ×HEIGHT_CONTRAST (visHeight) so you feel them on court; the locker room
-      // shows the real ones, so the lens undoes that factor for this pro (drawn height = heightM, measured: tallest/shortest = real ratio)
-      F = (H - 2) * d / metres * (P.heightM / visHeight(P)); HZ = H - 2 - CAM_H * F / d;   // the ground is 2 px above the bottom edge
-      b = g; g.setTransform(AS, 0, 0, AS, 0, 0); g.imageSmoothingEnabled = false;
-      withPro(D, k => drawPlayer(k, body, 0));
-    } finally { BW = keep.BW; BH = keep.BH; F = keep.F; HZ = keep.HZ; CAM_X = keep.CAM_X; CAM_H = keep.CAM_H; CAM_BACK = keep.CAM_BACK; b = keep.b; PX = keep.PX; }
+    const S = 6, c = document.createElement("canvas"); c.width = W * S; c.height = H * S;
+    const img = window.SpriteWalk && SpriteWalk.gallery && SpriteWalk.gallery(P.id, view);
+    if (!img) return c;
+    const g = c.getContext("2d"), sp = opaqueSpan(img);
+    const body = Math.max(1, sp.bot - sp.top + 1), scale = (P.heightM / metres * c.height) / body;
+    g.imageSmoothingEnabled = false;
+    g.drawImage(img, (c.width - (sp.right - sp.left + 1) * scale) / 2 - sp.left * scale, c.height - (sp.bot + 1) * scale, img.width * scale, img.height * scale);
     return c;
   },
   /* Draw a pro into the CURRENT scene (b, proj and the camera as they are now) at body.x, body.y. */
@@ -4900,9 +4950,8 @@ resize(); resetPositions(); renderScore(); requestAnimationFrame(frame);
 <script>GalleryPose.registerSkeletons(GallerySkeletons.source, GallerySkeletons.entries); for (const id of GalleryPose.registeredIds()) GalleryPose.skeletonOf(id);   // gallery-only bone tables (ESTIMATED, low n); the match never reads them. The loop runs the segment overrides step ONCE per pro at load (throws for a pro missing from segment-ratios.json)</script>
 <script src="src/lockerroom/venues.js?v=0.1.0"></script>
 <script src="src/lockerroom/gallery-data.js?v=0.1.0"></script>
-<script src="src/lockerroom/figure-paint.js?v=0.1.0"></script>
 <script src="src/players/profiles.js?v=0.1.0"></script>   <!-- real player profiles for the locker-room card (Body Scout; generated by datasets/players/tools/build_profiles.py) -->
-<script src="src/lockerroom/gallery.js?v=0.20.0"></script>
+<script src="src/lockerroom/gallery.js?v=0.21.0"></script>
 <script src="src/start/flow.js?v=0.13.2"></script>
 <!-- Captured serves. Roster loads first and does not set Alcaraz's first serve.
      alcaraz-poetry.js is the input; alcaraz-tracked.js (generated from it and Ryan's leg-overlay clip) loads last and

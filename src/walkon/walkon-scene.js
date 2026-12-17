@@ -3,9 +3,14 @@
    the court, the sky of the venue's session), drawCourtLines, drawNet and drawPlayer (the same faces, kits, heights and gait
    the match uses, so the hand-off to the first point changes nothing on screen). Grokbot's facts stay in charge: the beat
    order and every venue value come from src/walkon/walkon-data.js (WalkOnData; each value names its clip and time).
-   Shots (each starts with a cut, as on TV; times in seconds of the walk-on, beats from WalkOnData.BEATS):
-     A 0.0-4.6   tunnel      a camera walks backwards in front of you down the corridor (s18), venue walls and deco, escort
-     B 4.6-8.4   emerge+wave you come out of the mouth into the bowl; your free hand waves from 7.4 (CARRY.wave)
+   Shots (each unaligned cut dips through black for 3 frames at 60 fps, so two framings never
+   share the screen. Times in seconds, beats from WalkOnData.BEATS):
+     A 0.0-2.5   tunnel      a camera walks backwards in front of you down the corridor (s18), venue walls and deco, escort
+     P 2.5-4.6   portrait    the pro's photo fills the frame (its own dark field, not cut out) and his name
+     B 4.6-6.3   emerge      you come out of the mouth into the bowl, close enough to read the build
+     W 6.3-6.95  wave        the free hand (CARRY.wave; Nadal's right hand is sourced) comes up
+     M 6.95-7.6  mid         a short waist-up cut while the wave is up
+     V 7.6-8.4   wide        the bowl, then the chair
      C 8.4-11.6  bench       to your chair beside the umpire's chair (s1 02:31, s4 03:50); the bag comes off the shoulder
      D 11.6-14.6 coin toss   both players and the umpire at the net (guest and coin-toss child where the film has them)
      E 14.6-16.4 photo       the line-up at the net, seen from the photographer
@@ -25,7 +30,13 @@
   const WalkGait = root.WalkGait;
   if (!WalkGait) throw new Error("WalkOnScene: src/animation/walk-gait.js must load first");
   const SHOTS = [
-    { id: "A", t0: 0.0 }, { id: "B", t0: 4.6 }, { id: "C", t0: 8.4 }, { id: "D", t0: 11.6 }, { id: "E", t0: 14.6 }, { id: "F", t0: 16.4 },
+    { id: "A", t0: 0.0 },   // tunnel tracking
+    { id: "P", t0: 2.5 },   // head-and-shoulders close-up, name caption (still inside the tunnel beat)
+    { id: "B", t0: 4.6 },   // emerge onto the court
+    { id: "W", t0: 6.3 },   // wave, full body
+    { id: "M", t0: 6.95 },  // short mid-shot during the wave
+    { id: "V", t0: 7.6 },   // wide
+    { id: "C", t0: 8.4 }, { id: "D", t0: 11.6 }, { id: "E", t0: 14.6 }, { id: "F", t0: 16.4 },
   ];
   const T_END = D.T_END;
   const shotAt = t => { let s = SHOTS[0]; for (const x of SHOTS) if (t >= x.t0) s = x; return s; };
@@ -48,6 +59,57 @@
 
   /* ---------- the people ---------- */
   let C = null;                                   // this walk-on: config, dressed copies, bodies
+  /* 3-frame dip through black, centered on the cut (one dark frame, one half-dark each side).
+     Close-up, the wave picture, the mid push, the wide, and the return from the wave. */
+  const bars = Object.create(null);
+  function lowerThird(P) {
+    const id = (P && P.id) || "x";
+    const name = ((P && P.first) ? P.first + " " : "") + ((P && P.last) || "PLAYER");
+    const code = P && typeof P.code === "string" ? P.code : "";
+    const prof = root.PlayerProfiles && P && root.PlayerProfiles[id];
+    const rank = prof && typeof prof.rank === "number" ? prof.rank : (P && typeof P.rank === "number" ? P.rank : null);
+    const sub = [code, rank == null ? "" : String(rank)].filter(Boolean).join("   ·   ");
+    const key = id + "|" + name + "|" + sub;
+    if (bars[key]) return bars[key];
+    if (!root.document) return null;
+    const c = root.document.createElement("canvas");
+    c.width = 760; c.height = sub ? 118 : 78;
+    const g = c.getContext("2d");
+    g.fillStyle = "rgba(8, 12, 20, 0.82)"; g.fillRect(14, 0, c.width - 14, c.height);
+    g.fillStyle = "#d8ee4c"; g.fillRect(0, 0, 10, c.height);
+    g.fillStyle = "#f4f6f2"; g.font = "700 46px sans-serif"; g.textAlign = "left"; g.textBaseline = "middle";
+    g.fillText(name, 32, sub ? 42 : c.height / 2);
+    if (sub) { g.fillStyle = "#d8ee4c"; g.font = "600 26px sans-serif"; g.fillText(sub, 32, 88); }
+    bars[key] = c;
+    return c;
+  }
+  const DIPS = [2.5, 6.65, 6.95, 7.6, 8.25];
+  function cutDip(t) {
+    let a = 0;
+    for (let i = 0; i < DIPS.length; i++) {
+      const n = Math.round((t - DIPS[i]) * 60);
+      const k = n === 0 ? 1 : (n === 1 || n === -1) ? 0.5 : 0;
+      if (k > a) a = k;
+    }
+    return a;
+  }
+  const FP = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+  function fp(i, x, y) {
+    const d = Math.max(0.4, y + CAM_BACK), p = FP[i];
+    p.x = BW / 2 + (x - CAM_X) * F / d;
+    p.y = HZ + CAM_H * F / d;
+    return p;
+  }
+  function fquad(col) {
+    b.fillStyle = col; b.beginPath();
+    b.moveTo(FP[0].x, FP[0].y); b.lineTo(FP[1].x, FP[1].y); b.lineTo(FP[2].x, FP[2].y); b.lineTo(FP[3].x, FP[3].y);
+    b.closePath(); b.fill();
+  }
+  function ground(x0, y0, x1, y1, col) {
+    if (y1 + CAM_BACK < 0.45) return;
+    const a = y0 + CAM_BACK < 0.45 ? -CAM_BACK + 0.45 : y0;
+    fp(0, x0, a); fp(1, x1, a); fp(2, x1, y1); fp(3, x0, y1); fquad(col);
+  }
   const HEIGHT_FIX = h => 1.88 + (h - 1.88) / HEIGHT_CONTRAST;   // an extra's heightM so visHeight() draws him at his true height h
   function extra(base, h, kg, shirt, shorts, skinK, hair) {
     const sk = SCENE().skin;
@@ -129,7 +191,13 @@
   function pro(items, who, view, p) {
     if (!near(p)) return;
     const k = who === "you" ? 0 : 1, Pd = C[who][view];
-    items.push(actor(p.y, () => { shadowAt(p.x, p.y, 0.34); drawIn(k, Pd, BODY[k], p); }));
+    items.push(actor(p.y, () => {
+      let sx = p.x, sy = p.y;
+      if (p.gait && !Pd.extra && window.SpriteWalk && SpriteWalk.has(Pd.id)) {
+        const f = SpriteWalk.anchor(p.gait); sx = f.x; sy = f.y;
+      }
+      shadowAt(sx, sy, 0.34); drawIn(k, Pd, BODY[k], p);
+    }));
   }
   function ext(items, key, view, p, lift) {
     const Pd0 = C.ex[key]; if (!Pd0 || !near(p)) return;
@@ -190,6 +258,14 @@
     const y0 = cy + 0.5, yE = cy + 40, P = (x, y, z) => proj(x, y, z);
     b.fillStyle = tn.wallDark; b.fillRect(0, 0, BW, BH);                                   // the corridor goes on into the building
     poly([P(-W, y0, 0), P(W, y0, 0), P(W, yE, 0), P(-W, yE, 0)], tn.floor);
+    if (C.floorKey !== tn.floor) {                                              // once per venue, not per frame
+      C.floorKey = tn.floor;
+      C.runner = shade(tn.floor, 0.16); C.edge = shade(tn.floor, 0.38); C.seam = shade(tn.floor, 0.55);
+    }
+    const yFar = cy + 26;
+    ground(-0.58, y0, 0.58, yFar, C.runner);                                    // runner carpet, world-locked
+    ground(-0.66, y0, -0.58, yFar, C.edge); ground(0.58, y0, 0.66, yFar, C.edge);
+    for (let y = Math.floor(y0 / 0.32) * 0.32; y < yFar; y += 0.32) ground(-0.66, y, 0.66, y + 0.028, C.seam);
     poly([P(-W, y0, Hc), P(W, y0, Hc), P(W, yE, Hc), P(-W, yE, Hc)], tn.ceil);
     for (const X of [-W, W]) poly([P(X, y0, 0), P(X, yE, 0), P(X, yE, Hc), P(X, y0, Hc)], X < 0 ? tn.wall : shade(tn.wall, -0.12));
     const from = Math.floor(y0), sx = X => X < 0 ? 1 : -1;
@@ -216,13 +292,20 @@
   /* ---------- the bowl (shots B-F) ---------- */
   function bowl(items, t, dt, shot) {
     const v = C.v, k = C.bag, pw = { bag: k.bag, waveHand: k.wave };
-    if (shot === "B") {                                                                    // EMERGE + WAVE (mirrored: your door at -x, +y)
+    if (shot === "B" || shot === "W" || shot === "M" || shot === "V") {                    // EMERGE, WAVE, MID, WIDE (mirrored: your door at -x, +y)
       const path = u => walk([[4.6, -3.55, 19.2], [8.4, -4.4, 14.4]], u);
-      const wave = clamp01((t - 7.4) / 0.25) * clamp01((8.4 - t) / 0.25);
-      const cz = lerp(5.2, 6.0, ease((t - 4.6) / 3.8));
-      cam(lerp(-2.5, -3.1, ease((t - 4.6) / 3.8)), cz, 1.6, 2.1, BH * 0.5);
+      const here = path(t);
+      const wave = clamp01((t - 6.5) / 0.3) * clamp01((8.4 - t) / 0.3);
+      const you = place("you", path, t, dt, { ...pw, wave });
+      // B and W hold the player about 10.6 m off the lens at zoom 2.35, which is ~40% of
+      // the frame for a ~1.9 m pro (screen height = stature × 0.95 × zoom / distance).
+      // M is head to mid-thigh, the player on the left third. V is the wide bowl.
+      let cx = here.x + 1.25, cy = here.y - 10.6, ch = 1.5, zoom = 2.35, hz = BH * 0.55;
+      if (shot === "M") { cx = you.x + 0.22; cy = you.y - 4.1; ch = 1.35; zoom = 2.8; hz = BH * 0.50; }
+      if (shot === "V") { cx = -1.2; cy = 3.4; ch = 2.4; zoom = 1.15; hz = BH * 0.5; }
+      cam(cx, cy, ch, zoom, hz);
       drawCourt(); mouth(-4.4, -2.75); startActors();
-      pro(items, "you", "front", place("you", path, t, dt, { ...pw, wave }));
+      pro(items, "you", "front", you);
       if (v.ballKids.walkOn === "behind") { ext(items, "kid", "front", place("kid", u => { const p = path(u - 1.4); return { x: p.x + 0.5, y: p.y + 0.6 }; }, t, dt, {}));
                                             ext(items, "kid2", "front", place("kid2", u => { const p = path(u - 1.9); return { x: p.x - 0.2, y: p.y + 0.9 }; }, t, dt, {})); }
       if (v.ballKids.walkOn === "ahead") ext(items, "kid", "front", place("kid", u => { const p = path(u + 1.2); return { x: p.x + 0.6, y: p.y }; }, t, dt, {}));
@@ -301,18 +384,60 @@
     const dt = C.last < 0 ? 0 : Math.max(0, Math.min(0.1, t - C.last)); C.last = t;
     const shot = shotAt(t).id, items = [];
     C.shot = shot;
+    const portrait = shot === "P" && root.SpriteWalk && SpriteWalk.portrait && SpriteWalk.portrait(PLAYERS[0].id);
     b = bMain; bMain.setTransform(1, 0, 0, 1, 0, 0); bMain.imageSmoothingEnabled = false;
-    if (shot === "A") corridor(items, t, dt); else bowl(items, t, dt, shot);
-    items.sort((a, c) => c.y - a.y).forEach(it => it.draw());
+    if (!portrait) {
+      if (shot === "A" || shot === "P") corridor(items, t, dt); else bowl(items, t, dt, shot);
+      items.sort((a, c) => c.y - a.y).forEach(it => it.draw());
+    }
     b = bMain;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(buf, 0, 0, canvas.width, canvas.height);
-    ctx.drawImage(abuf, 0, 0, canvas.width, canvas.height);
+    if (!portrait && shot === "P") ctx.filter = "blur(8px)";
+    if (!portrait) ctx.drawImage(buf, 0, 0, canvas.width, canvas.height);
+    if (shot !== "P") ctx.drawImage(abuf, 0, 0, canvas.width, canvas.height);   // the close-up hides the walker; the portrait covers the frame
+    if (!portrait && shot === "P") ctx.filter = "none";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (shot !== "A") drawSunlight();
+    if (shot !== "A" && shot !== "P") drawSunlight();
+    if (portrait) {
+      // The photo is smaller than the frame so the cap and the chin both sit inside it.
+      // The frame is filled with the photo's own navy, then the lower chest fades into that
+      // navy, so the source's bottom crop never draws a line.
+      const navy = portrait._navy || "#010916";
+      ctx.fillStyle = navy;
+      ctx.fillRect(0, 0, cssW, cssH);
+      let dh = cssH * 0.78, dw = dh * portrait.width / portrait.height;
+      if (dw > cssW * 0.92) { dw = cssW * 0.92; dh = dw * portrait.height / portrait.width; }
+      const dx = (cssW - dw) / 2, dy = cssH * 0.05;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(portrait, dx, dy, dw, dh);
+      if (portrait._fh !== cssH || portrait._fn !== navy) {
+        portrait._fh = cssH; portrait._fn = navy;
+        portrait._fade = ctx.createLinearGradient(0, dy + dh * 0.94, 0, dy + dh);
+        portrait._fade.addColorStop(0, "rgba(0,0,0,0)");
+        portrait._fade.addColorStop(1, navy);
+      }
+      ctx.fillStyle = portrait._fade;
+      ctx.fillRect(0, 0, cssW, cssH);
+    }
+    if (shot === "P" || shot === "M") {
+      const bar = lowerThird(PLAYERS[0]);
+      if (bar) {
+        const dw = Math.min(cssW * 0.42, 480), dh = dw * bar.height / bar.width;
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(bar, cssW * 0.045, cssH - dh - cssH * 0.045, dw, dh);
+        ctx.imageSmoothingEnabled = false;
+      }
+    }
     // the light at the door: the corridor whites out as the camera backs into the bowl, and the bowl comes up out of it
-    const wash = shot === "A" ? clamp01((t - 4.0) / 0.6) * 0.9 : shot === "B" ? clamp01(1 - (t - 4.6) / 0.35) * 0.9 : 0;
+    const wash = shot === "A" ? clamp01((t - 2.2) / 0.3) * 0.35 : shot === "B" ? clamp01(1 - (t - 4.6) / 0.35) * 0.9 : 0;
     if (wash > 0) { ctx.fillStyle = C.v.tunnel.light; ctx.globalAlpha = wash; ctx.fillRect(0, 0, cssW, cssH); ctx.globalAlpha = 1; }
+    const dip = cutDip(t);
+    if (dip > 0) {
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalAlpha = dip; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cssW, cssH);
+      ctx.restore();
+    }
   }
   /* Leave the match's camera exactly where the match wants it (end or skip). */
   function finish() {

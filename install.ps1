@@ -17,7 +17,15 @@
     $web = New-Object Net.WebClient
     $web.DownloadFile("$site/index.html", (Join-Path $tmp 'index.html'))
     $page = [IO.File]::ReadAllText((Join-Path $tmp 'index.html'))
-    $files = @([regex]::Matches($page, '<script src="(src/[A-Za-z0-9_./-]+\.js)') | ForEach-Object { $_.Groups[1].Value }) + 'datasets/anatomy/joints.json' | Sort-Object -Unique
+    New-Item -ItemType Directory -Force (Join-Path $tmp 'assets/sprites') | Out-Null
+    $web.DownloadFile("$site/assets/sprites/manifest.json", (Join-Path $tmp 'assets/sprites/manifest.json'))
+    $man = [IO.File]::ReadAllText((Join-Path $tmp 'assets/sprites/manifest.json'))
+    $files = New-Object System.Collections.Generic.List[string]
+    foreach ($m in [regex]::Matches($page, '<script src="(src/[A-Za-z0-9_./-]+\.js)')) { [void]$files.Add($m.Groups[1].Value) }
+    [void]$files.Add('datasets/anatomy/joints.json')
+    [void]$files.Add('assets/sprites/manifest.json')
+    foreach ($m in [regex]::Matches($man, 'assets/sprites/[A-Za-z0-9_./-]+')) { [void]$files.Add($m.Value) }
+    $files = $files | Sort-Object -Unique
     if ($files.Count -le 10 -or ($files -match '\.\.')) { throw 'The game page did not list its scripts. Try again later.' }
     foreach ($f in $files) {
       $out = Join-Path $tmp $f
