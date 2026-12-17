@@ -3,8 +3,8 @@
    the court, the sky of the venue's session), drawCourtLines, drawNet and drawPlayer (the same faces, kits, heights and gait
    the match uses, so the hand-off to the first point changes nothing on screen). Grokbot's facts stay in charge: the beat
    order and every venue value come from src/walkon/walkon-data.js (WalkOnData; each value names its clip and time).
-   Shots (each starts with a cut, as on TV; the close-up, the wave, the mid push and the wide
-   dissolve across 5 frames at 60 fps so the scale change does not pop. Times in seconds, beats from WalkOnData.BEATS):
+   Shots (each unaligned cut dips through black for 3 frames at 60 fps, so two framings never
+   share the screen. Times in seconds, beats from WalkOnData.BEATS):
      A 0.0-2.5   tunnel      a camera walks backwards in front of you down the corridor (s18), venue walls and deco, escort
      P 2.5-4.6   portrait    head-and-shoulders close-up and the pro's name (same look data, drawn once)
      B 4.6-6.3   emerge      you come out of the mouth into the bowl, close enough to read the build
@@ -59,19 +59,34 @@
 
   /* ---------- the people ---------- */
   let C = null;                                   // this walk-on: config, dressed copies, bodies
-  const DISSOLVE_S = 5 / 60;                      // 5 frames at 60 fps: close-up, wave, mid, wide
-  const CUT_AT = { P: 2.5, W: 6.3, M: 6.95, V: 7.6 };
-  const live = { c: null, g: null }, from = { c: null, g: null };
-  let fromShot = "", fromOk = false;
-  function grab(slot, src) {
-    if (!src || !root.document) return;
-    if (!slot.c || slot.c.width !== src.width || slot.c.height !== src.height) {
-      slot.c = root.document.createElement("canvas");
-      slot.c.width = src.width; slot.c.height = src.height;
-      slot.g = slot.c.getContext("2d");
+  /* 3-frame dip through black, centered on the cut (one dark frame, one half-dark each side).
+     Close-up, the wave picture, the mid push, the wide, and the return from the wave. */
+  const DIPS = [2.5, 6.65, 6.95, 7.6, 8.25];
+  function cutDip(t) {
+    let a = 0;
+    for (let i = 0; i < DIPS.length; i++) {
+      const n = Math.round((t - DIPS[i]) * 60);
+      const k = n === 0 ? 1 : (n === 1 || n === -1) ? 0.5 : 0;
+      if (k > a) a = k;
     }
-    slot.g.setTransform(1, 0, 0, 1, 0, 0);
-    slot.g.drawImage(src, 0, 0);
+    return a;
+  }
+  const FP = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+  function fp(i, x, y) {
+    const d = Math.max(0.4, y + CAM_BACK), p = FP[i];
+    p.x = BW / 2 + (x - CAM_X) * F / d;
+    p.y = HZ + CAM_H * F / d;
+    return p;
+  }
+  function fquad(col) {
+    b.fillStyle = col; b.beginPath();
+    b.moveTo(FP[0].x, FP[0].y); b.lineTo(FP[1].x, FP[1].y); b.lineTo(FP[2].x, FP[2].y); b.lineTo(FP[3].x, FP[3].y);
+    b.closePath(); b.fill();
+  }
+  function ground(x0, y0, x1, y1, col) {
+    if (y1 + CAM_BACK < 0.45) return;
+    const a = y0 + CAM_BACK < 0.45 ? -CAM_BACK + 0.45 : y0;
+    fp(0, x0, a); fp(1, x1, a); fp(2, x1, y1); fp(3, x0, y1); fquad(col);
   }
   const HEIGHT_FIX = h => 1.88 + (h - 1.88) / HEIGHT_CONTRAST;   // an extra's heightM so visHeight() draws him at his true height h
   function extra(base, h, kg, shirt, shorts, skinK, hair) {
@@ -81,7 +96,6 @@
              extra: true, hairTone: [hair || "#2a1c14", shade(hair || "#2a1c14", -0.35), shade(hair || "#2a1c14", 0.25)], hairStyle: { texture: "straight", top: "short" } };
   }
   function begin(conf) {
-    fromOk = false;
     const v = conf.v, you = PLAYERS[0], opp = PLAYERS[1];
     const base = ROSTER.find(p => !HANDEDNESS.lefty(p.id));                        // proportions for the extras: a right-handed pro's segment table
     const side = (P, s) => ({ ...P, side: s });
@@ -222,6 +236,14 @@
     const y0 = cy + 0.5, yE = cy + 40, P = (x, y, z) => proj(x, y, z);
     b.fillStyle = tn.wallDark; b.fillRect(0, 0, BW, BH);                                   // the corridor goes on into the building
     poly([P(-W, y0, 0), P(W, y0, 0), P(W, yE, 0), P(-W, yE, 0)], tn.floor);
+    if (C.floorKey !== tn.floor) {                                              // once per venue, not per frame
+      C.floorKey = tn.floor;
+      C.runner = shade(tn.floor, 0.16); C.edge = shade(tn.floor, 0.38); C.seam = shade(tn.floor, 0.55);
+    }
+    const yFar = cy + 26;
+    ground(-0.58, y0, 0.58, yFar, C.runner);                                    // runner carpet, world-locked
+    ground(-0.66, y0, -0.58, yFar, C.edge); ground(0.58, y0, 0.66, yFar, C.edge);
+    for (let y = Math.floor(y0 / 0.32) * 0.32; y < yFar; y += 0.32) ground(-0.66, y, 0.66, y + 0.028, C.seam);
     poly([P(-W, y0, Hc), P(W, y0, Hc), P(W, yE, Hc), P(-W, yE, Hc)], tn.ceil);
     for (const X of [-W, W]) poly([P(X, y0, 0), P(X, yE, 0), P(X, yE, Hc), P(X, y0, Hc)], X < 0 ? tn.wall : shade(tn.wall, -0.12));
     const from = Math.floor(y0), sx = X => X < 0 ? 1 : -1;
@@ -381,23 +403,16 @@
     // the light at the door: the corridor whites out as the camera backs into the bowl, and the bowl comes up out of it
     const wash = shot === "A" ? clamp01((t - 2.2) / 0.3) * 0.35 : shot === "B" ? clamp01(1 - (t - 4.6) / 0.35) * 0.9 : 0;
     if (wash > 0) { ctx.fillStyle = C.v.tunnel.light; ctx.globalAlpha = wash; ctx.fillRect(0, 0, cssW, cssH); ctx.globalAlpha = 1; }
-    const cutT = CUT_AT[shot];
-    const dissolving = fromOk && cutT != null && t >= cutT && t < cutT + DISSOLVE_S && fromShot !== shot;
-    if (ctx.canvas) grab(live, ctx.canvas);
-    if (dissolving && from.c) {
-      const u = (t - cutT) / DISSOLVE_S;
+    const dip = cutDip(t);
+    if (dip > 0) {
       ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalAlpha = 1 - u;
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(from.c, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalAlpha = dip; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cssW, cssH);
       ctx.restore();
     }
-    if (!dissolving && live.c) { grab(from, live.c); fromShot = shot; fromOk = true; }
   }
   /* Leave the match's camera exactly where the match wants it (end or skip). */
   function finish() {
-    fromOk = false;
     F = baseF(); const B = broadcast(); camMode = "broadcast"; CAM_X = B.x; CAM_BACK = -B.y; CAM_H = B.h; HZ = B.hz; b = bMain; C = null;
   }
   root.WalkOnScene = { render, finish, begin, SHOTS, shotAt: t => shotAt(t).id, state: () => C };

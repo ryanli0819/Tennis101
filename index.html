@@ -285,7 +285,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/skills/split-step.js?v=0.11.0"></script>
 <script src="src/animation/run-cycle.js?v=0.13.2"></script>
 <script src="src/animation/walk-gait.js?v=1.0.0"></script>
-<script src="src/walkon/sprite-walk.js?v=1.1.2"></script>
+<script src="src/walkon/sprite-walk.js?v=1.1.3"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
 <script src="src/serve/serve-types.js?v=0.2.0"></script>
 <script src="src/players/handedness.js?v=0.14.0"></script>
@@ -317,7 +317,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/walkon/walkon.js?v=1.2.0"></script>
 <script src="src/walkon/walk-build.js?v=1.0.0"></script>
 <script src="src/walkon/walk-figure.js?v=1.0.0"></script>
-<script src="src/walkon/walkon-scene.js?v=1.2.1"></script>
+<script src="src/walkon/walkon-scene.js?v=1.2.2"></script>
 <script src="src/net/net.js?v=0.2.0"></script>
 <script src="src/serve/control/receiver-hold.js?v=0.1.0"></script>
 <script src="src/players/colors.js?v=0.1.1"></script>
@@ -645,8 +645,8 @@ function ringPoint(k, j) {                               // tier k (0 = top of t
 }
 /* LAYERS THAT RARELY CHANGE: the bowl with its crowd, and the sponsor walls, are painted into their own canvas and only repainted when the
    camera moves, the size or court changes, or the crowd's next step is due (Venue.beat). */
-const stadiumLayer = { c: document.createElement("canvas"), key: "" }, wallLayer = { c: document.createElement("canvas"), key: "" };
-function makeCrowd() { stadiumLayer.key = wallLayer.key = ""; }
+const stadiumLayer = { c: document.createElement("canvas"), key: "" }, wallLayer = { c: document.createElement("canvas"), key: "" }, courtFloorLayer = { c: document.createElement("canvas"), key: "" };
+function makeCrowd() { stadiumLayer.key = wallLayer.key = courtFloorLayer.key = ""; }
 const camKey = () => [CAM_X.toFixed(2), CAM_BACK.toFixed(2), CAM_H.toFixed(2), HZ.toFixed(1), F.toFixed(1), BW, BH, cfg.surface].join();
 function paintLayer(L, scale, key, paint) {              // paint with b = the layer's own context (at `scale`), then copy it into the current b
   if (L.key !== key) {
@@ -764,7 +764,32 @@ function drawCourt() {
     for (const sy of [-1, 1]) poly([proj(-2.6, sy * 10.9), proj(2.6, sy * 10.9), proj(2.2, sy * 13.2), proj(-2.2, sy * 13.2)], su.worn);
   }
   drawStandShade();
+  drawCourtSeams();
 }
+/* World-locked seams on the ground, cached with the camera like the bowl. A still camera
+   blits the last paint; a moving one repaints into the same canvas. No objects per seam. */
+const GP = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+const SEAM = "rgba(0,0,0,0.34)";
+function gp(i, x, y) {
+  const d = Math.max(0.4, y + CAM_BACK), p = GP[i];
+  p.x = BW / 2 + (x - CAM_X) * F / d; p.y = HZ + CAM_H * F / d; return p;
+}
+function gquad() {
+  b.beginPath(); b.moveTo(GP[0].x, GP[0].y); b.lineTo(GP[1].x, GP[1].y); b.lineTo(GP[2].x, GP[2].y); b.lineTo(GP[3].x, GP[3].y); b.closePath(); b.fill();
+}
+function paintCourtSeams() {
+  b.fillStyle = SEAM;
+  const near = -CAM_BACK + 0.55;
+  for (let y = -20; y < 22; y += 0.4) {
+    if (y + 0.04 < near) continue;
+    const a = y < near ? near : y;
+    gp(0, -9, a); gp(1, 9, a); gp(2, 9, y + 0.04); gp(3, -9, y + 0.04); gquad();
+  }
+  for (let x = -8.4; x <= 8.4; x += 1.2) {
+    gp(0, x, near); gp(1, x + 0.045, near); gp(2, x + 0.045, 22); gp(3, x, 22); gquad();
+  }
+}
+function drawCourtSeams() { paintLayer(courtFloorLayer, 1, camKey(), paintCourtSeams); }
 const LINE_SHADE_BOX = { x: COURT.DBL + 0.3, y: 99 };     // the lines pass of drawStandShade: doubles lines + 0.3 m (built once, not per frame)
 function drawStandShade(lim) {                           // lim: clamp to a court-metre box (the lines pass: only fill where lines can be)
   const st = LIGHT().stand;

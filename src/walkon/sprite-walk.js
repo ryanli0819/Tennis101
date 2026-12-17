@@ -293,55 +293,44 @@
   /* lx,ly and rx,ry are the projected soles of the anatomical feet (z included, so a
      swing foot is already in the air). gx,gy is the ground under the pelvis. hh is
      visHeight × the pelvis scale. bob is a screen-pixel lift (negative is up).
-     The wave picture fades in across the middle 0.1 s of the scene's 0.3 s ramp,
-     which is 6 frames at 60 fps. No allocations. */
+     The wave picture replaces the walker once wave is past halfway. The scene dips
+     through black on that frame, so the two figures are never on screen together.
+     No allocations. */
   function draw(ctx, id, lx, ly, rx, ry, gx, gy, hh, bob, armL, armR, wave, only) {
     const s = sheets.get(id);
     if (!s) return;
-    const P = s.rig.parts, Q = s.parts, sc = hh / s.srcH;
+    const sc = hh / s.srcH;
+    if (wave >= 0.5 && s.wave) {
+      let ax = lx, ay = ly;
+      if (ry > ly) { ax = rx; ay = ry; }
+      ctx.drawImage(s.wave, ax - s.waveW * sc * 0.5, ay - s.waveSole * sc, s.waveW * sc, s.waveH * sc);
+      return;
+    }
+    const P = s.rig.parts, Q = s.parts;
     const drop = P.footL.y + s.soleLY + 1 - P.thighL.py;
     let hipY = gy + bob - drop * sc;
     if (ly < hipY + 8) hipY = ly - 8;
     if (ry < hipY + 8) hipY = ry - 8;
     const hipLX = gx + (P.thighL.px - P.body.px) * sc;
     const hipRX = gx + (P.thighR.px - P.body.px) * sc;
-    let fade = 0;
-    if (wave > 0 && s.wave) {
-      fade = (wave - 0.333) / 0.334;
-      if (fade < 0) fade = 0;
-      else if (fade > 1) fade = 1;
-      fade = fade * fade * (3 - 2 * fade);
+    if (ly <= ry) {
+      if (only !== "R") drawLeg(ctx, P.thighR, P.shinR, P.footR, Q.thighR, Q.shinR, Q.footR, s.soleRX, s.soleRY, hipRX, hipY, lx, ly, sc);
+      if (only !== "L") drawLeg(ctx, P.thighL, P.shinL, P.footL, Q.thighL, Q.shinL, Q.footL, s.soleLX, s.soleLY, hipLX, hipY, rx, ry, sc);
+    } else {
+      if (only !== "L") drawLeg(ctx, P.thighL, P.shinL, P.footL, Q.thighL, Q.shinL, Q.footL, s.soleLX, s.soleLY, hipLX, hipY, rx, ry, sc);
+      if (only !== "R") drawLeg(ctx, P.thighR, P.shinR, P.footR, Q.thighR, Q.shinR, Q.footR, s.soleRX, s.soleRY, hipRX, hipY, lx, ly, sc);
     }
-    const prev = ctx.globalAlpha;
-    if (fade < 1) {
-      if (fade > 0) ctx.globalAlpha = prev * (1 - fade);
-      if (ly <= ry) {
-        if (only !== "R") drawLeg(ctx, P.thighR, P.shinR, P.footR, Q.thighR, Q.shinR, Q.footR, s.soleRX, s.soleRY, hipRX, hipY, lx, ly, sc);
-        if (only !== "L") drawLeg(ctx, P.thighL, P.shinL, P.footL, Q.thighL, Q.shinL, Q.footL, s.soleLX, s.soleLY, hipLX, hipY, rx, ry, sc);
-      } else {
-        if (only !== "L") drawLeg(ctx, P.thighL, P.shinL, P.footL, Q.thighL, Q.shinL, Q.footL, s.soleLX, s.soleLY, hipLX, hipY, rx, ry, sc);
-        if (only !== "R") drawLeg(ctx, P.thighR, P.shinR, P.footR, Q.thighR, Q.shinR, Q.footR, s.soleRX, s.soleRY, hipRX, hipY, lx, ly, sc);
-      }
-      ctx.save();
-      ctx.translate(gx, hipY);
-      ctx.scale(sc, sc);
-      ctx.drawImage(Q.body, P.body.x - P.body.px, P.body.y - P.body.py);
-      ctx.restore();
-      const shLX = gx + (P.armUL.px - P.body.px) * sc;
-      const shRX = gx + (P.armUR.px - P.body.px) * sc;
-      const shY = hipY + (P.armUL.py - P.body.py) * sc;
-      const stride = s.stride || 1;
-      drawArm(ctx, P.armUL, P.armFL, Q.armUL, Q.armFL, shLX, shY, armR / stride * ARM_BAG, sc);
-      drawArm(ctx, P.armUR, P.armFR, Q.armUR, Q.armFR, shRX, shY, armL / stride * ARM_FREE, sc);
-      if (fade > 0) ctx.globalAlpha = prev;
-    }
-    if (!(fade > 0) || !s.wave) return;
-    let ax = lx, ay = ly;
-    if (ry > ly) { ax = rx; ay = ry; }
-    const ws = sc;
-    ctx.globalAlpha = prev * fade;
-    ctx.drawImage(s.wave, ax - s.waveW * ws * 0.5, ay - s.waveSole * ws, s.waveW * ws, s.waveH * ws);
-    ctx.globalAlpha = prev;
+    ctx.save();
+    ctx.translate(gx, hipY);
+    ctx.scale(sc, sc);
+    ctx.drawImage(Q.body, P.body.x - P.body.px, P.body.y - P.body.py);
+    ctx.restore();
+    const shLX = gx + (P.armUL.px - P.body.px) * sc;
+    const shRX = gx + (P.armUR.px - P.body.px) * sc;
+    const shY = hipY + (P.armUL.py - P.body.py) * sc;
+    const stride = s.stride || 1;
+    drawArm(ctx, P.armUL, P.armFL, Q.armUL, Q.armFL, shLX, shY, armR / stride * ARM_BAG, sc);
+    drawArm(ctx, P.armUR, P.armFR, Q.armUR, Q.armFR, shRX, shY, armL / stride * ARM_FREE, sc);
   }
 
   const api = {
