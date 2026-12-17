@@ -16,7 +16,9 @@ main() {
   local tmp; tmp="$(mktemp -d)"; trap 'rm -rf "${tmp:-}"' EXIT
   echo "Downloading Tennis101..."
   curl -fsSL "$site/index.html" -o "$tmp/index.html"
-  { grep -oE '<script src="src/[A-Za-z0-9_./-]+\.js' "$tmp/index.html" | sed 's/^<script src="//'; echo datasets/anatomy/joints.json; echo assets/sprites/manifest.json; echo assets/sprites/sinner/portrait.png; echo assets/sprites/sinner/stride.png; echo assets/sprites/sinner/wave.png; echo assets/sprites/sinner/rig.json; } | sort -u > "$tmp/files"
+  mkdir -p "$tmp/assets/sprites"
+  curl -fsSL "$site/assets/sprites/manifest.json" -o "$tmp/assets/sprites/manifest.json"
+  { grep -oE '<script src="src/[A-Za-z0-9_./-]+\.js' "$tmp/index.html" | sed 's/^<script src="//'; echo datasets/anatomy/joints.json; echo assets/sprites/manifest.json; grep -oE 'assets/sprites/[A-Za-z0-9_./-]+' "$tmp/assets/sprites/manifest.json"; } | sort -u > "$tmp/files"
   ! grep -q '\.\.' "$tmp/files" || { echo "Unexpected path in the game page." >&2; exit 1; }
   local n; n="$(wc -l < "$tmp/files" | tr -d ' ')"
   [ "$n" -gt 10 ] || { echo "The game page did not list its scripts. Try again later." >&2; exit 1; }

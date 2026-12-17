@@ -1,7 +1,6 @@
-/* SPRITE WALK (Sinner pilot). A photo sprite, cut into a paper doll once.
-   Pros without a manifest entry keep the code-drawn figure.
-   Once a pro is listed, this is his only walk-on body: there is no code fallback.
-   An extra who copies his id (ball kids, guards) is not him: drawPlayer checks .extra.
+/* SPRITE WALK. A photo sprite, cut into a paper doll once, for every pro in the manifest.
+   A listed pro has no code-drawn walk-on body. An extra who copies his id (ball kids, guards)
+   is not him: drawPlayer checks .extra.
 
    The cycle is the foot-locked gait (WalkGait: Öberg 1993 step and cadence, Hof 1996
    height scaling, Perry pelvis). The pose advances with distance / stride, so the
@@ -24,14 +23,15 @@
 
   /* Kept equal to assets/sprites/manifest.json. The file is what install copies;
      this copy is what gates the draw before that fetch returns. */
-  const EMBED = {
-    sinner: {
-      portrait: "assets/sprites/sinner/portrait.png",
-      stride: "assets/sprites/sinner/stride.png",
-      wave: "assets/sprites/sinner/wave.png",
-      rig: "assets/sprites/sinner/rig.json",
-    },
-  };
+  const IDS = ["alcaraz","auger-aliassime","cobolli","davidovich-fokina","de-minaur","djokovic","federer","fils","fritz","jodar","kyrgios","lehecka","medvedev","mensik","nadal","nakashima","paul","shelton","sinner","tiafoe","tien","zverev"];
+  const EMBED = {};
+  for (let i = 0; i < IDS.length; i++) {
+    const id = IDS[i], base = "assets/sprites/" + id + "/";
+    EMBED[id] = {
+      portrait: base + "portrait.png", stride: base + "stride.png", wave: base + "wave.png", rig: base + "rig.json",
+      galleryFront: base + "gallery-front.png", galleryBack: base + "gallery-back.png",
+    };
+  }
   const ARM_FREE = 0.55;   // shoulder swing, radians per (arm metres / stride)
   const ARM_BAG = 0.16;
   const ELBOW = 0.85;      // extra forearm rotation on top of the shoulder, so the elbow bends
@@ -41,9 +41,28 @@
   const sheets = new Map();
   const inflight = Object.create(null);
   const scratch = { x: 0, y: 0 };
+  const readyCbs = [];
+
+  function allStored() {
+    for (const id in manifest) if (!sheets.has(id)) return false;
+    return true;
+  }
+  function flushReady() {
+    if (!allStored() || !readyCbs.length) return;
+    const cbs = readyCbs.splice(0, readyCbs.length);
+    for (let i = 0; i < cbs.length; i++) cbs[i]();
+  }
+  function onReady(cb) {
+    if (allStored()) cb();
+    else readyCbs.push(cb);
+  }
 
   function has(id) { return !!manifest[id]; }
   function portrait(id) { const s = sheets.get(id); return s ? s.portrait : null; }
+  function gallery(id, view) {
+    const s = sheets.get(id); if (!s) return null;
+    return view === "back" ? s.galleryBack : s.galleryFront;
+  }
   function ready(id) { return sheets.has(id); }
 
   /* 1 on the anatomical left foot, 0 on the right. Double support blends. */
@@ -142,11 +161,19 @@
     const img = pixels(canvas);
     if (!img) return { x: mid, y: bot };
     const d = img.data, w = canvas.width, h = canvas.height;
+    let maxN = 0;
+    const yFrom = Math.max(0, h - Math.max(8, (h * 0.45) | 0));
+    for (let y = h - 1; y >= yFrom; y--) {
+      let n = 0;
+      for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 24) n++;
+      if (n > maxN) maxN = n;
+    }
+    const need = Math.max(4, (maxN * 0.35) | 0);
     let shoe = -1;
     for (let y = h - 1; y >= 0 && shoe < 0; y--) {
       let n = 0;
       for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 24) n++;
-      if (n >= 2) shoe = y;
+      if (n >= need) shoe = y;
     }
     if (shoe < 0) return { x: mid, y: bot };
     let sx = 0, n = 0;
@@ -205,10 +232,12 @@
     };
   }
 
-  function store(id, doc, image, wave, portraitImg, rig) {
+  function store(id, doc, image, wave, portraitImg, rig, galleryFront, galleryBack) {
     const hit = sheets.get(id);
     if (hit) return hit;
     const made = bake(doc, image, wave, portraitImg, rig);
+    made.galleryFront = galleryFront || null;
+    made.galleryBack = galleryBack || null;
     sheets.set(id, made);
     return made;
   }
@@ -229,8 +258,11 @@
     Promise.all([
       loadImage(e.stride), loadImage(e.wave), loadImage(e.portrait),
       fetch(e.rig).then(r => r.json()),
-    ]).then(([stride, wave, portraitImg, rig]) => {
-      store(id, root.document, stride, wave, portraitImg, rig);
+      e.galleryFront ? loadImage(e.galleryFront) : Promise.resolve(null),
+      e.galleryBack ? loadImage(e.galleryBack) : Promise.resolve(null),
+    ]).then(([stride, wave, portraitImg, rig, gFront, gBack]) => {
+      store(id, root.document, stride, wave, portraitImg, rig, gFront, gBack);
+      flushReady();
     }).catch(() => { inflight[id] = 0; });
   }
 
@@ -334,7 +366,7 @@
   }
 
   const api = {
-    has, ready, portrait, draw, anchor, weight,
+    has, ready, onReady, portrait, gallery, draw, anchor, weight,
     manifest: () => manifest, sheet: id => sheets.get(id) || null,
     store, bake, boot, _clear() { sheets.clear(); },
   };

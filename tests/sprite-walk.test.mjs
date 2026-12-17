@@ -21,14 +21,23 @@ function canvas() { return { width: 0, height: 0, getContext: () => ctx() }; }
 const rig = JSON.parse(readFileSync(new URL("../assets/sprites/sinner/rig.json", import.meta.url), "utf8"));
 const manifest = JSON.parse(readFileSync(new URL("../assets/sprites/manifest.json", import.meta.url), "utf8"));
 
-test("manifest lists Sinner only, and it matches the copy the page gates on", () => {
-  assert.deepEqual(Object.keys(manifest), ["sinner"]);
-  assert.equal(manifest.sinner.stride, "assets/sprites/sinner/stride.png");
-  assert.equal(manifest.sinner.portrait, "assets/sprites/sinner/portrait.png");
-  assert.equal(manifest.sinner.wave, "assets/sprites/sinner/wave.png");
+test("manifest lists all 22 pros, and it matches the copy the page gates on", () => {
+  const ids = Object.keys(manifest).sort();
+  assert.equal(ids.length, 22);
+  assert.ok(ids.includes("sinner") && ids.includes("tien") && ids.includes("nadal") && ids.includes("kyrgios"));
+  for (const id of ids) {
+    assert.equal(manifest[id].stride, "assets/sprites/" + id + "/stride.png");
+    assert.equal(manifest[id].portrait, "assets/sprites/" + id + "/portrait.png");
+    assert.equal(manifest[id].wave, "assets/sprites/" + id + "/wave.png");
+    assert.equal(manifest[id].galleryFront, "assets/sprites/" + id + "/gallery-front.png");
+    assert.equal(manifest[id].galleryBack, "assets/sprites/" + id + "/gallery-back.png");
+    const r = JSON.parse(readFileSync(new URL("../assets/sprites/" + id + "/rig.json", import.meta.url), "utf8"));
+    for (const part of ["body", "thighL", "shinL", "footL", "thighR", "shinR", "footR", "armUL", "armFL", "armUR", "armFR"]) {
+      assert.equal(typeof r.parts[part].px, "number", id + " " + part);
+    }
+    assert.equal(SW.has(id), true);
+  }
   assert.deepEqual(SW.manifest(), manifest);
-  assert.equal(SW.has("sinner"), true);
-  assert.equal(SW.has("nadal"), false);
   assert.equal(rig.parts.body.px > 0, true);
   assert.equal(rig.parts.armUR.px > rig.parts.armUL.px, true);
 });

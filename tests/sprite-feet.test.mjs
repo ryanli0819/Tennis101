@@ -1,4 +1,4 @@
-// Sinner's planted sole against the floor, on the walk-on, stepped at 1/60.
+// Every pro's planted sole against the floor, on the walk-on, stepped at 1/60.
 // The camera tracks him in the tunnel and the emerge, so a foot planted in the world
 // moves on screen. The gate is the sole's screen pixel against the projection of the
 // floor point where that foot struck, every frame of the stance. A sole held still
@@ -20,8 +20,6 @@ function loadPuppeteer() {
   if (process.env.PUPPETEER_CORE) roots.push(process.env.PUPPETEER_CORE);
   roots.push(
     new URL("../node_modules/puppeteer-core/package.json", import.meta.url),
-    "/tmp/pptr/package.json",
-    "/tmp/pptr/node_modules/puppeteer-core/package.json",
     "/workspace/fmb-tools/package.json",
   );
   for (const root of roots) {
@@ -75,13 +73,19 @@ test("planted sole matches the floor point it struck, and the tracking camera mo
   });
   try {
     const page = await browser.newPage();
+    page.setDefaultTimeout(0);
     await page.setCacheEnabled(false);
     await page.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 });
     await page.goto("http://127.0.0.1:" + srv.address().port + "/index.html", { waitUntil: "load", timeout: 60000 });
-    await page.waitForFunction(() => window.SpriteWalk && SpriteWalk.ready("sinner"), { timeout: 15000 });
-    const m = await page.evaluate(() => {
+    await page.waitForFunction(() => window.SpriteWalk && SpriteWalk.onReady, { timeout: 15000 });
+    await page.evaluate(() => new Promise(res => SpriteWalk.onReady(res)));
+    const ids = await page.evaluate(() => Object.keys(SpriteWalk.manifest()).sort());
+    assert.equal(ids.length, 22);
+    const all = {};
+    for (const id of ids) {
+    const m = await page.evaluate((id) => {
       paused = true;
-      startMatch({ bestOf: 3, tbTo: 7, surface: "hard", venue: "us-open", playerId: "sinner", firstServer: 0, opponentId: "alcaraz", mode: "bot" });
+      startMatch({ bestOf: 3, tbTo: 7, surface: "hard", venue: "us-open", playerId: id, firstServer: 0, opponentId: id === "alcaraz" ? "sinner" : "alcaraz", mode: "bot" });
       paused = true;
       const windows = [{ id: "A", t0: 1.0, t1: 2.0, court: false }, { id: "B", t0: 5.0, t1: 6.0, court: true }, { id: "V", t0: 7.7, t1: 8.3, court: true }];
       const acc = { A: [], B: [], V: [] };
@@ -112,8 +116,8 @@ test("planted sole matches the floor point it struck, and the tracking camera mo
             if (!on || !strike[side]) continue;
             const exp = proj(strike[side].x, strike[side].y, 0);
             if (!floor0[shot][side]) floor0[shot][side] = { x: exp.x, y: exp.y };
-            if (off.width !== 800 || off.height !== 800) { off.width = 800; off.height = 800; }
-            const ax = 400, ay = 400;
+            if (off.width !== 160 || off.height !== 320) { off.width = 160; off.height = 320; }
+            const ax = 80, ay = 200;
             const oc = off.getContext("2d");
             oc.imageSmoothingEnabled = false;
             oc.setTransform(1, 0, 0, 1, 0, 0);
@@ -122,7 +126,7 @@ test("planted sole matches the floor point it struck, and the tracking camera mo
             oc.setTransform(AS, 0, 0, AS, 0, 0);
             oc.translate(ax / AS - exp.x, ay / AS - exp.y);
             oc.imageSmoothingEnabled = false;
-            SpriteWalk.draw(oc, "sinner", gl.x, gl.y, gr.x, gr.y, gg.x, gg.y, hh, -g.bob * gg.s, g.armL, g.armR, 0, side);
+            SpriteWalk.draw(oc, id, gl.x, gl.y, gr.x, gr.y, gg.x, gg.y, hh, -g.bob * gg.s, g.armL, g.armR, 0, side);
             const img = oc.getImageData(0, 0, off.width, off.height);
             const d = img.data, W = off.width;
             let low = -1;
@@ -160,8 +164,8 @@ test("planted sole matches the floor point it struck, and the tracking camera mo
         t += DT;
       }
       const sum = {};
-      for (const id of ["A", "B", "V"]) {
-        const rows = acc[id];
+      for (const shotId of ["A", "B", "V"]) {
+        const rows = acc[shotId];
         let err = 0, gap = 0, slide = 0, floor = 0, cam = 0, pel = 0;
         for (const r of rows) {
           if (r.err > err) err = r.err;
@@ -171,7 +175,7 @@ test("planted sole matches the floor point it struck, and the tracking camera mo
           if (r.cam > cam) cam = r.cam;
           if (r.pel > pel) pel = r.pel;
         }
-        sum[id] = {
+        sum[shotId] = {
           n: rows.length,
           err: Math.round(err * 10) / 10,
           gap: Math.round(gap * 10) / 10,
@@ -182,21 +186,44 @@ test("planted sole matches the floor point it struck, and the tracking camera mo
         };
       }
       return sum;
-    });
-    console.log("SOLE", JSON.stringify(m));
-    for (const id of ["A", "B", "V"]) {
-      assert.ok(m[id].n > 20, id + " sampled " + m[id].n);
-      assert.ok(m[id].err <= 1, id + " sole vs floor " + m[id].err + " px (gate 1)");
-      assert.ok(m[id].slide === 0, id + " world foot moved " + m[id].slide + " m");
+    }, id);
+    all[id] = m;
+    console.log("SOLE", id, JSON.stringify(m));
+    for (const shot of ["A", "B", "V"]) {
+      assert.ok(m[shot].n > 20, id + " " + shot + " sampled " + m[shot].n);
+      assert.ok(m[shot].err <= 1, id + " " + shot + " sole vs floor " + m[shot].err + " px (gate 1)");
+      assert.ok(m[shot].slide === 0, id + " " + shot + " world foot moved " + m[shot].slide + " m");
     }
-    assert.ok(m.A.camTravel > 0.3, "tunnel camera moved " + m.A.camTravel + " m");
-    assert.ok(m.A.floorTravel > 8, "tunnel floor point moved " + m.A.floorTravel + " px");
-    assert.ok(m.B.camTravel > 0.3, "emerge camera moved " + m.B.camTravel + " m");
-    assert.ok(m.B.floorTravel > 3, "emerge floor point moved " + m.B.floorTravel + " px");
-    assert.ok(m.V.camTravel < 0.05, "wide camera is a fixed lens, travel " + m.V.camTravel + " m");
-    assert.ok(m.V.floorTravel < 1, "wide floor point stays put, travel " + m.V.floorTravel + " px");
-    assert.ok(m.V.pelTravel > 2, "wide pelvis walks off the planted foot, " + m.V.pelTravel + " px");
-    for (const id of ["B", "V"]) assert.ok(m[id].gap <= 1, id + " sole-to-shadow " + m[id].gap + " px (gate 1)");
+    assert.ok(m.A.camTravel > 0.3, id + " tunnel camera moved " + m.A.camTravel + " m");
+    assert.ok(m.A.floorTravel > 8, id + " tunnel floor point moved " + m.A.floorTravel + " px");
+    assert.ok(m.B.camTravel > 0.3, id + " emerge camera moved " + m.B.camTravel + " m");
+    assert.ok(m.B.floorTravel > 3, id + " emerge floor point moved " + m.B.floorTravel + " px");
+    assert.ok(m.V.camTravel < 0.05, id + " wide camera is a fixed lens, travel " + m.V.camTravel + " m");
+    assert.ok(m.V.floorTravel < 1, id + " wide floor point stays put, travel " + m.V.floorTravel + " px");
+    assert.ok(m.V.pelTravel > 2, id + " wide pelvis walks off the planted foot, " + m.V.pelTravel + " px");
+    for (const shot of ["B", "V"]) assert.ok(m[shot].gap <= 0.5, id + " " + shot + " sole-to-shadow " + m[shot].gap + " px (gate 0.5)");
+    }
+    console.log("SOLE-ALL", JSON.stringify(all));
+    const heights = await page.evaluate(() => {
+      const metres = 2.02, W = 48, H = 112, out = {};
+      for (let i = 0; i < ROSTER.length; i++) {
+        const P = ROSTER[i];
+        for (const view of ["front", "back"]) {
+          const c = ProPaint.figure(P, "hard", view, W, H, metres);
+          const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+          let top = c.height, bot = -1;
+          for (let y = 0; y < c.height; y++) {
+            const row = y * c.width * 4;
+            for (let x = 0; x < c.width; x++) if (d[row + x * 4 + 3] > 24) { if (y < top) top = y; bot = y; break; }
+          }
+          const drawn = (bot - top + 1) / c.height * metres;
+          out[P.id + ":" + view] = Math.round((drawn - P.heightM) * 10000) / 10;
+        }
+      }
+      return out;
+    });
+    console.log("HEIGHT-MM", JSON.stringify(heights));
+    for (const [k, mm] of Object.entries(heights)) assert.ok(Math.abs(mm) <= 10, k + " head-top " + mm + " mm off sourced height (gate 10)");
   } finally {
     await browser.close();
     srv.close();

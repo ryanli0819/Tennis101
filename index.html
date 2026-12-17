@@ -285,7 +285,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/skills/split-step.js?v=0.11.0"></script>
 <script src="src/animation/run-cycle.js?v=0.13.2"></script>
 <script src="src/animation/walk-gait.js?v=1.0.0"></script>
-<script src="src/walkon/sprite-walk.js?v=1.1.3"></script>
+<script src="src/walkon/sprite-walk.js?v=1.2.0"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
 <script src="src/serve/serve-types.js?v=0.2.0"></script>
 <script src="src/players/handedness.js?v=0.14.0"></script>
@@ -316,7 +316,6 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/walkon/walkon-data.js?v=1.0.0"></script>
 <script src="src/walkon/walkon.js?v=1.2.0"></script>
 <script src="src/walkon/walk-build.js?v=1.0.0"></script>
-<script src="src/walkon/walk-figure.js?v=1.0.0"></script>
 <script src="src/walkon/walkon-scene.js?v=1.2.2"></script>
 <script src="src/net/net.js?v=0.2.0"></script>
 <script src="src/serve/control/receiver-hold.js?v=0.1.0"></script>
@@ -2074,14 +2073,7 @@ function drawPlayer(i, pos, swing) {
     const hx = hp.x, hy = hp.y, kx = kp.x, ky = kp.y;
     const an = SR.ankle[k], to = SR.toe[k], shoe = shoeOf(P, an, { x: to.x - an.x, y: to.y - an.y, z: to.z - an.z }, Hv);   // SHOES: src/players/shoe.js, on his own foot's direction
     shoe.under();
-    if (pos.gait && window.WalkFigure && window.WalkBuild) {
-      const M = WalkBuild.measures(P.heightM, P.weightKg), ppm = h / Math.max(0.01, Hv), skinT = WalkBuild.tones(skin);
-      const kox = (kx - hx) * 0.16, koy = (ky - hy) * 0.16;
-      WalkFigure.limb(b, hx, hy, kx + kox, ky + koy, M.thigh * 0.52 * ppm, M.knee * 0.36 * ppm, skinT, 0.32);
-      WalkFigure.limb(b, kx - kox, ky - koy, ap.x, ap.y, M.knee * 0.36 * ppm, M.calf * 0.40 * ppm, skinT, 0.28);
-      const sockT = WalkBuild.tones(P.socks || "#f1f1ee");
-      WalkFigure.limb(b, ap.x + (kx - ap.x) * 0.22, ap.y + (ky - ap.y) * 0.22, ap.x, ap.y, M.calf * 0.36 * ppm, M.calf * 0.32 * ppm, sockT);
-    } else {
+    {
       Lr(hx, hy, kx, ky, skin, w * 0.29); Lr(kx, ky, ap.x, ap.y, skin, w * 0.23);             // thigh and shin, round: his own bones
       if (P.capri) Lr(hx, hy, kx + (ap.x - kx) * 0.15, ky + (ap.y - ky) * 0.15, P.shorts, w * 0.31);   // X8: knee-length "pirate" shorts (Nadal on clay)
       const shinL = Math.hypot(kx - ap.x, ky - ap.y) || 1, sk = Math.min(0.5, h * 0.062 / shinL);
@@ -2096,31 +2088,6 @@ function drawPlayer(i, pos, swing) {
   // arm a = { shoulder, elbow, wrist, hand } on screen: upper arm and forearm are his own bones (IK in SpriteRig), the hand holds the grip
   const arm = (a, out, sleeve) => {
     const sx = a.s.x, sy = a.s.y, ex = a.e.x, ey = a.e.y, wx = a.w.x, wy = a.w.y, hx2 = a.h.x, hy2 = a.h.y;
-    if (pos.gait && window.WalkFigure && window.WalkBuild) {
-      const M = WalkBuild.measures(P.heightM, P.weightKg), ppm = h / Math.max(0.01, Hv);
-      const skinT = WalkBuild.tones(P.armSleeves || skin), shirtT = WalkBuild.tones(shirt);
-      const eox = (ex - sx) * 0.18, eoy = (ey - sy) * 0.18;
-      WalkFigure.limb(b, sx, sy, ex + eox, ey + eoy, M.upperArm * 0.62 * ppm, M.upperArm * 0.40 * ppm, skinT, 0.34);
-      WalkFigure.limb(b, ex - eox, ey - eoy, wx, wy, M.forearm * 0.42 * ppm, M.wrist * 0.32 * ppm, skinT, 0.06);
-      if (!P.sleeveless) {
-        const hxS = sx + (ex - sx) * 0.46, hyS = sy + (ey - sy) * 0.46;
-        WalkFigure.limb(b, sx, sy, hxS, hyS, M.upperArm * 0.68 * ppm, M.upperArm * 0.50 * ppm, shirtT, 0.06);
-        WalkFigure.limb(b, sx + (ex - sx) * 0.40, sy + (ey - sy) * 0.40, hxS, hyS, M.upperArm * 0.52 * ppm, M.upperArm * 0.50 * ppm, shirtT, 0);
-      }
-      WalkFigure.limb(b, wx + (ex - wx) * 0.15, wy + (ey - wy) * 0.15, wx, wy, M.wrist * 0.42 * ppm, M.wrist * 0.36 * ppm, WalkBuild.tones(P.wrist || P.ui || "#f2f2f2"), 0);
-      WalkFigure.limb(b, wx, wy, hx2, hy2, M.wrist * 0.40 * ppm, M.wrist * 0.26 * ppm, skinT, 0.04);
-      const waveSide = handSign(P) > 0 ? "right" : "left";
-      const thisSide = out === RH ? waveSide : (waveSide === "right" ? "left" : "right");
-      if (pos.carry && (pos.carry.wave || 0) > 0.35 && pos.carry.waveHand === thisSide) {
-        const fL = Math.hypot(hx2 - wx, hy2 - wy) || 1, fx = (hx2 - wx) / fL, fy = (hy2 - wy) / fL, px = -fy, py = fx;
-        for (let k = 0; k < 4; k++) {
-          const ang = (k - 1.5) * 0.28, cs = Math.cos(ang), sn = Math.sin(ang);
-          const dx = fx * cs + px * sn, dy = fy * cs + py * sn, fl = fL * (k === 0 || k === 3 ? 0.55 : 0.85);
-          WalkFigure.limb(b, hx2, hy2, hx2 + dx * fl, hy2 + dy * fl, M.wrist * 0.14 * ppm, M.wrist * 0.06 * ppm, skinT, 0);
-        }
-      }
-      return;
-    }
     Lr(sx, sy, ex, ey, P.armSleeves || skin, w * 0.21); Lr(ex, ey, wx, wy, P.armSleeves || sleeve || skin, w * 0.18);   // upper arm, forearm (or sleeves)
     if (!P.sleeveless) Lr(sx, sy, sx + (ex - sx) * 0.45, sy + (ey - sy) * 0.45, shirt, w * 0.28);   // short sleeve (X5: none on a sleeveless top)
     else Ln(sx - out * w * 0.06, sy - h * 0.01, sx - out * w * 0.06, sy + h * 0.04, skinD, 1 / AS);   // armhole edge
@@ -2160,13 +2127,6 @@ function drawPlayer(i, pos, swing) {
   if (Math.abs(shY - hipY) > 1) { const k = (shXc - hipX) / (shY - hipY); b.transform(1, 0, k, 1, hipX - tx - k * hipY, 0); }   // chest over the hips: sheared from the hip centre to the shoulder centre (the 3D trunk's lean)
   b.translate(q(tx), 0); b.scale(tw, 1); b.translate(-q(tx), 0);               // turned sideways: the torso narrows
   const tR = R > 0 ? tiltR : -tiltR;                        // tilt seen on screen: right corner down by tR, left corner up
-  if (pos.gait && window.WalkFigure && window.WalkBuild) {
-    const M = WalkBuild.measures(P.heightM, P.weightKg), ppm = h / Math.max(0.01, Hv), sc = WalkFigure.scratch;
-    sc.tx = tx; sc.shY = shY; sc.hipY = hipY; sc.h = h; sc.near = near ? 1 : 0;
-    sc.sh = M.shoulder * 0.5 * ppm; sc.wa = M.waist * 0.5 * ppm; sc.hp = M.hip * 0.5 * ppm;
-    sc.shirt = WalkBuild.tones(shirt); sc.shorts = WalkBuild.tones(P.shorts || "#f4f4f0"); sc.skin = WalkBuild.tones(skin);
-    WalkFigure.torso(b, sc);
-  } else {
   // SHORTS: round (cylinder shading), a waistband, the split between the legs and a side seam that turn with the hips
   b.beginPath(); b.moveTo(q(tx - w * 0.45), q(hipY - h * 0.06)); b.lineTo(q(tx + w * 0.45), q(hipY - h * 0.06));
   b.lineTo(q(tx + w * 0.47), q(hipY + h * 0.1)); b.lineTo(q(tx - w * 0.47), q(hipY + h * 0.1)); b.closePath();
@@ -2198,7 +2158,6 @@ function drawPlayer(i, pos, swing) {
     Rr(m0 + 1 / AS, shY + h * 0.05, 1 / AS, 1 / AS, "#f4f4ef"); Rr(m0 + 1 / AS, shY + h * 0.085, 1 / AS, 1 / AS, "#f4f4ef");
     const ml = mark(-R * 0.48, w * 0.5); if (ml != null) Rr(ml - w * 0.05, shY + h * 0.08, w * 0.1, h * 0.03, shade(shirt, shirt === "#f4f4f0" ? -0.25 : 0.55));   // chest logo
   }
-  }
   b.restore();
   if (pos.carry && !near) drawCarryBag(P, near, SR, P2, s, look, pos.carry, "strap");   // one diagonal strap on the chest, under the arms
   drawArms(true);                                                                            // then the ones in front of it
@@ -2208,14 +2167,8 @@ function drawPlayer(i, pos, swing) {
   const hw = w * 0.42 * (1 - 0.15 * Math.abs(hTurn)), hh = h * 0.115,   // smaller heads (Ryan, Nov 29; GAME-DESIGN size)
         hx0 = tx - hw / 2 + tR * 0.6 + hTurn * w * 0.06, hy0 = topS.y;                         // the top of the head at 1.0 H (shoulder level + (1 - shoulderZ) x H)
   const [hair, hairD, hairL] = (P.extra && P.hairTone) || HAIR[P.id] || P.hairTone || [P.hair, shade(P.hair, -0.35), shade(P.hair, 0.25)];   // P.extra: a walk-on extra borrowing a pro's proportions keeps his own hair
-  if (pos.gait && window.WalkFigure && window.WalkBuild) {
-    const M = WalkBuild.measures(P.heightM, P.weightKg), ppm = h / Math.max(0.01, Hv), skinT = WalkBuild.tones(skin);
-    WalkFigure.limb(b, tx, hy0 + hh * 0.78, tx, shY + h * 0.045, M.neck * 0.48 * ppm, M.neck * 0.78 * ppm, skinT, 0.16);
-    WalkFigure.headEllipse(b, hx0 + hw / 2, hy0 + hh * 0.5, hw * 0.54, hh * 0.58, skinT);
-  } else {
   Rr(tx - w * 0.12, hy0 + hh - h * 0.01, w * 0.24, Math.max(h * 0.02, shY + h * 0.01 - (hy0 + hh - h * 0.01)), skinD);   // neck: from under the head down to the shoulders
   Rr(hx0, hy0, hw, hh, skin);                                                                // head
-  }
   if (!pos.gait) {
   Rr(lit > 0 ? hx0 : hx0 + hw * 0.74, hy0 + hh * 0.08, hw * 0.26, hh * 0.86, skinD);         // round: the side away from the light in shade
   Rr(hx0 - 1 / AS, hy0 + hh * 0.4, 1 / AS, hh * 0.25, skinD); Rr(hx0 + hw, hy0 + hh * 0.4, 1 / AS, hh * 0.25, skinD);   // ears
@@ -4362,32 +4315,28 @@ function withPro(D, fn) {
   PLAYERS[k] = D; BODY[k] = bodyFor(D);
   try { return fn(k); } finally { PLAYERS[k] = keepP; BODY[k] = keepB; RP_A[k] = keepA; }
 }
+function opaqueSpan(img) {
+  if (img._span) return img._span;
+  const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+  const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data, w = c.width, h = c.height;
+  let top = h, bot = -1, left = w, right = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 24) {
+    if (y < top) top = y; if (y > bot) bot = y; if (x < left) left = x; if (x > right) right = x;
+  }
+  img._span = { top, bot, left, right };
+  return img._span;
+}
 window.ProPaint = {
-  /* A standing figure, W × H design pixels tall frame covering `metres` of height from the ground (true scale for every pro),
-     returned as a canvas of (W × AS) × (H × AS) device pixels on the match's actor grid. */
+  /* The gallery photo, feet on the ground, head-top at the pro's real height inside a frame of `metres`. */
   figure(P, surface, view, W, H, metres) {
-    const c = document.createElement("canvas"); c.width = W * AS; c.height = H * AS;
-    /* REAL BODIES (Ryan, Dec 10: "make them seem like real people with normal body structures"): the locker room paints with the
-       gallery-scale painter (src/lockerroom/figure-paint.js) on the pro's own GalleryPose joints (his bone table, his gallery pose),
-       true scale (pxPerM is the same for every pro). The match sprite below stays the painter for the walk-on and the serve inset. */
-    if (window.FigurePaint && window.GalleryPose && window.GalleryLogic) {
-      const D = dressPro(P, surface, view), sk = GalleryPose.skeletonOf(P.id);
-      const J = GalleryPose.pose(GalleryLogic.poseFor(P.id), 0, P.id, view === "front" ? 1 : 0), Jc = {};
-      for (const k in J) Jc[k] = [J[k][0], J[k][1], J[k][2]];                          // GalleryPose hands out one shared buffer
-      FigurePaint.paint(c, D, Jc, view, { pxPerM: (c.height - 2 * AS) / metres, groundY: c.height - 2 * AS, radii: sk.radiiM, bmiRef: rosterBmiMedian(),
-        hairType, lookOf, hairTones: (D.hairTone || HAIR[D.id] || [D.hair, shade(D.hair, -0.35), shade(D.hair, 0.25)]) });
-      return c;
-    }
-    const g = c.getContext("2d"), D = dressPro(P, surface, view), body = Object.assign(newBody(0), { x: 0, y: 0 });
-    const keep = { BW, BH, F, HZ, CAM_X, CAM_H, CAM_BACK, b, PX }, d = 8;
-    try {
-      PX = 1; BW = W; BH = H; CAM_BACK = d; CAM_X = 0; CAM_H = metres * 0.5;
-      // TRUE HEIGHT: the match draws height differences ×HEIGHT_CONTRAST (visHeight) so you feel them on court; the locker room
-      // shows the real ones, so the lens undoes that factor for this pro (drawn height = heightM, measured: tallest/shortest = real ratio)
-      F = (H - 2) * d / metres * (P.heightM / visHeight(P)); HZ = H - 2 - CAM_H * F / d;   // the ground is 2 px above the bottom edge
-      b = g; g.setTransform(AS, 0, 0, AS, 0, 0); g.imageSmoothingEnabled = false;
-      withPro(D, k => drawPlayer(k, body, 0));
-    } finally { BW = keep.BW; BH = keep.BH; F = keep.F; HZ = keep.HZ; CAM_X = keep.CAM_X; CAM_H = keep.CAM_H; CAM_BACK = keep.CAM_BACK; b = keep.b; PX = keep.PX; }
+    const S = 6, c = document.createElement("canvas"); c.width = W * S; c.height = H * S;
+    const img = window.SpriteWalk && SpriteWalk.gallery && SpriteWalk.gallery(P.id, view);
+    if (!img) return c;
+    const g = c.getContext("2d"), sp = opaqueSpan(img);
+    const body = Math.max(1, sp.bot - sp.top + 1), scale = (P.heightM / metres * c.height) / body;
+    g.imageSmoothingEnabled = false;
+    g.drawImage(img, (c.width - (sp.right - sp.left + 1) * scale) / 2 - sp.left * scale, c.height - (sp.bot + 1) * scale, img.width * scale, img.height * scale);
     return c;
   },
   /* Draw a pro into the CURRENT scene (b, proj and the camera as they are now) at body.x, body.y. */
@@ -5001,9 +4950,8 @@ resize(); resetPositions(); renderScore(); requestAnimationFrame(frame);
 <script>GalleryPose.registerSkeletons(GallerySkeletons.source, GallerySkeletons.entries); for (const id of GalleryPose.registeredIds()) GalleryPose.skeletonOf(id);   // gallery-only bone tables (ESTIMATED, low n); the match never reads them. The loop runs the segment overrides step ONCE per pro at load (throws for a pro missing from segment-ratios.json)</script>
 <script src="src/lockerroom/venues.js?v=0.1.0"></script>
 <script src="src/lockerroom/gallery-data.js?v=0.1.0"></script>
-<script src="src/lockerroom/figure-paint.js?v=0.1.0"></script>
 <script src="src/players/profiles.js?v=0.1.0"></script>   <!-- real player profiles for the locker-room card (Body Scout; generated by datasets/players/tools/build_profiles.py) -->
-<script src="src/lockerroom/gallery.js?v=0.20.0"></script>
+<script src="src/lockerroom/gallery.js?v=0.21.0"></script>
 <script src="src/start/flow.js?v=0.13.2"></script>
 <!-- Captured serves. Roster loads first and does not set Alcaraz's first serve.
      alcaraz-poetry.js is the input; alcaraz-tracked.js (generated from it and Ryan's leg-overlay clip) loads last and

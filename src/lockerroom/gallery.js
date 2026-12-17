@@ -782,6 +782,7 @@
       venueStyle(venue);
       (opts.mount || document.body).appendChild(el.root);
       dress();                                                   // needs S.el for the portrait
+      if (root.SpriteWalk && SpriteWalk.onReady) SpriteWalk.onReady(() => { if (S.open) dress(); });
       onSelect(start);
       resize();
       listen(root, "keydown", onKey, true); listen(root, "resize", onResize); listen(root, "orientationchange", onResize);

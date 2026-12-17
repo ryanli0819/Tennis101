@@ -1,8 +1,178 @@
 {
+  "alcaraz": {
+    "portrait": "assets/sprites/alcaraz/portrait.png",
+    "stride": "assets/sprites/alcaraz/stride.png",
+    "wave": "assets/sprites/alcaraz/wave.png",
+    "rig": "assets/sprites/alcaraz/rig.json",
+    "galleryFront": "assets/sprites/alcaraz/gallery-front.png",
+    "galleryBack": "assets/sprites/alcaraz/gallery-back.png"
+  },
+  "auger-aliassime": {
+    "portrait": "assets/sprites/auger-aliassime/portrait.png",
+    "stride": "assets/sprites/auger-aliassime/stride.png",
+    "wave": "assets/sprites/auger-aliassime/wave.png",
+    "rig": "assets/sprites/auger-aliassime/rig.json",
+    "galleryFront": "assets/sprites/auger-aliassime/gallery-front.png",
+    "galleryBack": "assets/sprites/auger-aliassime/gallery-back.png"
+  },
+  "cobolli": {
+    "portrait": "assets/sprites/cobolli/portrait.png",
+    "stride": "assets/sprites/cobolli/stride.png",
+    "wave": "assets/sprites/cobolli/wave.png",
+    "rig": "assets/sprites/cobolli/rig.json",
+    "galleryFront": "assets/sprites/cobolli/gallery-front.png",
+    "galleryBack": "assets/sprites/cobolli/gallery-back.png"
+  },
+  "davidovich-fokina": {
+    "portrait": "assets/sprites/davidovich-fokina/portrait.png",
+    "stride": "assets/sprites/davidovich-fokina/stride.png",
+    "wave": "assets/sprites/davidovich-fokina/wave.png",
+    "rig": "assets/sprites/davidovich-fokina/rig.json",
+    "galleryFront": "assets/sprites/davidovich-fokina/gallery-front.png",
+    "galleryBack": "assets/sprites/davidovich-fokina/gallery-back.png"
+  },
+  "de-minaur": {
+    "portrait": "assets/sprites/de-minaur/portrait.png",
+    "stride": "assets/sprites/de-minaur/stride.png",
+    "wave": "assets/sprites/de-minaur/wave.png",
+    "rig": "assets/sprites/de-minaur/rig.json",
+    "galleryFront": "assets/sprites/de-minaur/gallery-front.png",
+    "galleryBack": "assets/sprites/de-minaur/gallery-back.png"
+  },
+  "djokovic": {
+    "portrait": "assets/sprites/djokovic/portrait.png",
+    "stride": "assets/sprites/djokovic/stride.png",
+    "wave": "assets/sprites/djokovic/wave.png",
+    "rig": "assets/sprites/djokovic/rig.json",
+    "galleryFront": "assets/sprites/djokovic/gallery-front.png",
+    "galleryBack": "assets/sprites/djokovic/gallery-back.png"
+  },
+  "federer": {
+    "portrait": "assets/sprites/federer/portrait.png",
+    "stride": "assets/sprites/federer/stride.png",
+    "wave": "assets/sprites/federer/wave.png",
+    "rig": "assets/sprites/federer/rig.json",
+    "galleryFront": "assets/sprites/federer/gallery-front.png",
+    "galleryBack": "assets/sprites/federer/gallery-back.png"
+  },
+  "fils": {
+    "portrait": "assets/sprites/fils/portrait.png",
+    "stride": "assets/sprites/fils/stride.png",
+    "wave": "assets/sprites/fils/wave.png",
+    "rig": "assets/sprites/fils/rig.json",
+    "galleryFront": "assets/sprites/fils/gallery-front.png",
+    "galleryBack": "assets/sprites/fils/gallery-back.png"
+  },
+  "fritz": {
+    "portrait": "assets/sprites/fritz/portrait.png",
+    "stride": "assets/sprites/fritz/stride.png",
+    "wave": "assets/sprites/fritz/wave.png",
+    "rig": "assets/sprites/fritz/rig.json",
+    "galleryFront": "assets/sprites/fritz/gallery-front.png",
+    "galleryBack": "assets/sprites/fritz/gallery-back.png"
+  },
+  "jodar": {
+    "portrait": "assets/sprites/jodar/portrait.png",
+    "stride": "assets/sprites/jodar/stride.png",
+    "wave": "assets/sprites/jodar/wave.png",
+    "rig": "assets/sprites/jodar/rig.json",
+    "galleryFront": "assets/sprites/jodar/gallery-front.png",
+    "galleryBack": "assets/sprites/jodar/gallery-back.png"
+  },
+  "kyrgios": {
+    "portrait": "assets/sprites/kyrgios/portrait.png",
+    "stride": "assets/sprites/kyrgios/stride.png",
+    "wave": "assets/sprites/kyrgios/wave.png",
+    "rig": "assets/sprites/kyrgios/rig.json",
+    "galleryFront": "assets/sprites/kyrgios/gallery-front.png",
+    "galleryBack": "assets/sprites/kyrgios/gallery-back.png"
+  },
+  "lehecka": {
+    "portrait": "assets/sprites/lehecka/portrait.png",
+    "stride": "assets/sprites/lehecka/stride.png",
+    "wave": "assets/sprites/lehecka/wave.png",
+    "rig": "assets/sprites/lehecka/rig.json",
+    "galleryFront": "assets/sprites/lehecka/gallery-front.png",
+    "galleryBack": "assets/sprites/lehecka/gallery-back.png"
+  },
+  "medvedev": {
+    "portrait": "assets/sprites/medvedev/portrait.png",
+    "stride": "assets/sprites/medvedev/stride.png",
+    "wave": "assets/sprites/medvedev/wave.png",
+    "rig": "assets/sprites/medvedev/rig.json",
+    "galleryFront": "assets/sprites/medvedev/gallery-front.png",
+    "galleryBack": "assets/sprites/medvedev/gallery-back.png"
+  },
+  "mensik": {
+    "portrait": "assets/sprites/mensik/portrait.png",
+    "stride": "assets/sprites/mensik/stride.png",
+    "wave": "assets/sprites/mensik/wave.png",
+    "rig": "assets/sprites/mensik/rig.json",
+    "galleryFront": "assets/sprites/mensik/gallery-front.png",
+    "galleryBack": "assets/sprites/mensik/gallery-back.png"
+  },
+  "nadal": {
+    "portrait": "assets/sprites/nadal/portrait.png",
+    "stride": "assets/sprites/nadal/stride.png",
+    "wave": "assets/sprites/nadal/wave.png",
+    "rig": "assets/sprites/nadal/rig.json",
+    "galleryFront": "assets/sprites/nadal/gallery-front.png",
+    "galleryBack": "assets/sprites/nadal/gallery-back.png"
+  },
+  "nakashima": {
+    "portrait": "assets/sprites/nakashima/portrait.png",
+    "stride": "assets/sprites/nakashima/stride.png",
+    "wave": "assets/sprites/nakashima/wave.png",
+    "rig": "assets/sprites/nakashima/rig.json",
+    "galleryFront": "assets/sprites/nakashima/gallery-front.png",
+    "galleryBack": "assets/sprites/nakashima/gallery-back.png"
+  },
+  "paul": {
+    "portrait": "assets/sprites/paul/portrait.png",
+    "stride": "assets/sprites/paul/stride.png",
+    "wave": "assets/sprites/paul/wave.png",
+    "rig": "assets/sprites/paul/rig.json",
+    "galleryFront": "assets/sprites/paul/gallery-front.png",
+    "galleryBack": "assets/sprites/paul/gallery-back.png"
+  },
+  "shelton": {
+    "portrait": "assets/sprites/shelton/portrait.png",
+    "stride": "assets/sprites/shelton/stride.png",
+    "wave": "assets/sprites/shelton/wave.png",
+    "rig": "assets/sprites/shelton/rig.json",
+    "galleryFront": "assets/sprites/shelton/gallery-front.png",
+    "galleryBack": "assets/sprites/shelton/gallery-back.png"
+  },
   "sinner": {
     "portrait": "assets/sprites/sinner/portrait.png",
     "stride": "assets/sprites/sinner/stride.png",
     "wave": "assets/sprites/sinner/wave.png",
-    "rig": "assets/sprites/sinner/rig.json"
+    "rig": "assets/sprites/sinner/rig.json",
+    "galleryFront": "assets/sprites/sinner/gallery-front.png",
+    "galleryBack": "assets/sprites/sinner/gallery-back.png"
+  },
+  "tiafoe": {
+    "portrait": "assets/sprites/tiafoe/portrait.png",
+    "stride": "assets/sprites/tiafoe/stride.png",
+    "wave": "assets/sprites/tiafoe/wave.png",
+    "rig": "assets/sprites/tiafoe/rig.json",
+    "galleryFront": "assets/sprites/tiafoe/gallery-front.png",
+    "galleryBack": "assets/sprites/tiafoe/gallery-back.png"
+  },
+  "tien": {
+    "portrait": "assets/sprites/tien/portrait.png",
+    "stride": "assets/sprites/tien/stride.png",
+    "wave": "assets/sprites/tien/wave.png",
+    "rig": "assets/sprites/tien/rig.json",
+    "galleryFront": "assets/sprites/tien/gallery-front.png",
+    "galleryBack": "assets/sprites/tien/gallery-back.png"
+  },
+  "zverev": {
+    "portrait": "assets/sprites/zverev/portrait.png",
+    "stride": "assets/sprites/zverev/stride.png",
+    "wave": "assets/sprites/zverev/wave.png",
+    "rig": "assets/sprites/zverev/rig.json",
+    "galleryFront": "assets/sprites/zverev/gallery-front.png",
+    "galleryBack": "assets/sprites/zverev/gallery-back.png"
   }
 }

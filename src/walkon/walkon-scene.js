@@ -61,6 +61,28 @@
   let C = null;                                   // this walk-on: config, dressed copies, bodies
   /* 3-frame dip through black, centered on the cut (one dark frame, one half-dark each side).
      Close-up, the wave picture, the mid push, the wide, and the return from the wave. */
+  const bars = Object.create(null);
+  function lowerThird(P) {
+    const id = (P && P.id) || "x";
+    const name = ((P && P.first) ? P.first + " " : "") + ((P && P.last) || "PLAYER");
+    const code = P && typeof P.code === "string" ? P.code : "";
+    const prof = root.PlayerProfiles && P && root.PlayerProfiles[id];
+    const rank = prof && typeof prof.rank === "number" ? prof.rank : (P && typeof P.rank === "number" ? P.rank : null);
+    const sub = [code, rank == null ? "" : String(rank)].filter(Boolean).join("   ·   ");
+    const key = id + "|" + name + "|" + sub;
+    if (bars[key]) return bars[key];
+    if (!root.document) return null;
+    const c = root.document.createElement("canvas");
+    c.width = 760; c.height = sub ? 118 : 78;
+    const g = c.getContext("2d");
+    g.fillStyle = "rgba(8, 12, 20, 0.82)"; g.fillRect(14, 0, c.width - 14, c.height);
+    g.fillStyle = "#d8ee4c"; g.fillRect(0, 0, 10, c.height);
+    g.fillStyle = "#f4f6f2"; g.font = "700 46px sans-serif"; g.textAlign = "left"; g.textBaseline = "middle";
+    g.fillText(name, 32, sub ? 42 : c.height / 2);
+    if (sub) { g.fillStyle = "#d8ee4c"; g.font = "600 26px sans-serif"; g.fillText(sub, 32, 88); }
+    bars[key] = c;
+    return c;
+  }
   const DIPS = [2.5, 6.65, 6.95, 7.6, 8.25];
   function cutDip(t) {
     let a = 0;
@@ -381,18 +403,9 @@
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(img, (cssW - dw) / 2, (cssH - dh) / 2, dw, dh);
       }
-    } else if (shot === "P" && root.WalkFigure) {
-      const card = WalkFigure.card(PLAYERS[0]);
-      if (card) {
-        let dh = cssH * 0.60, dw = dh * card.width / card.height;
-        if (dw > cssW * 0.86) { dw = cssW * 0.86; dh = dw * card.height / card.width; }
-        ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(card, (cssW - dw) / 2, (cssH - dh) / 2, dw, dh);
-        ctx.imageSmoothingEnabled = false;
-      }
     }
-    if ((shot === "P" || shot === "M") && root.WalkFigure && WalkFigure.lowerThird) {
-      const bar = WalkFigure.lowerThird(PLAYERS[0]);
+    if (shot === "P" || shot === "M") {
+      const bar = lowerThird(PLAYERS[0]);
       if (bar) {
         const dw = Math.min(cssW * 0.42, 480), dh = dw * bar.height / bar.width;
         ctx.imageSmoothingEnabled = true;
