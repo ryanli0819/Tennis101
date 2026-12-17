@@ -41,7 +41,9 @@ if [ -z "${NO_OPEN:-}" ]; then
   ( sleep 1; open "$url" 2>/dev/null || xdg-open "$url" 2>/dev/null || true ) >/dev/null 2>&1 &
 fi
 echo "Tennis101 is running at $url   (Ctrl+C to stop)"
-if python_ok; then exec python3 -m http.server "$port" --bind 127.0.0.1 >/dev/null 2>&1
+# http.server calls socket.getfqdn() between bind and listen. On macOS 15+ that lookup
+# stalls ~35s (local-network privacy) and the port stays closed until it returns.
+if python_ok; then exec python3 -c 'import socket, runpy; socket.getfqdn = lambda name="": name; runpy.run_module("http.server", run_name="__main__")' "$port" --bind 127.0.0.1 >/dev/null 2>&1
 elif command -v ruby >/dev/null; then exec ruby -run -e httpd . -p "$port" -b 127.0.0.1 >/dev/null 2>&1
 elif command -v php >/dev/null; then exec php -S "127.0.0.1:$port" >/dev/null 2>&1
 else echo "Tennis101 needs python3, ruby or php to run. Install python3 and run $PWD/play again." >&2; exit 1; fi

@@ -15,11 +15,17 @@ jobs:
       - uses: actions/checkout@v4
       - shell: bash
         run: |
-          python3 -m http.server 9000 --bind 127.0.0.1 >/dev/null 2>&1 &
+          python3 -c 'import socket, runpy; socket.getfqdn = lambda name="": name; runpy.run_module("http.server", run_name="__main__")' 9000 --bind 127.0.0.1 >/dev/null 2>&1 &
           sleep 2
           curl -fsSL $TENNIS101_SITE/install.sh | bash
           curl -fsSL $TENNIS101_SITE/install.sh | bash   # a second run updates
-          ~/Tennis101/play & sleep 3
+          ~/Tennis101/play &
+          ready=
+          for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+            if curl -fsS --ipv4 --max-time 2 http://127.0.0.1:8101/ -o /dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          [ -n "$ready" ] || { echo "play never accepted a connection on 127.0.0.1:8101"; exit 1; }
           grep -oE 'src="src/[^"]+' ~/Tennis101/index.html | sed 's/src="//' | while read -r f; do curl -fsS --ipv4 "http://127.0.0.1:8101/$f" -o /dev/null; done
           curl -fsS --ipv4 http://127.0.0.1:8101/ | cmp - index.html
           curl -fsS --ipv4 http://127.0.0.1:8101/datasets/anatomy/joints.json | cmp - datasets/anatomy/joints.json
