@@ -56,7 +56,7 @@ test("the walk sheet is built once, and draw allocates nothing", () => {
   const dctx = {
     globalAlpha: 1,
     drawImage() { images += 1; },
-    save() {}, restore() {}, translate() {}, rotate() {}, scale() {},
+    save() {}, restore() {}, translate() {}, rotate() {}, scale() {}, transform() {}, beginPath() {}, rect() {}, clip() {},
   };
   for (let i = 0; i < 50; i++) SW.draw(dctx, "sinner", 12, 90, 28, 96, 20, 40, 120, 0, 0.2, -0.2, i % 2 ? 0.5 : 0);
   assert.equal(images, 25 * 11 + 25 * 12);   // legs, body, arms; the wave crossfade adds one image on the odd calls

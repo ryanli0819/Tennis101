@@ -1,26 +1,23 @@
-/* SPRITE WALK (Sinner pilot). A photo sprite, cut into a paper doll once, then a walk cycle
-   baked into one sheet. Pros without a manifest entry keep the code-drawn figure.
+/* SPRITE WALK (Sinner pilot). A photo sprite, cut into a paper doll once.
+   Pros without a manifest entry keep the code-drawn figure.
    Once a pro is listed, this is his only walk-on body: there is no code fallback.
    An extra who copies his id (ball kids, guards) is not him: drawPlayer checks .extra.
 
    The cycle is the foot-locked gait (WalkGait: Öberg 1993 step and cadence, Hof 1996
-   height scaling, Perry pelvis). Frames are equally spaced in stride fraction
-   (distance / stride), so the rate is the gait's stride, not a fixed frame rate.
+   height scaling, Perry pelvis). The pose advances with distance / stride, so the
+   rate is the gait's stride, not a fixed frame rate.
 
-   The planted foot stays on the court. Each frame records both soles. draw() places
-   the sole of the stance foot on that foot's projected ground point, and blends the
-   two during double support (Perry: both feet down for the first and last tenth of
-   stance overlap, frac 0–0.1 and 0.5–0.6). The in-sprite sole moves by the
-   toward-camera perspective of the tunnel lens (camera height / distance), so the
-   body advances over a foot that does not skate. GAME-DESIGN: that lens, the shin
-   bend, the arm gains. The gait numbers are not.
+   Each sole is drawn on its own projected point (camera and perspective included).
+   The leg is one piece: thigh, shin and shoe stay in their photo places, rotated
+   about the hip and stretched only along the hip-to-sole line so the sole lands
+   on that point. A sideways shift of the shin alone opens the knee, so it is not
+   used. GAME-DESIGN: the arm gains and the wave fade. The gait numbers are not.
 
    Thighs are cut tall so the shorts, drawn after them, cover the hip. Shins and the
    arm roots are cut long and the top edge is feathered, so no frame has a gap or a
    hard notch.
 
-   draw() is the hot path: one drawImage of a cached frame, and the wave image on top
-   when the wave is up. It allocates nothing. */
+   draw() is the hot path. It allocates nothing. */
 (function (root) {
   const G = root.WalkGait;
   if (!G) throw new Error("SpriteWalk: src/animation/walk-gait.js must load first");
@@ -245,31 +242,38 @@
     }).catch(() => { for (const id in manifest) start(id); });
   }
 
-  /* One leg. The sole pixel is put on (soleX, soleY) exactly: legS is solved for that,
-     and a raised foot shortens the shin so the knee bends instead of the whole leg shrinking.
+  /* One leg, one piece. The photo's hip-to-sole direction is turned onto the line
+     from the hip to (soleX, soleY), and stretched only along that line so the sole
+     pixel lands on it. Width stays sc, so the knee cannot open sideways.
      Screen-left parts are the anatomical right leg. No allocations. */
   function drawLeg(ctx, hip, shin, foot, thighC, shinC, footC, soleXIn, soleRow, hipX, hipY, soleX, soleY, sc) {
-    const A = shin.py - hip.py;
-    const B = foot.y + soleRow + 1 - shin.py;
-    const straight = hipY + (A + B) * sc;
-    const shinS = straight - soleY > 3 ? 0.72 : 1;
-    const reach = A + shinS * B;
-    const stretch = reach !== 0 ? (soleY - hipY) / (reach * sc) : 1;
-    const yScale = sc * stretch;
-    const soleSrcX = foot.x + soleXIn;
-    const shift = soleX - (hipX + (soleSrcX - hip.px) * sc);
+    const ox = foot.x + soleXIn - hip.px;
+    const oy = foot.y + soleRow + 1 - hip.py;
+    const tx = soleX - hipX;
+    const ty = soleY - hipY;
+    const srcLen = Math.hypot(ox, oy) || 1;
+    const dstLen = Math.hypot(tx, ty);
+    const ux = ox / srcLen;
+    const uy = oy / srcLen;
+    const vx = dstLen > 0.001 ? tx / dstLen : ux;
+    const vy = dstLen > 0.001 ? ty / dstLen : uy;
+    const along = dstLen / srcLen;
+    const ax = vx * along;
+    const ay = vy * along;
+    const bx = -vy * sc;
+    const by = vx * sc;
     ctx.save();
-    ctx.translate(hipX + shift, hipY);
-    ctx.scale(sc, yScale);
-    ctx.translate(shin.px - hip.px, shin.py - hip.py);
-    ctx.scale(1, shinS);
-    ctx.drawImage(shinC, shin.x - shin.px, shin.y - shin.py);
-    ctx.drawImage(footC, foot.x - shin.px, foot.y - shin.py);
-    ctx.restore();
-    ctx.save();
-    ctx.translate(hipX + shift, hipY);
-    ctx.scale(sc, yScale);
+    ctx.beginPath();
+    ctx.rect(-10000, -10000, 20000, soleY + 10000);
+    ctx.clip();
+    ctx.translate(hipX, hipY);
+    ctx.transform(
+      ux * ax - uy * bx, ux * ay - uy * by,
+      uy * ax + ux * bx, uy * ay + ux * by,
+      0, 0);
     ctx.drawImage(thighC, hip.x - hip.px, hip.y - hip.py);
+    ctx.drawImage(shinC, shin.x - hip.px, shin.y - hip.py);
+    ctx.drawImage(footC, foot.x - hip.px, foot.y - hip.py);
     ctx.restore();
   }
 
@@ -295,7 +299,9 @@
     if (!s) return;
     const P = s.rig.parts, Q = s.parts, sc = hh / s.srcH;
     const drop = P.footL.y + s.soleLY + 1 - P.thighL.py;
-    const hipY = gy + bob - drop * sc;
+    let hipY = gy + bob - drop * sc;
+    if (ly < hipY + 8) hipY = ly - 8;
+    if (ry < hipY + 8) hipY = ry - 8;
     const hipLX = gx + (P.thighL.px - P.body.px) * sc;
     const hipRX = gx + (P.thighR.px - P.body.px) * sc;
     let fade = 0;
