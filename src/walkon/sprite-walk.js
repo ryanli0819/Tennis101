@@ -238,8 +238,26 @@
     const made = bake(doc, image, wave, portraitImg, rig);
     made.galleryFront = galleryFront || null;
     made.galleryBack = galleryBack || null;
+    pinNavy(doc, made.portrait);
     sheets.set(id, made);
     return made;
+  }
+
+  /* The close-up keeps this colour and fills the frame with it. Sampled once. */
+  function pinNavy(doc, img) {
+    if (!img || img._navy || !doc || !img.width) return;
+    const c = doc.createElement("canvas");
+    c.width = 1; c.height = 1;
+    const g = c.getContext("2d");
+    if (!g || !g.drawImage || !g.getImageData) return;
+    g.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1);
+    const p = g.getImageData(0, 0, 1, 1).data;
+    let hex = "#";
+    for (let i = 0; i < 3; i++) {
+      const s = p[i].toString(16);
+      hex += s.length < 2 ? "0" + s : s;
+    }
+    img._navy = hex;
   }
 
   function loadImage(src) {

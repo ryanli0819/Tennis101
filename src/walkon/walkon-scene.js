@@ -384,12 +384,14 @@
     const dt = C.last < 0 ? 0 : Math.max(0, Math.min(0.1, t - C.last)); C.last = t;
     const shot = shotAt(t).id, items = [];
     C.shot = shot;
+    const portrait = shot === "P" && root.SpriteWalk && SpriteWalk.portrait && SpriteWalk.portrait(PLAYERS[0].id);
     b = bMain; bMain.setTransform(1, 0, 0, 1, 0, 0); bMain.imageSmoothingEnabled = false;
-    if (shot === "A" || shot === "P") corridor(items, t, dt); else bowl(items, t, dt, shot);
-    items.sort((a, c) => c.y - a.y).forEach(it => it.draw());
+    if (!portrait) {
+      if (shot === "A" || shot === "P") corridor(items, t, dt); else bowl(items, t, dt, shot);
+      items.sort((a, c) => c.y - a.y).forEach(it => it.draw());
+    }
     b = bMain;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-    const portrait = shot === "P" && root.SpriteWalk && SpriteWalk.portrait && SpriteWalk.portrait(PLAYERS[0].id);
     if (!portrait && shot === "P") ctx.filter = "blur(8px)";
     if (!portrait) ctx.drawImage(buf, 0, 0, canvas.width, canvas.height);
     if (shot !== "P") ctx.drawImage(abuf, 0, 0, canvas.width, canvas.height);   // the close-up hides the walker; the portrait covers the frame
@@ -397,16 +399,25 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (shot !== "A" && shot !== "P") drawSunlight();
     if (portrait) {
-      // Cover the frame. The photo keeps its own dark field, so nothing is cut out.
-      // Crop almost none of the top (the cap sits there) and the rest off the bottom.
-      const sc = cssW / portrait.width > cssH / portrait.height ? cssW / portrait.width : cssH / portrait.height;
-      let dw = portrait.width * sc, dh = portrait.height * sc;
-      let dx = (cssW - dw) / 2, dy = (cssH - dh) / 2;
-      const maxTop = dh * 0.012;
-      if (dy < -maxTop) dy = -maxTop;
-      dx = Math.floor(dx); dy = Math.floor(dy); dw = Math.ceil(dw) + 1; dh = Math.ceil(dh) + 1;
+      // The photo is smaller than the frame so the cap and the chin both sit inside it.
+      // The frame is filled with the photo's own navy, then the lower chest fades into that
+      // navy, so the source's bottom crop never draws a line.
+      const navy = portrait._navy || "#010916";
+      ctx.fillStyle = navy;
+      ctx.fillRect(0, 0, cssW, cssH);
+      let dh = cssH * 0.78, dw = dh * portrait.width / portrait.height;
+      if (dw > cssW * 0.92) { dw = cssW * 0.92; dh = dw * portrait.height / portrait.width; }
+      const dx = (cssW - dw) / 2, dy = cssH * 0.05;
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(portrait, dx, dy, dw, dh);
+      if (portrait._fh !== cssH || portrait._fn !== navy) {
+        portrait._fh = cssH; portrait._fn = navy;
+        portrait._fade = ctx.createLinearGradient(0, dy + dh * 0.94, 0, dy + dh);
+        portrait._fade.addColorStop(0, "rgba(0,0,0,0)");
+        portrait._fade.addColorStop(1, navy);
+      }
+      ctx.fillStyle = portrait._fade;
+      ctx.fillRect(0, 0, cssW, cssH);
     }
     if (shot === "P" || shot === "M") {
       const bar = lowerThird(PLAYERS[0]);
