@@ -3,7 +3,8 @@
    the court, the sky of the venue's session), drawCourtLines, drawNet and drawPlayer (the same faces, kits, heights and gait
    the match uses, so the hand-off to the first point changes nothing on screen). Grokbot's facts stay in charge: the beat
    order and every venue value come from src/walkon/walkon-data.js (WalkOnData; each value names its clip and time).
-   Shots (each starts with a cut, as on TV; times in seconds of the walk-on, beats from WalkOnData.BEATS):
+   Shots (each starts with a cut, as on TV; the close-up, the wave, the mid push and the wide
+   dissolve across 5 frames at 60 fps so the scale change does not pop. Times in seconds, beats from WalkOnData.BEATS):
      A 0.0-2.5   tunnel      a camera walks backwards in front of you down the corridor (s18), venue walls and deco, escort
      P 2.5-4.6   portrait    head-and-shoulders close-up and the pro's name (same look data, drawn once)
      B 4.6-6.3   emerge      you come out of the mouth into the bowl, close enough to read the build
@@ -58,6 +59,20 @@
 
   /* ---------- the people ---------- */
   let C = null;                                   // this walk-on: config, dressed copies, bodies
+  const DISSOLVE_S = 5 / 60;                      // 5 frames at 60 fps: close-up, wave, mid, wide
+  const CUT_AT = { P: 2.5, W: 6.3, M: 6.95, V: 7.6 };
+  const live = { c: null, g: null }, from = { c: null, g: null };
+  let fromShot = "", fromOk = false;
+  function grab(slot, src) {
+    if (!src || !root.document) return;
+    if (!slot.c || slot.c.width !== src.width || slot.c.height !== src.height) {
+      slot.c = root.document.createElement("canvas");
+      slot.c.width = src.width; slot.c.height = src.height;
+      slot.g = slot.c.getContext("2d");
+    }
+    slot.g.setTransform(1, 0, 0, 1, 0, 0);
+    slot.g.drawImage(src, 0, 0);
+  }
   const HEIGHT_FIX = h => 1.88 + (h - 1.88) / HEIGHT_CONTRAST;   // an extra's heightM so visHeight() draws him at his true height h
   function extra(base, h, kg, shirt, shorts, skinK, hair) {
     const sk = SCENE().skin;
@@ -66,6 +81,7 @@
              extra: true, hairTone: [hair || "#2a1c14", shade(hair || "#2a1c14", -0.35), shade(hair || "#2a1c14", 0.25)], hairStyle: { texture: "straight", top: "short" } };
   }
   function begin(conf) {
+    fromOk = false;
     const v = conf.v, you = PLAYERS[0], opp = PLAYERS[1];
     const base = ROSTER.find(p => !HANDEDNESS.lefty(p.id));                        // proportions for the extras: a right-handed pro's segment table
     const side = (P, s) => ({ ...P, side: s });
@@ -329,15 +345,14 @@
     items.sort((a, c) => c.y - a.y).forEach(it => it.draw());
     b = bMain;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-    if (shot === "P") { ctx.filter = "blur(8px)"; }
+    if (shot === "P") ctx.filter = "blur(8px)";
     ctx.drawImage(buf, 0, 0, canvas.width, canvas.height);
-    ctx.drawImage(abuf, 0, 0, canvas.width, canvas.height);
-    if (shot === "P") { ctx.filter = "none"; }
+    if (shot !== "P") ctx.drawImage(abuf, 0, 0, canvas.width, canvas.height);   // the close-up is the portrait on an empty tunnel, not a second walker
+    if (shot === "P") ctx.filter = "none";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (shot !== "A" && shot !== "P") drawSunlight();
     if (shot === "P" && root.SpriteWalk && SpriteWalk.has(PLAYERS[0].id)) {
       const img = SpriteWalk.portrait(PLAYERS[0].id);
-      ctx.fillStyle = "rgba(8,12,20,0.28)"; ctx.fillRect(0, 0, cssW, cssH);
       if (img) {
         let dh = cssH * 0.60, dw = dh * img.width / img.height;
         if (dw > cssW * 0.86) { dw = cssW * 0.86; dh = dw * img.height / img.width; }
@@ -346,7 +361,6 @@
       }
     } else if (shot === "P" && root.WalkFigure) {
       const card = WalkFigure.card(PLAYERS[0]);
-      ctx.fillStyle = "rgba(8,12,20,0.28)"; ctx.fillRect(0, 0, cssW, cssH);
       if (card) {
         let dh = cssH * 0.60, dw = dh * card.width / card.height;
         if (dw > cssW * 0.86) { dw = cssW * 0.86; dh = dw * card.height / card.width; }
@@ -367,9 +381,23 @@
     // the light at the door: the corridor whites out as the camera backs into the bowl, and the bowl comes up out of it
     const wash = shot === "A" ? clamp01((t - 2.2) / 0.3) * 0.35 : shot === "B" ? clamp01(1 - (t - 4.6) / 0.35) * 0.9 : 0;
     if (wash > 0) { ctx.fillStyle = C.v.tunnel.light; ctx.globalAlpha = wash; ctx.fillRect(0, 0, cssW, cssH); ctx.globalAlpha = 1; }
+    const cutT = CUT_AT[shot];
+    const dissolving = fromOk && cutT != null && t >= cutT && t < cutT + DISSOLVE_S && fromShot !== shot;
+    if (ctx.canvas) grab(live, ctx.canvas);
+    if (dissolving && from.c) {
+      const u = (t - cutT) / DISSOLVE_S;
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1 - u;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(from.c, 0, 0);
+      ctx.restore();
+    }
+    if (!dissolving && live.c) { grab(from, live.c); fromShot = shot; fromOk = true; }
   }
   /* Leave the match's camera exactly where the match wants it (end or skip). */
   function finish() {
+    fromOk = false;
     F = baseF(); const B = broadcast(); camMode = "broadcast"; CAM_X = B.x; CAM_BACK = -B.y; CAM_H = B.h; HZ = B.hz; b = bMain; C = null;
   }
   root.WalkOnScene = { render, finish, begin, SHOTS, shotAt: t => shotAt(t).id, state: () => C };

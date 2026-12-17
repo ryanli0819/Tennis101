@@ -243,8 +243,9 @@
   }
 
   /* One leg, one piece. The photo's hip-to-sole direction is turned onto the line
-     from the hip to (soleX, soleY), and stretched only along that line so the sole
-     pixel lands on it. Width stays sc, so the knee cannot open sideways.
+     from the hip to (soleX, soleY) and stretched only along that line, so the sole
+     pixel lands on the projected floor point. Width stays sc. As the camera
+     tracks, that point moves on screen and the sole moves with it.
      Screen-left parts are the anatomical right leg. No allocations. */
   function drawLeg(ctx, hip, shin, foot, thighC, shinC, footC, soleXIn, soleRow, hipX, hipY, soleX, soleY, sc) {
     const ox = foot.x + soleXIn - hip.px;
@@ -294,7 +295,7 @@
      visHeight × the pelvis scale. bob is a screen-pixel lift (negative is up).
      The wave picture fades in across the middle 0.1 s of the scene's 0.3 s ramp,
      which is 6 frames at 60 fps. No allocations. */
-  function draw(ctx, id, lx, ly, rx, ry, gx, gy, hh, bob, armL, armR, wave) {
+  function draw(ctx, id, lx, ly, rx, ry, gx, gy, hh, bob, armL, armR, wave, only) {
     const s = sheets.get(id);
     if (!s) return;
     const P = s.rig.parts, Q = s.parts, sc = hh / s.srcH;
@@ -315,11 +316,11 @@
     if (fade < 1) {
       if (fade > 0) ctx.globalAlpha = prev * (1 - fade);
       if (ly <= ry) {
-        drawLeg(ctx, P.thighR, P.shinR, P.footR, Q.thighR, Q.shinR, Q.footR, s.soleRX, s.soleRY, hipRX, hipY, lx, ly, sc);
-        drawLeg(ctx, P.thighL, P.shinL, P.footL, Q.thighL, Q.shinL, Q.footL, s.soleLX, s.soleLY, hipLX, hipY, rx, ry, sc);
+        if (only !== "R") drawLeg(ctx, P.thighR, P.shinR, P.footR, Q.thighR, Q.shinR, Q.footR, s.soleRX, s.soleRY, hipRX, hipY, lx, ly, sc);
+        if (only !== "L") drawLeg(ctx, P.thighL, P.shinL, P.footL, Q.thighL, Q.shinL, Q.footL, s.soleLX, s.soleLY, hipLX, hipY, rx, ry, sc);
       } else {
-        drawLeg(ctx, P.thighL, P.shinL, P.footL, Q.thighL, Q.shinL, Q.footL, s.soleLX, s.soleLY, hipLX, hipY, rx, ry, sc);
-        drawLeg(ctx, P.thighR, P.shinR, P.footR, Q.thighR, Q.shinR, Q.footR, s.soleRX, s.soleRY, hipRX, hipY, lx, ly, sc);
+        if (only !== "L") drawLeg(ctx, P.thighL, P.shinL, P.footL, Q.thighL, Q.shinL, Q.footL, s.soleLX, s.soleLY, hipLX, hipY, rx, ry, sc);
+        if (only !== "R") drawLeg(ctx, P.thighR, P.shinR, P.footR, Q.thighR, Q.shinR, Q.footR, s.soleRX, s.soleRY, hipRX, hipY, lx, ly, sc);
       }
       ctx.save();
       ctx.translate(gx, hipY);
