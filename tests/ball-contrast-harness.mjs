@@ -205,8 +205,6 @@ async function captureCell(browser, url, cell, headed) {
         x: ball.x, y: ball.y, z: ball.z,
         proj: { x: p.x, y: p.y, s: p.s },
         cx: q(p.x), cy: q(p.y), r,
-        rUnboosted: ballRadiusPx(p),
-        boost: ballBoost(ball.y),
       },
       shadow: {
         sx, sy,

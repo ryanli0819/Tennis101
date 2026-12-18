@@ -10,7 +10,7 @@
      LobView.smashOutMul(tm)    -> multiplier on the smash's miss chance / aim scatter                   hitBall
      LobView.smashCam(o)        -> the smash camera target { back, h, x, anchor: null, hz }              CAMS.smash
      LobView.drawGround(o)      -> landing ring + the shadow straight under the ball (court layer)       frame()
-     LobView.drawBallMarks(o)   -> dark outline + short dark-edged trail behind a lob (before the sprite) drawBall
+     LobView.drawBallMarks(o)   -> a longer light trail behind a lob, no outline (before the sprite) drawBall
      LobView.enabled            -> false turns the marks off (for before/after measurements)
 
    Every number is labelled. GAME-DESIGN = chosen for play and readability, tuned by feel. Units: metres, seconds.
@@ -170,26 +170,20 @@
     b.restore();
   }
 
-  /* BALL OUTLINE + TRAIL (drawn before the ball sprite). A 1 design-pixel dark rim so the optic-yellow ball never melts
-     into a pale day sky, and under floodlights the rim still separates it from the bright stands; a short trail of the
-     last 0.22 s of flight, dark-edged dots fading out (off under prefers-reduced-motion: the rim stays).
-     o = { b, ball, proj, r, cx, cy, PX, AS, now, sh, reduced } */
+  /* TRAIL (drawn before the ball): the last 0.22 s of a lob as fading light dots, no dark rim (Ryan, Dec 18). Off under reduced motion.
+     o = { b, ball, proj, radius(p), now, sh, reduced } */
   const TRAIL = { span: 0.22, step: 0.035 };              // GAME-DESIGN
   let hist = [], histShot = null;
   function drawBallMarks(o) {
     if (!LobView.enabled || !lobInAir(o.sh)) { hist = []; histShot = null; return false; }
-    const { b, ball, proj, r, cx, cy, PX, now } = o;
+    const { b, ball, proj, radius, now } = o;
     if (histShot !== o.sh) { hist = []; histShot = o.sh; }
     if (!hist.length || now - hist[0].t >= TRAIL.step) hist.unshift({ x: ball.x, y: ball.y, z: ball.z, t: now });
     while (hist.length && now - hist[hist.length - 1].t > TRAIL.span) hist.pop();
     if (!o.reduced) hist.forEach((h, k) => {
-      if (!k) return;
-      const s = proj(h.x, h.y, h.z), f = 1 - (now - h.t) / TRAIL.span; if (f <= 0) return;
-      const rr = Math.max(0.6 * PX, r * (0.55 + 0.35 * f));
-      b.fillStyle = `rgba(10,14,22,${(0.45 * f).toFixed(3)})`; b.beginPath(); b.arc(s.x, s.y, rr + 0.7 * PX, 0, Math.PI * 2); b.fill();
-      b.fillStyle = `rgba(232,238,96,${(0.55 * f).toFixed(3)})`; b.beginPath(); b.arc(s.x, s.y, rr, 0, Math.PI * 2); b.fill();
+      const s = proj(h.x, h.y, h.z), f = 1 - (now - h.t) / TRAIL.span; if (!k || f <= 0) return;
+      b.fillStyle = `rgba(232,238,96,${(0.4 * f).toFixed(3)})`; b.beginPath(); b.arc(s.x, s.y, radius(s) * (0.5 + 0.35 * f), 0, Math.PI * 2); b.fill();
     });
-    b.fillStyle = "#11160c"; b.beginPath(); b.arc(cx, cy, r + PX, 0, Math.PI * 2); b.fill();   // the rim
     return true;
   }
 
