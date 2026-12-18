@@ -91,11 +91,9 @@ canvas { width: 100%; height: min(58vh, 560px); background: var(--panel); border
   <p class="legend" id="legend"></p>
   <div class="notes" id="notes"></div>
 </main>
-<!-- Same load order as the game (index.html): roster-serves.js, serves-stable.js, then the Alcaraz files. serve-qa.js is read by this page only. -->
+<!-- Same load order as the game (index.html): roster-serves.js, then serves-stable.js. serve-qa.js is read by this page only. -->
 <script src="roster-serves.js"></script>
 <script src="serves-stable.js"></script>
-<script src="alcaraz-poetry.js"></script>
-<script src="alcaraz-tracked.js"></script>
 <script src="serve-qa.js"></script>
 <script>
 const catalog = window.SERVE_CATALOG || [];
@@ -169,6 +167,11 @@ function dur() { return motion.frames[motion.frames.length - 1].t || 1; }
 function pick(i) {
   entry = entries[i]; motion = entry.m;
   bad = QA && QA[entry.key] ? QA[entry.key] : {};
+  if (motion && motion.frames) {   // QA for an older, longer clip must not point past this serve
+    const keep = {};
+    for (const k of Object.keys(bad)) if (motion.frames[k]) keep[k] = bad[k];
+    bad = keep;
+  }
   t = 0;
   fitBounds();
   strip();
@@ -397,6 +400,7 @@ function strip() {
   const ks = Object.keys(bad).map(Number).sort((a, b) => a - b);
   // a bad frame leaves a gap from the last good frame before it to the first good frame after it
   ks.forEach((k) => {
+    if (!fr[k]) return;   // a QA entry from an older clip (more frames than this serve) is not this motion
     const a = fr[Math.max(0, k - 1)].t / d * 100, c = fr[Math.min(fr.length - 1, k + 1)].t / d * 100;
     parts.push(`transparent ${a}%, #ff5a70 ${a}%, #ff5a70 ${Math.max(c, a + 0.6)}%, transparent ${Math.max(c, a + 0.6)}%`);
   });

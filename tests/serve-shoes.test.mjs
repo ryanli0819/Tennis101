@@ -14,7 +14,6 @@ function motions() {
   vm.createContext(ctx);
   vm.runInContext(readFileSync(new URL("../src/serve/motion/roster-serves.js", import.meta.url), "utf8"), ctx);
   vm.runInContext(readFileSync(new URL("../src/serve/motion/serves-stable.js", import.meta.url), "utf8"), ctx);
-  vm.runInContext(readFileSync(new URL("../src/serve/motion/alcaraz-tracked.js", import.meta.url), "utf8"), ctx);
   return ctx.window.SERVE_MOTIONS;
 }
 
@@ -117,4 +116,65 @@ test("Kyrgios and Shelton serves: rhythm, bones, elbows, trail, jump, distinct 2
   }
   const s1 = at(sh.first, "contact"), s2 = at(sh.second, "contact");
   assert.ok(s2.joints.pelvis.y - y0(sh.second) > s1.joints.pelvis.y - y0(sh.first) + 0.05, "shelton 2nd contact higher than 1st");
+});
+
+test("Alcaraz's drawn serve is side-on, with a straight high toss and a normal racket arm", () => {
+  const pg = loadPage({ seed: 1 });
+  const r = pg.json(`(() => {
+    const ang = (W, s) => {
+      const A = W[s + "Shoulder"], B = W[s + "Elbow"], C = W[s + "Wrist"];
+      const u = { x: A.x - B.x, y: A.y - B.y, z: A.z - B.z }, v = { x: C.x - B.x, y: C.y - B.y, z: C.z - B.z };
+      const d = (u.x * v.x + u.y * v.y + u.z * v.z) / (Math.hypot(u.x, u.y, u.z) * Math.hypot(v.x, v.y, v.z) || 1);
+      return Math.acos(Math.max(-1, Math.min(1, d))) * 180 / Math.PI;
+    };
+    const dist = (A, B) => Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z);
+    const out = [];
+    for (const no of [1, 2]) {
+      startMatch({ bestOf: 3, tbTo: 7, surface: "hard", venue: "us-open", playerId: "alcaraz", firstServer: 0, opponentId: "sinner" });
+      if (walkOn.active()) walkOn.skip();
+      cancelServe(); rally = null; for (const p of pos) p.motion = null;
+      S.server = 0; S.over = false; startRally(no);
+      const m = pos[0].motion.m, E = m.events, H = visHeight(PLAYERS[0]), fwd = -sideSign(0);
+      const shot = { depth: !!m.measuredDepth, hand: m.hand };
+      for (const [name, t] of [["toss", E.tossRelease], ["trophy", E.trophy], ["contact", E.contact], ["finish", E.finish]]) {
+        const W = captureWorld(0, pos[0], m, t, capSlot(0).W);
+        applyTravel(0, W, m, t); sideOn(0, W, m, t); anatomize(0, W); serveKindReach(0, W, m, t, no === 2 ? "kick" : "flat");
+        shot[name] = {
+          toss: ang(W, "left"), hit: ang(W, "right"),
+          fore: dist(W.rightElbow, W.rightWrist) / H,
+          z: W.leftWrist.z, rz: W.rightWrist.z,
+          coil: (W.leftShoulder.y - W.rightShoulder.y) * fwd,
+          rx: W.rightWrist.x - (W.leftHip.x + W.rightHip.x) / 2,
+          feet: [W.leftAnkle.z, W.rightAnkle.z], pel: W.pelvis.z,
+        };
+      }
+      out.push(shot);
+    }
+    return out;
+  })()`);
+  const [a, b] = r;
+  assert.equal(a.hand, "R");
+  assert.equal(a.depth, false);
+  assert.equal(b.depth, false);
+  for (const s of [a, b]) {
+    assert.ok(s.toss.toss >= 165, "toss arm " + s.toss.toss);
+    assert.ok(s.toss.z >= 2.0, "toss height " + s.toss.z);
+    assert.ok(s.toss.coil >= 0.2, "side-on coil " + s.toss.coil);
+    assert.ok(s.toss.rx > 0.15, "racket to his right " + s.toss.rx);
+    assert.ok(s.toss.fore >= 0.14 && s.toss.fore <= 0.17, "forearm " + s.toss.fore);
+    assert.ok(s.trophy.toss >= 160, "trophy toss arm " + s.trophy.toss);
+    assert.ok(s.trophy.hit >= 55 && s.trophy.hit <= 130, "trophy elbow " + s.trophy.hit);
+    assert.ok(s.trophy.rx > 0.10, "trophy racket to his right " + s.trophy.rx);
+    assert.ok(s.trophy.rz < s.trophy.z - 0.35, "racket dropped under the toss hand " + s.trophy.rz + " vs " + s.trophy.z);
+    assert.ok(s.contact.hit >= 165, "contact arm " + s.contact.hit);
+    assert.ok(s.contact.feet[0] > 0.3 && s.contact.feet[1] > 0.3, "both feet up " + s.contact.feet);
+    assert.ok(s.contact.pel > s.toss.pel + 0.3, "jump " + s.contact.pel);
+    assert.ok(s.finish.feet[0] < 0.16 && s.finish.feet[1] < 0.16, "landed " + s.finish.feet);
+    assert.ok(s.finish.rz < s.contact.rz - 0.45, "follow-through " + s.finish.rz + " vs " + s.contact.rz);
+    for (const phase of ["toss", "trophy", "contact", "finish"]) {
+      assert.ok(180 - s[phase].toss <= 145, phase + " toss flexion");
+      assert.ok(180 - s[phase].hit <= 145, phase + " hit flexion");
+    }
+  }
+  assert.ok(b.contact.z > a.contact.z + 0.12, "2nd serve toss higher " + b.contact.z + " vs " + a.contact.z);
 });

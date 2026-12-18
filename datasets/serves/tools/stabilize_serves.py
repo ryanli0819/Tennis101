@@ -3,8 +3,8 @@
 Input:  src/serve/motion/roster-serves.js (MediaPipe world landmarks, ~20 fps, body heights) and, for Sinner,
         src/serve/motion/sinner-serve.js (his own clips: back-side slow motion = 1st, back close-up = 2nd).
 Output: src/serve/motion/serves-stable.js (generated; never edit by hand). Loaded after roster-serves.js; replaces the
-        frames of each player's live first and second serve. Alcaraz is skipped (alcaraz-tracked.js owns him).
-        Kyrgios and Shelton then get repair_kyrgios / repair_shelton: bone scale to the 0.872 reference, elbows inside
+        frames of each player's live first and second serve, Alcaraz included (serve06 first, serve03 second).
+        Kyrgios, Shelton and Alcaraz then get a repair pass: bone scale to the 0.872 reference, elbows inside
         the CDC 144.6° flexion limit, Kyrgios's trailing leg kept down, Shelton's jump, and a 2nd serve that is not a copy.
 
 What it does to each serve (all in body heights, x = player's right, y = up, z = into the court):
@@ -1090,13 +1090,213 @@ def repair_shelton(tq, S, ev, L, role):
     return S, L
 
 
+def _aim_chain(S, f, side, du, df, w, L):
+    """Blend one arm toward two bone directions. w = 0 leaves it, w = 1 is the target. Lengths stay L."""
+    if w <= 0:
+        return
+    sh, el, wr, ix = (IX[side + n] for n in ("Shoulder", "Elbow", "Wrist", "Index"))
+    u = rotate_to(unit(S[f, el] - S[f, sh]), unit(np.asarray(du, float)), w)
+    fr = rotate_to(unit(S[f, wr] - S[f, el]), unit(np.asarray(df, float)), w)
+    S[f, el] = S[f, sh] + u * L["upperArm"]
+    S[f, wr] = S[f, el] + fr * L["forearm"]
+    S[f, ix] = S[f, wr] + fr * L["hand"]
+
+
+def set_arm_lengths(S, L, upper=0.172, fore=0.155, hand=0.040):
+    """Alcaraz's tracked clip had shrunk the forearm. These are body-height lengths near Winter's table (forearm 0.155)."""
+    S = S.copy()
+    L = dict(L, upperArm=upper, forearm=fore, hand=hand)
+    for side in ("left", "right"):
+        sh, el, wr, ix = (IX[side + n] for n in ("Shoulder", "Elbow", "Wrist", "Index"))
+        for f in range(len(S)):
+            u = unit(S[f, el] - S[f, sh])
+            v = unit(S[f, wr] - S[f, el])
+            h = unit(S[f, ix] - S[f, wr])
+            S[f, el] = S[f, sh] + u * upper
+            S[f, wr] = S[f, el] + v * fore
+            S[f, ix] = S[f, wr] + h * hand
+    return S, L
+
+
+def retiming_toss(tq, S, ev):
+    """serve06 marks toss release at t = 0, which is the address, not the release. Put it where the toss hand is up."""
+    ev = dict(ev)
+    pre = tq <= ev["trophy"] - 0.05
+    if int(pre.sum()) < 4:
+        return ev
+    y = S[:, IX["leftWrist"], 1]
+    peak = float(y[pre].max())
+    hit = np.where(pre & (y >= peak - 0.06) & (tq >= ev["start"] + 0.15))[0]
+    if len(hit) == 0:
+        return ev
+    tr = float(tq[hit[0]])
+    if tr >= ev["trophy"] - 0.08:
+        tr = ev["trophy"] - 0.18
+    ev["tossRelease"] = round(max(ev["start"] + 0.12, tr), 4)
+    return ev
+
+
+def pinpoint(tq, S, ev, L):
+    """Pinpoint step-up: the back (right) foot comes in beside the front foot by the trophy, then the jump takes both."""
+    S = S.copy()
+    i0 = int(np.argmin(np.abs(tq - ev["start"])))
+    left0 = S[i0, IX["leftAnkle"]].copy()
+    right0 = S[i0, IX["rightAnkle"]].copy()
+    sep = right0 - left0
+    want = np.array([0.045, sep[1], -0.03])
+    a, b = ev["start"], ev["trophy"]
+    for f, t in enumerate(tq):
+        if t <= a:
+            w = 0.0
+        elif t >= b:
+            w = 1.0
+        else:
+            u = (t - a) / max(b - a, 1e-3)
+            w = u * u * (3 - 2 * u)
+        left = S[f, IX["leftAnkle"]]
+        goal = left + (1 - w) * sep + w * want
+        S[f, IX["rightAnkle"], 0] = goal[0]
+        S[f, IX["rightAnkle"], 2] = goal[2]
+    enforce_leg(S, L, "right")
+    return S
+
+
+def toss_arm(tq, S, ev, L, extra=0.0):
+    """Left arm straight and high, in front, from the release through the trophy. extra lifts a kick toss further."""
+    S = S.copy()
+    up = np.array([-0.08, 1.0, 0.0])    # straight up, a little to his left; sideOn carries it forward
+    fore = np.array([-0.04, 1.0, 0.0])
+    for f, t in enumerate(tq):
+        if t <= ev["start"]:
+            w = 0.0
+        elif t < ev["tossRelease"]:
+            u = (t - ev["start"]) / max(ev["tossRelease"] - ev["start"], 1e-3)
+            w = u * u * (3 - 2 * u)
+        elif t <= ev["trophy"]:
+            w = 1.0
+        elif t < ev["contact"]:
+            u = (t - ev["trophy"]) / max(ev["contact"] - ev["trophy"], 1e-3)
+            w = 1.0 - 0.25 * u * u * (3 - 2 * u)
+        else:
+            u = min(1.0, (t - ev["contact"]) / 0.30)
+            s = u * u * (3 - 2 * u)
+            up = (1 - s) * unit(np.array([-0.08, 1.0, 0.0])) + s * unit(np.array([-0.2, 0.45, 0.0]))
+            fore = (1 - s) * unit(np.array([-0.04, 1.0, 0.0])) + s * unit(np.array([-0.15, 0.55, 0.0]))
+            w = 1.0
+        _aim_chain(S, f, "left", up, fore, w, L)
+        if extra and w > 0:
+            el, wr, ix = IX["leftElbow"], IX["leftWrist"], IX["leftIndex"]
+            sh = IX["leftShoulder"]
+            S[f, wr, 1] += extra * w
+            S[f, el, 1] += extra * 0.35 * w
+            u = unit(S[f, el] - S[f, sh])
+            fr = unit(S[f, wr] - S[f, el])
+            S[f, el] = S[f, sh] + u * L["upperArm"]
+            S[f, wr] = S[f, el] + fr * L["forearm"]
+            S[f, ix] = S[f, wr] + fr * L["hand"]
+    return S
+
+
+def racket_arm(tq, S, ev, L):
+    """Right arm: a drop beside the right hip through the toss, a back-scratch trophy, then up to the ball
+    and across the body on the follow-through. z is dropped on a flat clip, so the arm's length lives in
+    x (his right) and y (up). sideOn carries the arm behind the front shoulder."""
+    S = S.copy()
+    down_u, down_f = np.array([0.72, -0.20, 0.0]), np.array([0.18, -0.98, 0.0])   # elbow out, racket hanging by the right hip
+    trop_u, trop_f = np.array([0.62, 0.72, 0.0]), np.array([0.72, -0.62, 0.0])    # elbow up and out, racket head down beside the right hip
+    high_u, high_f = np.array([0.12, 0.99, 0.0]), np.array([0.06, 1.0, 0.0])
+    fin_u, fin_f = np.array([-0.20, 0.28, 0.0]), np.array([-0.55, -0.45, 0.0])    # across the body, racket down by the left side
+    swing = max(ev["trophy"], ev["contact"] - 0.22)   # hold the trophy, then the last 0.22 s is the upswing
+    for f, t in enumerate(tq):
+        if t <= ev["tossRelease"]:
+            du, df = down_u, down_f
+        elif t <= ev["trophy"]:
+            u = (t - ev["tossRelease"]) / max(ev["trophy"] - ev["tossRelease"], 1e-3)
+            s = u * u * (3 - 2 * u)
+            du = (1 - s) * unit(down_u) + s * unit(trop_u)
+            df = (1 - s) * unit(down_f) + s * unit(trop_f)
+        elif t <= swing:
+            du, df = trop_u, trop_f
+        elif t <= ev["contact"]:
+            u = (t - swing) / max(ev["contact"] - swing, 1e-3)
+            s = u * u * (3 - 2 * u)
+            du = (1 - s) * unit(trop_u) + s * unit(high_u)
+            df = (1 - s) * unit(trop_f) + s * unit(high_f)
+        else:
+            u = min(1.0, (t - ev["contact"]) / 0.28)
+            s = u * u * (3 - 2 * u)
+            du = (1 - s) * unit(high_u) + s * unit(fin_u)
+            df = (1 - s) * unit(high_f) + s * unit(fin_f)
+        _aim_chain(S, f, "right", du, df, 1.0, L)
+    return S
+
+
+def _extend_tail(tq, S, extra):
+    """The roster clips end ~0.1 s after contact, before a landing. Hold the last pose so the jump can land."""
+    dt = 1.0 / HZ
+    n = int(round(extra / dt))
+    if n <= 0:
+        return tq, S
+    extra_t = tq[-1] + dt * np.arange(1, n + 1)
+    extra_S = np.repeat(S[-1:], n, axis=0)
+    return np.concatenate([tq, extra_t]), np.concatenate([S, extra_S], axis=0)
+
+
+def _land_on_last_frames(tq, S, ev, L):
+    """Both feet under him by the time the jump's landing finishes (contact + 0.36 s)."""
+    S = S.copy()
+    t_a, t_b = ev["contact"] + 0.06, ev["contact"] + 0.36
+    if t_b <= t_a:
+        t_b = t_a + 1e-3
+    reach = {s: L["thigh"] + L["shank"] - 0.015 for s in ("left", "right")}
+    for f, t in enumerate(tq):
+        if t <= t_a:
+            continue
+        u = 1.0 if t >= t_b else (t - t_a) / (t_b - t_a)
+        w = u * u * (3 - 2 * u)
+        for side in ("left", "right"):
+            hp, an = IX[side + "Hip"], IX[side + "Ankle"]
+            hip = S[f, hp]
+            sign = 1.0 if side == "right" else -1.0
+            tgt = np.array([hip[0] + 0.07 * sign, 0.025, hip[2] + 0.02])
+            d = tgt - hip
+            dl = np.linalg.norm(d)
+            if dl > reach[side]:
+                tgt = hip + d / dl * reach[side]
+            S[f, an] = (1 - w) * S[f, an] + w * tgt
+    for side in ("left", "right"):
+        enforce_leg(S, L, side)
+    return S
+
+
+def repair_alcaraz(tq, S, ev, L, role):
+    """The measured-depth phone clip drew him square-on, toss arm folded by his ear, racket hanging between his legs.
+    This is the roster clip (side-on depth comes from the game) shaped to his pinpoint serve."""
+    S, L = scale_body(S, L)
+    S, L = set_arm_lengths(S, L)
+    tq, S = _extend_tail(tq, S, 0.36)
+    ev = dict(ev, finish=round(float(tq[-1]), 4))
+    ev = retiming_toss(tq, S, ev)
+    if role == "second":
+        S = hip_drop_at(S, tq, ev, 0.04, L)
+        S = lean_back(S, tq, ev, 14)
+    else:
+        S = lean_back(S, tq, ev, 6)
+    S = pinpoint(tq, S, ev, L)
+    S = toss_arm(tq, S, ev, L, extra=0.16 if role == "second" else 0.0)
+    S = racket_arm(tq, S, ev, L)
+    S = add_jump(S, tq, ev, L, 0.05, 0.20 if role == "second" else 0.15)
+    S = open_elbows(S, L)
+    S = _land_on_last_frames(tq, S, ev, L)
+    S = clamp_feet(S, L)
+    return tq, S, L, ev
+
+
 def main():
     players = read_roster()
     clips = read_clips()
     out, report = {}, []
     for p in players:
-        if p["id"] == "alcaraz":
-            continue
         first, second = live_pair(p)
         if not first:
             report.append(f"{p['id']}: no serve")
@@ -1141,6 +1341,8 @@ def main():
                 S, L = repair_kyrgios(tq, S, ev, L, role)
             elif p["id"] == "shelton":
                 S, L = repair_shelton(tq, S, ev, L, role)
+            elif p["id"] == "alcaraz":
+                tq, S, L, ev = repair_alcaraz(tq, S, ev, L, role)
             after = (bone_spread(S), jitter(tq, S, t0), foot_slide(tq, S))
             out.setdefault(p["id"], {})[role] = {
                 "id": sv["id"], "source": src, "events": ev, "hz": HZ, "t0": round(float(tq[0]), 4),
@@ -1164,7 +1366,7 @@ def main():
             if not second:  # only one captured serve: the roster reuses it as the second serve, so reuse the steady one
                 out[p["id"]]["second"] = dict(out[p["id"]]["first"], reused=True)
     hdr = ("/* Generated by datasets/serves/tools/stabilize_serves.py — do not edit by hand.\n"
-           "   Steady serves for every roster pro except Alcaraz (alcaraz-tracked.js): smoothed in time (50 Hz), every bone one\n"
+           "   Steady serves for every roster pro, Alcaraz included: smoothed in time (50 Hz), every bone one\n"
            "   fixed length, planted feet pinned, knees re-solved. Sinner's x and height come from his own clips\n"
            "   (sinner-serve.js), depth from his roster serve at the same phase. Loaded after roster-serves.js. */\n")
     js = hdr + "(function () {\n  const N = " + json.dumps(N) + ";\n  const S = " + json.dumps(out, separators=(",", ":")) + ";\n" + r"""
