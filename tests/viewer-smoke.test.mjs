@@ -32,7 +32,7 @@ function load(search = "") {
 }
 
 test("the viewer loads the same scripts as the game plus serve-qa.js, in the game's order", () => {
-  assert.deepEqual(scripts, ["roster-serves.js", "serves-stable.js", "alcaraz-poetry.js", "alcaraz-tracked.js", "serve-qa.js"]);
+  assert.deepEqual(scripts, ["roster-serves.js", "serves-stable.js", "serve-qa.js"]);
 });
 
 test("Shelton 1st in game is the game's slot (72 frames), not the raw 29-frame clip", () => {
@@ -341,7 +341,7 @@ test("held pose never changes the flagged-frame count, serve-qa.js, or the red s
   }
   assert.equal(JSON.stringify(c.window.SERVE_QA), qaBefore);
   assert.ok(heldFrames > 0 && nFlagged >= heldFrames, "some flagged frames are held, none are added");
-  assert.equal(nFlagged, 295);
+  assert.equal(nFlagged, 275);   // the old measured-depth Alcaraz clip's QA frames (indexes past the stabilized serve) are not this motion
 });
 
 test("held pose: a flagged run starting at frame 0 has no earlier trusted frame, so nothing is drawn and the viewer says so", () => {

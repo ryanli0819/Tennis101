@@ -57,6 +57,8 @@ test("G1: every live capture draw fits with no throw — 22 pros x both ends, th
 
 test("ported rules: helper W equals the old poseToWorld W within 1e-9 m on every frame of all 44 live clips at both ends — z clamp, depth only when measuredDepth, knees forward, scale/lift (each rule exercised)", t => {
   const pg = page();
+  // The live serves are flat (sideOn supplies depth). The poetry clip still exercises the measured-depth rule; it is not the serve the game plays.
+  pg.run(`globalThis.__POETRY = (() => { const window = { SERVE_MOTIONS: {} }; ${readFileSync(ROOT + "src/serve/motion/alcaraz-poetry.js", "utf8")}; return window.SERVE_MOTIONS.alcaraz.first; })()`);
   const r = pg.json(`(() => {
     const ids = ROSTER.map(r => r.id), st = { n: 0, max: 0, clamp: 0, clampMax: 0, depth: 0, depthMax: 0, flatY: 0, flatYMax: 0, knee: 0, kneeMax: 0, scaled: 0, lifted: 0 }, tg = capTarget();
     const save = PLAYERS.map(P => ({ id: P.id, side: P.side }));
@@ -72,6 +74,15 @@ test("ported rules: helper W equals the old poseToWorld W within 1e-9 m on every
           if (m.measuredDepth && pose[n][2]) { st.depth++; st.depthMax = Math.max(st.depthMax, Math.abs(a.y - b.y)); }
           if (!m.measuredDepth && !/Knee$/.test(n)) { st.flatY++; st.flatYMax = Math.max(st.flatYMax, Math.abs(a.y - b.y)); }
           if (!m.measuredDepth && /Knee$/.test(n) && a.y !== p.y) { st.knee++; st.kneeMax = Math.max(st.kneeMax, Math.abs(a.y - b.y)); } } } }
+    if (globalThis.__POETRY && __POETRY.measuredDepth) {
+      const m = __POETRY; PLAYERS[0] = { ...PLAYERS[0], id: "alcaraz", side: "near", heightM: 1.83 };
+      const p = { x: 0.4, y: -11.9 };
+      for (let k = 0; k < m.frames.length; k += 4) { const t = m.frames[k].t, pose = motionPose(m, t);
+        const old = poseToWorld(0, { x: p.x, y: p.y, motion: { m, t, flip: 1 } }, pose, t), W = captureWorld(0, p, m, t, tg);
+        for (const n of CaptureCourt.JOINT_NAMES) { const a = old[n], b = W[n];
+          for (const c of ["x", "y", "z"]) { const d = Math.abs(a[c] - b[c]); st.n++; if (!(d <= st.max)) st.max = d; }
+          if (pose[n][2]) { st.depth++; st.depthMax = Math.max(st.depthMax, Math.abs(a.y - b.y)); } } }
+    }
     save.forEach((s, k) => Object.assign(PLAYERS[k], s));
     return st; })()`);
   assert.ok(r.n > 300000, "coordinates compared: " + r.n);
@@ -164,7 +175,9 @@ test("buffers: preallocated per player, never aliased, refilled in place (same o
 });
 
 test("tie-break capture is the helper's court metres of this frame (+ the same jump/travel), only for a measured-depth clip; segmentsInDrawOrder receives it", () => {
-  const pg = page(); serve(pg, "alcaraz", 0, 1);
+  const pg = page();
+  pg.run(`globalThis.__POETRY = (() => { const window = { SERVE_MOTIONS: {} }; ${readFileSync(ROOT + "src/serve/motion/alcaraz-poetry.js", "utf8")}; return window.SERVE_MOTIONS.alcaraz.first; })()`);
+  serve(pg, "alcaraz", 0, 1, "__POETRY");
   pg.run(`globalThis.__seen = []; globalThis.__sdo = BodySkeleton.segmentsInDrawOrder; BodySkeleton.segmentsInDrawOrder = function (J, cam, r, o) { __seen.push(!!(o && o.capture)); return __sdo.apply(this, arguments); };`);
   let checked = 0, maxd = 0;
   for (let k = 0; k < 400 && pg.run("!!pos[0].motion"); k++) {
@@ -176,7 +189,9 @@ test("tie-break capture is the helper's court metres of this frame (+ the same j
     maxd = Math.max(maxd, d); checked++;
   }
   assert.ok(checked > 5); assert.equal(maxd, 0);
-  assert.ok(pg.json("__seen").length > 0 && pg.json("__seen").every(Boolean), "every painted Alcaraz frame passes the capture");
+  assert.ok(pg.json("__seen").length > 0 && pg.json("__seen").every(Boolean), "every painted measured-depth frame passes the capture");
+  serve(pg, "alcaraz", 0, 1); pg.run("stepMotion(0, 1 / 60)");
+  assert.equal(pg.run("captureJoints(0, pos[0].motion)"), null, "the live Alcaraz serve is a flat clip");
   serve(pg, "zverev", 0, 1); pg.run("stepMotion(0, 1 / 60)");
   assert.equal(pg.run("captureJoints(0, pos[0].motion)"), null, "a flat clip has no depth opinion");
 });

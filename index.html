@@ -838,6 +838,30 @@ function drawNet() {
   b.fillStyle = "#c9ced8"; b.fillRect(lb.x - PX, lt.y, 2 * PX, lb.y - lt.y); b.fillRect(rb.x - PX, rt.y, 2 * PX, rb.y - rt.y);
 }
 
+/* Neck axis. Cervical flexion and extension are 45° (SOURCED, datasets/anatomy/joints.json neck.flexionExtension),
+   so a nose that has dropped level with the shoulders must not drag the skull out in front of them. Upright (nose
+   straight above the shoulder middle) stays (0, 0, 1), and the standing skull top stays at 1.0 H. */
+const NECK_FLEX = 45 * Math.PI / 180, NECK_SIN = Math.sin(NECK_FLEX), NECK_COS = Math.cos(NECK_FLEX);
+function neckUp(from, nose) {
+  if (!from || !nose) return { x: 0, y: 0, z: 1 };
+  let x = nose.x - from.x, y = nose.y - from.y, z = nose.z - from.z;
+  const len = Math.hypot(x, y, z);
+  if (len < 1e-8) return { x: 0, y: 0, z: 1 };
+  x /= len; y /= len; z /= len;
+  if (z < NECK_COS) {                          // more than 45° from straight up: hold the flexion limit, still a unit axis
+    const h = Math.hypot(x, y), s = h > 1e-8 ? NECK_SIN / h : 0;
+    x *= s; y *= s; z = NECK_COS;
+  }
+  return { x, y, z };
+}
+function skullCenter(base, nUp, topK, R, fx, fy, Hm) {
+  const along = topK - R;
+  return { x: base.x + nUp.x * along + fx * 0.02 * Hm, y: base.y + nUp.y * along + fy * 0.02 * Hm, z: base.z + nUp.z * along };
+}
+function neckEnd(center, nUp, R, fx, fy, Hm) {
+  const back = R * 0.72;   // the top of the neck meets the skull base, back along the neck, not a pure drop in z
+  return { x: center.x - nUp.x * back - fx * 0.01 * Hm, y: center.y - nUp.y * back - fy * 0.01 * Hm, z: center.z - nUp.z * back };
+}
 /* Pixel player sprite, scaled from real height. facing: 1 = back to camera (near), -1 = facing camera (far) */
 /* Draw a player from captured joints (court metres): pixel limbs, shirt, shorts, head and racket.
    Used while Sinner plays his real serve motion. Order = back to front as seen from behind. */
@@ -1082,16 +1106,17 @@ function drawCapturedFigure(i, p, W) {
     /* TRUE SCALE (HQ-20261207-001.PM.6): the top of the skull is (1 - shoulderZ) x H above the shoulder middle along the neck
        (StrokeChain.bodyOf: shoulder level 0.818 H SOURCED, so the head top is at 1.0 H standing), the skull centre one skull
        radius below it. Was neck + 0.074 x Hm (head top ~0.97 H). H = visHeight (the figure's own height); the horizontal
-       0.02 x Hm toward the face is unchanged (GAME-DESIGN). */
-    const nUp = sMid && W.nose ? V3.norm({ x: W.nose.x - sMid.x, y: W.nose.y - sMid.y, z: W.nose.z - sMid.z }) : { x: 0, y: 0, z: 1 };
+       0.02 x Hm toward the face is unchanged (GAME-DESIGN). neckUp clamps the axis to 45° of cervical flexion, and the
+       neck capsule ends on that axis at the skull base. */
+    const nUp = sMid && W.nose ? neckUp(sMid, W.nose) : { x: 0, y: 0, z: 1 };
     const topK = (1 - Bh.shoulderZ) * Hd, base0 = sMid || neckW;
-    const center = neckW && base0 && { x: base0.x + nUp.x * topK - nUp.x * RH0 + fx * 0.02 * Hm, y: base0.y + nUp.y * topK - nUp.y * RH0 + fy * 0.02 * Hm, z: base0.z + nUp.z * (topK - RH0) };
+    const center = neckW && base0 && skullCenter(base0, nUp, topK, RH0, fx, fy, Hm);
     const onSkull = (faceAmt, sideAmt, upAmt, Rk = 1) => {
       const x = hfx * faceAmt + hax * sideAmt, y = hfy * faceAmt + hay * sideAmt, z = upAmt + tilt * Math.max(0, faceAmt) + (W._head ? W._head.roll || 0 : 0) * 0.8 * sideAmt;
       const l = Math.hypot(x, y, z) || 1;
       return { x: center.x + x / l * RH0 * Rk, y: center.y + y / l * RH0 * Rk, z: center.z + z / l * RH0 * Rk };
     };
-    paint.neck = () => { if (neckW && center) capsule(sMid || neckW, { x: center.x - fx * 0.01 * Hm, y: center.y - fy * 0.01 * Hm, z: center.z - RH0 * 0.72 }, skin, 0.050 * Hm, 0.040 * Hm); };
+    paint.neck = () => { if (neckW && center) capsule(sMid || neckW, neckEnd(center, nUp, RH0, fx, fy, Hm), skin, 0.050 * Hm, 0.040 * Hm); };
     const hull = pts => {                                                     // 2D convex hull (monotone chain)
       const P2 = pts.slice().sort((a, c) => a.x - c.x || a.y - c.y), cr = (o, a, c) => (a.x - o.x) * (c.y - o.y) - (a.y - o.y) * (c.x - o.x);
       const lo = [], up = [];
@@ -1270,9 +1295,9 @@ function drawCapturedFigure(i, p, W) {
     const [hr, hrD, hrL] = HAIR[P.id] || P.hairTone || [P.hair, P.hair, P.hair];
     const R = 0.074 * Hm;
     // true scale (same rule as the skeleton figure above): skull top (1 - shoulderZ) x H above the shoulder middle along the neck
-    const nUp0 = sMid ? V3.norm({ x: noseW.x - sMid.x, y: noseW.y - sMid.y, z: noseW.z - sMid.z }) : { x: 0, y: 0, z: 1 }, topK0 = (1 - Bh.shoulderZ) * Hd, b0 = sMid || neck;
-    const center = { x: b0.x + nUp0.x * (topK0 - R) + fx * 0.02 * Hm, y: b0.y + nUp0.y * (topK0 - R) + fy * 0.02 * Hm, z: b0.z + nUp0.z * (topK0 - R) };
-    capsule(sMid || neck, { x: center.x - fx * 0.01 * Hm, y: center.y - fy * 0.01 * Hm, z: center.z - R * 0.72 }, skin, 0.050 * Hm, 0.040 * Hm);
+    const nUp0 = sMid ? neckUp(sMid, noseW) : { x: 0, y: 0, z: 1 }, topK0 = (1 - Bh.shoulderZ) * Hd, b0 = sMid || neck;
+    const center = skullCenter(b0, nUp0, topK0, R, fx, fy, Hm);
+    capsule(sMid || neck, neckEnd(center, nUp0, R, fx, fy, Hm), skin, 0.050 * Hm, 0.040 * Hm);
     const HD = W._head ? headFrame(fx, fy, ax, ay, W._head) : { fx, fy, ax, ay, tilt: 0 }, roll = W._head ? W._head.roll || 0 : 0;
     const onSkull = (faceAmt, sideAmt, upAmt) => {
       const x = HD.fx * faceAmt + HD.ax * sideAmt, y = HD.fy * faceAmt + HD.ay * sideAmt, z = upAmt + HD.tilt * Math.max(0, faceAmt) + roll * 0.8 * sideAmt;
@@ -2441,8 +2466,7 @@ function say(i, text) {
 /* =====================================================================
    SERVE MOTIONS — every pro with a motion file serves his own way.
    src/serve/motion/roster-serves.js sets SERVE_MOTIONS[id] = { first, second } for the roster.
-   Alcaraz's first and second serves are only src/serve/motion/alcaraz-tracked.js (alcaraz-poetry.js re-fitted to Ryan's
-   leg-overlay clip: knee angles, arm paths). The roster does not fill those slots.
+   Alcaraz's first and second serves are the stabilized roster clips (serve06, serve03), same pipeline as the other pros.
    Joints are body heights ({x, y, z} or the older [x, up]).
    Speed, spin and serve type stay the game's own numbers: the footage did not measure them.
    ===================================================================== */
@@ -2487,7 +2511,7 @@ function motionAct(m, t) {
    stored a body up to 1.4 times too big: Djokovic's shoulders near 2.4 m, contact at 3.8-4.0 m. The stabilizer fixes
    each serve's bone lengths, so legs + spine against a clean reference (Sinner's capture, 0.872 body heights) give
    the error; a serve more than 6% off is scaled back to his real size. */
-const SCALE_KEEP = { sinner: 1, alcaraz: 1 };          // hand-checked captures Ryan signed off: left exactly as they are
+const SCALE_KEEP = { sinner: 1 };                     // Sinner's hand-checked capture stays as signed off. Alcaraz is a stabilized serve, scaled like the others.
 function bodyScale(m) {
   if (m._scale == null) {
     const B = m.stabilized && m.stabilized.bonesBodyHeights;
@@ -2671,6 +2695,25 @@ window.flipAt = flipAt;
    racket side comes through. The captured joints are flat (seen from behind), so this adds that depth along the court:
    the lead side (tossing arm, front foot) forward, the racket side back. He looks across at the box he serves to,
    up at the ball during the toss, and at the box again after contact (W._look: screen side −1…1, up 0…1). */
+/* Side-on factors, once. Heel and Toe share the ankle's factor so each foot moves as one piece: shifting only the
+   ankle left the toe behind it and turned the shoe backward (the toss-side shoe, 50–75% of serve frames).
+   Names are constants so the per-frame loop allocates nothing. */
+const SIDE_LEAD = { Shoulder: 1, Elbow: 1.15, Wrist: 1.35, Hip: 0.75, Knee: 0.95, Ankle: 1.15, Heel: 1.15, Toe: 1.15 };
+const SIDE_BACK = { Shoulder: 1, Elbow: 1, Wrist: 0.9, Hip: 0.75, Knee: 0.8, Ankle: 0.9, Heel: 0.9, Toe: 0.9 };
+const SIDE_PARTS = ["Shoulder", "Elbow", "Wrist", "Hip", "Knee", "Ankle", "Heel", "Toe"];
+const SIDE_JOINT = {
+  left: { Shoulder: "leftShoulder", Elbow: "leftElbow", Wrist: "leftWrist", Hip: "leftHip", Knee: "leftKnee", Ankle: "leftAnkle", Heel: "leftHeel", Toe: "leftToe" },
+  right: { Shoulder: "rightShoulder", Elbow: "rightElbow", Wrist: "rightWrist", Hip: "rightHip", Knee: "rightKnee", Ankle: "rightAnkle", Heel: "rightHeel", Toe: "rightToe" },
+};
+/* A measured-depth clip can store the toe behind the ankle (Alcaraz's right foot on most of the toss). The shoe is
+   built ankle → toe, so that draws the shoe on backward. Reflect heel and toe through the ankle along court y.
+   Writes the joints that are already there: no new objects. */
+function feetForward(W, fwd) {
+  const a = W.leftAnkle, t = W.leftToe, h = W.leftHeel;
+  if (a && t && (t.y - a.y) * fwd < -0.02) { const ty = a.y - (t.y - a.y), hy = h ? a.y - (h.y - a.y) : 0; t.y = ty; if (h) h.y = hy; }
+  const a2 = W.rightAnkle, t2 = W.rightToe, h2 = W.rightHeel;
+  if (a2 && t2 && (t2.y - a2.y) * fwd < -0.02) { const ty = a2.y - (t2.y - a2.y), hy = h2 ? a2.y - (h2.y - a2.y) : 0; t2.y = ty; if (h2) h2.y = hy; }
+}
 function sideOn(i, W, m, t) {
   if (m.measuredDepth) {
     // This serve already carries measured depth. The flat-clip side-on offset would tilt it.
@@ -2678,14 +2721,19 @@ function sideOn(i, W, m, t) {
     const across = clamp(dx / 2.6, -1, 1);
     const up = t >= E.tossRelease && t < E.contact ? ease((t - E.tossRelease) / 0.18) : 0;
     W._look = { x: across * (1 - up), up };
+    feetForward(W, -sideSign(i));   // his own depth, but a toe stored behind the ankle still reverses the shoe
     return;
   }
   const E = m.events, H = PLAYERS[i].heightM, fwd = -sideSign(i);
   const k = t < E.trophy ? 1 : t < E.contact ? 1 - ease((t - E.trophy) / (E.contact - E.trophy)) : -0.45 * ease((t - E.contact) / ((E.finish - E.contact) || 1));
   const D = 0.12 * H * k * fwd;                          // half the depth between the lead and the racket side
-  const lead = { Shoulder: 1, Elbow: 1.15, Wrist: 1.35, Hip: 0.75, Knee: 0.95, Ankle: 1.15 }, back = { Shoulder: 1, Elbow: 1, Wrist: 0.9, Hip: 0.75, Knee: 0.8, Ankle: 0.9 };
   const lefty = HANDEDNESS.lefty(PLAYERS[i].id), tossSide = lefty ? "right" : "left", hitSide = lefty ? "left" : "right";   // lefties toss with the right hand (PM.17b: HANDEDNESS)
-  for (const n in lead) { if (W[tossSide + n]) W[tossSide + n].y += D * lead[n]; if (W[hitSide + n]) W[hitSide + n].y -= D * back[n]; }
+  const tossJ = SIDE_JOINT[tossSide], hitJ = SIDE_JOINT[hitSide];
+  for (let p = 0; p < SIDE_PARTS.length; p++) {
+    const n = SIDE_PARTS[p], a = W[tossJ[n]], b = W[hitJ[n]];
+    if (a) a.y += D * SIDE_LEAD[n];
+    if (b) b.y -= D * SIDE_BACK[n];
+  }
   const box = serviceBox(i), dx = box.mid - pos[i].x;
   const across = clamp(dx / 2.6, -1, 1);                 // exaggerated so it reads in pixels
   const up = t >= E.tossRelease && t < E.contact ? ease((t - E.tossRelease) / 0.18) : 0;
@@ -4879,9 +4927,7 @@ resize(); resetPositions(); renderScore(); requestAnimationFrame(frame);
 <script src="src/players/profiles.js?v=0.1.0"></script>   <!-- real player profiles for the locker-room card (Body Scout; generated by datasets/players/tools/build_profiles.py) -->
 <script src="src/lockerroom/gallery.js?v=0.21.0"></script>
 <script src="src/start/flow.js?v=0.13.2"></script>
-<!-- Captured serves. Roster loads first and does not set Alcaraz's first serve.
-     alcaraz-poetry.js is the input; alcaraz-tracked.js (generated from it and Ryan's leg-overlay clip) loads last and
-     writes SERVE_MOTIONS.alcaraz.first and .second. -->
+<!-- Captured serves. Roster, then the stabilized motions (every pro, including Alcaraz). -->
 <script src="src/serve/motion/roster-serves.js?v=0.12.0"></script>
 <!-- Every pro's skin, hair, signature headwear and match kit (Ryan, Nov 29: "everyone looks the same") -->
 <script src="src/players/looks.js?v=0.3.0"></script>
@@ -4889,12 +4935,10 @@ resize(); resetPositions(); renderScore(); requestAnimationFrame(frame);
 <script src="src/players/looks.research.js?v=0.2.0"></script>
 <!-- Each pro's racket line from his contract (Ryan, Nov 29), painted in that line's colours -->
 <script src="src/players/rackets.js?v=0.1.1"></script>
-<!-- Steady serves (Ryan, Nov 19): every roster pro but Alcaraz, fixed bone lengths, smoothed, planted feet pinned; Sinner from his own clips. Generated by datasets/serves/tools/stabilize_serves.py. -->
-<script src="src/serve/motion/serves-stable.js?v=0.25.0"></script>
+<!-- Steady serves (Ryan, Nov 19): every roster pro, fixed bone lengths, smoothed, planted feet pinned; Sinner from his own clips. Generated by datasets/serves/tools/stabilize_serves.py. -->
+<script src="src/serve/motion/serves-stable.js?v=0.27.0"></script>
 <!-- One real ball-bounce cycle every pro borrows for his pre-serve routine (export_bounce.py) -->
 <script src="src/serve/motion/bounce-routine.js?v=0.1.0"></script>
-<script src="src/serve/motion/alcaraz-poetry.js?v=0.13.0"></script>
-<script src="src/serve/motion/alcaraz-tracked.js?v=0.14.1"></script>
 <!-- Two-finger tap = pause on touch (Front-end Menus Builder, HQ-20261118-002.WF); capture-phase listeners on the court -->
 <script src="src/hud/pause-tap.js?v=0.14.0"></script>
 <script>StartFlow.open();</script>
