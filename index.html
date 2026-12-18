@@ -143,7 +143,7 @@ body.noting .serve-menu * { pointer-events: none !important; }
 @media (max-height: 420px) { .var-btn { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }
 .var-view { position: fixed; z-index: 8; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 560px, calc((100vh - 130px) * 1.76)); padding: 12px; pointer-events: none;
   background: var(--panel-2); border: 2px solid var(--line); border-radius: 5px; font-family: var(--f-pix); color: var(--ink); }
-.var-view canvas { display: block; width: 100%; image-rendering: pixelated; margin: 8px 0; }
+.var-view canvas { display: block; width: 100%; margin: 8px 0; }
 .var-view p { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; }
 .var-view strong { font-size: 26px; line-height: 1; color: var(--ball); } .var-view strong.in { color: #8ef0a0; } .var-view strong.out { color: #ff8a7a; }
 .var-view .var-note { font-size: 12px; min-height: 1.4em; margin-top: 4px; }
@@ -271,7 +271,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <button class="var-btn" type="button" id="varBtn" hidden tabindex="-1">CHALLENGE <b id="varLeft">3</b><kbd>C</kbd></button>
 <section class="var-view" id="varView" hidden aria-live="polite">
   <p id="varWho"></p>
-  <canvas id="varCanvas" width="240" height="136" aria-hidden="true"></canvas>
+  <canvas id="varCanvas" width="560" height="315" aria-hidden="true"></canvas>
   <p><span id="varCall"></span><strong id="varVerdict"></strong></p>
   <p class="var-note" id="varNote"></p>
 </section>
@@ -321,11 +321,11 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/serve/control/receiver-hold.js?v=0.1.0"></script>
 <script src="src/players/colors.js?v=0.1.1"></script>
 <script src="src/hud/sticky-notes.js?v=0.1.1"></script>
-<script src="src/court/line-calls.js?v=0.4.0"></script>   <!-- line calls: touches the paint = in; judges, challenges -->
+<script src="src/court/line-calls.js?v=0.5.0"></script>   <!-- line calls: touches the paint = in; judges, challenges -->
 <script src="src/court/officials.js?v=0.2.0"></script>
 <script src="src/court/venue.js?v=0.3.0"></script>   <!-- crowd, sponsor walls, fence, benches, ball kids -->
-<script src="src/hud/var-review.js?v=0.2.0"></script>
-<script src="src/camera/lob-view.js?v=0.2.0"></script>   <!-- POV Camera: lob landing ring, ball rim + trail, lob flights, smash timing and smash cam -->
+<script src="src/hud/var-review.js?v=0.3.0"></script>
+<script src="src/camera/lob-view.js?v=0.3.0"></script>   <!-- POV Camera: lob landing ring, ball trail, lob flights, smash timing and smash cam -->
 <script>
 /* =====================================================================
    PLAYERS — real measurements drive sprite height (and later, physics)
@@ -832,7 +832,7 @@ function drawShadows() {
     }
   }
   if (ball) for (const d of L.shadows) {                  // the ball's shadow slides away from the light as it rises
-    const sx = ball.x + d.x * ball.z, sy = ball.y + d.y * ball.z, g = proj(sx, sy), r = ballRadiusPx(g, ball.y);
+    const sx = ball.x + d.x * ball.z, sy = ball.y + d.y * ball.z, g = proj(sx, sy), r = ballRadiusPx(g);
     b.fillStyle = `rgba(8,12,24,${Math.max(0.06, d.a * 1.2 - ball.z * 0.04).toFixed(3)})`;
     b.beginPath(); b.ellipse(q(g.x), q(g.y), r, r * 0.42, 0, 0, Math.PI * 2); b.fill();
   }
@@ -2268,22 +2268,13 @@ function drawPlayer(i, pos, swing) {
 
 /* THE BALL: round, optic yellow felt, lit from the light side and shaded on the other, a white seam that turns
    with its spin, a fuzzy edge, and a faint trail when it flies fast. (Its shadow is drawn by drawShadows.) */
-// TRUE SIZE (HQ-20261118-003, Ryan: "the ball still isn't small enough when it's at the other side of the court,
-// thus when some balls should be on the line, it appears to be out"): the ball is drawn at its real radius through the
-// same proj().s as the court lines, at every depth and on every camera (broadcast, serve cam, inset). The disc stays centred
-// on (x, y, z), so at the bounce (z = 0) it covers its contact point, as a raised camera sees the patch hidden under the ball.
-const BALL_R = 0.0335;                                   // SOURCED: real radius, 6.7 cm diameter; ITF Rules of Tennis 2026 Appendix I: 6.54–6.86 cm,
-                                                         // https://www.world.tennis/media/7221/2026-rules-of-tennis-english.pdf
-const BALL_R_PX_MIN = 0.5;                               // GAME-DESIGN: floor of half a design px, so a far ball is at most one court line wide
-                                                         // (lines are drawn 1 design px) and never vanishes; a line ball still sits on the line
-const BALL_R_PX_MAX = 36;                                // GAME-DESIGN: safety cap so net/pov cameras don't draw a giant ball (only ever shrinks)
-// Any camera, including a future review slant camera, gets its scale through proj().s.
-// NEAR BALL BIGGER (Ryan, Nov 18: "make the tennis ball 2x bigger … the closer it is, the bigger it is, … a little bigger
-// than now when the ball is hit to the other side, and 2x bigger when its up front close to me"): on top of the
-// perspective shrink, the ball is drawn 2× its true size on your (near) side and eases down to 1.25× at the far baseline.
-const BALL_BOOST_NEAR = 2.0, BALL_BOOST_FAR = 1.25;     // GAME-DESIGN: Ryan's call (readability over true size up close)
-function ballBoost(y) { const u = Math.min(1, Math.max(0, (y + COURT.L) / (2 * COURT.L))); return BALL_BOOST_NEAR + (BALL_BOOST_FAR - BALL_BOOST_NEAR) * u; }
-function ballRadiusPx(p, y) { return Math.min(BALL_R_PX_MAX * PX, Math.max(BALL_R_PX_MIN * PX, BALL_R * p.s) * (y == null ? 1 : ballBoost(y))); }  // floors in design pixels, so CSS size holds at 2×
+/* SIZE (Ryan, Dec 18: "near end bigger, but not too big, around the size of a player's fist ... wouldn't get too small ... smooth"):
+   one size in metres, a fist, at every depth, through the same proj().s as the players, so ball and players shrink together. The floor and
+   the cap are blended in, never a hard min / max, and nothing else (crowd, lob, height) changes the size in mid-air. */
+const BALL_R = LineCalls.LINE.touch;                     // m, GAME-DESIGN 0.05 (a real ball is 0.0335): the line rule uses the same radius, so what you see is what is called
+const BALL_R_FLOOR = 0.6;                                // design px: a far ball eases toward this instead of vanishing
+const BALL_R_CAP = 18;                                   // design px: only the net and first-person cameras get near it
+function ballRadiusPx(p) { const r = Math.hypot(BALL_R * p.s, BALL_R_FLOOR * PX), k = r / (BALL_R_CAP * PX); return r / Math.cbrt(1 + k * k * k); }
 /* BALL AGAINST THE CROWD (Ryan, Dec 13: "the ball is cameraflauging in the audience"): follow the line of sight through the ball down to the
    ground; where it leaves the bowl's floor, the ball has people behind it. 0 = court behind it, 1 = crowd. */
 function crowdBehind(ball) {
@@ -2291,86 +2282,31 @@ function crowdBehind(ball) {
   const t = CAM_H / (CAM_H - ball.z), gx = CAM_X + (ball.x - CAM_X) * t, gy = (ball.y + CAM_BACK) * t - CAM_BACK;
   const e = (gx / STADIUM.a0) ** 2 + (gy / STADIUM.b0) ** 2; return ease((e - 0.85) / 0.3);
 }
-const BALL_CROWD = { grow: 0.35, min: 1.6, rim: 0.5, halo: 3.2 };   // GAME-DESIGN: up to 35 % bigger, at least 1.6 design px radius (1 over the court), a dark rim and a dark pool round it
+const ballCalm = matchMedia("(prefers-reduced-motion: reduce)");
+/* No outline, rim or halo round it (Ryan, Dec 18: "why is there a outline of black shiny stuff?"). Drawn at its exact place and size, not on the
+   pixel grid: rounding made the size step in mid-air. Over the crowd only its light trail gets stronger. */
 function drawBall(ball, inset = false) {
-  const p = proj(ball.x, ball.y, ball.z), over = inset ? 0 : crowdBehind(ball), r0 = ballRadiusPx(p, ball.y), r = Math.max(r0 * (1 + BALL_CROWD.grow * over), inset ? 0 : BALL_CROWD.min * PX * (0.6 + 0.4 * over)), cx = q(p.x), cy = q(p.y);
-  const tr = ball._trail || (ball._trail = []);
-  const sp = tr.length ? Math.hypot(ball.x - tr[0].x, ball.y - tr[0].y, ball.z - tr[0].z) : 0;
-  if (over > 0.01) {
-    const R = r * BALL_CROWD.halo + 2 * PX, g = b.createRadialGradient(cx, cy, r, cx, cy, R); g.addColorStop(0, `rgba(4,7,15,${0.5 * over})`); g.addColorStop(1, "rgba(4,7,15,0)");
-    b.fillStyle = g; b.beginPath(); b.arc(cx, cy, R, 0, Math.PI * 2); b.fill();
-  }
-  const lobMk = !inset && LobView.drawBallMarks({ b, ball, proj, r, cx, cy, PX, now: clock || gameT, sh: rally && rally.shot, reduced: matchMedia("(prefers-reduced-motion: reduce)").matches });   // LOB: dark rim + dark-edged trail against the sky
-  if (!lobMk && sp > 0.12 && !matchMedia("(prefers-reduced-motion: reduce)").matches)      // moving fast: a short fading trail
+  const p = proj(ball.x, ball.y, ball.z), r = ballRadiusPx(p), cx = p.x, cy = p.y, over = inset ? 0 : crowdBehind(ball);
+  const tr = ball._trail || (ball._trail = []), sp = tr.length ? Math.hypot(ball.x - tr[0].x, ball.y - tr[0].y, ball.z - tr[0].z) : 0;
+  const lobMk = !inset && LobView.drawBallMarks({ b, ball, proj, radius: ballRadiusPx, now: clock || gameT, sh: rally && rally.shot, reduced: ballCalm.matches });   // LOB: a longer light trail
+  if (!lobMk && sp > 0.12 && !ballCalm.matches)          // moving fast: a short fading trail
     tr.slice(0, 3).forEach((o, k) => { const t = proj(o.x, o.y, o.z);
-      b.fillStyle = `rgba(216,238,76,${(0.22 - k * 0.06) * (1 + 2.2 * over)})`; b.beginPath(); b.arc(q(t.x), q(t.y), r * (0.9 - k * 0.15), 0, Math.PI * 2); b.fill(); });
-  if (over > 0.01) { b.fillStyle = `rgba(4,7,15,${0.9 * over})`; b.beginPath(); b.arc(cx, cy, r + BALL_CROWD.rim * PX, 0, Math.PI * 2); b.fill(); }   // the rim, over the trail
+      b.fillStyle = `rgba(216,238,76,${(0.22 - k * 0.06) * (1 + 1.4 * over)})`; b.beginPath(); b.arc(t.x, t.y, ballRadiusPx(t) * (0.9 - k * 0.15), 0, Math.PI * 2); b.fill(); });
   if (!inset) { tr.unshift({ x: ball.x, y: ball.y, z: ball.z }); tr.length = Math.min(tr.length, 4); }
-  const lx = litLeft() ? -1 : 1;
-  const R_TINY = 2.5 * PX, R_SEAM = 4.5 * PX;            // GAME-DESIGN: under 2.5 design-px, skip seam/halo (they turn to mush); seam only when the two-arc curve can read. *PX so the CSS thresholds hold on the 2× buffer.
-  const th = (clock || gameT) * 11 + ball.x;                                               // the seam turns with the spin
-  if (r < R_TINY) {                                      // floor-sized: solid optic-yellow disc and a one-pixel shade side
-    b.fillStyle = "#d8e244"; b.beginPath(); b.arc(cx, cy, r, 0, Math.PI * 2); b.fill();
-    b.fillStyle = "#94ac26"; b.fillRect(q(cx - lx * r * 0.45) - 0.5 / AS, q(cy) - 0.5 / AS, 1 / AS, 1 / AS);
-    return;
-  }
-  // Cached offscreen sprite (keyed by quantized radius + light side): smooth spherical
-  // felt + a dense fuzz halo. Built once, no per-frame gradient or speck loop.
-  if (!drawBall._spr) {
-    drawBall._spr = new Map();
-    // GAME-DESIGN colours: optic-yellow felt, no specular, no near-white spot.
-    // hi #e8ea58, lit #d8e244, mid #c6d438, shade #94ac26, rim #607a16, fuzz #b0c43a.
-    const HI = [232, 234, 88], LIT = [216, 226, 68], MID = [198, 212, 56], SHA = [148, 172, 38], RIM = [96, 122, 22], FUZZ = [176, 196, 58];
-    const mix = (A, B, t) => { t = t < 0 ? 0 : t > 1 ? 1 : t; return [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t]; };
-    const colAt = (nl, z) => {
-      let w = nl * 0.85 + 0.2 + 0.15 * z; if (w < 0) w = 0; else if (w > 1) w = 1;
-      if (w > 0.7) return mix(LIT, HI, (w - 0.7) / 0.3);
-      if (w > 0.4) return mix(MID, LIT, (w - 0.4) / 0.3);
-      if (w > 0.18) return mix(SHA, MID, (w - 0.18) / 0.22);
-      return mix(RIM, SHA, w / 0.18);
-    };
-    drawBall._bake = (rQ, lx) => {
-      const fuzz = Math.max(1.2 / AS, rQ * 0.12);        // GAME-DESIGN: soft halo width, as a fraction of r
-      const W = Math.ceil((rQ + fuzz) * 2 * AS) + 2, c = document.createElement("canvas");
-      c.width = c.height = W;
-      const g = c.getContext("2d"), img = g.createImageData(W, W), d = img.data, cx0 = W / 2, Rpix = rQ * AS;
-      const Lx = (lx < 0 ? -0.48 : 0.48), Ly = 0.72, Lz = 0.5, Ln = Math.hypot(Lx, Ly, Lz);
-      const lxn = Lx / Ln, lyn = Ly / Ln, lzn = Lz / Ln, fw = fuzz / rQ;
-      for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
-        const x = (i + 0.5 - cx0) / Rpix, y = -(j + 0.5 - cx0) / Rpix, rr = Math.hypot(x, y), o = (j * W + i) * 4;
-        if (rr <= 1) {
-          const z = Math.sqrt(1 - rr * rr), col = colAt(x * lxn + y * lyn + z * lzn, z);
-          d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
-        } else if (rr < 1 + fw) {                          // dense irregular halo (hashed alpha), not separate specks
-          const t = (rr - 1) / fw, h = ((i * 37 + j * 17) * 2654435761 >>> 0) / 4294967296, a = (1 - t) * (1 - t) * (0.5 + 0.45 * h);
-          if (a > 0.04) { d[o] = FUZZ[0]; d[o + 1] = FUZZ[1]; d[o + 2] = FUZZ[2]; d[o + 3] = a * 220; }
-        }
-      }
-      g.putImageData(img, 0, 0);
-      return { c, W };
-    };
-  }
-  const rQ = Math.round(r * AS) / AS, key = (lx < 0 ? "L" : "R") + rQ;
-  let spr = drawBall._spr.get(key);
-  if (!spr) {
-    if (drawBall._spr.size >= 48) drawBall._spr.delete(drawBall._spr.keys().next().value);
-    spr = drawBall._bake(rQ, lx); drawBall._spr.set(key, spr);
-  }
-  b.drawImage(spr.c, cx - spr.W / (2 * AS), cy - spr.W / (2 * AS), spr.W / AS, spr.W / AS);
-  if (r >= R_SEAM) {                                     // 3D two-arc seam (GAME-DESIGN k=1: photo pose at th=0); same spin variable; front-facing only
-    const kSeam = 1, nSeam = r >= 12 ? 72 : 48, cth = Math.cos(th), sth = Math.sin(th);
+  const lx = litLeft() ? -1 : 1, g = b.createRadialGradient(cx + lx * r * 0.35, cy - r * 0.42, 0, cx, cy, r);   // GAME-DESIGN: matt felt, light side to shaded side
+  g.addColorStop(0, "#e8ea58"); g.addColorStop(0.55, "#d8e244"); g.addColorStop(1, "#a9bc32");
+  b.fillStyle = g; b.beginPath(); b.arc(cx, cy, r, 0, Math.PI * 2); b.fill();
+  const seam = clamp((r / PX - 3) / 3, 0, 1);            // the seam fades in as the ball comes close
+  if (seam > 0) {                                        // 3D two-arc seam (GAME-DESIGN k=1: photo pose at th=0), front-facing only, turning with the spin
+    const th = (clock || gameT) * 11 + ball.x, cth = Math.cos(th), sth = Math.sin(th), n = r >= 12 ? 72 : 48;
     b.beginPath();
-    for (let i = 0, on = false; i <= nSeam; i++) {
-      const t = i / nSeam * Math.PI * 2;
-      let x = Math.cos(t), y = Math.sin(t), z = -kSeam * Math.cos(2 * t);
+    for (let i = 0, on = false; i <= n; i++) {
+      const t = i / n * Math.PI * 2; let x = Math.cos(t), y = Math.sin(t), z = -Math.cos(2 * t);
       const inv = 1 / Math.hypot(x, y, z); x *= inv; y *= inv; z *= inv;
       const y2 = y * cth - z * sth, z2 = y * sth + z * cth;
-      if (z2 > 0.04) { const px = cx + x * r, py = cy - y2 * r; if (on) b.lineTo(px, py); else { b.moveTo(px, py); on = true; } }
-      else on = false;
+      if (z2 > 0.04) { const px = cx + x * r, py = cy - y2 * r; if (on) b.lineTo(px, py); else { b.moveTo(px, py); on = true; } } else on = false;
     }
-    b.lineCap = "round"; b.lineJoin = "round";
-    b.strokeStyle = "rgba(120,132,58,0.85)"; b.lineWidth = Math.max(1.2 / AS, r * 0.11); b.stroke();  // GAME-DESIGN: shallow groove, thick enough to read at r≈5
-    b.strokeStyle = "rgba(236,236,214,0.95)"; b.lineWidth = Math.max(1 / AS, r * 0.08); b.stroke();   // GAME-DESIGN: pale cream stitch (a thin curve, not a specular spot)
+    b.lineCap = "round"; b.lineJoin = "round"; b.strokeStyle = `rgba(240,240,220,${(0.9 * seam).toFixed(3)})`; b.lineWidth = Math.max(1 / AS, r * 0.09); b.stroke();
   }
 }
 
@@ -3918,7 +3854,7 @@ function noteCall(r, scored) {
   if (!scored && c.calledIn) return;                       // a let: nothing to contest
   const p = pos[sh.recv], B = BODY[sh.recv], d = Math.hypot(sh.end.x - p.x, sh.end.y - p.y);
   const rec = { hitter: sh.hitter, recv: sh.recv, net: false, truthIn: c.truthIn, calledIn: c.calledIn, m: c.m, line: c.line, at: c.at || {},
-                bounce: { ...sh.bounce }, from: { ...sh.from }, fall: (sh.from.z + sh.arc) / Math.max(1, Math.hypot(sh.bounce.x - sh.from.x, sh.bounce.y - sh.from.y)), scored, serveNo: sh.isServe ? r.serveNo : 0, clean: d - B.reach > B.top * sh.t2 };
+                bounce: { ...sh.bounce }, path: { from: { ...sh.from }, bounce: { ...sh.bounce }, end: { ...sh.end }, t1: sh.t1, t2: sh.t2, arc: sh.arc, curve: sh.curve || 0, side: sh.kick.side, up: SURF().bounce * sh.kick.up }, fall: (sh.from.z + sh.arc) / Math.max(1, Math.hypot(sh.bounce.x - sh.from.x, sh.bounce.y - sh.from.y)), scored, serveNo: sh.isServe ? r.serveNo : 0, clean: d - B.reach > B.top * sh.t2 };
   rec.who = LineCalls.contestable(rec);
   if (!c.calledIn || Math.abs(c.m) < 0.35) VAR.signal = { ...(Officials.signalFor(rec) || {}), at: gameT };
   if (rec.who == null) return;
@@ -3948,9 +3884,9 @@ function startReview(i, rec, res) {
   document.getElementById("toast").hidden = true;
   if (!res.ok) VAR.left[i]--;
   const su = SURF(), result = !res.ok ? "call stands" : res.award != null ? `point ${name(res.award)}` : rec.truthIn ? "play it again" : "fault, second serve";
-  VarReview.open({ rec, who: `${name(i)} CHALLENGES`, from: rec.from, result, colors: { court: su.court, runoff: su.runoff } });
+  const dur = VarReview.open({ rec, who: `${name(i)} CHALLENGES`, result, colors: { court: su.court, runoff: su.runoff } });
   VAR.t0 = gameT;
-  after(VarReview.DUR, () => endReview(no));
+  after(dur, () => endReview(no));
 }
 function endReview(no) {
   const { res } = VAR.on; VAR.on = null; VarReview.close();

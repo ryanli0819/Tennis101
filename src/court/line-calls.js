@@ -5,7 +5,7 @@
    ONE RULE for every bounce (serve, drive, smash, lob): the ball is IN when the ball you see touches the paint.
      LINE.side / LINE.base: painted width, m. GAME-DESIGN: real lines are 2.5-5 cm, the baseline up to 10 cm (ITF Rules of Tennis,
        rule 1); these are wider so they read on a small screen.
-     LINE.touch: the drawn ball's radius on the near side, m (BALL_R 0.0335 x BALL_BOOST_NEAR 2): what you see is what is called.
+     LINE.touch: the drawn ball's radius, m (index.html BALL_R reads it from here, a fist): what you see is what is called.
    The COURT numbers are the middle of each line.
 
    margin(bounce, box) > 0 = in, by that many metres; < 0 = out. box = the service box for a serve, null for a rally ball.
@@ -14,7 +14,7 @@
    0 at the edge of the zone). That is what a challenge is for. GAME-DESIGN numbers.
    CHALLENGES: 3 a set; a right one is not used up (the tour's rule), and one more when a set reaches a tiebreak. */
 (function (root) {
-  const LINE = Object.freeze({ side: 0.05, base: 0.05, touch: 0.07 });
+  const LINE = Object.freeze({ side: 0.05, base: 0.05, touch: 0.05 });
   const JUDGE = Object.freeze({ zone: 0.25, err: 0.4 });
   const OUT_GAP = Object.freeze({ side: 0.08, base: 0.15 });        // a shot the dice call out lands at least this far past the limit
   const PER_SET = 3;
