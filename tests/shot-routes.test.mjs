@@ -7,6 +7,8 @@ import vm from "node:vm";
 import { createRequire } from "node:module";
 const R = createRequire(import.meta.url)("../src/ball/routes.js");
 const { COURT } = R, D = Math.PI / 180;
+createRequire(import.meta.url)("../src/court/line-calls.js");   // sets globalThis.LineCalls
+const LC = globalThis.LineCalls;
 const mulberry = seed => () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const SIN = R.jointHeights("sinner", 1.91);   // population ratios (026796f): shoulder 1.562 m, knee 0.544 m
 const envFor = (hitter, extra = {}) => ({ F: hitter === 0 ? 1 : -1, reach: 1.53, shoulderH: SIN.shoulderH, kneeH: SIN.kneeH, camSign: 1, ...extra });
@@ -135,20 +137,25 @@ test("4 landing spread over seeded swings; RISK_OUT neutral-set mean = 1.0000", 
 
 test("4b default ball: shotToTarget's aim is the bounce, and the scripted flight lands exactly there", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const fn = html.match(/function planShot\(hitter, isServe, q, out, sv = null, type = "drive", aim = null\) \{[\s\S]*?\n\}/)[0];
+  const take = re => { const m = html.match(re); assert.ok(m, "index.html still has " + re); return m[0]; };
+  const src = [take(/const COURT = .*/), take(/const MOMENTUM = .*/), take(/const FLAT = .*/), take(/const flatAt = .*/),
+    take(/function shotMomentum\([\s\S]*?\n\}/), take(/function planShot\(hitter, isServe, q, out, sv = null, type = "drive", aim = null\) \{[\s\S]*?\n\}/)].join("\n");
   const ctx = { Math: Object.create(Math), ball: { x: 1.0, y: -11.0, z: 1.0 }, pos: [{ x: 1, y: -11.5 }, { x: 0, y: 12 }],
     BODY: [{ aimBonus: 0, shotBonus: 0, serveBonus: 0 }, { aimBonus: 0, shotBonus: 0, serveBonus: 0 }], PLAYERS: [{ id: "sinner", side: "near" }, { id: "alcaraz", side: "far" }],
-    SURF: () => ({ pace: 1, bounce: 1 }), SERVE_SIDESPIN: {}, handed: () => false, sideSign: i => (i === 0 ? -1 : 1),
-    clamp: (v, a, c) => Math.max(Math.min(a, c), Math.min(Math.max(a, c), v)) };   // same helper index.html defines; planShot uses it since c378fa5
+    SURF: () => ({ pace: 1, bounce: 1 }), handed: () => false, sideSign: i => (i === 0 ? -1 : 1), LineCalls: LC,
+    shotPosture: 0, shotStyle: null, sideAim: null, offSmash: false, toSide: x => x,          // a plain drive, nothing special locked in
+    clamp: (v, a, c) => Math.max(Math.min(a, c), Math.min(Math.max(a, c), v)) };   // same helper index.html defines
   ctx.Math.random = mulberry(7); ctx.rand = (a, c) => a + ctx.Math.random() * (c - a);
-  vm.createContext(ctx); vm.runInContext(fn, ctx);
+  vm.createContext(ctx); vm.runInContext(src, ctx);
   for (const aim of [{ x: -2.9, y: 9.0 }, { x: 3.4, y: 9.0 }, { x: 4.6, y: 8.0 }, { x: 0.3, y: 12.8 }]) {
     for (const out of [false, true]) {
       const sh = ctx.planShot(0, false, 0.8, out, null, "drive", aim);
-      assert.ok(sh.bounce.x === aim.x && sh.bounce.y === aim.y, "bounce = aim (the out-landing is NOT re-randomised when aim is given)");
+      // in: the aim, kept between the singles lines; out: the aim, pushed clearly past the paint (LineCalls.clearOut). Never re-randomised.
+      const want = out ? LC.clearOut(aim.x, aim.y) : { x: Math.max(-COURT.SGL, Math.min(COURT.SGL, aim.x)), y: aim.y };
+      assert.ok(sh.bounce.x === want.x && sh.bounce.y === want.y, "bounce = aim");
       assert.equal(sh.out, out, "OUT stays sh.out");
-      const u = 1, x = sh.from.x + (sh.bounce.x - sh.from.x) * u + sh.curve * Math.sin(Math.PI * u), y = sh.from.y + (sh.bounce.y - sh.from.y) * u;   // stepRally 2344–2345
-      assert.ok(Math.abs(x - aim.x) < 1e-9 && Math.abs(y - aim.y) < 1e-12, "lands on the bounce");
+      const u = 1, x = sh.from.x + (sh.bounce.x - sh.from.x) * u + sh.curve * Math.sin(Math.PI * u), y = sh.from.y + (sh.bounce.y - sh.from.y) * u;   // stepRally's flight
+      assert.ok(Math.abs(x - want.x) < 1e-9 && Math.abs(y - want.y) < 1e-12, "lands on the bounce");
     }
   }
 });

@@ -1,5 +1,8 @@
 # Grokbot — appearance researcher
 
+> **Closed Dec 18, 2026 (Ryan): Claude took over all of this work.** Both tasks are delivered and in the game. Give Grok no new
+> tasks; the steps below stay because Claude uses the same importer when a look needs an update.
+
 An outside research agent (Grok) that Ryan assigns tasks to. It researches each pro's look, build and pre-serve routine
 from public sources and returns structured JSON; it does not edit the game.
 

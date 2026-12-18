@@ -30,6 +30,8 @@ Each agent has its own folder: `agents/<name>/PROMPT.md` (instructions) and `age
 | 18 | Biomechanics Coach | `agent/biomechanics-coach` | `datasets/anatomy/`, `tests/anatomy.test.mjs` | 6 PM |
 | 19 | Body Scout | `agent/body-scout` | `datasets/players/<id>/body.json`, `datasets/players/BODY_SOURCES.md`, `datasets/players/tools/`, `src/players/bodies.js` | 7 PM |
 
+**Claude** owns everything Grok built (Grokbot, the "Kyle (Grok Bot)" commits) and Cursor's walk-on and serve work, since Dec 18, 2026: `src/walkon/`, `src/lockerroom/`, `src/animation/walk-gait.js`, `assets/sprites/`, `datasets/walkon/`, `tools/grokbot/`, `datasets/players/<id>/appearance.grok.json`. Folders with an owner above keep that owner.
+
 Give any new agent a row here before it starts.
 
 ## Shared contracts
