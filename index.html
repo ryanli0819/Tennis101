@@ -311,7 +311,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <!-- Shot-route pick state (Controls Designer, HQ-20261129-003.GP.1): window, default, cycle; the input and cue are wired below -->
 <script src="src/controls/route-pick.js?v=0.15.0"></script>
 <!-- Shot routes (HQ-20261129-003.GP.2, Ball Physicist): pure routesFor / landing model; wrapped below planShot. -->
-<script src="src/ball/routes.js?v=0.15.0"></script>
+<script src="src/ball/routes.js?v=0.16.0"></script>
 <!-- WALK-ON from film (Grokbot, datasets/walkon/walkon.grok.json): the data first, then the scene painter -->
 <script src="src/walkon/walkon-data.js?v=1.0.0"></script>
 <script src="src/walkon/walkon.js?v=1.2.0"></script>
@@ -3359,6 +3359,10 @@ const flatAt = z => clamp((z - FLAT.zLo) / (FLAT.zHi - FLAT.zLo), 0, 1);        
      aim it like a serve (←↑→, a flick, or tap the court); the computer aims for the open court. */
 const LOB = { chanceK: 0.35, netBonus: 0.25 };   // when a lob is chosen; its flight (apex 6.5–9 m, 1.8–2.4 s, 0.5–3 m inside the baseline) is LobView.plan (src/camera/lob-view.js)
 const SMASH = { zMin: 1.85, speed: 33, racket: 0.55 };
+/* YOUR PICKED SIDE at full stretch (Ryan, Dec 18): a floater, stretched slice or stretch lob still goes to the side you chose.
+   −1 / 0 / +1 = world side of the picked route, null = nothing picked (or not yours): the old random side. Set by hitBall. */
+let sideAim = null;
+const toSide = bx => sideAim == null ? bx : sideAim ? sideAim * Math.max(Math.abs(bx), 1.4) : clamp(bx, -0.9, 0.9);
 let shotPosture = 0;                                       // set by hitBall for the shot being planned
 let shotStyle = null;                                      // POWER / STRETCH: the hitter's locked p.strokeStyle while hitBall plans this shot
 const smashTop = i => PLAYERS[i].heightM * 1.25 + SMASH.racket + (pos[i].leapPlan ? LEAP.lift : 0);
@@ -3417,6 +3421,7 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null
     const sx = Math.sign(from.x) || (Math.random() < 0.5 ? 1 : -1);
     bx = (pw.target === "line" ? sx : -sx) * rand(2.4, 3.6); by = sign * rand(9.2, 11.2);
   } else if (fl && !aim) { bx = rand(-2.8, 2.8); by = sign * rand(5.5, 10.5); }
+  if (!isServe && !aim) bx = toSide(bx);                   // full stretch: your picked side
   if (out && !isServe && !aim) {
     if (Math.random() < 0.5) by = sign * rand(12.2, 13.4);
     else bx = Math.sign(bx || 1) * rand(4.25, 5.0);
@@ -3472,6 +3477,7 @@ function planHigh(hitter, q, out, type, aim, from, legs) {
   if (aim) { bx = aim.x; by = aim.y; }
   else if (lob) { bx = LP.bx; by = LP.by; }
   else { const away = -Math.sign(pos[recv].x || (Math.random() - 0.5)); bx = away * rand(1.2, 3.6); by = sign * rand(4.0, 9.5); }   // smash: the open court
+  if (lob && !aim) bx = toSide(bx);                        // full stretch: your picked side
   if (out && !aim) { if (Math.random() < 0.5) by = sign * rand(12.2, 13.2); else bx = Math.sign(bx || 1) * rand(4.25, 4.9); }
   if (out) ({ x: bx, y: by } = LineCalls.clearOut(bx, by));
   const dist = Math.hypot(bx - from.x, by - from.y);
@@ -3490,7 +3496,7 @@ function planHigh(hitter, q, out, type, aim, from, legs) {
            speed, mom: 0, flat: 0, lob, smash: lob, smashZ: lob ? Math.min(2.6, smashTop(recv) * 0.9) : 0 };
 }
 
-/* SHOT ROUTES (HQ-20261129-003.GP.2, Ball Physicist; design.md r2 + manager STEER). routesFor(ctx) → 2–4 routes the hitter
+/* SHOT ROUTES (HQ-20261129-003.GP.2, Ball Physicist; design.md r2 + manager STEER). routesFor(ctx) → 3–4 routes the hitter
    can actually hit; shotToTarget(route, q, err) → planShot's own rally.shot, landing near route.target (the miss and the
    scatter are rolled inside; the OUT call is still sh.out, scoring unchanged). Pure logic: src/ball/routes.js.
    Controls Designer wires the input and the cue (the pick window below replaced the ?routes=1 test hook): only YOUR
@@ -3566,7 +3572,7 @@ function shotToTarget(route, q, err) {
 }
 window.routesFor = routesFor; window.shotToTarget = shotToTarget;
 
-/* SHOT ROUTES — PICK WINDOW (Controls Designer, HQ-20261129-003.GP.1). While a ball comes to you, 2–4 routes are drawn and
+/* SHOT ROUTES — PICK WINDOW (Controls Designer, HQ-20261129-003.GP.1). While a ball comes to you, 3–4 routes are drawn and
    you pick one (flick up-left / up / up-right, or ← ↑ →; ↓ clears); your contact sends the ball there. Nothing picked = the
    center route (GAME-DESIGN, Kyle). Routes: routesFor(routeCtx(0, shot)) above (Ball Physicist), at the opponent's contact,
    and again only when your forehand/backhand side flips or slice is armed / E pressed. Never recomputed at contact: if the
@@ -3651,6 +3657,8 @@ function hitBall(i, isServe, volley = false, smash = false) {
   const Rs = (PLAYERS[i].side === "near" ? 1 : -1) * handSign(PLAYERS[i]);   // + = his forehand side
   Object.assign(p, { hitT: clock, hitServe: isServe, strokeType: type, hitZ: ball.z, strokeSide: Math.sign((ball.x - p.x) * Rs) || 1,
                      hitLob: type === "lob", hitSmash: type === "smash" });   // racket follow-through
+  const picked = i === 0 && !isServe && !smash && shotStyle === "stretch" && routePick.isOpen() ? routePick.state() : null;
+  sideAim = picked && picked.selId ? { left: -1, center: 0, right: 1 }[picked.routes.find(r => r.id === picked.selId).dir] * routeEnv(0).camSign : null;
   if (isServe) {
     const sv = planServe(i, rally.serveNo);
     rally.shot = planShot(i, true, 1, sv.fault, sv);
@@ -3658,6 +3666,7 @@ function hitBall(i, isServe, volley = false, smash = false) {
     if (i === 0 && ACE_CHANCE.chance > 0) say(0, `${ACE_CHANCE.perfect ? "PERFECT SPOT · " : ""}ACE CHANCE ${Math.round(ACE_CHANCE.chance * 100)}%`);
   } else if (type === "smash" || type === "lob") {         // LOB / SMASH: their own flights; your smash goes where you aimed it
     let aimS = null;
+    if (i === 0 && type === "smash" && !smashAim && routePick.isOpen() && routePick.state().selId) smashAim = { ...routePick.resolve().target };   // off a high bounce (no lob, no cross): the side you picked
     if (i === 0 && smashAim && type === "smash") {
       const sd = 0.55 * BODY[0].errMul * (1.3 - 0.3 * q) * (type === "smash" ? LobView.smashOutMul(p.smashTm) : 1);   // a sweet smash scatters less
       aimS = pinSpot(0, smashAim.x, smashAim.y) || { x: smashAim.x + gauss() * sd, y: smashAim.y + gauss() * sd };   // NET PRECISION
@@ -3680,7 +3689,7 @@ function hitBall(i, isServe, volley = false, smash = false) {
   if (!(p.leap > 0)) p.leapPlan = false;                 // a planned jump that never left the ground
   judgeCall(rally.shot);                                 // LINE JUDGES: the call this bounce will get (a close one may be wrong: that is what a challenge is for)
   if (shotStyle === "stretch") rally.shot.stretch = true;   // the stretch lob too (planHigh)
-  shotPosture = 0; shotStyle = null;
+  shotPosture = 0; shotStyle = null; sideAim = null;
   if (i === 0 && !isServe && rally.shot.power && !PHONE.matches) say(0, "POWER");   // desktop only, like FLAT (phones: no callouts)
   else if (i === 0 && !isServe && rally.shot.flat > 0.6) say(0, "FLAT");   // a high ball driven on the straight line
   if (NETPLAY.on) netSend({ t: "hit", shot: mirrorShot(rally.shot), serve: isServe, type, side: p.strokeSide });
@@ -4601,7 +4610,7 @@ function hardShot(q, type, err) {
   const sh = rally.shot, me = pos[0], from = { x: ball.x, y: ball.y };
   if (type === "slice") return planShot(1, false, q, Math.random() < shotOutChance(1, q, 2), null, "slice");   // his planned slice
   let routes = [];
-  try { routes = routesFor(routeCtx(1, sh)); } catch (e) { routes = []; }
+  try { routes = routesFor(routeCtx(1, sh)).filter(r => !r.tough); } catch (e) { routes = []; }
   const away = -Math.sign(me.x || (Math.random() - 0.5)), reachX = (x, y) => {   // where the ball crosses your contact depth
     const cy = -12.3, k = (cy - from.y) / ((y - from.y) || -1);
     return clamp(from.x + (x - from.x) * k, -6.5, 6.5);

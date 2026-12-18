@@ -114,11 +114,14 @@
       dropR("push", "balance"); dropR("short", "balance");
       const p = lanes.find(l => l.lane === "pull"); if (p) p.risk = angleChange(p.x, p.y) <= ANGLE_KEEP_DEG ? Math.max(1, p.risk) : 2;
     }
-    let keep = lanes.filter(l => !drop.has(l.lane)), restored = null;
-    if (keep.length < 2) {                                    // GAME-DESIGN: never fewer than two
-      const side = psi >= 0 ? "push" : "pull", back = lanes.find(l => l.lane === side);
-      if (back && !keep.includes(back)) { back.risk = 2; keep.push(back); restored = back.lane; }
-    }
+    /* BOTH SIDES, ALWAYS (Ryan, Dec 18: "I want to be able to choose to hit to both sides"). Pull and push are never taken away:
+       a side that the timing, height or balance rule would drop stays at the highest risk and is marked `tough` (only the short
+       angle can still drop out). The hard computer skips `tough` routes, so it plays as before; with fewer than two left, the
+       natural side for the timing is `restored` (not tough), the old rule. */
+    let restored = null;
+    if (lanes.length - drop.size < 2) restored = psi >= 0 ? "push" : "pull";
+    const keep = lanes.filter(l => !drop.has(l.lane) || l.lane !== "short");
+    for (const l of keep) if (drop.has(l.lane)) { l.risk = 2; l.tough = l.lane !== restored; }
     const camSign = env.camSign ?? 1;
     const h = Math.abs(from.x) < 0.8 ? 0 : Math.sign(from.x) * ss;
     const label = l => {
@@ -129,11 +132,11 @@
     };
     const out = keep.map(l => {
       const dir = dirOf(l.x, camSign), depth = Math.abs(l.y) >= 7 ? "deep" : "short";
-      return { id: dir + "-" + depth, label: label(l), dir, target: { x: l.x, y: l.y }, type: l.type, risk: l.risk, lane: l.lane, hitter: ctx.hitter };
+      return { id: dir + "-" + depth, label: label(l), dir, target: { x: l.x, y: l.y }, type: l.type, risk: l.risk, lane: l.lane, tough: !!l.tough, hitter: ctx.hitter };
     });
     out.sort((a, b) => DIRS.indexOf(a.dir) - DIRS.indexOf(b.dir) || (a.id.endsWith("deep") ? 0 : 1) - (b.id.endsWith("deep") ? 0 : 1));
     /* diagnostics (not part of the contract; an array property, so JSON and Controls ignore it):
-       which lanes each limit removed, and the lane the min-two rule put back */
+       which limits hit which lane (pull / push stay, as `tough`), and the natural side when fewer than two were easy */
     Object.defineProperty(out, "why", { value: { dropped: why, restored }, enumerable: false });
     return out;
   }
