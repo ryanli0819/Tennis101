@@ -311,7 +311,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <!-- Shot-route pick state (Controls Designer, HQ-20261129-003.GP.1): window, default, cycle; the input and cue are wired below -->
 <script src="src/controls/route-pick.js?v=0.15.0"></script>
 <!-- Shot routes (HQ-20261129-003.GP.2, Ball Physicist): pure routesFor / landing model; wrapped below planShot. -->
-<script src="src/ball/routes.js?v=0.15.0"></script>
+<script src="src/ball/routes.js?v=0.16.0"></script>
 <!-- WALK-ON from film (Grokbot, datasets/walkon/walkon.grok.json): the data first, then the scene painter -->
 <script src="src/walkon/walkon-data.js?v=1.0.0"></script>
 <script src="src/walkon/walkon.js?v=1.2.0"></script>
@@ -644,8 +644,8 @@ function ringPoint(k, j) {                               // tier k (0 = top of t
 }
 /* LAYERS THAT RARELY CHANGE: the bowl with its crowd, and the sponsor walls, are painted into their own canvas and only repainted when the
    camera moves, the size or court changes, or the crowd's next step is due (Venue.beat). */
-const stadiumLayer = { c: document.createElement("canvas"), key: "" }, wallLayer = { c: document.createElement("canvas"), key: "" }, courtFloorLayer = { c: document.createElement("canvas"), key: "" };
-function makeCrowd() { stadiumLayer.key = wallLayer.key = courtFloorLayer.key = ""; }
+const stadiumLayer = { c: document.createElement("canvas"), key: "" }, wallLayer = { c: document.createElement("canvas"), key: "" };
+function makeCrowd() { stadiumLayer.key = wallLayer.key = ""; }
 const camKey = () => [CAM_X.toFixed(2), CAM_BACK.toFixed(2), CAM_H.toFixed(2), HZ.toFixed(1), F.toFixed(1), BW, BH, cfg.surface].join();
 function paintLayer(L, scale, key, paint) {              // paint with b = the layer's own context (at `scale`), then copy it into the current b
   if (L.key !== key) {
@@ -763,32 +763,7 @@ function drawCourt() {
     for (const sy of [-1, 1]) poly([proj(-2.6, sy * 10.9), proj(2.6, sy * 10.9), proj(2.2, sy * 13.2), proj(-2.2, sy * 13.2)], su.worn);
   }
   drawStandShade();
-  drawCourtSeams();
 }
-/* World-locked seams on the ground, cached with the camera like the bowl. A still camera
-   blits the last paint; a moving one repaints into the same canvas. No objects per seam. */
-const GP = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
-const SEAM = "rgba(0,0,0,0.34)";
-function gp(i, x, y) {
-  const d = Math.max(0.4, y + CAM_BACK), p = GP[i];
-  p.x = BW / 2 + (x - CAM_X) * F / d; p.y = HZ + CAM_H * F / d; return p;
-}
-function gquad() {
-  b.beginPath(); b.moveTo(GP[0].x, GP[0].y); b.lineTo(GP[1].x, GP[1].y); b.lineTo(GP[2].x, GP[2].y); b.lineTo(GP[3].x, GP[3].y); b.closePath(); b.fill();
-}
-function paintCourtSeams() {
-  b.fillStyle = SEAM;
-  const near = -CAM_BACK + 0.55;
-  for (let y = -20; y < 22; y += 0.4) {
-    if (y + 0.04 < near) continue;
-    const a = y < near ? near : y;
-    gp(0, -9, a); gp(1, 9, a); gp(2, 9, y + 0.04); gp(3, -9, y + 0.04); gquad();
-  }
-  for (let x = -8.4; x <= 8.4; x += 1.2) {
-    gp(0, x, near); gp(1, x + 0.045, near); gp(2, x + 0.045, 22); gp(3, x, 22); gquad();
-  }
-}
-function drawCourtSeams() { paintLayer(courtFloorLayer, 1, camKey(), paintCourtSeams); }
 const LINE_SHADE_BOX = { x: COURT.DBL + 0.3, y: 99 };     // the lines pass of drawStandShade: doubles lines + 0.3 m (built once, not per frame)
 function drawStandShade(lim) {                           // lim: clamp to a court-metre box (the lines pass: only fill where lines can be)
   const st = LIGHT().stand;
@@ -1730,7 +1705,7 @@ function lockStyle(sh) {
     posture: Math.max(0, Math.abs(p.y) - COURT.L) / 3, q: Math.max(0, 1 - Math.max(0, sp / B.top - 0.25) * 1.3), z: b.z,
     speedFrac: sp / B.top, forward: -sideSign(i) * p.vy, fatigue: 1 - clamp((p.stam ?? 100) / 100, 0, 1), heightM: P.heightM,
     volley: false, slice: i === 0 ? !!(input.keys.has("e") || input.slice) : !!p.planSlice, ace: !!(sh.serve && sh.serve.ace) });
-  p.strokeStyle = style; p.styleAt = clock;
+  p.strokeStyle = style === "power" && !canSmash(sh) && !sh.isServe ? null : style; p.styleAt = clock;   // no power swing at a smash
   if (style === "stretch" && sh.serve && sh.serve.ace) sh.serve.ace = false;   // a would-be ace he gets a racket on at full stretch
 }
 function strokeFK(i, p) {
@@ -3340,10 +3315,14 @@ function shotMomentum(hitter, from, bx, by, slice) {
   const un = from.y / (from.y - by);                                           // fraction of the flight where it crosses the net
   const lineZ = from.z * (1 - un);                                             // the straight line's height over the net
   const arcMin = Math.max(0, (FLAT.clear - lineZ) / (un * (1 - un)));          // the least arc that still clears the tape
-  const flat = clamp((from.z - FLAT.zLo) / (FLAT.zHi - FLAT.zLo), 0, 1) * (lineZ >= FLAT.clear - 0.25 ? 1 : 0.5);
+  const flat = flatAt(from.z) * (lineZ >= FLAT.clear - 0.25 ? 1 : 0.5);
   return { mom, flat, arcMin };
 }
-const flatAt = z => clamp((z - FLAT.zLo) / (FLAT.zHi - FLAT.zLo), 0, 1);         // how flat a ball met at height z can be driven
+/* RETURN OF A SMASH (Ryan, Dec 18: "it shouldn't be a smash ... impossible for someone to do that in real game"): for you and the
+   computer it is a block or a defensive stroke, never a smash, a power drive or a flat drive. Only a ball that was not smashed can be. */
+const canSmash = sh => !sh.isServe && sh.type !== "smash";
+let offSmash = false;                                      // set by hitBall: the ball being hit was smashed at you
+const flatAt = z => offSmash ? 0 : clamp((z - FLAT.zLo) / (FLAT.zHi - FLAT.zLo), 0, 1);         // how flat a ball met at height z can be driven
 /* q (0..1) = how well-set the hitter was: better footwork → faster, wider ball. out = the shot misses. */
 /* aim (optional, HQ-20261129-003.GP.2): {x, y} landing chosen by shotToTarget; replaces only the random bx/by and the random
    out-landing below. Every other line (speed, arc, curve, kick, end, t1, t2) is unchanged. The AI never passes aim. */
@@ -3359,6 +3338,10 @@ const flatAt = z => clamp((z - FLAT.zLo) / (FLAT.zHi - FLAT.zLo), 0, 1);        
      aim it like a serve (←↑→, a flick, or tap the court); the computer aims for the open court. */
 const LOB = { chanceK: 0.35, netBonus: 0.25 };   // when a lob is chosen; its flight (apex 6.5–9 m, 1.8–2.4 s, 0.5–3 m inside the baseline) is LobView.plan (src/camera/lob-view.js)
 const SMASH = { zMin: 1.85, speed: 33, racket: 0.55 };
+/* YOUR PICKED SIDE at full stretch (Ryan, Dec 18): a floater, stretched slice or stretch lob still goes to the side you chose.
+   −1 / 0 / +1 = world side of the picked route, null = nothing picked (or not yours): the old random side. Set by hitBall. */
+let sideAim = null;
+const toSide = bx => sideAim == null ? bx : sideAim ? sideAim * Math.max(Math.abs(bx), 1.4) : clamp(bx, -0.9, 0.9);
 let shotPosture = 0;                                       // set by hitBall for the shot being planned
 let shotStyle = null;                                      // POWER / STRETCH: the hitter's locked p.strokeStyle while hitBall plans this shot
 const smashTop = i => PLAYERS[i].heightM * 1.25 + SMASH.racket + (pos[i].leapPlan ? LEAP.lift : 0);
@@ -3417,6 +3400,7 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null
     const sx = Math.sign(from.x) || (Math.random() < 0.5 ? 1 : -1);
     bx = (pw.target === "line" ? sx : -sx) * rand(2.4, 3.6); by = sign * rand(9.2, 11.2);
   } else if (fl && !aim) { bx = rand(-2.8, 2.8); by = sign * rand(5.5, 10.5); }
+  if (!isServe && !aim) bx = toSide(bx);                   // full stretch: your picked side
   if (out && !isServe && !aim) {
     if (Math.random() < 0.5) by = sign * rand(12.2, 13.4);
     else bx = Math.sign(bx || 1) * rand(4.25, 5.0);
@@ -3472,6 +3456,7 @@ function planHigh(hitter, q, out, type, aim, from, legs) {
   if (aim) { bx = aim.x; by = aim.y; }
   else if (lob) { bx = LP.bx; by = LP.by; }
   else { const away = -Math.sign(pos[recv].x || (Math.random() - 0.5)); bx = away * rand(1.2, 3.6); by = sign * rand(4.0, 9.5); }   // smash: the open court
+  if (lob && !aim) bx = toSide(bx);                        // full stretch: your picked side
   if (out && !aim) { if (Math.random() < 0.5) by = sign * rand(12.2, 13.2); else bx = Math.sign(bx || 1) * rand(4.25, 4.9); }
   if (out) ({ x: bx, y: by } = LineCalls.clearOut(bx, by));
   const dist = Math.hypot(bx - from.x, by - from.y);
@@ -3490,7 +3475,7 @@ function planHigh(hitter, q, out, type, aim, from, legs) {
            speed, mom: 0, flat: 0, lob, smash: lob, smashZ: lob ? Math.min(2.6, smashTop(recv) * 0.9) : 0 };
 }
 
-/* SHOT ROUTES (HQ-20261129-003.GP.2, Ball Physicist; design.md r2 + manager STEER). routesFor(ctx) → 2–4 routes the hitter
+/* SHOT ROUTES (HQ-20261129-003.GP.2, Ball Physicist; design.md r2 + manager STEER). routesFor(ctx) → 3–4 routes the hitter
    can actually hit; shotToTarget(route, q, err) → planShot's own rally.shot, landing near route.target (the miss and the
    scatter are rolled inside; the OUT call is still sh.out, scoring unchanged). Pure logic: src/ball/routes.js.
    Controls Designer wires the input and the cue (the pick window below replaced the ?routes=1 test hook): only YOUR
@@ -3566,7 +3551,7 @@ function shotToTarget(route, q, err) {
 }
 window.routesFor = routesFor; window.shotToTarget = shotToTarget;
 
-/* SHOT ROUTES — PICK WINDOW (Controls Designer, HQ-20261129-003.GP.1). While a ball comes to you, 2–4 routes are drawn and
+/* SHOT ROUTES — PICK WINDOW (Controls Designer, HQ-20261129-003.GP.1). While a ball comes to you, 3–4 routes are drawn and
    you pick one (flick up-left / up / up-right, or ← ↑ →; ↓ clears); your contact sends the ball there. Nothing picked = the
    center route (GAME-DESIGN, Kyle). Routes: routesFor(routeCtx(0, shot)) above (Ball Physicist), at the opponent's contact,
    and again only when your forehand/backhand side flips or slice is armed / E pressed. Never recomputed at contact: if the
@@ -3616,6 +3601,7 @@ function hitBall(i, isServe, volley = false, smash = false) {
   if (NETPLAY.on && i === 1) return;                     // ONLINE: your opponent's device hits for him (netHit)
   const p = pos[i], B = BODY[i];
   let q = 1, err = 0, netSpot = null;
+  offSmash = !isServe && !!rally.shot && rally.shot.type === "smash";
   if (!isServe) {
     const reach = B.reach * (volley ? B.volleyReach : 1);
     const sp = Math.hypot(p.vx, p.vy), stretch = Math.hypot(ball.x - p.x, ball.y - p.y) / reach;
@@ -3630,6 +3616,7 @@ function hitBall(i, isServe, volley = false, smash = false) {
     const oppNet = Math.abs(pos[1 - i].y) < 6.5;
     shotStyle = window.PowerShots && !smash ? p.strokeStyle || null : null;   // POWER / STRETCH, locked 0.25 s before contact
     if (shotStyle === "power" && (volley || q < 0.5)) shotStyle = null;        // it turned into a volley or a scramble: a normal stroke
+    if (offSmash) { if (shotStyle === "power") shotStyle = null; shotPosture = Math.max(shotPosture, 0.7); p.posture = shotPosture; }   // RETURN OF A SMASH: a block
     if (shotStyle === "stretch") {                       // FULL STRETCH: barely got a piece of it; a defensive lob or a floater
       q = Math.min(q, 0.35); shotPosture = Math.max(shotPosture, 0.8); p.posture = shotPosture;
       p.planLob = PowerShots.stretchLob(oppNet, Math.abs(rally.shot.bounce.y) > 9 || Math.abs(p.y) > COURT.L + 0.5);
@@ -3651,6 +3638,8 @@ function hitBall(i, isServe, volley = false, smash = false) {
   const Rs = (PLAYERS[i].side === "near" ? 1 : -1) * handSign(PLAYERS[i]);   // + = his forehand side
   Object.assign(p, { hitT: clock, hitServe: isServe, strokeType: type, hitZ: ball.z, strokeSide: Math.sign((ball.x - p.x) * Rs) || 1,
                      hitLob: type === "lob", hitSmash: type === "smash" });   // racket follow-through
+  const picked = i === 0 && !isServe && !smash && shotStyle === "stretch" && routePick.isOpen() ? routePick.state() : null;
+  sideAim = picked && picked.selId ? { left: -1, center: 0, right: 1 }[picked.routes.find(r => r.id === picked.selId).dir] * routeEnv(0).camSign : null;
   if (isServe) {
     const sv = planServe(i, rally.serveNo);
     rally.shot = planShot(i, true, 1, sv.fault, sv);
@@ -3658,6 +3647,7 @@ function hitBall(i, isServe, volley = false, smash = false) {
     if (i === 0 && ACE_CHANCE.chance > 0) say(0, `${ACE_CHANCE.perfect ? "PERFECT SPOT · " : ""}ACE CHANCE ${Math.round(ACE_CHANCE.chance * 100)}%`);
   } else if (type === "smash" || type === "lob") {         // LOB / SMASH: their own flights; your smash goes where you aimed it
     let aimS = null;
+    if (i === 0 && type === "smash" && !smashAim && routePick.isOpen() && routePick.state().selId) smashAim = { ...routePick.resolve().target };   // off a high bounce (no lob, no cross): the side you picked
     if (i === 0 && smashAim && type === "smash") {
       const sd = 0.55 * BODY[0].errMul * (1.3 - 0.3 * q) * (type === "smash" ? LobView.smashOutMul(p.smashTm) : 1);   // a sweet smash scatters less
       aimS = pinSpot(0, smashAim.x, smashAim.y) || { x: smashAim.x + gauss() * sd, y: smashAim.y + gauss() * sd };   // NET PRECISION
@@ -3680,7 +3670,7 @@ function hitBall(i, isServe, volley = false, smash = false) {
   if (!(p.leap > 0)) p.leapPlan = false;                 // a planned jump that never left the ground
   judgeCall(rally.shot);                                 // LINE JUDGES: the call this bounce will get (a close one may be wrong: that is what a challenge is for)
   if (shotStyle === "stretch") rally.shot.stretch = true;   // the stretch lob too (planHigh)
-  shotPosture = 0; shotStyle = null;
+  shotPosture = 0; shotStyle = null; sideAim = null; offSmash = false;
   if (i === 0 && !isServe && rally.shot.power && !PHONE.matches) say(0, "POWER");   // desktop only, like FLAT (phones: no callouts)
   else if (i === 0 && !isServe && rally.shot.flat > 0.6) say(0, "FLAT");   // a high ball driven on the straight line
   if (NETPLAY.on) netSend({ t: "hit", shot: mirrorShot(rally.shot), serve: isServe, type, side: p.strokeSide });
@@ -3786,7 +3776,7 @@ function stepRally(dt) {
     // VOLLEY: once the ball has crossed the net, the receiver may take it out of the air (never a serve)
     const r = pos[sh.recv], B = BODY[sh.recv];
     if (remoteBall(sh)) return;                         // ONLINE: a ball going to your opponent is his device's call
-    if (!sh.isServe && Math.sign(ball.y) === sideSign(sh.recv) && ball.z >= SMASH.zMin && ball.z <= smashTop(sh.recv) && u > 0.5) {   // SMASH out of the air
+    if (canSmash(sh) && Math.sign(ball.y) === sideSign(sh.recv) && ball.z >= SMASH.zMin && ball.z <= smashTop(sh.recv) && u > 0.5) {   // SMASH out of the air
       const d = Math.hypot(ball.x - r.x, ball.y - r.y), passing = d > sh.prevV;
       sh.prevV = d;
       if (d <= B.reach && (passing || d < 0.5 * B.reach)) return hitBall(sh.recv, false, true, true);
@@ -3823,7 +3813,7 @@ function stepRally(dt) {
     const passing = d > sh.prevD;
     sh.prevD = d;
     const reach = BODY[sh.recv].reach * (sh.isServe ? 1.15 : 1) + stretchOf(r);    // returners stretch further for a serve; a full stretch further still
-    if (d <= reach && (u >= 0.95 || passing)) return hitBall(sh.recv, false, false, !sh.isServe && ball.z >= SMASH.zMin);   // a high bounce is smashed too
+    if (d <= reach && (u >= 0.95 || passing)) return hitBall(sh.recv, false, false, canSmash(sh) && ball.z >= SMASH.zMin);   // a high bounce is smashed too (never off a smash)
   }
   if (u >= 1.28) {                                 // second bounce
     const who = PLAYERS[sh.hitter].last;
@@ -4601,7 +4591,7 @@ function hardShot(q, type, err) {
   const sh = rally.shot, me = pos[0], from = { x: ball.x, y: ball.y };
   if (type === "slice") return planShot(1, false, q, Math.random() < shotOutChance(1, q, 2), null, "slice");   // his planned slice
   let routes = [];
-  try { routes = routesFor(routeCtx(1, sh)); } catch (e) { routes = []; }
+  try { routes = routesFor(routeCtx(1, sh)).filter(r => !r.tough); } catch (e) { routes = []; }
   const away = -Math.sign(me.x || (Math.random() - 0.5)), reachX = (x, y) => {   // where the ball crosses your contact depth
     const cy = -12.3, k = (cy - from.y) / ((y - from.y) || -1);
     return clamp(from.x + (x - from.x) * k, -6.5, 6.5);

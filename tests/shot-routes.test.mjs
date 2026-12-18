@@ -12,6 +12,7 @@ const SIN = R.jointHeights("sinner", 1.91);   // population ratios (026796f): sh
 const envFor = (hitter, extra = {}) => ({ F: hitter === 0 ? 1 : -1, reach: 1.53, shoulderH: SIN.shoulderH, kneeH: SIN.kneeH, camSign: 1, ...extra });
 const base = (o = {}) => ({ hitter: 0, side: "fh", contactH: 1.0, contactOffset: R.O0.fh, balance: 1, handed: "R", skill: 12,
                              from: { x: 0, y: -COURT.L }, contactLat: 0.355, inDir: { x: 0, y: -1 }, slice: false, ...o });
+const hard = r => !!r && r.tough && r.risk === 2;   // Ryan, Dec 18: a side is never dropped, only harder
 const lanes = rs => Object.fromEntries(rs.map(r => [r.lane, r]));
 
 test("1 contract + ONE margin rule over the grid", () => {
@@ -22,7 +23,7 @@ test("1 contract + ONE margin rule over the grid", () => {
     const F = hitter === 0 ? 1 : -1;
     const ctx = base({ hitter, side, handed, contactOffset: off, contactH: h, balance, skill, from: { x: fx, y: -F * fy }, inDir: { x: 0, y: -F }, slice });
     const rs = R.routesFor(ctx, envFor(hitter)); n++;
-    assert.ok(rs.length >= 2 && rs.length <= 4, `2–4 routes, got ${rs.length}`);
+    assert.ok(rs.length >= 3 && rs.length <= 4 && ["left", "center", "right"].every(d => rs.some(r => r.dir === d)), `left, center and right, 3–4 routes, got ${rs.length}`);
     assert.equal(new Set(rs.map(r => r.id)).size, rs.length, "unique ids");
     const order = rs.map(r => ["left", "center", "right"].indexOf(r.dir) * 2 + (r.id.endsWith("short") ? 1 : 0));
     assert.deepEqual(order, [...order].sort((a, b) => a - b), "sorted left→center→right, then deep→short");
@@ -46,20 +47,20 @@ test("2 drop-outs: the angle rule at Control 1/10/20, plus height, skill and bal
     const from = { x: 0, y: -COURT.L }, g = R.gaps(from, R.cornerX(skill), 1, 1);
     const at = psi => base({ skill: Math.max(skill, 12) === skill ? skill : skill, contactOffset: R.O0.fh - R.R_SWING.value * psi * D });
     const ctxPsi = psi => ({ ...at(psi), skill });
-    assert.ok(!lanes(R.routesFor(ctxPsi(g.gPull + 0.01), envFor(0))).pull, `c${skill}: ψ just above gPull drops pull`);
+    assert.ok(hard(lanes(R.routesFor(ctxPsi(g.gPull + 0.01), envFor(0))).pull), `c${skill}: ψ just above gPull drops pull`);
     const just = lanes(R.routesFor(ctxPsi(g.gPull - 0.01), envFor(0))).pull;
     assert.ok(just && just.risk === 2, `c${skill}: ψ just below gPull keeps pull at risk +1`);
     assert.equal(lanes(R.routesFor(ctxPsi(g.gPull / 2 - 0.01), envFor(0))).pull.risk, 1, `c${skill}: ψ ≤ g/2 keeps base risk`);
-    assert.ok(!lanes(R.routesFor(ctxPsi(-(g.gPush + 0.01)), envFor(0))).push, `c${skill}: early beyond gPush drops push`);
+    assert.ok(hard(lanes(R.routesFor(ctxPsi(-(g.gPush + 0.01)), envFor(0))).push), `c${skill}: early beyond gPush drops push`);
     assert.equal(lanes(R.routesFor(ctxPsi(-(g.gPush - 0.01)), envFor(0))).push.risk, 2);
   }
   const L5 = { 1: 6.69, 10: 7.91, 20: 9.25 };   // design L5 MEASURED: atan(corner / 20.885) from the baseline centre
   for (const c of [1, 10, 20]) assert.ok(Math.abs(R.gaps({ x: 0, y: -COURT.L }, R.cornerX(c), 1, 1).gPull - L5[c]) < 0.01);
   assert.ok(!lanes(R.routesFor(base({ skill: 11 }), envFor(0))).short, "skill < 12: no short angle");
-  const low = lanes(R.routesFor(base({ contactH: 0.4 }), envFor(0))); assert.ok(!low.push && !low.short, "low: no push, no short");
+  const low = lanes(R.routesFor(base({ contactH: 0.4 }), envFor(0))); assert.ok(hard(low.push) && !low.short, "low: no push, no short");
   const high = lanes(R.routesFor(base({ contactH: 1.6 }), envFor(0))); assert.ok(!high.short && high.push.risk === 2, "high: no short, push +1");
   const off = R.routesFor(base({ balance: 0.3 }), envFor(0)), ol = lanes(off);
-  assert.ok(ol.defend && !ol.push && !ol.short && !ol.middle, "off-balance: defend, no push/short");
+  assert.ok(ol.defend && hard(ol.push) && !ol.short && !ol.middle, "off-balance: defend, no push/short");
   assert.equal(ol.defend.id, "center-deep"); assert.equal(ol.defend.label, "DEFEND"); assert.equal(Math.abs(ol.defend.target.y), 8.5);
   const both = R.routesFor(base({ contactH: 0.4, contactOffset: R.O0.fh - 0.4 }), envFor(0));   // late AND low: never fewer than two
   assert.ok(both.length >= 2);
@@ -73,10 +74,10 @@ test("(a) Kyle: late rule at its 0.44° margin (c20, from y = −9.0) and where 
   assert.ok(Math.abs(g9 - 10.79) < 0.01, `gPull c20 from (−1.5, −9.0) = ${g9}`);
   assert.ok(Math.abs(psi30r2 - g9 - 0.44) < 0.01, "margin 0.44° at r2's radius");
   const ctx = (fy, R_) => base({ skill: 20, from: { x: -1.5, y: fy }, contactOffset: R.O0.fh - 0.30 });
-  assert.ok(!lanes(R.routesFor(ctx(-9.0), envFor(0, { rSwing: 1.53 }))).pull, "r2 radius: 30 cm late drops pull at −9.0 (by 0.44°)");
+  assert.ok(hard(lanes(R.routesFor(ctx(-9.0), envFor(0, { rSwing: 1.53 }))).pull), "r2 radius: 30 cm late drops pull at −9.0 (by 0.44°)");
   const g6 = R.gaps({ x: -1.5, y: -6.0 }, R.cornerX(20), 1, 1).gPull;
   assert.ok(lanes(R.routesFor(ctx(-6.0), envFor(0, { rSwing: 1.53 }))).pull, "r2 radius: FAILS nearer the net (gPull 12.93° > 11.23°): pull survives 30 cm late");
-  assert.ok(psi30 > g6 && !lanes(R.routesFor(ctx(-6.0), envFor(0))).pull, "RD radius 1.06 m: 16.22° > 12.93°, pull drops");
+  assert.ok(psi30 > g6 && hard(lanes(R.routesFor(ctx(-6.0), envFor(0))).pull), "RD radius 1.06 m: 16.22° > 12.93°, pull drops");
 });
 
 test("(c) Kyle: 12.9° vs 12.4° at c20 from (−1.5, −6.0) — both are right, for different corners", () => {
@@ -165,7 +166,7 @@ test("5 R3 joint heights (player_anatomy.json @ 026796f): high and low bands eac
   assert.equal(hi.length, 3, "high → 3 routes (pull, middle, push)"); assert.deepEqual(hi.why.dropped, { short: ["high"] });
   // LOW: just below the knee (0.536 m) push and short drop; just above they stay
   const lo = R.routesFor(base({ contactH: alc.kneeH - 0.01 }), env), loAbove = R.routesFor(base({ contactH: alc.kneeH + 0.01 }), env);
-  assert.ok(!lanes(lo).push && lanes(loAbove).push, "low drops push at the knee edge"); assert.deepEqual(lo.why.dropped, { push: ["low"], short: ["low"] });
+  assert.ok(hard(lanes(lo).push) && !lanes(loAbove).push.tough, "low drops push at the knee edge"); assert.deepEqual(lo.why.dropped, { push: ["low"], short: ["low"] });
   // skill < 12 alone → 3 routes
   assert.equal(R.routesFor(base({ skill: 11 }), envFor(0)).length, 3);
 });
