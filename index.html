@@ -2760,6 +2760,25 @@ window.flipAt = flipAt;
    racket side comes through. The captured joints are flat (seen from behind), so this adds that depth along the court:
    the lead side (tossing arm, front foot) forward, the racket side back. He looks across at the box he serves to,
    up at the ball during the toss, and at the box again after contact (W._look: screen side −1…1, up 0…1). */
+/* Side-on factors, once. Heel and Toe share the ankle's factor so each foot moves as one piece: shifting only the
+   ankle left the toe behind it and turned the shoe backward (the toss-side shoe, 50–75% of serve frames).
+   Names are constants so the per-frame loop allocates nothing. */
+const SIDE_LEAD = { Shoulder: 1, Elbow: 1.15, Wrist: 1.35, Hip: 0.75, Knee: 0.95, Ankle: 1.15, Heel: 1.15, Toe: 1.15 };
+const SIDE_BACK = { Shoulder: 1, Elbow: 1, Wrist: 0.9, Hip: 0.75, Knee: 0.8, Ankle: 0.9, Heel: 0.9, Toe: 0.9 };
+const SIDE_PARTS = ["Shoulder", "Elbow", "Wrist", "Hip", "Knee", "Ankle", "Heel", "Toe"];
+const SIDE_JOINT = {
+  left: { Shoulder: "leftShoulder", Elbow: "leftElbow", Wrist: "leftWrist", Hip: "leftHip", Knee: "leftKnee", Ankle: "leftAnkle", Heel: "leftHeel", Toe: "leftToe" },
+  right: { Shoulder: "rightShoulder", Elbow: "rightElbow", Wrist: "rightWrist", Hip: "rightHip", Knee: "rightKnee", Ankle: "rightAnkle", Heel: "rightHeel", Toe: "rightToe" },
+};
+/* A measured-depth clip can store the toe behind the ankle (Alcaraz's right foot on most of the toss). The shoe is
+   built ankle → toe, so that draws the shoe on backward. Reflect heel and toe through the ankle along court y.
+   Writes the joints that are already there: no new objects. */
+function feetForward(W, fwd) {
+  const a = W.leftAnkle, t = W.leftToe, h = W.leftHeel;
+  if (a && t && (t.y - a.y) * fwd < -0.02) { const ty = a.y - (t.y - a.y), hy = h ? a.y - (h.y - a.y) : 0; t.y = ty; if (h) h.y = hy; }
+  const a2 = W.rightAnkle, t2 = W.rightToe, h2 = W.rightHeel;
+  if (a2 && t2 && (t2.y - a2.y) * fwd < -0.02) { const ty = a2.y - (t2.y - a2.y), hy = h2 ? a2.y - (h2.y - a2.y) : 0; t2.y = ty; if (h2) h2.y = hy; }
+}
 function sideOn(i, W, m, t) {
   if (m.measuredDepth) {
     // This serve already carries measured depth. The flat-clip side-on offset would tilt it.
@@ -2767,14 +2786,19 @@ function sideOn(i, W, m, t) {
     const across = clamp(dx / 2.6, -1, 1);
     const up = t >= E.tossRelease && t < E.contact ? ease((t - E.tossRelease) / 0.18) : 0;
     W._look = { x: across * (1 - up), up };
+    feetForward(W, -sideSign(i));   // his own depth, but a toe stored behind the ankle still reverses the shoe
     return;
   }
   const E = m.events, H = PLAYERS[i].heightM, fwd = -sideSign(i);
   const k = t < E.trophy ? 1 : t < E.contact ? 1 - ease((t - E.trophy) / (E.contact - E.trophy)) : -0.45 * ease((t - E.contact) / ((E.finish - E.contact) || 1));
   const D = 0.12 * H * k * fwd;                          // half the depth between the lead and the racket side
-  const lead = { Shoulder: 1, Elbow: 1.15, Wrist: 1.35, Hip: 0.75, Knee: 0.95, Ankle: 1.15 }, back = { Shoulder: 1, Elbow: 1, Wrist: 0.9, Hip: 0.75, Knee: 0.8, Ankle: 0.9 };
   const lefty = HANDEDNESS.lefty(PLAYERS[i].id), tossSide = lefty ? "right" : "left", hitSide = lefty ? "left" : "right";   // lefties toss with the right hand (PM.17b: HANDEDNESS)
-  for (const n in lead) { if (W[tossSide + n]) W[tossSide + n].y += D * lead[n]; if (W[hitSide + n]) W[hitSide + n].y -= D * back[n]; }
+  const tossJ = SIDE_JOINT[tossSide], hitJ = SIDE_JOINT[hitSide];
+  for (let p = 0; p < SIDE_PARTS.length; p++) {
+    const n = SIDE_PARTS[p], a = W[tossJ[n]], b = W[hitJ[n]];
+    if (a) a.y += D * SIDE_LEAD[n];
+    if (b) b.y -= D * SIDE_BACK[n];
+  }
   const box = serviceBox(i), dx = box.mid - pos[i].x;
   const across = clamp(dx / 2.6, -1, 1);                 // exaggerated so it reads in pixels
   const up = t >= E.tossRelease && t < E.contact ? ease((t - E.tossRelease) / 0.18) : 0;
