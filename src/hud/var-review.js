@@ -16,7 +16,7 @@
   function flight(p) {
     const at = t => {
       if (t <= p.t1) { const u = Math.max(0, t) / p.t1;
-        return { x: p.from.x + (p.bounce.x - p.from.x) * u + p.curve * Math.sin(Math.PI * u), y: p.from.y + (p.bounce.y - p.from.y) * u, z: p.from.z * (1 - u) + p.arc * u * (1 - u) }; }
+        return { x: p.from.x + (p.bounce.x - p.from.x) * u + p.curve * Math.sin(Math.PI * u), y: p.from.y + (p.bounce.y - p.from.y) * u, z: p.from.z * (1 - u) + p.arc * u * (1 - u) * (1 + (p.skew || 0) * (2 * u - 1)) }; }
       const u = (t - p.t1) / p.t2;
       return { x: p.bounce.x + (p.end.x - p.bounce.x + p.side) * u, y: p.bounce.y + (p.end.y - p.bounce.y) * u, z: Math.max(0, p.end.z * u + 3.6 * p.up * u * (1 - u)) };
     };

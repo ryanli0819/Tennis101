@@ -158,13 +158,11 @@
     const R = (cx, z, w, h, c) => { const p = proj(x + cx, y - 0.2, z + h); b.fillStyle = c; b.fillRect(p.x - w * p.s / 2, p.y, Math.max(min, w * p.s), Math.max(min, h * p.s)); };
     const dx = dir * 0.42; for (const l of [-0.2, 0, 0.2]) R(dx + l * 0.8, 0, 0.04, 1.15, "#3a3f4a"); R(dx, 1.15, 0.5, 0.32, "#15181f"); R(dx + dir * 0.34, 1.2, 0.22, 0.2, "#2c3340"); R(dx - dir * 0.1, 1.47, 0.16, 0.08, "#d94f3d");
   }
-  /* BALL KIDS: one on a knee at each net post, two standing at each end. After a point the left net kid runs out and back. */
-  const FETCH = 1.7;
+  /* BALL KIDS: one on a knee at each net post, two standing at each end. */
   function kids(E, out) {
-    const t = E.now - react.at, run = react.kind && !E.still && t >= 0 && t < FETCH ? Math.sin(Math.PI * t / FETCH) : 0, kit = E.kit;
-    const kid = (x, y, k, o) => out.push({ y, draw: () => { ground(E, x, y, 0.28, 0.3); E.figure(x, y, k, { h: 0.84, legs: kit.shorts, bare: true, shirt: kit.shirt, hat: kit.stripe, look: E.lookFrom(x), ...o }); } });
-    kid(-7.6 + 6.6 * run, 0.5, 1, run > 0.02 ? { run: E.now * 11 } : { kneel: true }); kid(7.5, 0.5, 2, { kneel: true });
-    for (const [x, y, k] of [[-5.7, 18, 3], [5.7, 18, 4]]) kid(x, y, k, { back: true });
+    const kit = E.kit;                                       // where they are and what they do: BallKids (src/court/ball-kids.js)
+    E.kids.forEach((k, i) => { const busy = k.state !== "home"; out.push({ y: k.y, draw: () => { ground(E, k.x, k.y, 0.28, 0.3);
+      E.figure(k.x, k.y, i + 1, { slot: "kid" + i, h: 0.84, legs: kit.shorts, bare: true, shirt: kit.shirt, hat: kit.stripe, look: E.lookFrom(k.x), run: k.gait > 0.04 ? k.run : null, gait: k.gait, pickK: k.pick, kneelK: k.kneel, kneel: k.kneel > 0.5, back: k.job === "back" && !busy, dir: k.dir }); } }); });
   }
   function items(E) {
     E.board = BOARD[E.surface] || BOARD.hard; const out = [], bx = 9.7;

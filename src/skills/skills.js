@@ -37,8 +37,7 @@
   function getSkills(id) {
     const base = { ...(PLAYER_SKILLS[id] || {}) };
     try {
-      const saved = JSON.parse(localStorage.getItem("tennis101.profile") || "{}");
-      Object.assign(base, saved?.players?.[id]?.skills || {});
+      if (!window.getSkills.official) Object.assign(base, JSON.parse(localStorage.getItem("tennis101.profile") || "{}")?.players?.[id]?.skills || {});   // online both play the official skills
     } catch {}
     for (const s of SKILLS) base[s.id] = clamp(base[s.id] ?? BASE);
     return base;

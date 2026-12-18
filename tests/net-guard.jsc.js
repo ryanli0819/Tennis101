@@ -1,0 +1,27 @@
+/* THE ONLINE REFEREE: honest messages pass, every cheat we could think of is caught. Run: jsc tests/net-guard.jsc.js */
+load("src/net/guard.js");
+let n = 0, bad = 0; const ok = (c, w) => { n++; if (!c) { bad++; print("FAIL " + w); } }, G = NetGuard;
+const shot = o => ({ hitter: 1, recv: 0, from: { x: 1, y: 11, z: 1 }, bounce: { x: -2, y: -9 }, end: { x: -3, y: -12, z: 1 }, t1: 0.9, t2: 0.4, arc: 3, curve: 0.2, kick: { up: 1, side: 0 }, out: false, isServe: false, serve: null, ...o });
+const toHim = o => ({ hitter: 0, recv: 1, out: false, serve: null, ...o });
+const g = o => ({ rally: true, server: 0, shot: toHim(), serveNo: 1, body: { x: 1, y: 11.5 }, inM: () => 1, ...o });
+const hit = (o, go) => G.check({ t: "hit", shot: shot(o), serve: !!(o && o.serve) }, g(go));
+ok(hit() === "", "an honest shot");
+ok(hit({}, { shot: { hitter: 1, recv: 0 } }), "hitting a ball that comes to you"); ok(hit({ t1: 0.05 }), "a 400 m/s drive"); ok(hit({ from: { x: 9, y: 4, z: 1 } }), "a ball 10 m from his body");
+ok(hit({}, { inM: () => -1 }), "an out ball called in"); ok(hit({}, { inM: () => -0.2 }) === "", "a line judge's small mistake"); ok(hit({ out: true }, { inM: () => -1 }) === "", "an out ball called out");
+ok(hit({ from: { x: 1, y: -8, z: 1 } }), "a shot from your side"); ok(hit({ curve: 30 }), "a banana"); ok(hit({ bounce: { x: null, y: 1 } }), "a hole in the shot");
+const sv = { isServe: true, serve: { fault: false } }; ok(hit(sv, { server: 1, shot: null }) === "", "his serve"); ok(hit(sv, { server: 0, shot: null }), "serving on your serve");
+const end = (w, go) => G.check({ t: "end", w, call: "OUT" }, g(go));
+ok(end(0) === "", "he concedes"); ok(end(1), "he claims a point for a good ball"); ok(end(1, { shot: toHim({ out: true }) }) === "", "your ball was out"); ok(end(1, { shot: { hitter: 1, recv: 0, out: false } }), "he claims his own winner"); ok(end(7), "a point for nobody"); ok(end(1, { shot: null }), "a point before the serve");
+ok(end(1, { shot: toHim({ serve: { fault: true } }), serveNo: 2 }) === "", "a real double fault"); ok(end(1, { shot: toHim({ serve: { fault: true } }), serveNo: 1 }), "a double fault on a first serve");
+const re = (no, s, serveNo = 1) => G.check({ t: "retake", no }, g({ shot: toHim({ serve: s }), serveNo }));
+ok(re(2, { fault: true }) === "", "a first-serve fault"); ok(re(1, { let: true }) === "", "a let"); ok(re(2, { fault: false }), "a good serve called a fault"); ok(re(1, { fault: true }, 2), "a free third serve");
+ok(G.check({ t: "serve", no: 1 }, g({ rally: false, server: 0 })), "starting a point on your serve"); ok(G.check({ t: "serve", no: 1 }, g({ rally: false, server: 1 })) === "", "starting his own");
+ok(!G.clean({ t: "toast", x: 1 }), "an unknown message"); ok(!G.clean({ t: "end", w: 1, call: "<img src=x onerror=alert(1)>" }), "markup in a call"); ok(!G.clean({ t: "b", x: NaN }), "not a number"); ok(!G.clean(JSON.parse('{"t":"b","__proto__":{"x":1}}')), "a prototype attack"); ok(!G.clean({ t: "hit", constructor: 1 }), "a constructor"); ok(!G.clean("b") && !G.clean(null) && !G.clean([1]), "not an object");
+let deep = { t: "b" }, d = deep; for (let i = 0; i < 12; i++) d = d.a = {}; ok(!G.clean(deep), "too deep"); ok(G.clean({ t: "end", w: 0, call: "WINNER — AUGER-ALIASSIME" }), "a real call"); ok(G.clean({ t: "end", w: 0, call: "NET · FAULT" }), "a real fault");
+const b = G.body({ x: 8, y: 3, vx: 90, vy: 0, stam: 900 }, { x: 0, y: 3 }, 0.033); ok(b.x < 1.5 && b.vx <= G.LIM.run + 1e-9 && b.stam === 100, "a teleport is walked"); ok(!G.body({ x: 1 }), "half a body");
+const res = r => r.truthIn === r.calledIn ? { ok: false } : { ok: true, award: 1 };
+ok(G.challenge({ rec: {}, res: { ok: true } }, { who: 1, truthIn: true, calledIn: false }, 2, res), "a right challenge"); ok(!G.challenge({ rec: {}, res: { ok: true } }, { who: 1, truthIn: true, calledIn: true }, 2, res), "a challenge with a made-up result"); ok(!G.challenge({ rec: {}, res: { ok: true } }, { who: 1, truthIn: true, calledIn: false }, 0, res), "a fourth challenge"); ok(!G.challenge({ rec: {}, res: { ok: true } }, null, 3, res), "a challenge on nothing");
+const known = { pros: ["sinner"], venues: [{ id: "wimbledon", surface: "grass" }] }, st = { bestOf: 3, tbTo: 7, firstServer: 0, hostPro: "sinner", venue: "wimbledon", surface: "grass" };
+ok(G.start(st, known), "a real start"); ok(!G.start({ ...st, bestOf: 99 }, known), "best of 99"); ok(!G.start({ ...st, surface: "ice" }, known), "ice"); ok(!G.start({ ...st, hostPro: "me" }, known), "a made-up pro");
+const r = G.rate(); let last = true; for (let i = 0; i < 500; i++) last = r(10); ok(!last, "a flood"); ok(r(2000), "calm again");
+print(bad ? bad + " FAILED of " + n : "ALL PASS (" + n + ")");
