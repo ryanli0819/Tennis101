@@ -88,6 +88,32 @@
   @media (max-height: 560px) { .sf-pitch, .sf-feats { display: none; } }
   @media (prefers-reduced-motion: reduce) { .sf-beam, .sf-ballx, .sf-ball, .sf-cta .btn.primary { animation: none; } .sf-ball { display: none; } }
   .sf-links a { color: #b9cbe8; }
+  /* THE COVER (Ryan, Dec 18): words on the left, a real pro in 3D on the right, the line-up below picks who stands there (src/start/hero3d.js) */
+  .sf-cover { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: stretch; min-height: 0; max-width: 1320px; width: 100%; margin: 0 auto; }
+  .sf-cover .sf-hero { justify-items: start; text-align: left; padding-left: clamp(18px, 4vw, 56px); min-width: 0; }
+  .sf-cover .sf-title { font-size: clamp(44px, 8.2vw, 112px); }
+  .sf-cover .sf-feats { justify-content: flex-start; }
+  .sf-3d { position: relative; min-height: 0; min-width: 0; }
+  .sf-3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; cursor: grab; touch-action: pan-y; }
+  .sf-3d canvas:active { cursor: grabbing; }
+  .sf-back { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); z-index: -1; font: 400 clamp(40px, 8.5vw, 124px)/1 var(--f-pix); color: transparent; -webkit-text-stroke: 1px rgb(190 215 255 / .28); white-space: nowrap; pointer-events: none; user-select: none; }
+  .sf-plate { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; align-items: center; justify-content: center; gap: 10px; pointer-events: none; }
+  .sf-plate p { margin: 0; min-width: 190px; text-align: center; font: 700 clamp(17px, 2vw, 24px)/1.05 var(--f-name); color: var(--ink); text-transform: uppercase; text-shadow: 0 2px 8px #050a16; }
+  .sf-plate small { display: block; margin-top: 4px; font: 400 10px/1.2 var(--f-pix); letter-spacing: .1em; color: var(--ball); }
+  .sf-plate button { pointer-events: auto; width: 44px; height: 44px; font: 400 18px/1 var(--f-pix); color: var(--ink); background: rgb(14 23 41 / .8); border: 1px solid #2c4474; cursor: pointer; }
+  .sf-plate button:hover { border-color: var(--ball); color: var(--ball); }
+  .sf-get { display: flex; align-items: center; gap: 8px; max-width: 100%; margin: 0; font-size: 13px; color: #b9cbe8; }
+  .sf-get span { white-space: nowrap; }
+  .sf-get code { font: 11px/1.3 ui-monospace, Menlo, Consolas, monospace; color: #dfe9fb; background: rgb(5 10 22 / .75); border: 1px solid #22345a; padding: 7px 9px; overflow-x: auto; white-space: nowrap; min-width: 0; user-select: all; }
+  .sf-get button { flex: none; min-height: 30px; padding: 0 12px; font: 600 14px var(--f-name); color: var(--ink); background: #16233f; border: 1px solid #2c4474; cursor: pointer; }
+  .sf-get button:hover { border-color: var(--ball); }
+  @media (max-width: 760px) and (orientation: portrait) {
+    .sf-cover { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+    .sf-cover .sf-3d { grid-row: 1; } .sf-cover .sf-hero { grid-row: 2; justify-items: center; text-align: center; padding: 4px 16px 34px; gap: 9px; }
+    .sf-cover .sf-title { font-size: clamp(44px, 15vw, 76px); } .sf-back { top: 7%; font-size: 19vw; }
+    .sf-welcome .sf-kicker, .sf-welcome .sf-pitch, .sf-welcome .sf-feats, .sf-welcome .sf-line { display: none; } }
+  @media (max-height: 560px) { .sf-welcome .sf-line, .sf-welcome .sf-kicker, .sf-welcome .sf-get { display: none; } .sf-cover .sf-title { font-size: clamp(36px, 15vh, 70px); } .sf-cover .sf-hero { gap: 8px; padding-top: 6px; } .sf-plate { bottom: 22px; } }
+  @media (pointer: coarse) { .sf-get { display: none; } }
   .sf-exit { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); z-index: 11;
              font: 600 15px var(--f-name); letter-spacing: .05em; text-transform: uppercase; color: var(--ink); background: var(--panel);
              border: 1px solid var(--line); border-radius: 5px; padding: 7px 12px; cursor: pointer; }
@@ -143,12 +169,15 @@
   /* LINEUP: every pro as a small pixel figure, height to scale (real heightM; 1 px = 1 cm / PX_CM), in his hard-court kit
      (src/players/looks.js + research) with his racket's paint (rackets.js). A slow idle bob; touch or hover = name + height. */
   let lineupRaf = 0, lineupOff = null;
-  function stopLineup() { cancelAnimationFrame(lineupRaf); lineupRaf = 0; if (lineupOff) { lineupOff(); lineupOff = null; } }
+  let hero = null;
+  /* PLAY OFFLINE: the one-line installers (install.sh, install.ps1), the one for the visitor's system */
+  const GET = /Win/.test(navigator.platform || "") ? "irm https://imryanli.com/Tennis101/install.ps1 | iex" : "curl -fsSL https://imryanli.com/Tennis101/install.sh | bash";
+  function stopLineup() { if (hero) { hero.stop(); hero = null; } cancelAnimationFrame(lineupRaf); lineupRaf = 0; if (lineupOff) { lineupOff(); lineupOff = null; } }
   /* Drawn height: the real 18 cm between the tallest and shortest pro would be ~9 % on screen, too little to read, so the
      lineup stretches the difference (like the game's HEIGHT_CONTRAST): shortest pro = SHORT_SHARE of the tallest. Order and
      the numbers in the label are the real ones. */
   const SHORT_SHARE = 0.7;
-  function lineup(box, pros) {
+  function lineup(box, pros, onPick) {
     const cv = box.querySelector("canvas"), who = box.querySelector(".sf-who"), g = cv.getContext("2d");
     if (!pros.length) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -216,7 +245,7 @@
       if (still) draw(0);
     }
     const mv = e => pick(e.clientX, e.clientY), lv = () => { hot = -1; who.hidden = true; if (still) draw(0); };
-    cv.addEventListener("pointermove", mv); cv.addEventListener("pointerdown", mv); cv.addEventListener("pointerleave", lv);
+    cv.addEventListener("pointermove", mv); cv.addEventListener("pointerdown", e => { mv(e); if (hot >= 0 && onPick) onPick(pros[hot]); }); cv.addEventListener("pointerleave", lv);
     const ro = new ResizeObserver(() => { fit(); if (still) draw(0); }); ro.observe(box);
     fit(); draw(0);
     lineupOff = () => { ro.disconnect(); };
@@ -232,18 +261,26 @@
       const gap = tall.length ? Math.round((tall[0].heightM - tall[tall.length - 1].heightM) * 100) : 0;
       v.innerHTML = `<div class="sf-welcome">
         <div class="sf-sky"></div><div class="sf-beam l"></div><div class="sf-beam r"></div><i class="sf-lamp l"></i><i class="sf-lamp r"></i>
-        <div class="sf-hero">
+        <div class="sf-cover"><div class="sf-hero">
           <p class="sf-kicker">PIXEL TENNIS · ${tall.length} REAL PROS</p>
           <div class="sf-titlewrap"><h1 class="sf-title">Tennis<em>101</em></h1><div class="sf-ballx" aria-hidden="true"><i class="sf-ball"></i></div></div>
           <p class="sf-tag">Play inside a <b>real pro's body.</b></p>
           <p class="sf-pitch">${tall.length ? `${tall[0].first} ${cap(tall[0].last)} is ${tall[0].heightM.toFixed(2)} m. ${tall[tall.length - 1].first} ${cap(tall[tall.length - 1].last)} is ${gap} cm shorter. ` : ""}You feel every centimetre: the reach, the stride, the serve, the legs that tire. Nothing moves you for you.</p>
           <div class="sf-cta">${onResume ? `<button class="btn primary big" type="button" id="sfResume">Back to match →</button>` : ""}<button class="btn ${onResume ? "" : "primary "}big" type="button" data-go="next">${onResume ? "New match" : "Play now →"}</button></div>
           <ul class="sf-feats"><li>REAL HEIGHT &amp; WEIGHT</li><li>SERVES FROM MATCH FOOTAGE</li><li>NO AUTOPILOT</li><li>STAMINA NEVER RESETS</li></ul>
-        </div>
+          <p class="sf-get"><span>Play offline:</span><code>${GET}</code><button type="button" id="sfCopy">Copy</button></p>
+        </div><div class="sf-3d"><div class="sf-back" aria-hidden="true"></div><canvas role="img" aria-label="A pro in 3D. Drag to turn him round."></canvas>
+          <div class="sf-plate"><button type="button" data-hero="-1" aria-label="Previous pro">‹</button><p aria-live="polite"></p><button type="button" data-hero="1" aria-label="Next pro">›</button></div></div></div>
         <div class="sf-stage"><div class="sf-line"><canvas aria-label="The ${tall.length} pros side by side at their real heights, tallest on the left" role="img"></canvas><div class="sf-who" hidden></div></div><div class="sf-court"></div>
           <p class="sf-links"><a href="presentation/">How it was built</a> · <a href="src/serve/motion/viewer.html">Serve viewer</a> · <a href="agents/dashboard.html">Agent Control Room</a></p></div>
         <div class="sf-scan" aria-hidden="true"></div></div>`;
-      lineup(v.querySelector(".sf-line"), tall);
+      lineup(v.querySelector(".sf-line"), tall, P => hero && hero.pick(P.id));
+      const plate = v.querySelector(".sf-plate p"), behind = v.querySelector(".sf-back");
+      if (window.Hero3D && tall.length) hero = window.Hero3D.mount(v.querySelector(".sf-3d"), window.ROSTER, choice.playerId, (P, byHand) => {
+        behind.textContent = P.last; plate.textContent = `${P.first} ${P.last}`; const sm = document.createElement("small"); sm.textContent = `${P.heightM.toFixed(2)} M · ${P.weightKg} KG${P.lefty ? " · LEFTY" : ""}`; plate.appendChild(sm);
+        if (byHand) choice.playerId = P.id; });                    // the pro you picked here is already selected in the locker room
+      v.querySelectorAll("[data-hero]").forEach(b => { b.onclick = () => hero && hero.step(+b.dataset.hero); });
+      const copy = v.querySelector("#sfCopy"); copy.onclick = async () => { try { await navigator.clipboard.writeText(GET); copy.textContent = "Copied"; } catch (e) { getSelection().selectAllChildren(v.querySelector(".sf-get code")); copy.textContent = "Press ⌘/Ctrl C"; } };
     } else if (n === 1) {
       v.innerHTML = `${steps(1)}<div><h2>Choose your match</h2><p class="sub">How long do you want to play?</p></div>
         <div class="sf-opts" id="sfLen"></div>
@@ -353,7 +390,7 @@
           onConnect: conn => {
             room.conn = conn; room.state = "linked"; if (step === 11) roomView(box);
             conn.onclose = () => { room.conn = null; room.link = null; room.state = ""; room.err = "Your friend left the room."; if (step === 11) roomView(box); };
-            conn.onmessage = m => { if (m && m.t === "hello") startOnline(m.pro); };
+            conn.onmessage = raw => { const m = window.NetGuard.clean(raw); if (m && m.t === "hello" && (window.ROSTER || []).some(p => p.id === m.pro)) startOnline(m.pro); };
             conn.send({ t: "court", venue: choice.venue, surface: choice.surface });   // the guest's locker room is the host's venue
           },
           onError: e => { room.err = e; room.state = ""; room.link = null; if (step === 11) roomView(box); },
@@ -381,9 +418,10 @@
         onConnect: conn => {
           room.conn = conn; room.state = "linked"; room.err = "";
           conn.onclose = () => { leaveRoom(); room.err = "The room closed."; if (step === 11 || step === 4) show(11); };
-          conn.onmessage = m => {
-            if (m && m.t === "start") joinOnline(m);
-            else if (m && m.t === "court") {                   // the host's venue: dress the locker room for it (an unknown venue throws in get)
+          conn.onmessage = raw => {
+            const m = window.NetGuard.clean(raw), V = venues().VENUES;                       // only what this game knows (src/net/guard.js)
+            if (m && m.t === "start" && window.NetGuard.start(m, { pros: (window.ROSTER || []).map(p => p.id), venues: V })) joinOnline(m);
+            else if (m && m.t === "court" && V.some(x => x.id === m.venue)) {                   // the host's venue: dress the locker room for it (an unknown venue throws in get)
               const ven = venues().get(m.venue); choice.venue = ven.id; choice.surface = ven.surface;
               if (window.Gallery && window.Gallery.isOpen()) window.Gallery.setVenue(ven.id);
             }

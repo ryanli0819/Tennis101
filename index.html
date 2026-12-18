@@ -1,5 +1,8 @@
 <!doctype html>
 <meta charset="utf-8">
+<!-- LOCKED DOWN (Dec 18): the page runs only its own files, talks only to the three online-play relays, and no text can carry a script in (no inline on… handlers, no plug-ins, no frames, no forms). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tennis101 Match Court</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -280,7 +283,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 
 <!-- Skill points (Skills Coach) and Sinner's real serve, captured from video (Serve Analyst) -->
 <script src="src/skills/player-skills.js?v=0.1.0"></script>
-<script src="src/skills/skills.js?v=0.12.0"></script>
+<script src="src/skills/skills.js?v=0.9.0"></script>
 <script src="src/skills/power-shots.js?v=0.1.0"></script>
 <script src="src/skills/split-step.js?v=0.11.0"></script>
 <script src="src/animation/run-cycle.js?v=0.13.2"></script>
@@ -302,7 +305,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <!-- Match sprite on true-scale bones (body-motion-engineer, HQ-20261207-001.PM.6): drawPlayer's hip, knee, ankle, toe, shoulder, elbow, wrist, hand and head from StrokeChain.bodyOf(id) x H, IK, no fallback body -->
 <script src="src/body/sprite-rig.js?v=0.2.0"></script>
 <script src="src/body/body3d-data.js?v=1.0.1"></script>
-<script src="src/body/body3d.js?v=1.0.6"></script>   <!-- 3D bodies: every pro, the officials and the ball kids -->
+<script src="src/body/body3d.js?v=1.0.7"></script>   <!-- 3D bodies: every pro, the officials and the ball kids -->
 <script src="src/players/shoe.js?v=0.1.0"></script>   <!-- the one 3D shoe of every player on court -->
 <!-- Racket targets in the pro's own reach (racket-coach, HQ-20261207-001.PM.10 r1): racketPose's guard, RacketReach.fit (translation only) on the rig's lean- and turn-aware shoulders (spriteShoulders), bodyOf(id) x H; racketPose throws without it -->
 <script src="src/racket/reach.js?v=0.4.0"></script>
@@ -319,7 +322,8 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/walkon/walkon.js?v=1.2.0"></script>
 <script src="src/walkon/walk-build.js?v=1.0.0"></script>
 <script src="src/walkon/walkon-scene.js?v=1.2.4"></script>
-<script src="src/net/net.js?v=0.2.0"></script>
+<script src="src/net/guard.js?v=1.0.0"></script>
+<script src="src/net/net.js?v=3.1.0"></script>
 <script src="src/serve/control/receiver-hold.js?v=0.1.0"></script>
 <script src="src/players/colors.js?v=0.1.1"></script>
 <script src="src/hud/sticky-notes.js?v=0.1.1"></script>
@@ -3969,7 +3973,7 @@ function judgeCall(sh) {
 }
 /* The bounce that just ended the point (or the serve): called from endPoint / retakeServe before the rally is cleared. */
 function noteCall(r, scored) {
-  VAR.rec = null;
+  VAR.rec = VAR.last = null;
   const sh = r && r.shot, c = sh && sh.call; if (!c || c.net || (!NETPLAY.on && sh.t < sh.t1 - 0.05)) return;
   if (!scored && c.calledIn) return;                       // a let: nothing to contest
   const p = pos[sh.recv], B = BODY[sh.recv], d = Math.hypot(sh.end.x - p.x, sh.end.y - p.y);
@@ -3978,7 +3982,7 @@ function noteCall(r, scored) {
   rec.who = LineCalls.contestable(rec);
   if (!c.calledIn || Math.abs(c.m) < 0.35) VAR.signal = { ...(Officials.signalFor(rec) || {}), at: gameT };
   if (rec.who == null) return;
-  VAR.rec = rec; VAR.until = gameT + (S.over ? 2.6 : 3.4);
+  VAR.rec = VAR.last = rec; VAR.until = gameT + (S.over ? 2.6 : 3.4);
   if (rec.who === 1 && !NETPLAY.on) {                      // the computer's own challenge
     const wrong = c.truthIn !== c.calledIn;
     if (Math.random() < (wrong ? 0.75 : Math.abs(c.m) < 0.08 ? 0.2 : 0)) after(0.8, () => { if (VAR.rec === rec && !rally) challenge(1); });
@@ -4650,6 +4654,7 @@ labelPlayers();
 /* =====================================================================
    UI WIRING
    ===================================================================== */
+const TEST_KEYS = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]test\b/.test(location.search);   // 1 / 2 / Z give points: only on localhost/?test, never in a published or online game
 function manualPoint(p) {
   if (S.over || rally || VAR.on) return;
   VAR.rec = null;
@@ -4702,6 +4707,7 @@ function startMatch({ bestOf, tbTo, surface, venue, playerId, firstServer, oppon
   cfg.bestOf = bestOf; cfg.tbTo = tbTo; cfg.surface = surface; cfg.venue = venue;
   netLeave();
   cfg.opp = mode === "net" && net ? "net" : mode === "pro" ? "pro" : "bot";
+  getSkills.official = cfg.opp === "net";                 // online: nobody brings edited skill points
   choosePlayers(playerId, surface, cfg.opp === "pro" ? "sinner" : opponentId); labelPlayers();
   if (cfg.opp === "net") netJoinMatch(net.conn);
   cfg.firstServer = firstServer === "r" ? (Math.random() < 0.5 ? 0 : 1) : +firstServer;
@@ -4811,12 +4817,17 @@ function netTick(dt) {
     netSend(m);
   }
 }
-function netMessage(m) {
-  if (!m || !NETPLAY.on) return;
-  if (m.t === "b") { m.at = performance.now(); NETPLAY.body = m; }
-  else if (m.t === "serve") { if (!rally && !S.over && !VAR.on) { nextServe = null; startRally(m.no, m.kind); } }
+/* Every message is checked before it counts (src/net/guard.js): the other device may run changed code. */
+function netMessage(raw) {
+  if (!raw || !NETPLAY.on) return;
+  if (!NETPLAY.rate(performance.now())) return netFoul("too many messages");
+  const m = NetGuard.clean(raw); if (!m) return netFoul("a message this game never sends");
+  const sh = rally && rally.shot, foul = NetGuard.check(m, { rally: !!rally, server: S.server, shot: sh, serveNo: rally && rally.serveNo, body: NETPLAY.body, inM: shotMargin });
+  if (foul) return netFoul(foul);
+  if (m.t === "b") { const was = rally && NETPLAY.body, b1 = NetGuard.body(m, was, was ? (performance.now() - was.at) / 1000 : 0); if (!b1) return netFoul("a body that is not a body"); b1.at = performance.now(); NETPLAY.body = b1; }
+  else if (m.t === "serve") { if (!rally && !S.over && !VAR.on) { const no = nextServe ? nextServe.no : m.no; nextServe = null; startRally(no, NetGuard.own(SERVE_KIND, m.kind) ? m.kind : undefined); } }
   else if (m.t === "var") netChallenge(m);
-  else if (m.t === "kind") { if (rally && rally.serve && S.server === 1 && SERVE_KIND[m.kind]) { rally.serveKind = m.kind; if (pos[1].motion) pos[1].motion.kind = m.kind; } }
+  else if (m.t === "kind") { if (rally && rally.serve && S.server === 1 && NetGuard.own(SERVE_KIND, m.kind)) { rally.serveKind = m.kind; if (pos[1].motion) pos[1].motion.kind = m.kind; } }
   else if (m.t === "hit") netHit(m);
   else if (m.t === "end") { if (rally) endPoint(m.w, m.call); }
   else if (m.t === "retake") { if (rally) retakeServe(m.no, m.call); }
@@ -4825,18 +4836,23 @@ function netMessage(m) {
 }
 /* ONLINE CHALLENGE: your opponent contested a call. Same replay, his world turned round; both devices settle it the same way. */
 function netChallenge(m) {
-  if (VAR.on || !m.rec || !m.res) return;
-  const f = k => (k == null ? null : 1 - k), r = m.rec, at = {};
-  if (r.at && r.at.x != null) at.x = -r.at.x; if (r.at && r.at.y != null) at.y = -r.at.y;
+  if (VAR.on) return;
+  varSets(); const ok = NetGuard.challenge(m, VAR.last, VAR.left[1], LineCalls.resolve); if (!ok) return netFoul("a challenge that does not fit the ball");
   if (rally) { rally = null; pos.forEach(p => (p.motion = null)); }   // his challenge crossed your next serve on the way
-  varSets();
-  startReview(1, { ...r, hitter: f(r.hitter), recv: f(r.recv), who: f(r.who), bounce: mx(r.bounce), from: mx(r.from), at }, { ...m.res, award: f(m.res.award) });
+  startReview(1, ok.rec, ok.res);
 }
 function netJoinMatch(conn) {
-  NETPLAY.on = true; NETPLAY.conn = conn; NETPLAY.body = null; NETPLAY.sendT = 0;
+  NETPLAY.on = true; NETPLAY.rate = NetGuard.rate(); NETPLAY.conn = conn; NETPLAY.body = null; NETPLAY.sendT = 0;
   conn.onmessage = netMessage;
   conn.onclose = netGone;
 }
+function netFoul(why) {                                  // an honest game cannot send this: stop trusting that device
+  if (!NETPLAY.on) return;
+  console.warn("Online match stopped: the other device sent " + why + ".");
+  const c = NETPLAY.conn; netGone(); if (c) { c.onclose = null; c.close(); }
+  toastAlways("Online match stopped: the other game broke the rules. The computer plays on.");
+}
+function shotMargin(sh) { return sh.serve ? (sh.serve.net ? 9 : LineCalls.margin(sh.bounce, serveBoxOf(serviceBox(sh.hitter)))) : Math.sign(sh.bounce.y) !== sideSign(sh.recv) ? (sh.netZ ? 9 : -9) : LineCalls.margin(sh.bounce); }
 function netGone() {                                     // your opponent left: the computer takes over his pro
   if (!NETPLAY.on) return;
   NETPLAY.on = false; NETPLAY.conn = null; NETPLAY.body = null; cfg.opp = "bot";
@@ -4916,9 +4932,7 @@ addEventListener("keydown", e => {
   if (e.code === "Space") { e.preventDefault(); if (!e.repeat) slide(0); }   // Space = slide (points now serve by themselves)
   else if (e.key === "v" || e.key === "V") { firstPersonServe = !firstPersonServe; }   // no caption (Ryan, Dec 6): the camera itself shows it
   else if (NETPLAY.on) return;                            // online: no test keys
-  else if (e.key === "1") manualPoint(0);                 // test keys (A and L now belong to movement)
-  else if (e.key === "2") manualPoint(1);
-  else if (e.key === "z" || e.key === "Z") undo();
+  else if (TEST_KEYS && !NETPLAY.on) { if (e.key === "1") manualPoint(0); else if (e.key === "2") manualPoint(1); else if (e.key === "z" || e.key === "Z") undo(); }   // test keys: developers only
 });
 addEventListener("resize", resize);
 
@@ -5023,7 +5037,8 @@ resize(); resetPositions(); renderScore(); requestAnimationFrame(frame);
 <script src="src/lockerroom/gallery-data.js?v=0.1.0"></script>
 <script src="src/players/profiles.js?v=0.1.0"></script>   <!-- real player profiles for the locker-room card (Body Scout; generated by datasets/players/tools/build_profiles.py) -->
 <script src="src/lockerroom/gallery.js?v=0.21.0"></script>
-<script src="src/start/flow.js?v=0.13.2"></script>
+<script src="src/start/hero3d.js?v=1.0.1"></script>
+<script src="src/start/flow.js?v=2.0.2"></script>
 <!-- Captured serves. Roster, then the stabilized motions (every pro, including Alcaraz). -->
 <script src="src/serve/motion/roster-serves.js?v=0.12.0"></script>
 <!-- Every pro's skin, hair, signature headwear and match kit (Ryan, Nov 29: "everyone looks the same") -->
