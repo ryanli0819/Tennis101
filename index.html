@@ -863,6 +863,30 @@ function drawNet() {
   b.fillStyle = "#c9ced8"; b.fillRect(lb.x - PX, lt.y, 2 * PX, lb.y - lt.y); b.fillRect(rb.x - PX, rt.y, 2 * PX, rb.y - rt.y);
 }
 
+/* Neck axis. Cervical flexion and extension are 45° (SOURCED, datasets/anatomy/joints.json neck.flexionExtension),
+   so a nose that has dropped level with the shoulders must not drag the skull out in front of them. Upright (nose
+   straight above the shoulder middle) stays (0, 0, 1), and the standing skull top stays at 1.0 H. */
+const NECK_FLEX = 45 * Math.PI / 180, NECK_SIN = Math.sin(NECK_FLEX), NECK_COS = Math.cos(NECK_FLEX);
+function neckUp(from, nose) {
+  if (!from || !nose) return { x: 0, y: 0, z: 1 };
+  let x = nose.x - from.x, y = nose.y - from.y, z = nose.z - from.z;
+  const len = Math.hypot(x, y, z);
+  if (len < 1e-8) return { x: 0, y: 0, z: 1 };
+  x /= len; y /= len; z /= len;
+  if (z < NECK_COS) {                          // more than 45° from straight up: hold the flexion limit, still a unit axis
+    const h = Math.hypot(x, y), s = h > 1e-8 ? NECK_SIN / h : 0;
+    x *= s; y *= s; z = NECK_COS;
+  }
+  return { x, y, z };
+}
+function skullCenter(base, nUp, topK, R, fx, fy, Hm) {
+  const along = topK - R;
+  return { x: base.x + nUp.x * along + fx * 0.02 * Hm, y: base.y + nUp.y * along + fy * 0.02 * Hm, z: base.z + nUp.z * along };
+}
+function neckEnd(center, nUp, R, fx, fy, Hm) {
+  const back = R * 0.72;   // the top of the neck meets the skull base, back along the neck, not a pure drop in z
+  return { x: center.x - nUp.x * back - fx * 0.01 * Hm, y: center.y - nUp.y * back - fy * 0.01 * Hm, z: center.z - nUp.z * back };
+}
 /* Pixel player sprite, scaled from real height. facing: 1 = back to camera (near), -1 = facing camera (far) */
 /* Draw a player from captured joints (court metres): pixel limbs, shirt, shorts, head and racket.
    Used while Sinner plays his real serve motion. Order = back to front as seen from behind. */
@@ -1107,16 +1131,17 @@ function drawCapturedFigure(i, p, W) {
     /* TRUE SCALE (HQ-20261207-001.PM.6): the top of the skull is (1 - shoulderZ) x H above the shoulder middle along the neck
        (StrokeChain.bodyOf: shoulder level 0.818 H SOURCED, so the head top is at 1.0 H standing), the skull centre one skull
        radius below it. Was neck + 0.074 x Hm (head top ~0.97 H). H = visHeight (the figure's own height); the horizontal
-       0.02 x Hm toward the face is unchanged (GAME-DESIGN). */
-    const nUp = sMid && W.nose ? V3.norm({ x: W.nose.x - sMid.x, y: W.nose.y - sMid.y, z: W.nose.z - sMid.z }) : { x: 0, y: 0, z: 1 };
+       0.02 x Hm toward the face is unchanged (GAME-DESIGN). neckUp clamps the axis to 45° of cervical flexion, and the
+       neck capsule ends on that axis at the skull base. */
+    const nUp = sMid && W.nose ? neckUp(sMid, W.nose) : { x: 0, y: 0, z: 1 };
     const topK = (1 - Bh.shoulderZ) * Hd, base0 = sMid || neckW;
-    const center = neckW && base0 && { x: base0.x + nUp.x * topK - nUp.x * RH0 + fx * 0.02 * Hm, y: base0.y + nUp.y * topK - nUp.y * RH0 + fy * 0.02 * Hm, z: base0.z + nUp.z * (topK - RH0) };
+    const center = neckW && base0 && skullCenter(base0, nUp, topK, RH0, fx, fy, Hm);
     const onSkull = (faceAmt, sideAmt, upAmt, Rk = 1) => {
       const x = hfx * faceAmt + hax * sideAmt, y = hfy * faceAmt + hay * sideAmt, z = upAmt + tilt * Math.max(0, faceAmt) + (W._head ? W._head.roll || 0 : 0) * 0.8 * sideAmt;
       const l = Math.hypot(x, y, z) || 1;
       return { x: center.x + x / l * RH0 * Rk, y: center.y + y / l * RH0 * Rk, z: center.z + z / l * RH0 * Rk };
     };
-    paint.neck = () => { if (neckW && center) capsule(sMid || neckW, { x: center.x - fx * 0.01 * Hm, y: center.y - fy * 0.01 * Hm, z: center.z - RH0 * 0.72 }, skin, 0.050 * Hm, 0.040 * Hm); };
+    paint.neck = () => { if (neckW && center) capsule(sMid || neckW, neckEnd(center, nUp, RH0, fx, fy, Hm), skin, 0.050 * Hm, 0.040 * Hm); };
     const hull = pts => {                                                     // 2D convex hull (monotone chain)
       const P2 = pts.slice().sort((a, c) => a.x - c.x || a.y - c.y), cr = (o, a, c) => (a.x - o.x) * (c.y - o.y) - (a.y - o.y) * (c.x - o.x);
       const lo = [], up = [];
@@ -1295,9 +1320,9 @@ function drawCapturedFigure(i, p, W) {
     const [hr, hrD, hrL] = HAIR[P.id] || P.hairTone || [P.hair, P.hair, P.hair];
     const R = 0.074 * Hm;
     // true scale (same rule as the skeleton figure above): skull top (1 - shoulderZ) x H above the shoulder middle along the neck
-    const nUp0 = sMid ? V3.norm({ x: noseW.x - sMid.x, y: noseW.y - sMid.y, z: noseW.z - sMid.z }) : { x: 0, y: 0, z: 1 }, topK0 = (1 - Bh.shoulderZ) * Hd, b0 = sMid || neck;
-    const center = { x: b0.x + nUp0.x * (topK0 - R) + fx * 0.02 * Hm, y: b0.y + nUp0.y * (topK0 - R) + fy * 0.02 * Hm, z: b0.z + nUp0.z * (topK0 - R) };
-    capsule(sMid || neck, { x: center.x - fx * 0.01 * Hm, y: center.y - fy * 0.01 * Hm, z: center.z - R * 0.72 }, skin, 0.050 * Hm, 0.040 * Hm);
+    const nUp0 = sMid ? neckUp(sMid, noseW) : { x: 0, y: 0, z: 1 }, topK0 = (1 - Bh.shoulderZ) * Hd, b0 = sMid || neck;
+    const center = skullCenter(b0, nUp0, topK0, R, fx, fy, Hm);
+    capsule(sMid || neck, neckEnd(center, nUp0, R, fx, fy, Hm), skin, 0.050 * Hm, 0.040 * Hm);
     const HD = W._head ? headFrame(fx, fy, ax, ay, W._head) : { fx, fy, ax, ay, tilt: 0 }, roll = W._head ? W._head.roll || 0 : 0;
     const onSkull = (faceAmt, sideAmt, upAmt) => {
       const x = HD.fx * faceAmt + HD.ax * sideAmt, y = HD.fy * faceAmt + HD.ay * sideAmt, z = upAmt + HD.tilt * Math.max(0, faceAmt) + roll * 0.8 * sideAmt;

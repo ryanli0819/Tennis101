@@ -178,3 +178,72 @@ test("Alcaraz's drawn serve is side-on, with a straight high toss and a normal r
   }
   assert.ok(b.contact.z > a.contact.z + 0.12, "2nd serve toss higher " + b.contact.z + " vs " + a.contact.z);
 });
+
+test("the neck stays on the shoulders when he looks down, and a standing head top is his height", () => {
+  const pg = loadPage({ seed: 4 });
+  const r = pg.json(`(() => {
+    const horiz = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+    const stand = [];
+    for (const P of ROSTER) {
+      const H = visHeight(P), Bh = StrokeChain.bodyOf(P.id), Hm = H * buildWidth(P);
+      const R = 0.074 * Hm, topK = (1 - Bh.shoulderZ) * H;
+      const sMid = { x: 0.2, y: -1, z: Bh.shoulderZ * H };
+      const up = neckUp(sMid, { x: sMid.x, y: sMid.y, z: sMid.z + 0.25 });
+      const c = skullCenter(sMid, up, topK, R, 0, 1, Hm);
+      const nod = neckUp(sMid, { x: sMid.x, y: sMid.y + 0.45, z: sMid.z - 0.05 });
+      const cn = skullCenter(sMid, nod, topK, R, 0, 1, Hm);
+      const base = { x: cn.x - nod.x * R, y: cn.y - nod.y * R, z: cn.z - nod.z * R };
+      const end = neckEnd(cn, nod, R, 0, 1, Hm);
+      stand.push({
+        id: P.id, dz: (c.z + R) - H, upz: up.z,
+        tilt: Math.atan2(Math.hypot(nod.x, nod.y), nod.z) * 180 / Math.PI,
+        base: horiz(base, sMid), center: horiz(cn, sMid), neck: dist(end, sMid),
+      });
+    }
+    const live = { n: 0, maxTilt: 0, maxBase: 0, maxCenter: 0, maxNeck: 0, worst: "" };
+    for (const P of ROSTER) {
+      startMatch({ bestOf: 3, tbTo: 7, surface: "hard", venue: "us-open", playerId: P.id, firstServer: 0, opponentId: P.id === "sinner" ? "alcaraz" : "sinner" });
+      if (walkOn.active()) walkOn.skip();
+      cancelServe(); rally = null; for (const p of pos) p.motion = null;
+      S.server = 0; S.over = false; startRally(1);
+      const mo = pos[0].motion; if (!mo) continue;
+      const E = mo.m.events, bEnd = (E.set ?? E.start) + 0.02, H = visHeight(P), Bh = StrokeChain.bodyOf(P.id), Hm = H * buildWidth(P);
+      const R = 0.074 * Hm, topK = (1 - Bh.shoulderZ) * H;
+      let g = 0;
+      while (mo.t < E.contact && g++ < 4000) {
+        stepMotion(0, 1 / 30);
+        const W = mo.world;
+        if (!W || !W.nose || !W.leftShoulder || !W.rightShoulder) continue;
+        if (mo.t > bEnd && g % 3 !== 0) continue;
+        const sMid = { x: (W.leftShoulder.x + W.rightShoulder.x) / 2, y: (W.leftShoulder.y + W.rightShoulder.y) / 2, z: (W.leftShoulder.z + W.rightShoulder.z) / 2 };
+        let ax = W.rightShoulder.x - W.leftShoulder.x, ay = W.rightShoulder.y - W.leftShoulder.y;
+        const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
+        let fx = -ay, fy = ax; if (fy * -sideSign(0) < 0) { fx = -fx; fy = -fy; }
+        const n = neckUp(sMid, W.nose), c = skullCenter(sMid, n, topK, R, fx, fy, Hm), end = neckEnd(c, n, R, fx, fy, Hm);
+        const base = { x: c.x - n.x * R, y: c.y - n.y * R, z: c.z - n.z * R };
+        const tilt = Math.atan2(Math.hypot(n.x, n.y), n.z) * 180 / Math.PI;
+        const baseH = horiz(base, sMid), centerH = horiz(c, sMid), neck = dist(end, sMid);
+        live.n++;
+        if (tilt > live.maxTilt) live.maxTilt = tilt;
+        if (baseH > live.maxBase) live.maxBase = baseH;
+        if (centerH > live.maxCenter) live.maxCenter = centerH;
+        if (neck > live.maxNeck) { live.maxNeck = neck; live.worst = P.id + " t=" + mo.t.toFixed(2); }
+      }
+    }
+    return { stand, live };
+  })()`);
+  for (const s of r.stand) {
+    assert.ok(Math.abs(s.dz) <= 0.01, s.id + " standing head top off by " + s.dz);
+    assert.ok(s.upz > 0.999, s.id + " upright axis " + s.upz);
+    assert.ok(s.tilt <= 45.05, s.id + " nod " + s.tilt);
+    assert.ok(s.base <= 0.12, s.id + " skull base " + s.base);
+    assert.ok(s.center <= 0.21, s.id + " skull center " + s.center);
+    assert.ok(s.neck <= 0.155, s.id + " neck length " + s.neck);
+  }
+  assert.ok(r.live.n > 200, "frames " + r.live.n);
+  assert.ok(r.live.maxTilt <= 45.05, "live tilt " + r.live.maxTilt);
+  assert.ok(r.live.maxBase <= 0.12, "live skull base " + r.live.maxBase + " " + r.live.worst);
+  assert.ok(r.live.maxCenter <= 0.21, "live skull center " + r.live.maxCenter + " " + r.live.worst);
+  assert.ok(r.live.maxNeck <= 0.155, "live neck " + r.live.maxNeck + " " + r.live.worst);
+});
