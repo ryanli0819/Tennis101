@@ -6,6 +6,7 @@
   $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
   [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
   $site = if ($env:TENNIS101_SITE) { $env:TENNIS101_SITE } else { 'https://imryanli.com/Tennis101' }
+  if ($site -notmatch '^(https://|http://(127\.0\.0\.1|localhost):)') { throw 'Tennis101 only downloads over https.' }
   $dir = if ($env:TENNIS101_DIR) { $env:TENNIS101_DIR } else { Join-Path $HOME 'Tennis101' }
   if ((Test-Path $dir) -and -not (Test-Path (Join-Path $dir '.tennis101'))) {
     throw "$dir already exists and is not a Tennis101 install, so nothing was touched. Set `$env:TENNIS101_DIR to another folder and try again."

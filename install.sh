@@ -9,6 +9,8 @@ set -euo pipefail
 main() {
   local site="${TENNIS101_SITE:-https://imryanli.com/Tennis101}" dir="${TENNIS101_DIR:-$HOME/Tennis101}"
   command -v curl >/dev/null || { echo "Tennis101 needs curl. Install it and try again." >&2; exit 1; }
+  # https only, also after a redirect (the test run on this computer may use http)
+  case "$site" in https://*) curl() { command curl --proto "=https" --tlsv1.2 "$@"; }; export PROTO="=https" ;; http://127.0.0.1:*|http://localhost:*) export PROTO="=http" ;; *) echo "Tennis101 only downloads over https." >&2; exit 1 ;; esac
   if [ -e "$dir" ] && [ ! -f "$dir/.tennis101" ]; then
     echo "$dir already exists and is not a Tennis101 install, so nothing was touched." >&2
     echo "Pick another folder:  curl -fsSL $site/install.sh | TENNIS101_DIR=\"\$HOME/Tennis101-game\" bash" >&2; exit 1
@@ -22,7 +24,7 @@ main() {
   ! grep -q '\.\.' "$tmp/files" || { echo "Unexpected path in the game page." >&2; exit 1; }
   local n; n="$(wc -l < "$tmp/files" | tr -d ' ')"
   [ "$n" -gt 10 ] || { echo "The game page did not list its scripts. Try again later." >&2; exit 1; }
-  SITE="$site" TMP_OUT="$tmp" xargs -P 8 -I{} sh -c 'curl -fsSL --retry 3 --create-dirs "$SITE/$1" -o "$TMP_OUT/$1"' _ {} < "$tmp/files" \
+  SITE="$site" TMP_OUT="$tmp" xargs -P 8 -I{} sh -c 'curl --proto "$PROTO" -fsSL --retry 3 --create-dirs "$SITE/$1" -o "$TMP_OUT/$1"' _ {} < "$tmp/files" \
     || { echo "The download did not finish. Check your internet and run it again." >&2; exit 1; }
   # pages that are only on the website open there
   sed -i.bak -e 's#href="presentation/"#href="https://imryanli.com/Tennis101/presentation/"#' \

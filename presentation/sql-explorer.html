@@ -1,5 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tennis101 SQL Explorer</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Silkscreen&display=swap">
@@ -42,15 +43,17 @@ th { position: sticky; top: 0; background: var(--panel-2); color: var(--ball); f
   <textarea id="sql" spellcheck="false" aria-label="SQL"></textarea>
   <div class="out"><table id="result"></table></div>
 </main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<!-- outside code: the browser refuses either file if one byte differs from the version checked on 19 Dec 2026 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js" integrity="sha384-8D3Rsfo535FqoC1pHCCQMrNf75UgzyoG/HQm9zOzITRrz3QKzecc2E7JXKGCXoWu" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
 const QUERIES = ["01_serve_timeline", "02_where_the_detector_fails", "03_toss_height", "04_what_the_cleaner_fixed", "05_agent_workflow", "06_version_history", "07_skill_points"];
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let db;
 
 async function boot() {
-  const SQL = await initSqlJs({ locateFile: f => "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/" + f });
+  const wasm = await fetch("https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.wasm", { integrity: "sha384-kSm0AH9ho89napVfNFf/kCRTH6xBoCS3qf/ATGJeYFQFKiegBMLhQ3aUIZBlYLpa", referrerPolicy: "no-referrer" });
+  const SQL = await initSqlJs({ wasmBinary: await wasm.arrayBuffer() });
   const buf = await (await fetch("../data/tennis101.sqlite")).arrayBuffer();
   db = new SQL.Database(new Uint8Array(buf));
   // saved questions come straight from data/queries/*.sql, so this page and the repo never disagree
@@ -58,7 +61,7 @@ async function boot() {
   $("preset").innerHTML = texts.map((t, i) => `<option value="${i}">${esc(t.split("\n")[0].replace(/^--\s*/, ""))}</option>`).join("");
   $("preset").onchange = () => { $("sql").value = texts[$("preset").value]; run(); };
   const tables = db.exec("SELECT name, type FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY type, name")[0].values;
-  $("tables").innerHTML = tables.map(([n, t]) => `<button type="button" data-n="${n}" title="${t}">${t === "view" ? "◇ " : ""}${n}</button>`).join("");
+  $("tables").innerHTML = tables.map(([n, t]) => `<button type="button" data-n="${esc(n)}" title="${esc(t)}">${t === "view" ? "◇ " : ""}${esc(n)}</button>`).join("");
   $("tables").onclick = e => { const n = e.target.dataset.n; if (n) { $("sql").value = `SELECT * FROM ${n} LIMIT 50;`; run(); } };
   $("sql").value = texts[0]; run();
 }

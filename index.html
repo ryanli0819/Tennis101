@@ -2,6 +2,7 @@
 <meta charset="utf-8">
 <!-- LOCKED DOWN (Dec 18): the page runs only its own files, talks only to the three online-play relays, and no text can carry a script in (no inline on… handlers, no plug-ins, no frames, no forms). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<script>if (location.protocol === "http:" && /(^|\.)(imryanli\.com|github\.io)$/.test(location.hostname)) location.replace("https:" + location.href.slice(5));</script>   <!-- the website only over https; your own computer (localhost) may use http -->
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tennis101 Match Court</title>
@@ -283,7 +284,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 
 <!-- Skill points (Skills Coach) and Sinner's real serve, captured from video (Serve Analyst) -->
 <script src="src/skills/player-skills.js?v=0.1.0"></script>
-<script src="src/skills/skills.js?v=0.9.0"></script>
+<script src="src/skills/skills.js?v=0.9.1"></script>
 <script src="src/skills/power-shots.js?v=0.1.0"></script>
 <script src="src/skills/split-step.js?v=0.11.0"></script>
 <script src="src/animation/run-cycle.js?v=1.4.1"></script>

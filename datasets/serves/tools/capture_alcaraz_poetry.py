@@ -76,8 +76,8 @@ def load_times():
 
 
 def detect():
-    import pickle
-    cache = "/tmp/poetry-pose.pkl"
+    import pickle, tempfile
+    cache = os.path.join(tempfile.gettempdir(), "poetry-pose.pkl")                     # your own temp folder: /tmp is shared, and a planted pickle would run its code
     if os.path.exists(cache):
         print("  using cached poses")
         return pickle.load(open(cache, "rb"))
