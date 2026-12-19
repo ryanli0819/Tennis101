@@ -306,7 +306,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <!-- Match sprite on true-scale bones (body-motion-engineer, HQ-20261207-001.PM.6): drawPlayer's hip, knee, ankle, toe, shoulder, elbow, wrist, hand and head from StrokeChain.bodyOf(id) x H, IK, no fallback body -->
 <script src="src/body/sprite-rig.js?v=0.2.0"></script>
 <script src="src/body/body3d-data.js?v=1.0.1"></script>
-<script src="src/body/body3d.js?v=1.3.8"></script>   <!-- 3D bodies: every pro, the officials and the ball kids -->
+<script src="src/body/body3d.js?v=1.4.1"></script>   <!-- 3D bodies: every pro, the officials and the ball kids -->
 <script src="src/players/shoe.js?v=0.1.0"></script>   <!-- the one 3D shoe of every player on court -->
 <!-- Racket targets in the pro's own reach (racket-coach, HQ-20261207-001.PM.10 r1): racketPose's guard, RacketReach.fit (translation only) on the rig's lean- and turn-aware shoulders (spriteShoulders), bodyOf(id) x H; racketPose throws without it -->
 <script src="src/racket/reach.js?v=0.4.0"></script>
@@ -962,6 +962,7 @@ const JOIN_S = 0.34, JOIN_ST = [{}, {}], JOIN_TREE = [["chest", "pelvis"], ["hea
 function joinPose(i, p, J, src, rk, hit) {
   const st = JOIN_ST[i]; if (!st) return; const dt = gameT - (st.at ?? -9), rel = (a, c) => ({ x: a.x - c.x, y: a.y - c.y, z: a.z - c.z });
   if (dt < 0 || dt > 0.25 || st.id !== PLAYERS[i].id) { st.from = null; st.src = src; st.id = PLAYERS[i].id; } else if (src !== st.src) { st.from = st.last; st.t0 = st.at; st.src = src; }
+  let moved = !!st.from;
   if (st.from) { const u = clamp((gameT - st.t0) / JOIN_S, 0, 1), e = u * u * (3 - 2 * u); if (u >= 1) st.from = null; else {
     const F = st.from, N = {}, w0 = { x: J["wrist" + hit].x, y: J["wrist" + hit].y, z: J["wrist" + hit].z }; N.pelvis = { x: J.pelvis.x + (p.x + F.pel.x - J.pelvis.x) * (1 - e), y: J.pelvis.y + (p.y + F.pel.y - J.pelvis.y) * (1 - e), z: J.pelvis.z + (F.pz - J.pelvis.z) * (1 - e) };
     for (const [a, c] of JOIN_TREE) { const v = rel(J[a], J[c]), l = Math.hypot(v.x, v.y, v.z), d = F[a]; const m = V3.norm(V3.lerp(d, V3.norm(v), e)); N[a] = { x: N[c].x + m.x * l, y: N[c].y + m.y * l, z: N[c].z + m.z * l }; }
@@ -971,7 +972,8 @@ function joinPose(i, p, J, src, rk, hit) {
     for (const [a, c] of JOIN_TREE) { const v = rel(J[a], J[c]), l = Math.hypot(v.x, v.y, v.z), d = V3.norm(v), o = st.last[a], an = Math.acos(clamp(d.x * o.x + d.y * o.y + d.z * o.z, -1, 1)), mx = TURN_MAX[/[RL]$/.test(a) ? a.slice(0, -1) : a] * dt * (/^(elbow|wrist|hand)/.test(a) && !a.endsWith(hit) ? 0.6 : 1); let m = d;   // the free arm never whips like the racket arm
       if (an > mx) { any = true; const sn = Math.sin(an), q = sn > 1e-3 ? Math.sin(an - mx) / sn : 1, w = sn > 1e-3 ? Math.sin(mx) / sn : 0.05; m = V3.norm({ x: o.x * q + d.x * w, y: o.y * q + d.y * w, z: o.z * q + d.z * w }); }
       N[a] = { x: N[c].x + m.x * l, y: N[c].y + m.y * l, z: N[c].z + m.z * l }; }
-    if (any) { Object.assign(J, N); const w1 = J["wrist" + hit]; if (rk) rk.g = { x: rk.g.x + w1.x - w0.x, y: rk.g.y + w1.y - w0.y, z: rk.g.z + w1.z - w0.z }; } }
+    if (any) { moved = true; Object.assign(J, N); const w1 = J["wrist" + hit]; if (rk) rk.g = { x: rk.g.x + w1.x - w0.x, y: rk.g.y + w1.y - w0.y, z: rk.g.z + w1.z - w0.z }; } }
+  if (moved) handsOut(J, visHeight(PLAYERS[i]), rk, hit);   // the way between two poses can lead through the trunk: hands and elbows go round it
   const L = { pel: { x: J.pelvis.x - p.x, y: J.pelvis.y - p.y }, pz: J.pelvis.z, ru: rk ? rk.u : { x: 0, y: 0, z: 1 }, rn: rk ? rk.n : { x: 1, y: 0, z: 0 } }; for (const [a, c] of JOIN_TREE) L[a] = V3.norm(rel(J[a], J[c]));
   st.last = L; st.at = gameT;
 }
@@ -3906,6 +3908,7 @@ function startRally(no = 1, kind = null) {              // no = 1st or 2nd serve
   if (no === 1) pos.forEach(p => (p.stamAtStart = p.stam));
   clock = 0;
   ReceiverHold.clear(recvHold); resetSplitBonus();
+  pos.forEach(p => { p.hitT = -9; p.hitServe = p.hitSmash = p.hitLob = false; });   // his last hit belongs to the point before: kept, it became a swing at nothing (and a flash of the smash camera) when this point's clock passed that time
   pos.forEach(p => { p.landT = -9; p.gradedFor = -1; p.strokeStyle = null; p.stretchReach = 0; p.styleAt = -9; p.leap = 0; p.leapPlan = false; p.leapT = -9; });   // the rally clock restarts at 0 every point: a landing from an earlier point must not be graded against this point's contact (stale landT = a free PERFECT SPLIT + the ×1.8/×1.45 boost + the +5 push-off)
   rally = { shot: null, games: gamesPlayed(), sets: S.sets.length, serveNo: no, serve: { t: 0 },   // every serve: routine → windup → contact
             serveKind: SERVE_KIND[kind] ? kind : pickServeKind(S.server, no) };                     // SERVE TYPES: his own mix
@@ -5117,7 +5120,7 @@ resize(); resetPositions(); renderScore(); requestAnimationFrame(frame);
 <script src="src/players/profiles.js?v=0.1.0"></script>   <!-- real player profiles for the locker-room card (Body Scout; generated by datasets/players/tools/build_profiles.py) -->
 <script src="src/lockerroom/gallery.js?v=0.21.0"></script>
 <script src="src/start/hero3d.js?v=1.0.3"></script>
-<script src="src/start/lineup-data.js?v=1.0.0"></script>
+<script src="src/start/lineup-data.js?v=1.0.1"></script>
 <script src="src/start/flow.js?v=2.1.0"></script>
 <!-- Captured serves. Roster, then the stabilized motions (every pro, including Alcaraz). -->
 <script src="src/serve/motion/roster-serves.js?v=0.12.0"></script>
