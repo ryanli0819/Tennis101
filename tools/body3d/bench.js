@@ -38,3 +38,8 @@ Bench.check = async (ids = ROSTER.map(r => r.id), secs = 20, dt = 1 / 60) => { B
         if (fast) o.fast++; if (m && py != null) o.head = Math.max(o.head, Math.round(Math.abs(Math.atan2(Math.sin(m.yaw - py), Math.cos(m.yaw - py))) / h * 57.3)); } if (m) py = m.yaw; pf = f; pr = F; }
     await new Promise(r => setTimeout(r, 0)); } catch (e) { Bench.err.push(id + ": " + e.message); }
   Bench.done = true; };
+/* Bench.look(ids, dirs, view): the start page's crossed-arms pose, large. dirs: radians, Math.PI = facing you. view: "head", "bust" or "body"; rest: arms down. */
+Bench.look = async (ids, dirs, view = "bust", cols = 6, rest = 0) => { let c = document.getElementById("BL"); if (!c) { c = document.createElement("canvas"); c.id = "BL"; document.body.append(c); c.style.cssText = "position:fixed;inset:0;width:100%;z-index:999999"; } c.width = 1800; c.height = 1350;
+  const g = c.getContext("2d"), s = c.width / cols, [z, mid, asp] = { head: [4.7, 0.915, 1.12], bust: [2.0, 0.76, 1.2], body: [1.55, 0.5, 1.75] }[view]; g.fillStyle = "#3a5c8c"; g.fillRect(0, 0, 1800, 1350); let n = 0;
+  for (const id of ids) { const P = ROSTER.find(r => r.id === id), h = P.heightM; for (let k = 0; k < 200 && !Body3D.ready(P); k++) await new Promise(r => setTimeout(r, 30));
+    for (const d of dirs) { const o = document.createElement("canvas"); o.width = s; o.height = s * asp; const M = z * s / h; Body3D.draw(o.getContext("2d"), { BW: s, BH: s * asp, HZ: s * asp / 2 + (h * mid - 1.25) * M, F: M * 9, x: 0, back: 9, h: 1.25, AS: 1 }, P, Hero3D.pose(P, h, d, 2, rest ? 0 : 1), { H: h, look: null, light: { x: -0.6, lo: 0.6, hi: 1.18 } }); g.drawImage(o, (n % cols) * s, Math.floor(n / cols) * s * asp); n++; } } return n; };
