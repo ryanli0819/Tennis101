@@ -43,7 +43,7 @@
       og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, W, H); let ok = false;
       if (B3 && B3.ready(P)) { const J = pose(P, h, dir, still ? 0 : t, f), sweep = still ? -0.8 : Math.cos(t * 0.45) * 0.9;
         const facing = -Math.cos(dir), look = facing > 0.35 ? V(mx * 1.4 - Math.sin(dir) * 0.4, -2.2, -my * 0.35) : null;
-        ok = B3.draw(og, cam, P, J, { H: h, look, light: { x: sweep || 0.01, lo: 0.34 + 0.22 * on, hi: 0.5 + 0.72 * on } }); }
+        ok = B3.draw(og, cam, P, J, { H: h, look, key: still ? null : "hero", t: still ? null : t, light: { x: sweep || 0.01, lo: 0.34 + 0.22 * on, hi: 0.5 + 0.72 * on } }); }
       else if (!(B3 && B3.on)) { let im = photo.get(P.id); if (!im) { im = new Image(); im.onload = () => still && paint(); im.src = "assets/sprites/" + P.id + "/gallery-front.png"; photo.set(P.id, im); } if (im.complete && im.naturalWidth) { const hh = h * M, ww = im.naturalWidth * hh / im.naturalHeight; og.drawImage(im, cx - ww / 2, floor - hh, ww, hh); ok = true; } }   // no WebGL: his picture
       if (ok) { g.save(); g.globalAlpha = 0.2 * on; g.translate(0, 2 * floor); g.scale(1, -1); g.drawImage(off, 0, 0); g.restore();                                  // the polished floor mirrors him
         const fade = g.createLinearGradient(0, floor, 0, H); fade.addColorStop(0, "rgba(5,10,22,0)"); fade.addColorStop(1, "rgba(5,10,22,.9)"); g.fillStyle = fade; g.fillRect(0, floor, W, H - floor);

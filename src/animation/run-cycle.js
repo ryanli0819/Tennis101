@@ -50,7 +50,7 @@
       if (kind === "shuffle") {                            // side-step: feet apart → together (a small hop) → apart, square to the net
         const s = dir === "right" ? 1 : -1, c = Math.cos(2 * Math.PI * ph), open = 0.25 + 0.13 * c;
         const lead = s > 0 ? 1 : 0, hopL = Math.max(0, -c) * 0.025;
-        fr = { bob: -0.012 * g.bounce + 0.012 * g.bounce * Math.max(0, -c), lean: s * 0.035, crouch: 0.045 + g.crouch, turn: 0,
+        fr = { bob: -0.012 * g.bounce + 0.012 * g.bounce * Math.max(0, -c), lean: s * 0.035, crouch: 0.032 + g.crouch, turn: 0,
                feet: [0, 1].map(k => ({ dx: (k ? 1 : -1) * open + s * 0.05 * Math.sin(2 * Math.PI * ph), dy: 0, lift: k === lead ? hopL * 1.4 : hopL, sole: 0 })),
                knees: [{ dx: 0, dy: 0 }, { dx: 0, dy: 0 }], arms: [0.25, 0.25] };
       } else {
@@ -176,7 +176,7 @@
     return lat > 0.6 ? "closed" : "neutral";
   }
 
-  function pick(p, B, near, id, goal) {
+  function pick(p, B, near, id, goal, clockNow) {
     const sp = Math.hypot(p.vx, p.vy), top = B.top || 6;
     const fwd = near ? p.vy : -p.vy;                       // + = toward the net, whichever side you're on
     const side = p.vx;                                     // + = screen right (court x)
@@ -186,23 +186,24 @@
       return still({ kind: "slide", dir: dir > 0 ? "right" : "left", frame: 0, bob: -0.08, lean: dir * 0.05, crouch: 0.08,
                feet: [{ dx: dir < 0 ? -0.6 : 0.05, lift: 0 }, { dx: dir > 0 ? 0.6 : -0.05, lift: 0 }], arms: [0.6, -0.6] });
     }
-    if (p.air > 0) return still({ kind: "split", dir: null, frame: 0, bob: -0.06, lean: 0, crouch: 0.03,
+    if (p.air > 0) return still({ kind: "split", dir: null, frame: 0, bob: -0.035, lean: 0, crouch: 0.025,
                             feet: [{ dx: -0.3, lift: 0.04 }, { dx: 0.3, lift: 0.04 }], arms: [0.3, 0.3] });
     if (p.plant > 0) {                                     // changing direction: plant wide and low, lean against the old way
       const back = -Math.sign(side || 1);
-      return still({ kind: "plant", dir: null, frame: 0, bob: -0.05, lean: back * 0.04, crouch: 0.06,
+      return still({ kind: "plant", dir: null, frame: 0, bob: -0.03, lean: back * 0.04, crouch: 0.05,
                feet: [{ dx: -0.42, lift: 0 }, { dx: 0.42, lift: 0 }], arms: [0.4, 0.4] });
     }
+    const q0 = p.rest || 0, q = q0 * q0 * (3 - 2 * q0), ready = 1 - q, at = (a, c) => a + (c - a) * q;   // q: 1 = standing at ease between points (index.html restStep), 0 = ready to play
     p._still = p._still ? sp < 0.65 : sp < 0.35;         // hysteresis: no flicker between ready and moving at walking pace
     if (p._still && p.receiving) {                         // RETURN STANCE: squat low, feet wide, bent forward over the knees,
       const t = p.run;                                     // weight rocking side to side, a light bounce on the toes
       return still({ kind: "receive", dir: null, frame: 0, bob: reduce() ? 0 : Math.abs(Math.sin(t * 5.2)) * 0.008, lean: reduce() ? 0 : Math.sin(t * 2.6) * 0.012,
-               crouch: 0.085, bend: 0.055, feet: [{ dx: -0.4, lift: 0 }, { dx: 0.4, lift: 0 }], arms: [0.3, 0.3] });
+               crouch: at(0.048, 0), bend: at(0.045, 0.003), feet: [{ dx: -at(0.4, 0.2), lift: 0 }, { dx: at(0.4, 0.2), lift: 0 }], arms: [0.3, 0.3] });
     }
     if (p._still) {                                        // ready position: feet apart, knees soft, a slow breath
       const breathe = reduce() ? 0 : Math.sin(p.run * 2.2) * 0.006;
-      return still({ kind: "ready", dir: null, frame: 0, bob: breathe, lean: 0, crouch: 0.025,
-               feet: [{ dx: -0.26, lift: 0 }, { dx: 0.26, lift: 0 }], arms: [0.2, 0.2] });
+      return still({ kind: "ready", dir: null, frame: 0, bob: breathe * ready, lean: reduce() ? 0 : Math.sin(clockNow * 0.55) * 0.006 * q, crouch: at(0.014, 0),   // at ease: his weight drifts slowly from leg to leg
+               bend: at(0.012, 0.002), feet: [{ dx: -at(0.28, 0.19), lift: 0 }, { dx: at(0.28, 0.19), lift: 0, dy: 0.012 * q }], arms: [0.2 * ready, 0.2 * ready] });
     }
     const g = GAIT[id] || DEF;
     // Gait phase: strides per second rise with speed (≈1.1/s jogging → ≈1.7/s sprinting), shaped by the player's cadence.
@@ -234,7 +235,7 @@
   const RUN_KINDS = /^(run|backpedal|droprun|siderun|shuffle)$/;
   const BLEND = 0.1;   // Nov 30: 0.2 s made a direction change look late (Ryan: "too lagged")
   function frame(p, B, near, id, goal, clockS) {
-    const fr = pick(p, B, near, id, goal), now = clockS != null ? clockS : performance.now() / 1000;
+    const now = clockS != null ? clockS : performance.now() / 1000, fr = pick(p, B, near, id, goal, now);
     if (!RUN_KINDS.test(fr.kind) && p._rp) p._rp.fresh = true;   // out of the run: the next move is a new run
     const s = p._animSmooth || (p._animSmooth = { turn: 0, lean: 0, kind: fr.kind, from: null, t: 9, last: null, at: now });
     const dt = Math.min(0.1, Math.max(0, now - s.at)); s.at = now;

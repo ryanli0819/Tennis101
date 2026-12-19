@@ -1,0 +1,27 @@
+{
+  "player": "sinner", "name": "Jannik Sinner", "hand": "right",
+  "observed": [{ "id": "v1", "url": "https://www.youtube.com/watch?v=ZU0tVNMI1qo", "title": "Jannik Sinner Slow Motion - Forehand, Backhand & Serve", "event": "practice court with Indian Wells tournament boards", "surface": "hard", "camera": "front view over the net to ~41 s; court level behind him in the later parts", "watchedOn": "2026-12-18" }],
+  "appearance": { "outfit": { "event": "practice", "shirt": "white t-shirt", "shorts": "dark blue", "shoes": "white", "accessories": ["blue cap, peak forward", "red wristband on the right wrist"] }, "headwear": "blue cap", "seen": ["v1 27.0-29.4", "v1 215.5-217.6"] },
+  "forehand": { "stance": "wide, lands on a wide base", "contact": "in front and to the side, airborne around the hit", "finish": "racket arm wraps over the head, elbow high; the other arm stays bent in front of the chest", "legs": "pushes off and leaves the ground, lands wide with soft knees", "head": "stays nearly upright while the trunk leans; the face stays toward the hitting side for several frames after the ball has gone", "seen": ["v1 27.0-29.38"], "confidence": "clear" },
+  "serve": {
+    "routine": "legs nearly straight, trunk bent forward, head down looking at the bouncing ball (212.0-213.7)",
+    "toss": "looks at the court until the arm rises, then the chin goes up with the ball (215.76-216.02)",
+    "trophy": "knees deeply bent, trunk leaning back, hitting elbow out and back near shoulder height, face up (216.15-216.41)",
+    "drop": "hand behind the head with the racket down, about 0.13 s of video before the arm is up (216.54-216.67)",
+    "contact": "arm up, body stretched, face still up (216.67)",
+    "finish": "head comes down to look forward about 0.2 s later while the back leg kicks up behind (216.93-217.19)",
+    "legs": "lands on the front foot, back leg trails, then a wide split (217.06-217.45)",
+    "seen": ["v1 212.0-217.6"], "confidence": "clear", "fpsNotes": "sampled at 0.13 s of video time; the playback speed of this part is not stated" },
+  "running": { "ready": "knees softly bent, trunk tipped a little forward, head level", "recovery": "stands up between shots when he has time", "seen": ["v1 218.6-223.2"] },
+  "betweenPoints": { "stance": "legs straight, trunk upright, arms hanging, racket low beside the leg", "seen": ["v1 223.55-225.6"], "confidence": "clear" },
+  "motionSequences": [
+    { "stroke": "serve", "video": "v1", "start": 215.5, "end": 217.58, "step": 0.13, "camera": "court level behind", "keyFrames": ["trophy 216.28", "drop 216.54", "arm up 216.67"] },
+    { "stroke": "forehand", "video": "v1", "start": 27.0, "end": 29.38, "step": 0.14, "camera": "front, over the net", "keyFrames": ["contact about 27.56", "finish 28.12", "landing 28.96"] }
+  ],
+  "gameHints": {
+    "body-animator": "Head level and quiet, gaze held ~0.18 s after the hit (index.html GAZE_HOLD, GAME-DESIGN number); neck on a spring (body3d.js HEAD).",
+    "animator": "Straight legs and hanging arms between points (index.html restStep); a deep stance only around the opponent's contact.",
+    "serve-analyst": "Elbow out and back at the trophy, hand behind the head in the drop (index.html serveArm)."
+  },
+  "notSeen": ["joint angles (not measured)", "muscle activity (cannot be read from video: body3d.js estimates it from joint movement)", "slice", "volley", "return of serve stance"]
+}
