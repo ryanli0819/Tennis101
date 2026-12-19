@@ -291,6 +291,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/animation/walk-style.js?v=1.0.1"></script>   <!-- the whole walking body, each pro's own -->
 <script src="src/walkon/sprite-walk.js?v=1.2.1"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
+<script src="src/serve/serve-form.js?v=1.0.4"></script>
 <script src="src/serve/serve-types.js?v=0.2.0"></script>
 <script src="src/players/handedness.js?v=0.14.0"></script>
 <!-- Fixed-length 3D skeleton (body-motion-engineer, HQ-20261117-002): limits from datasets/anatomy/joints.json. Off for players without a skeleton. -->
@@ -945,15 +946,16 @@ function serveArm(i, p, W) {
    rides in the hand). src = "clip" | "rig" (a point on) | "idle" (the point just ended, maybe mid-swing). Changes J and rk in place. */
 /* HANDS OUTSIDE THE BODY: a hand or wrist that the pose puts inside the trunk slides to the front of it, an elbow to its own side (the flat serve
    clips and the old 2D poses had no depth there). The racket goes with the hand. Sizes in H: the trunk of the 3D mesh plus the arm's thickness. */
+const mirrorF = (p, c, F) => { const k = 2 * ((p.x - c.x) * F.x + (p.y - c.y) * F.y + (p.z - c.z) * F.z); return { x: p.x - F.x * k, y: p.y - F.y * k, z: p.z - F.z * k }; };   // the same point on the other side of the chest
 const TRUNK = { a: 0.112, b: 0.088, top: 0.0, bot: -0.37, soft: 0.06 };
-function handsOut(J, H, rk, hit) {
+function handsOut(J, H, rk, hit, drop) {   // drop: the racket hand is behind his back (a serve's racket drop): it leaves the trunk backward
   const dif = (a, c) => ({ x: a.x - c.x, y: a.y - c.y, z: a.z - c.z }), dt3 = (a, c) => a.x * c.x + a.y * c.y + a.z * c.z, U = V3.norm(dif(J.chest, J.pelvis)), r0 = dif(J.shoulderR, J.shoulderL), k = dt3(r0, U);
   const Rt = V3.norm({ x: r0.x - U.x * k, y: r0.y - U.y * k, z: r0.z - U.z * k }), F = { x: U.y * Rt.z - U.z * Rt.y, y: U.z * Rt.x - U.x * Rt.z, z: U.x * Rt.y - U.y * Rt.x }, T = TRUNK;
   const need = (p, side) => { const d = dif(p, J.chest), z = dt3(d, U) / H, x = dt3(d, Rt) / H / T.a, y = dt3(d, F) / H / T.b; if (z > T.top || z < T.bot || x * x + y * y >= 1) return 0;
     const s = Math.min(1, (T.top - z) / T.soft, (z - T.bot) / T.soft); return s * H * (side ? Math.max(0, (Math.sqrt(1 - y * y) - x * side) * T.a) : (Math.sqrt(1 - x * x) - y) * T.b); };
   for (const [q, sd] of [["R", 1], ["L", -1]]) {
-    const m = Math.max(need(J["hand" + q], 0), need(J["wrist" + q], 0)), e = need(J["elbow" + q], sd), mv = (p, v, a) => ({ x: p.x + v.x * a, y: p.y + v.y * a, z: p.z + v.z * a });
-    if (m > 0) { J["hand" + q] = mv(J["hand" + q], F, m); J["wrist" + q] = mv(J["wrist" + q], F, m); if (rk && q === hit) rk.g = mv(rk.g, F, m); }
+    const behind = drop && q === hit && dt3(dif(J["wrist" + q], J.chest), F) < 0, m = behind ? -Math.max(0, need(mirrorF(J["hand" + q], J.chest, F), 0), need(mirrorF(J["wrist" + q], J.chest, F), 0)) : Math.max(need(J["hand" + q], 0), need(J["wrist" + q], 0)), e = need(J["elbow" + q], sd), mv = (p, v, a) => ({ x: p.x + v.x * a, y: p.y + v.y * a, z: p.z + v.z * a });
+    if (m) { J["hand" + q] = mv(J["hand" + q], F, m); J["wrist" + q] = mv(J["wrist" + q], F, m); if (rk && q === hit) rk.g = mv(rk.g, F, m); }
     if (e > 0) J["elbow" + q] = mv(J["elbow" + q], Rt, e * sd);
   }
 }
@@ -1057,7 +1059,7 @@ function drawCapturedFigure(i, p, W) {
       J["hip" + n] = W[s + "Hip"]; J["knee" + n] = W[s + "Knee"]; J["ankle" + n] = an; J["heel" + n] = null;
       J["toe" + n] = add3(an, mul3(W[s + "Toe"] ? Shoe.levelDir(an, W[s + "Toe"], Hd) : { x: fx, y: fy, z: 0 }, 0.1 * Hd));
       J["shoulder" + n] = W[s + "Shoulder"]; J["elbow" + n] = e; J["wrist" + n] = w; J["hand" + n] = W[s + "Hand"] || add3(w, mul3(V3.norm(sub3(w, e)), 0.05 * Hd)); if (s === hit) J["grip" + n] = 1; }
-    const w3 = W[hit + "Wrist"], rk3 = { g: w3, ...serveRacket(i, p, W[hit + "Elbow"], w3) }; handsOut(J, Hd, rk3, hit === "left" ? "L" : "R"); joinPose(i, p, J, "clip", rk3, hit === "left" ? "L" : "R"); const r = rk3.g, away = depthKey(add3(r, mul3(rk3.u, 0.45))) > depthKey(sMid), RL = RACKET_LOOK[P.id] || RACKET_LOOK.sinner;
+    const w3 = W[hit + "Wrist"], rk3 = { g: w3, ...serveRacket(i, p, W[hit + "Elbow"], w3) }; handsOut(J, Hd, rk3, hit === "left" ? "L" : "R", !!(p.motion && p.motion.m && p.motion.t > p.motion.m.events.trophy - 0.1 && p.motion.t < p.motion.m.events.contact)); joinPose(i, p, J, "clip", rk3, hit === "left" ? "L" : "R"); const r = rk3.g, away = depthKey(add3(r, mul3(rk3.u, 0.45))) > depthKey(sMid), RL = RACKET_LOOK[P.id] || RACKET_LOOK.sinner;
     if (away) drawRacket(r, rk3.u, rk3.n, RL);
     Body3D.draw(b, body3dCam(), P3D(P), J, { H: Hd, look: lookAtBall(p, J.headTop, R0, 0), key: i, t: gameT + walkOn.time(), light: body3dLight() });
     if (!away) drawRacket(r, rk3.u, rk3.n, RL);
@@ -3000,6 +3002,7 @@ const SERVE_WRIST = [
    (both serves watched, +0.25 to +0.3 s). up = ankle height, out = sideways, back = behind him (fractions of height, ESTIMATED by eye).
    It ends with the clip's own landing (~+0.41 s), a little sooner than the film, so it never delays your first step. */
 const SERVE_KICK = { shelton: { up: 0.43, out: 0.20, back: 0.22 }, nadal: { up: 0.29, out: 0.02, back: 0.24 } };
+const SERVE_KICK_REST = { up: 0.27, out: 0.03, back: 0.25 };   // everyone else: shin level behind him (SEEN on Sinner and Ruud, amount GAME-DESIGN)
 function landKick(i, W, t, hit) {
   const K = SERVE_KICK[PLAYERS[i].id]; if (!K || t < 0.06) return;
   const sm = x => { const c = clamp(x, 0, 1); return c * c * (3 - 2 * c); }, w = sm((t - 0.06) / 0.19), dn = sm((t - 0.29) / 0.12);   // up behind him, then down to the court (dn)
@@ -3017,7 +3020,7 @@ function landKick(i, W, t, hit) {
 function serveRacket(i, p, e, r) {
   const u0 = V3.norm({ x: r.x - e.x, y: r.y - e.y, z: r.z - e.z }), n0 = V3.norm({ x: 0, y: u0.z, z: -u0.y }), mo = p.motion;
   const E = mo && mo.m && mo.m.events;
-  if (!E || !SERVE_WRIST_PROS.has(PLAYERS[i].id)) return { u: u0, n: n0 };
+  if (!E) return { u: u0, n: n0 };
   const t = mo.t - E.contact, sm = x => { const c = clamp(x, 0, 1); return c * c * (3 - 2 * c); }, w = t < 0 ? sm((t + 0.30) / 0.115) : 1 - sm((t - 0.36) / 0.24);
   if (w <= 0) return { u: u0, n: n0 };
   const K = SERVE_WRIST, f = -sideSign(i), h = f * handSign(PLAYERS[i]), tc = clamp(t, K[0][0], K[K.length - 1][0]);
@@ -3172,10 +3175,12 @@ function stepMotion(i, dt) {
     }
     for (const n of ["leftKnee", "rightKnee"]) if (W[n]) W[n].z -= 0.012 * H * wgt * (1 + bump(0.06, 0.08));   // a little knee give
   }
-  landKick(i, W, mo.t - E.contact, hit);                   // SERVE WRIST film: the back leg kicks up behind him as he lands on the front foot
+  if (window.SERVE_FORM_OFF) landKick(i, W, mo.t - E.contact, hit);                   // SERVE WRIST film: the back leg kicks up behind him as he lands on the front foot
   // BODY SKELETON (HQ-20261117-002): refit the displayed joints onto the player's fixed-length skeleton (bones keep their
   // length, joints stay in SOURCED limits). Guarded: only players with a skeleton (Alcaraz, Sinner), only once limits load.
   fitCapture(i, W, mo, { H: visHeight(PLAYERS[i]) });   // HQ-20261207-001.PM.6: the drawn height, every pro; PM.17b: helper-space W only
+  if (window.ServeForm && !m.measuredDepth && !window.SERVE_FORM_OFF) { const f = -sideSign(i), Hd = visHeight(PLAYERS[i]);   // SERVE FORM: feet, hips, lean and follow-through in depth (src/serve/serve-form.js)
+    ServeForm.apply(W, { id: PLAYERS[i].id, body: StrokeChain.bodyOf(PLAYERS[i].id), mem: mo.form || (mo.form = {}), lefty, H: Hd, ankleZ: StrokeChain.bodyOf(PLAYERS[i].id).ankleZ * Hd, t: mo.t - E.contact, trophy: E.trophy - E.contact, air: serveJump(i, m).air, kind: mo.kind, h: f * handSign(PLAYERS[i]), f, kick: SERVE_KICK[PLAYERS[i].id] || SERVE_KICK_REST, profile: SERVE_PROFILE[PLAYERS[i].id] }); }
   if (sv) {
     if (mo.t < b0) {                                     // during the ritual the ball waits in the racket hand
       const h = W[hit + "Hand"] || W[hit + "Wrist"]; Object.assign(ball, { x: h.x, y: h.y + 0.04, z: h.z });
