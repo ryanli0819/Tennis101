@@ -19,5 +19,29 @@
         "seconds": "7.3-11.5"
       }
     ]
+  },
+  "observed": [
+    {
+      "id": "serve1",
+      "url": "https://www.youtube.com/watch?v=TXLUoG7qVeo",
+      "title": "Felix Auger-Aliassime First Serve & Second Serve Slow Motion",
+      "surface": "hard",
+      "camera": "side view from the stands",
+      "watchedOn": "2026-12-19"
+    }
+  ],
+  "serve": {
+    "role": "first and second (same shape)",
+    "stance": "feet together from the toss",
+    "toss": "arm straight up, held until the racket drops",
+    "trophy": "deep squat, knees and hips pushed toward the net, shoulders behind",
+    "contact": "body stretched out, both feet off the court",
+    "finish": "lands on the front foot, back leg level with a flat back, then the heel goes straight up above his hips; steps through",
+    "seen": [
+      "serve1 5.2-8.6",
+      "serve1 36.2-39.6"
+    ],
+    "confidence": "clear",
+    "fpsNotes": "slow-motion factor not given, ESTIMATED ~2.2"
   }
 }

@@ -20,6 +20,14 @@
       "surface": "hard (indoor)",
       "camera": "broadcast (high, wide) plus close-ups between points",
       "watchedOn": "2026-11-09"
+    },
+    {
+      "id": "serve3",
+      "url": "https://www.youtube.com/watch?v=R2Ukue3bLGE",
+      "title": "Carlos Alcaraz | Serve Slow Motion [4K 120fps]",
+      "surface": "hard (Indian Wells practice)",
+      "camera": "side view across the net",
+      "watchedOn": "2026-12-19"
     }
   ],
   "appearance": {
@@ -113,5 +121,18 @@
         "seconds": "2.0-3.9"
       }
     ]
+  },
+  "serve": {
+    "role": "practice serve; first or second not stated",
+    "stance": "starts wide, back foot drawn up to the front foot 0.8-0.55 s before contact (pinpoint)",
+    "toss": "arm straight up until ~0.2 s before contact",
+    "trophy": "deep squat on close feet, hips pushed in, chest up",
+    "contact": "off the court, trunk well over to his left",
+    "finish": "lands ~0.17 s after, back leg level, then the heel straight up above his hips (+0.33 s), foot down ~+0.6 s and on into the court",
+    "seen": [
+      "serve3 12.2-13.9"
+    ],
+    "confidence": "clear",
+    "fpsNotes": "looks close to real time (ESTIMATED)"
   }
 }

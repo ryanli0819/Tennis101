@@ -28,5 +28,28 @@
     "notSeen": [
       "the one-handed backhand through contact"
     ]
+  },
+  "observed": [
+    {
+      "id": "serve1",
+      "url": "https://www.youtube.com/watch?v=v-trNvBmFyE",
+      "title": "Roger Federer's second serve in super slow motion (Stuttgart 2018)",
+      "surface": "grass",
+      "camera": "side view from the stands, 240 fps",
+      "watchedOn": "2026-12-19"
+    }
+  ],
+  "serve": {
+    "role": "second",
+    "stance": "platform: the feet stay apart, no step up",
+    "toss": "toss arm straight up until ~0.19 s before contact, folded at the stomach by contact",
+    "trophy": "racket upright above his shoulder, deepest knee bend ~0.30 s before contact",
+    "contact": "both feet just off the grass; he left it ~0.08 s before",
+    "finish": "lands on the front foot ~0.26 s after, trunk near 45 degrees, back leg level behind him, then folded",
+    "seen": [
+      "serve1 15.0-25.6"
+    ],
+    "confidence": "clear",
+    "fpsNotes": "240 fps shown at 30: 8 x slow"
   }
 }
