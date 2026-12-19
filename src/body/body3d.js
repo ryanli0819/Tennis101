@@ -86,13 +86,13 @@
       J("hip" + s, L, 480); rest["hip" + s].z = z(JY.hip); J("knee" + s, L, JY.knee); J("ankle" + s, L, JY.ankle); }
     const put = (p, u, v, w, c, m) => { mu.push(...(m || [0, 0, 0])); pos.push(p.x, p.y, p.z); uv.push(u, v); bw.push(w[0], w[1], w[2]); col.push(...(c || [0, 0, 0, 0])); return pos.length / 3 - 1; };
     /* a tube of rings: front points take the front picture, back points the back one */
-    let v0 = 3, AX = 0; const tube = (T, depth, weight, warp, mus, N = 9, round = null) => { let prev = null; const cap = ring => { for (let i = 1; i < N - 1; i++) { idx.push(ring[0], ring[i], ring[i + 1]); idx.push(ring[N], ring[N + i], ring[N + i + 1]); } };
+    let v0 = 3, AX = 0, axis = null; const tube = (T, depth, weight, warp, mus, N = 9, round = null) => { let prev = null; const cap = ring => { for (let i = 1; i < N - 1; i++) { idx.push(ring[0], ring[i], ring[i + 1]); idx.push(ring[N], ring[N + i], ring[N + i + 1]); } };
       for (const r of T) { const [y, a0, a1, b0, b1] = r, k = near(r), hw = Math.max(2, Math.min(a1 - a0, b1 - b0)) / 2, cx = (r[k] + r[k + 1]) / 2, [, dk, dy] = depth(y, hw), ring = [], w = weight(y);
         for (const back of [0, 1]) for (let i = 0; i < N; i++) {
           const th = Math.PI * i / (N - 1), cs = back ? -Math.cos(th) : Math.cos(th), sn = Math.sin(th) * (back ? -1 : 1);
           const rd = round ? round(y) : 1, p = V((cx + cs * hw * rd) * U, sn * hw * dk * rd * U + dy, z(y)); if (warp) warp(p, y, cs, sn, hw); const m = mus ? mus(y, cs, sn) : null; if (m && m[1]) { p.x += cs * m[1] * 0.35; p.y += sn * m[1] * 0.6; }
           const c0 = back ? b0 : a0, c1 = back ? b1 : a1, h2 = Math.max(0.5, (c1 - c0) / 2 - 3.5);                                // 3.5 px in from the drawn black outline
-          const xr = (c0 + c1) / 2 + (0.55 * cs + 0.45 * (1 - 2 * th / Math.PI) * (back ? -1 : 1)) * h2; ring.push(put(p, back ? uB(xr) : uF(xr), vv(clamp(y, v0, 796)), w, D.soft && D.soft(y, cs) ? [0, 0, 0, 0.25] : null, m)); }
+          const xr = (c0 + c1) / 2 + (0.55 * cs + 0.45 * (1 - 2 * th / Math.PI) * (back ? -1 : 1)) * h2; ring.push(put(p, back ? uB(xr) : uF(xr), vv(clamp(y, v0, 796)), w, D.soft && D.soft(y, cs) ? [0, 0, 0, 0.25] : null, m)); if (axis && axis(y)) ctr.set(ring[ring.length - 1], V(cx * U, dy, z(y + 12))); }
         if (prev) for (let i = 0; i < ring.length; i++) { if (i === N - 1 || i === 2 * N - 1) continue; idx.push(prev[i], prev[i + 1], ring[i], ring[i], prev[i + 1], ring[i + 1]); }
         else cap(ring, true); prev = ring; } cap(prev, false); };
     const mixW = (a, c, y, y0, r) => [BI[a], BI[c], sm((y - y0 + r) / (2 * r))];
@@ -135,10 +135,12 @@
       D.soft = y => y < 226; v0 = 166; AX = armX(D); tube([pick(D["arm" + s], 150), ...D["arm" + s].filter(r => r[0] <= 410)].map((r, i) => (i ? r : [143, ...r.slice(1)])), y => pick(DEPTH.arm, y), y => (y < 194 ? [BI.chest, BI["ua" + s], sm((y - 146) / 46)] : y < 350 ? mixW("ua" + s, "fa" + s, y, JY.elbow, 22) : mixW("fa" + s, "ha" + s, y, JY.wrist, 10)), null, (y, cs, sn) => { const o = s === "R" ? cs : -cs, k = s === "R" ? 0 : 8, c = [
         [MUS.del, 0.010 * hill(y, 190, 40) * Math.max(0, 0.6 + 0.4 * o)], [MUS.bic, sn > 0 ? 0.012 * hill(y, 250, 44) * sn : 0], [MUS.tri, sn < 0 ? 0.010 * hill(y, 240, 50) * -sn : 0],
         [MUS.fore, 0.007 * hill(y, 328, 36) * (0.6 + 0.4 * Math.abs(cs))]].sort((p, q) => q[1] - p[1])[0]; return [c[0] + k, c[1], 0]; }, N, y => (y < 178 ? 0.12 + 0.88 * Math.sqrt(Math.max(0, 1 - ((178 - y) / 35.2) ** 2)) : 1));
-      D.soft = null; AX = 0; v0 = D.hem + 10;                                                                     // the top of the shorts never shows the shirt's hem
-      tube(D["leg" + s].filter(r => r[0] > D.hem - 12), y => pick(DEPTH.leg, y), y => (y < 660 ? mixW("th" + s, "sh" + s, y, JY.knee, 30) : [BI["sh" + s], BI["sh" + s], 0]), null, (y, cs, sn) => { const k = s === "R" ? 0 : 8, c = [
+      D.soft = null; AX = 0; v0 = D.hem + 18;                                                                     // the top of the shorts never shows the shirt's hem
+      /* THE HIP: the top of the shorts belongs to the pelvis and passes to the thigh around the hip joint, like a sleeve at the shoulder. All on the thigh, it swung out as a hollow box. */
+      const hipTop = D.hem + 2, hipEnd = JY.hip + 100, legRows = [...Array.from({ length: Math.ceil((hipEnd - hipTop) / 8) }, (_, i) => { const r = pick(D["leg" + s], hipTop + 8 * i); r[0] = hipTop + 8 * i; return r; }), ...D["leg" + s].filter(r => r[0] > hipEnd + 3)];
+      D.soft = y => y < 505; axis = y => y < hipEnd; tube(legRows, y => pick(DEPTH.leg, y), y => (y < hipEnd ? [BI.pelvis, BI["th" + s], sm((y - hipTop) / (hipEnd - hipTop))] : y < 660 ? mixW("th" + s, "sh" + s, y, JY.knee, 30) : [BI["sh" + s], BI["sh" + s], 0]), null, (y, cs, sn) => { const k = s === "R" ? 0 : 8, c = [
         [MUS.quad, sn > 0 ? 0.011 * hill(y, 505, 62) * (0.45 + 0.55 * at(cs, 0.45, 0.6)) : 0], [MUS.ham, sn < 0 ? 0.008 * hill(y, 500, 58) * -sn : 0],
-        [MUS.calf, sn < 0 ? 0.012 * hill(y, 628, 46) * (0.4 + 0.6 * at(cs, 0.4, 0.6)) : 0]].sort((p, q) => q[1] - p[1])[0]; return [c[0] + k, c[1], y > 440 && y < 512 ? 0.9 * sm((y - 440) / 60) : 0]; }, N, y => 0.88 + 0.12 * sm((y - D.hem) / 34));
+        [MUS.calf, sn < 0 ? 0.012 * hill(y, 628, 46) * (0.4 + 0.6 * at(cs, 0.4, 0.6)) : 0]].sort((p, q) => q[1] - p[1])[0]; return [c[0] + k, c[1], y > 440 && y < 512 ? 0.9 * sm((y - 440) / 60) : 0]; }, N, y => 0.80 + 0.20 * Math.sqrt(clamp((y - hipTop) / 34, 0, 1))); axis = D.soft = null;
       v0 = 3; shoe(s);
     }
     for (const s of ["R", "L"]) for (const fist of [0, 1]) { const from = idx.length; hand(s, fist); range[(fist ? "g" : "o") + s] = [from, idx.length - from]; }
