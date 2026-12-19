@@ -1,0 +1,20 @@
+{
+  "player": "cobolli",
+  "name": "Flavio Cobolli",
+  "hand": "right",
+  "strokeForm": {
+    "watchedOn": "2026-12-19",
+    "how": "slow-motion clips looked at as contact sheets (about 0.5 s steps); the direction of each habit is SEEN, the amounts in src/body/stroke-forms.js are ESTIMATED",
+    "seen": [
+      {
+        "stroke": "forehand",
+        "what": "trunk bent well forward, racket tip up and toward the net, wide base; racket ends hanging behind the far shoulder",
+        "url": "https://www.youtube.com/watch?v=fkZJJdClm70",
+        "seconds": "1.0-12.0"
+      }
+    ],
+    "notSeen": [
+      "backhand: the clip showed the far side only"
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "player": "tien",
+  "name": "Learner Tien",
+  "hand": "left",
+  "strokeForm": {
+    "watchedOn": "2026-12-19",
+    "how": "slow-motion clips looked at as contact sheets (about 0.5 s steps); the direction of each habit is SEEN, the amounts in src/body/stroke-forms.js are ESTIMATED",
+    "seen": [
+      {
+        "stroke": "forehand",
+        "what": "compact, hands close",
+        "url": "https://www.youtube.com/watch?v=Syugznq_hH4",
+        "seconds": "9.4-12.0"
+      },
+      {
+        "stroke": "forehand",
+        "what": "leaves the ground, hand high at the finish",
+        "url": "https://www.youtube.com/watch?v=NMLPN6ApTyo",
+        "seconds": "4.5-5.1"
+      },
+      {
+        "stroke": "backhand",
+        "what": "low straight arms",
+        "url": "https://www.youtube.com/watch?v=NMLPN6ApTyo",
+        "seconds": "7.9-12.0"
+      }
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "player": "auger-aliassime",
+  "name": "Felix Auger-Aliassime",
+  "hand": "right",
+  "strokeForm": {
+    "watchedOn": "2026-12-19",
+    "how": "slow-motion clips looked at as contact sheets (about 0.5 s steps); the direction of each habit is SEEN, the amounts in src/body/stroke-forms.js are ESTIMATED",
+    "seen": [
+      {
+        "stroke": "forehand",
+        "what": "deep wide base, racket straight up, free arm pointing; racket passes over the head after contact",
+        "url": "https://www.youtube.com/watch?v=VQqkrQdvp3s",
+        "seconds": "4.6-5.7, 9.4-12.0"
+      },
+      {
+        "stroke": "backhand",
+        "what": "racket upright in front of the face, steps in, back foot drags",
+        "url": "https://www.youtube.com/watch?v=VKh00yDsxfk",
+        "seconds": "7.3-11.5"
+      }
+    ]
+  }
+}

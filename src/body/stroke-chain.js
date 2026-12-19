@@ -457,7 +457,11 @@
     fhPower: FH_POWER, bhPower: BH_POWER, bhPower1: BH1_POWER, fhStretch: FH_STRETCH, bhStretch: BH_STRETCH,
   };
   const sliceCache = {};
+  /* opt.form: the pro's id; his own habits (stroke-forms.js) are laid over the shared keys, built once per pro and kind */
+  const formCache = {};
   function keysFor(kind, opt = {}) {
+    const F = opt.form && root.StrokeForms, f = F && F.of(opt.form, kind);
+    if (f) { const key = opt.form + ":" + kind; return formCache[key] || (formCache[key] = F.apply(KINDS[kind], f, /^fh/.test(kind) ? 1 : -1)); }
     if (kind === "slice" || kind === "fhSlice") {
       const c = opt.sliceEnd ?? 4.5, key = kind + ":" + c;
       if (!sliceCache[key]) {
@@ -487,12 +491,12 @@
   const NUM = ["pY", "tY", "lean", "tilt", "drop", "sx", "sy", "zf", "thr", "two", "rx", "jump"];
   /* THE STRETCH'S EXTRA REACH (ctx.reach, m: the game's p.stretchReach, clamped 0..REACH_MAX). A key with rx ≠ 0 takes rx of it:
      the hand goes out by all of it, the pelvis by half, the lunge foot by 0.8 and the back foot by 0.4 (so the back leg can still
-     reach the ground and the stride just gets longer: on clay it nears a split), the trunk leans out 20° per metre and the
+     reach the ground and the stride just gets longer: on clay it nears a split), the
      knees load 0.04 H per metre. Applied to each key BEFORE the spline, so the motion stays C1. GAME-DESIGN. */
   const REACH_MAX = 0.5;
   function applyReach(k, rx, r) {
     const fw = rx > 0 ? "fR" : "fL", bk = rx > 0 ? "fL" : "fR";
-    k.hand.x += rx * r; k.sx += 0.5 * rx * r; k.free = Object.assign({}, k.free, { x: k.free.x + 0.5 * rx * r });   // the free arm goes with the body k.tilt += 20 * rx * r; k.drop += 0.04 * Math.abs(rx) * r;
+    k.hand.x += rx * r; k.sx += 0.5 * rx * r; k.free = Object.assign({}, k.free, { x: k.free.x + 0.5 * rx * r });   // the free arm goes with the body
     k[fw] = Object.assign({}, k[fw], { x: k[fw].x + 0.8 * rx * r }); k[bk] = Object.assign({}, k[bk], { x: k[bk].x + 0.4 * rx * r });
   }
   function cr(a, b, c, d, u) { return 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u); }

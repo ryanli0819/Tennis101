@@ -301,7 +301,8 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
      BEFORE skeleton.js (fitWorld accepts only its helper-space W). player-artist HQ-20261207-001.PM.17b -->
 <script src="src/body/capture-court.js?v=0.1.0"></script>
 <script src="src/body/skeleton.js?v=0.16.0"></script>
-<script src="src/body/stroke-chain.js?v=0.7.0"></script>
+<script src="src/body/stroke-forms.js?v=1.0.0"></script>
+<script src="src/body/stroke-chain.js?v=0.8.0"></script>
 <!-- Match sprite on true-scale bones (body-motion-engineer, HQ-20261207-001.PM.6): drawPlayer's hip, knee, ankle, toe, shoulder, elbow, wrist, hand and head from StrokeChain.bodyOf(id) x H, IK, no fallback body -->
 <script src="src/body/sprite-rig.js?v=0.2.0"></script>
 <script src="src/body/body3d-data.js?v=1.0.1"></script>
@@ -1870,7 +1871,7 @@ function strokeFK(i, p) {
     }
     p.sc = null; return null;
   }
-  const H = visHeight(P), se = SLICE_END[P.id] ?? 4.5, keysOf = k => SC.keysFor(k, { sliceEnd: se, oneHanded: ONE_HANDED_BH.has(P.id) });
+  const H = visHeight(P), se = SLICE_END[P.id] ?? 4.5, keysOf = k => SC.keysFor(k, { sliceEnd: se, oneHanded: ONE_HANDED_BH.has(P.id), form: P.id });
   const dt = sc ? Math.max(0, clock - sc.at) : 0;
   // NEW STROKE or a big jump of the clock: restart. A contact a little early or late is caught up smoothly instead (the
   // swing speeds up or waits). Every restart and every change of mind cross-fades from the pose that is on screen now,
