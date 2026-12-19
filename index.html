@@ -301,11 +301,12 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
      BEFORE skeleton.js (fitWorld accepts only its helper-space W). player-artist HQ-20261207-001.PM.17b -->
 <script src="src/body/capture-court.js?v=0.1.0"></script>
 <script src="src/body/skeleton.js?v=0.16.0"></script>
-<script src="src/body/stroke-chain.js?v=0.7.0"></script>
+<script src="src/body/stroke-forms.js?v=1.0.0"></script>
+<script src="src/body/stroke-chain.js?v=0.8.0"></script>
 <!-- Match sprite on true-scale bones (body-motion-engineer, HQ-20261207-001.PM.6): drawPlayer's hip, knee, ankle, toe, shoulder, elbow, wrist, hand and head from StrokeChain.bodyOf(id) x H, IK, no fallback body -->
 <script src="src/body/sprite-rig.js?v=0.2.0"></script>
 <script src="src/body/body3d-data.js?v=1.0.1"></script>
-<script src="src/body/body3d.js?v=1.3.4"></script>   <!-- 3D bodies: every pro, the officials and the ball kids -->
+<script src="src/body/body3d.js?v=1.3.6"></script>   <!-- 3D bodies: every pro, the officials and the ball kids -->
 <script src="src/players/shoe.js?v=0.1.0"></script>   <!-- the one 3D shoe of every player on court -->
 <!-- Racket targets in the pro's own reach (racket-coach, HQ-20261207-001.PM.10 r1): racketPose's guard, RacketReach.fit (translation only) on the rig's lean- and turn-aware shoulders (spriteShoulders), bodyOf(id) x H; racketPose throws without it -->
 <script src="src/racket/reach.js?v=0.4.0"></script>
@@ -1870,7 +1871,7 @@ function strokeFK(i, p) {
     }
     p.sc = null; return null;
   }
-  const H = visHeight(P), se = SLICE_END[P.id] ?? 4.5, keysOf = k => SC.keysFor(k, { sliceEnd: se, oneHanded: ONE_HANDED_BH.has(P.id) });
+  const H = visHeight(P), se = SLICE_END[P.id] ?? 4.5, keysOf = k => SC.keysFor(k, { sliceEnd: se, oneHanded: ONE_HANDED_BH.has(P.id), form: P.id });
   const dt = sc ? Math.max(0, clock - sc.at) : 0;
   // NEW STROKE or a big jump of the clock: restart. A contact a little early or late is caught up smoothly instead (the
   // swing speeds up or waits). Every restart and every change of mind cross-fades from the pose that is on screen now,
@@ -4585,7 +4586,7 @@ function guide(id, title, keys, touch, at) {
   return Sticky.show(id, { title, text: TOUCH.matches ? touch : keys, at });
 }
 function guideCheck() {
-  if (Sticky.isOpen() || paused || S.over || NETPLAY.on || StartFlow.isOpen() || walking()) return;
+  if (Sticky.isOpen() || paused || S.over || NETPLAY.on || !window.StartFlow || StartFlow.isOpen() || walking()) return;
   if (!SM.el.hidden) {
     const r = SM.racket.getBoundingClientRect();
     if (guide("serve-menu", "YOUR SERVE",

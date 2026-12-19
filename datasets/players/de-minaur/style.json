@@ -1,0 +1,23 @@
+{
+  "player": "de-minaur",
+  "name": "Alex de Minaur",
+  "hand": "right",
+  "strokeForm": {
+    "watchedOn": "2026-12-19",
+    "how": "slow-motion clips looked at as contact sheets (about 0.5 s steps); the direction of each habit is SEEN, the amounts in src/body/stroke-forms.js are ESTIMATED",
+    "seen": [
+      {
+        "stroke": "forehand",
+        "what": "upright and narrow; racket in front of the face, tip tilting toward the net; compact",
+        "url": "https://www.youtube.com/watch?v=xmgSV-5mThk",
+        "seconds": "9.5-12.7"
+      },
+      {
+        "stroke": "backhand",
+        "what": "low compact swing from deep knees",
+        "url": "https://www.youtube.com/watch?v=xd5Hg0ogcEo",
+        "seconds": "1.6-4.5"
+      }
+    ]
+  }
+}

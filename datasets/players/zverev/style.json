@@ -1,0 +1,23 @@
+{
+  "player": "zverev",
+  "name": "Alexander Zverev",
+  "hand": "right",
+  "strokeForm": {
+    "watchedOn": "2026-12-19",
+    "how": "slow-motion clips looked at as contact sheets (about 0.5 s steps); the direction of each habit is SEEN, the amounts in src/body/stroke-forms.js are ESTIMATED",
+    "seen": [
+      {
+        "stroke": "forehand",
+        "what": "both hands go up, racket tip above the head; free arm stretched right across; long arm at contact; off the ground through contact; racket wraps round the neck, back leg swings up",
+        "url": "https://www.youtube.com/watch?v=trPSrwyWNIw",
+        "seconds": "4.9-9.0"
+      },
+      {
+        "stroke": "backhand",
+        "what": "racket stands upright beside the head, drops low, finishes with both hands high",
+        "url": "https://www.youtube.com/watch?v=kzrFrtDD9KM",
+        "seconds": "3.7-7.2"
+      }
+    ]
+  }
+}

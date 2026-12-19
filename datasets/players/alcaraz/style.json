@@ -101,5 +101,17 @@
     "serve (in view at v1 75 and v1 126 but not stepped through)",
     "one-handed slice backhand",
     "drop shot"
-  ]
+  ],
+  "strokeForm": {
+    "watchedOn": "2026-12-19",
+    "how": "slow-motion clips looked at as contact sheets (about 0.5 s steps); the direction of each habit is SEEN, the amounts in src/body/stroke-forms.js are ESTIMATED",
+    "seen": [
+      {
+        "stroke": "forehand and backhand",
+        "what": "airborne or on one leg after contact, back foot kicks up; both hands high at the backhand finish",
+        "url": "https://www.youtube.com/watch?v=-Eu80hGbgVA",
+        "seconds": "2.0-3.9"
+      }
+    ]
+  }
 }

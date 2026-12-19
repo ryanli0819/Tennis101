@@ -1,0 +1,23 @@
+{
+  "player": "tiafoe",
+  "name": "Frances Tiafoe",
+  "hand": "right",
+  "strokeForm": {
+    "watchedOn": "2026-12-19",
+    "how": "slow-motion clips looked at as contact sheets (about 0.5 s steps); the direction of each habit is SEEN, the amounts in src/body/stroke-forms.js are ESTIMATED",
+    "seen": [
+      {
+        "stroke": "forehand",
+        "what": "no high loop: arm goes straight back at waist height with the racket laid flat, tip down; open wide stance; racket upright in front at the finish",
+        "url": "https://www.youtube.com/watch?v=OvGakC-KQZs",
+        "seconds": "4.6-12.0"
+      },
+      {
+        "stroke": "backhand",
+        "what": "low hands, straight arms; both hands above the head at the finish",
+        "url": "https://www.youtube.com/watch?v=Z_G74jYKEaI",
+        "seconds": "2.0-5.7"
+      }
+    ]
+  }
+}

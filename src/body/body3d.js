@@ -101,7 +101,7 @@
     const hill = (y, c, w) => { const t = Math.abs(y - c) / w; return t >= 1 ? 0 : (1 + Math.cos(Math.PI * t)) / 2; }, at = (v, c, w) => Math.max(0, 1 - Math.abs(Math.abs(v) - c) / w);
     const hemRows = [...D.torso.filter(r => Math.abs(r[0] - D.hem) > 5), ...[-14, -1, 3, 12].map(o => { const r = pick(D.torso, D.hem + o); r[0] = D.hem + o; return r; })].sort((p, q) => p[0] - q[0]).filter((r, i, l) => !i || r[0] - l[i - 1][0] > 1);
     D = { ...D, soft: (y, cs) => y > 136 && y < 236 && Math.abs(cs) > 0.55 }; tube(hemRows, (y, hw) => { const d = pick(DEPTH.torso, y); d[1] = Math.min(d[1], pick([[118, 27], [128, 31], [140, 40], [152, 49], [166, 56], [190, 80]], y)[1] / hw); return d; }, y => (y < 232 ? [BI.chest, BI.chest, 0] : y < 305 ? [BI.chest, BI.belly, sm((y - 232) / 73)] : [BI.belly, BI.pelvis, sm((y - 305) / 70)]),
-      (p, y, cs, sn) => { const tuck = y <= D.hem ? 1 + 0.05 * sm((y - D.hem + 60) / 60) : 0.97 - 0.3 * sm((y - D.hem) / 30); p.x *= tuck; p.y *= tuck; if (sn < 0 && y > 170 && y < 400) p.y += 0.005 * at(cs, 0, 0.22); },                                           // the groove of the spine
+      (p, y, cs, sn) => { const tuck = y <= D.hem ? 1 + 0.05 * sm((y - D.hem + 60) / 60) : 0.97 - 0.3 * sm((y - D.hem) / 30); p.x *= tuck; p.y *= sn < 0 ? tuck * (0.80 + 0.20 * sm((y - 134) / 84)) * (1 - 0.17 * sm((y - 330) / Math.max(40, D.hem - 340))) : tuck; if (sn < 0 && y > 170 && y < 400) p.y += 0.005 * at(cs, 0, 0.22); },                                           // the groove of the spine
       (y, cs, sn) => { const sd = cs > 0 ? 0 : 1, cl = 0.8 * sm((y - 320) / (D.hem - 320)) * (y <= D.hem + 4 ? 1 : 0.4), c = [
         [MUS.pec + sd, sn > 0 ? 0.008 * hill(y, 196, 44) * at(cs, 0.5, 0.5) : 0], [MUS.lat + sd, sn < 0 ? 0.008 * hill(y, 228, 70) * at(cs, 0.62, 0.45) : 0],
         [MUS.trap + sd, sn < 0 ? 0.006 * hill(y, 158, 26) * at(cs, 0.3, 0.4) : 0], [MUS.glu + sd * 8, sn < 0 ? 0.010 * hill(y, 436, 46) * at(cs, 0.48, 0.46) : 0]].sort((p, q) => q[1] - p[1])[0]; return [c[0], c[1], cl]; });
@@ -157,7 +157,7 @@
     }
     function shoe(s) {                                                                    // a real shoe: heel, waist, ball, toe; his own colours
       const A = rest["ankle" + s], up = rgb(D.col.shoe), so = rgb(D.col.sole === D.col.shoe ? shadeHex(D.col.shoe, -0.25) : D.col.sole), dk = up.map((v, i) => (i < 3 ? v * 0.78 : v));
-      const S = [[-0.048, 0.016, 0.034], [-0.040, 0.023, 0.052], [-0.015, 0.025, 0.060], [0.020, 0.027, 0.054], [0.055, 0.031, 0.037], [0.085, 0.030, 0.028], [0.106, 0.022, 0.022], [0.114, 0.010, 0.016]];   // [forward, half width, height] in H
+      const S = [[-0.048, 0.016, 0.034], [-0.040, 0.023, 0.052], [-0.015, 0.025, 0.060], [0.020, 0.027, 0.054], [0.055, 0.031, 0.037], [0.083, 0.031, 0.030], [0.101, 0.026, 0.026], [0.110, 0.016, 0.020]];   // [forward, half width, height] in H
       let prev = null; const M = [[-1, 0, so], [-1.04, 0.012, so], [-1, 0.0125, up], [-0.86, 0.6, up], [-0.42, 1, dk], [0.42, 1, dk], [0.86, 0.6, up], [1, 0.0125, up], [1.04, 0.012, so], [1, 0, so]];
       const f0 = V(A.x, 0, 0); for (const [f, w, h] of S) { const ring = M.map(([sx, hh, c]) => put(V(f0.x + sx * w, f, hh <= 0.0125 ? hh : hh * h), 0, 0, [BI["ft" + s], BI["ft" + s], 0], [c[0], c[1], c[2], 1]));
         if (prev) for (let i = 0; i < ring.length; i++) { const j = (i + 1) % ring.length; idx.push(prev[i], prev[j], ring[i], ring[i], prev[j], ring[j]); } else for (let i = 1; i < ring.length - 1; i++) idx.push(ring[0], ring[i], ring[i + 1]);
@@ -244,7 +244,7 @@
     g.drawImage(f, 0, 0); g.drawImage(b, D.f[0] + 4, 0);
     const I = g.getImageData(0, 0, c.width, 800), a = I.data, zone = [];
     const rule = (from, to, y0, y1) => { if (to && P.outfit3d) zone.push({ s: rgb(from).map(v => v * 255), t: rgb(to).map(v => v * 255), y0, y1 }); };
-    rule(D.col.shirt, P.shirt, 118, D.hem + 4); rule(D.col.shorts, P.shorts, D.hem - 12, 540); if (P.cap) rule(D.col.cap, P.cap, 0, 60); rule(D.col.shoe, P.shoes, 728, 800);
+    rule(D.col.shirt, P.shirt, 118, D.hem + 30); rule(D.col.shorts, P.shorts, D.hem - 12, 540); if (P.cap) rule(D.col.cap, P.cap, 0, 60); rule(D.col.shoe, P.shoes, 728, 800);
     const sk = rgb(D.col.skin).map(v => v * 255), ch = (r, g2, b2) => { const s = r + g2 + b2 + 30; return [r / s, g2 / s, b2 / s]; }, skc = ch(...sk);
     /* the drawn black outline would smear along his sides: the last pixels of every stretch of body take the colour just inside them */
     const E = 7; for (let y = 0; y < 800; y++) for (let x = 0; x < c.width;) { const at = v => 4 * (y * c.width + v); if (a[at(x) + 3] < 128) { x++; continue; } let e = x; while (e < c.width && a[at(e) + 3] >= 128) e++;
@@ -271,8 +271,10 @@
         const r = Math.min(1.15, hi / 235); for (let n = 0; n < 3; n++) a[i + n] = clamp(T[n] * r, 0, 255); } }
     for (const a of [main, aa]) for (const Zn of zone) { const s0 = ch(...Zn.s), L0 = Zn.s[0] + Zn.s[1] + Zn.s[2];
       for (let y = Zn.y0; y < Zn.y1; y++) for (let x = 0; x < c.width; x++) { const i = 4 * (y * c.width + x); if (a[i + 3] < 100) continue;
+        if (Zn.y0 === 118 && y >= D.hem + 4) { const d = C => Math.hypot(a[i] - C[0], a[i + 1] - C[1], a[i + 2] - C[2]); if (d(cs[1]) <= d(Zn.s) + 25) continue; }        // a low corner of the shirt hangs over the shorts
         const L = a[i] + a[i + 1] + a[i + 2], q2 = ch(a[i], a[i + 1], a[i + 2]), dS = Math.hypot(q2[0] - s0[0], q2[1] - s0[1], q2[2] - s0[2]) + Math.abs(L - L0) / 1800, dK = Math.hypot(q2[0] - skc[0], q2[1] - skc[1], q2[2] - skc[2]) + (L < 150 ? 0.12 : 0);
         if (dS > dK) continue; const dl = (L - L0) / 3 * 0.75; for (let k = 0; k < 3; k++) a[i + k] = clamp(Zn.t[k] + dl, 0, 255); } }
+    if (P.outfit3d) [P.shirt, P.shorts].forEach((v, k) => { if (v) cs[k] = rgb(v).map(q => q * 255); });      // from here on the cloth has this court's colours
     /* the black outline of the collar and the shoulders would be a smudge from the side: it takes the shirt's colour */
     { const C0 = cs[0], CL = C0[0] + C0[1] + C0[2]; [D.f[1], D.f[0] + 4 + D.b[1]].forEach(cx => { for (let y = 124; y < 176; y++) for (let k = 28; k < 96; k++) for (const sd of [-1, 1]) { const i = 4 * (y * c.width + Math.round(cx) + sd * k), L = a[i] + a[i + 1] + a[i + 2]; if (a[i + 3] < 128 || L < Math.min(CL * 0.42, 130)) { for (let q = 0; q < 3; q++) a[i + q] = C0[q] * 0.82; a[i + 3] = 255; } } }); }
     /* SIDES: where the front and the back picture meet (torso, arms, legs) both fade to one shared colour, so no seam and no stripes; dark outline pixels don't count */

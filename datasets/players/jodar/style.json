@@ -1,0 +1,20 @@
+{
+  "player": "jodar",
+  "name": "Rafael Jódar",
+  "hand": "right",
+  "strokeForm": {
+    "watchedOn": "2026-12-19",
+    "how": "slow-motion clips looked at as contact sheets (about 0.5 s steps); the direction of each habit is SEEN, the amounts in src/body/stroke-forms.js are ESTIMATED",
+    "seen": [
+      {
+        "stroke": "forehand",
+        "what": "racket in front with the tip forward, free arm long",
+        "url": "https://www.youtube.com/watch?v=JsMbxPL6Wpw",
+        "seconds": "26.3-30.5, 55.8-57.9"
+      }
+    ],
+    "notSeen": [
+      "backhand"
+    ]
+  }
+}

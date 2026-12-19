@@ -1,0 +1,23 @@
+{
+  "player": "mensik",
+  "name": "Jakub Mensik",
+  "hand": "right",
+  "strokeForm": {
+    "watchedOn": "2026-12-19",
+    "how": "slow-motion clips looked at as contact sheets (about 0.5 s steps); the direction of each habit is SEEN, the amounts in src/body/stroke-forms.js are ESTIMATED",
+    "seen": [
+      {
+        "stroke": "forehand",
+        "what": "tall, long arm, hand above the head after contact",
+        "url": "https://www.youtube.com/watch?v=aiXpEnsGYOA",
+        "seconds": "6.4-9.6"
+      },
+      {
+        "stroke": "backhand",
+        "what": "racket upright by the head, back foot kicks up after contact",
+        "url": "https://www.youtube.com/watch?v=hjCz_3oZVV8",
+        "seconds": "1.0-4.5"
+      }
+    ]
+  }
+}

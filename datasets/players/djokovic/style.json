@@ -1,0 +1,23 @@
+{
+  "player": "djokovic",
+  "name": "Novak Djokovic",
+  "hand": "right",
+  "strokeForm": {
+    "watchedOn": "2026-12-19",
+    "how": "slow-motion clips looked at as contact sheets (about 0.5 s steps); the direction of each habit is SEEN, the amounts in src/body/stroke-forms.js are ESTIMATED",
+    "seen": [
+      {
+        "stroke": "forehand",
+        "what": "wide even base, free arm long",
+        "url": "https://www.youtube.com/watch?v=FmrLQmZ1CVQ",
+        "seconds": "10.7, 29.4"
+      },
+      {
+        "stroke": "backhand",
+        "what": "upright, racket at shoulder height, high smooth finish",
+        "url": "https://www.youtube.com/watch?v=Qv-PM-z-IHs",
+        "seconds": "5.8-12.1"
+      }
+    ]
+  }
+}
