@@ -40,7 +40,7 @@
     const g = out.getContext("2d");
     times.forEach((T, k) => {
       try {                                            // walkOn.time(), not a local clock: the live game loop also steps the walk-on
-        while (walkOn.time() < T - 1e-6 && walking()) walkOn.step(Math.min(1 / 30, T - walkOn.time()));
+        while (walkOn.time() < T - 1e-6 && walking()) { walkOn.step(Math.min(1 / 30, T - walkOn.time())); if (walking()) walkOn.draw(ctx, canvas.width, canvas.height); }   // every frame is drawn: the walkers move when they are drawn
         walkOn.draw(ctx, canvas.width, canvas.height);  // paints the canvas the way frame() does while walking
         g.drawImage(canvas, (k % cols) * w, Math.floor(k / cols) * h, w, h);
       } catch (e) { errs.push(T + ": " + String(e).slice(0, 240)); }

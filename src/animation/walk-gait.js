@@ -57,7 +57,7 @@
       lx: 0, ly: 0, lz: 0, lHold: 0, lOffX: 0, lOffY: 0,
       rx: 0, ry: 0, rz: 0, rHold: 0, rOffX: 0, rOffY: 0,
       tx: 0, ty: 0, alongL: 0, alongR: 0, armL: 0, armR: 0,
-      rot: 0, obl: 0, sag: 0, bob: 0, hop: 0, hopAmp: 0, lat: 0, liftH: 0, live: 0,
+      sk: 1, ck: 1, rot: 0, obl: 0, sag: 0, bob: 0, hop: 0, hopAmp: 0, lat: 0, liftH: 0, live: 0,
     };
   }
 
@@ -67,8 +67,8 @@
     if (st.h === H && st.mode === m && st.stride > 0) return;
     const s = H / H_REF, r = Math.sqrt(H_REF / H);          // Hof 1996: stride × stature, cadence × 1/√stature
     st.h = H; st.mode = m;
-    st.stride = (m === "fast" ? STRIDE_F : STRIDE_N) * s;
-    st.cadence = (m === "fast" ? CAD_F : CAD_N) * r;
+    st.stride = (m === "fast" ? STRIDE_F : STRIDE_N) * s * st.sk;                 // sk, ck: his own stride and cadence (walk-style.js), 1 = normal
+    st.cadence = (m === "fast" ? CAD_F : CAD_N) * r * st.ck;
     st.speed = st.stride * st.cadence;                      // ground speed = stride × cadence, exactly
     st.lat = LAT0 * s; st.liftH = LIFT0 * s;
   }
@@ -161,7 +161,7 @@
     if (!(dt > 0)) { st.speedUsed = 0; st.cadenceUsed = 0; angles(st, 0); return; }
     st.t += dt;
     let dx = gx - st.x, dy = gy - st.y, dist = Math.hypot(dx, dy);
-    let step = st.speed * dt;
+    let step = Math.min(st.speed, 0.28 + 2.4 * dist) * dt;      // slow down over the last half metre: nobody stops dead from a walk
     if (dist < 1e-6 || step <= 0) { st.speedUsed = 0; st.cadenceUsed = 0; }
     else {
       if (step > dist) step = dist;
