@@ -254,7 +254,7 @@
   const BASE = "paul";
   function costume(k) {                                                                     // k = { shirt, legs, skin, hair, hat, bare, shoe, id? }
     const id = k.id && root.BODY3D_DATA.pros[k.id] ? k.id : BASE, key = "@" + id + [k.shirt, k.legs, k.skin, k.hair, k.hat, k.bare ? 1 : 0, k.shoe].join(); let m = models.get(key); if (m) return m; if (!init()) return null;
-    const D0 = root.BODY3D_DATA.pros[id], D = { ...D0, brim: !!k.hat, face: [56, 65, 83, 96, 118], col: { ...D0.col, shoe: k.shoe || "#e9e9e6", sole: "#f7f7f4" } }, c = root.document.createElement("canvas"), W = texW(D); c.width = W; c.height = 800; const g = c.getContext("2d", { willReadFrequently: true });
+    const D0 = root.BODY3D_DATA.pros[id], D = { ...D0, brim: !!k.hat, face: [56, 65, 83, 96, 118], col: { ...D0.col, skin: k.skin, face: k.skin, shoe: k.shoe || "#e9e9e6", sole: "#f7f7f4" } }, c = root.document.createElement("canvas"), W = texW(D); c.width = W; c.height = 800; const g = c.getContext("2d", { willReadFrequently: true });
     const R = (x, y, w, h, q) => { g.fillStyle = q; g.fillRect(x, y, w, h); };
     for (const v of [0, 1]) { const x0 = v ? D.f[0] + 4 : 0, w = v ? D.b[0] : D.f[0], cx = x0 + (v ? D.b[1] : D.f[1]);
       R(x0, 0, w, 800, k.skin); R(x0, 134, w, 112, k.shirt); R(cx - 82, 240, 164, D.hem - 240, k.shirt); R(cx - 100, D.hem, 200, (k.bare ? 520 : 760) - D.hem, k.legs); if (!k.bare) R(x0, 246, 0, 0, k.shirt);
