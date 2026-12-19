@@ -304,10 +304,10 @@
     const R = (x, y, w, h, q) => { g.fillStyle = q; g.fillRect(x, y, w, h); };
     for (const v of [0, 1]) { const x0 = v ? D.f[0] + 4 : 0, w = v ? D.b[0] : D.f[0], cx = x0 + (v ? D.b[1] : D.f[1]);
       R(x0, 0, w, 800, k.skin); R(x0, 134, w, 112, k.shirt); R(cx - 82, 240, 164, D.hem - 240, k.shirt); R(cx - 100, D.hem, 200, (k.bare ? 520 : 760) - D.hem, k.legs); if (!k.bare) R(x0, 246, 0, 0, k.shirt);
-      R(x0, 238, w, 8, shadeHex(k.shirt, -0.2)); R(cx - 100, D.hem - 4, 200, 8, shadeHex(k.legs, -0.25)); if (k.bare) R(x0, 700, w, 60, "#f1f1ee");
+      R(cx - 100, D.hem - 4, 200, 8, shadeHex(k.legs, -0.25)); if (k.bare) R(x0, 700, w, 60, "#f1f1ee");
       R(cx - 60, 0, 120, v ? 100 : 40, k.hat || k.hair); if (k.hat && v) R(cx - 60, 52, 120, 48, k.hair); R(cx - 60, 36, 14, 40, k.hair); R(cx + 46, 36, 14, 40, k.hair);
       if (!v) { R(cx - 20, 134, 40, 16, k.skin); for (const s of [-1, 1]) { R(cx + s * 19 - 8, 54, 16, 4, shadeHex(k.hair, 0.05)); R(cx + s * 19 - 7, 62, 14, 7, "#f4f1ea"); R(cx + s * 19 - 3, 62, 6, 7, "#1b1b1f"); } R(cx - 4, 74, 8, 9, shadeHex(k.skin, -0.18)); R(cx - 11, 94, 22, 4, "#a4574a"); } }
-    const I = g.getImageData(0, 0, W, 800); unroll(D, I.data, W); g.putImageData(I, 0, 0); g.drawImage(c, 0, 0, picW(D), 800, armX(D), 0, picW(D), 800); m = upload(build(D), c); models.set(key, m); return m;
+    const I = g.getImageData(0, 0, W, 800); unroll(D, I.data, W); g.putImageData(I, 0, 0); g.drawImage(c, 0, 0, picW(D), 800, armX(D), 0, picW(D), 800); R(armX(D), 238, picW(D), 8, shadeHex(k.shirt, -0.2)); m = upload(build(D), c); models.set(key, m); return m;      // the hem line is for the sleeves, so only on the arms' copy
   }
 
   /* ---------- posing: rest bone -> world bone ---------- */
@@ -428,7 +428,9 @@
       if (o.armX && (Math.abs(ca) > 0.3 ? o.armX * Math.sign(ca) === sd : sd === 1)) hd = add(sh, V(o.armX, 0, 0.03), 0.35 * H);   // OUT: straight out toward that side of the court
        else if (o.safe) hd = W(sd * 0.05, 0.2, pz + 0.07 + idle);
       else if (o.back) hd = W(sd * 0.03, -0.1, pz + 0.02); else if (pk > 0) hd = lerp(W(sd * 0.13, 0.03, pz - 0.02), W(sd * 0.05, 0.3, 0.05), pk); else if (sit) hd = W(sd * 0.07, 0.17, pz + 0.07); else if (kn > 0.5) hd = sd > 0 ? W(0.07, 0.14, 0.31) : W(-0.06, 0.06, 0.28);
-      else if (g > 0.05) hd = add(sh, sub(W(sd * 0.02, -0.17 * Math.sin(p) + 0.1, -0.17 + 0.07 * Math.abs(Math.sin(p))), W(0, 0, 0)), 1); else hd = W(sd * 0.145, 0.02, pz - 0.03 + idle);
+      else if (g > 0.05) { const s1 = -Math.sin(p), th = g * (0.65 * s1 - 0.25), fa = th + 0.2 + g * (1.2 + 0.25 * s1), O = W(0, 0, 0), el = add(sh, sub(W(sd * 0.03, 0.172 * Math.sin(th), -0.172 * Math.cos(th)), O), 1);      // a runner's arm swings from the shoulder with the elbow bent, the hand between hip and chest
+        hd = add(el, sub(W(-sd * 0.035 * g, 0.185 * Math.sin(fa), -0.185 * Math.cos(fa)), O), 1); J["elbow" + s] = el; J["wrist" + s] = lerp(el, hd, 0.82); J["hand" + s] = hd; return; }
+      else hd = W(sd * 0.145, 0.02, pz - 0.03 + idle);
       const E = ik(sh, hd, 0.172 * H, 0.185 * H, sub(W(sd * 0.35, -1, -0.3), W(0, 0, 0))); J["elbow" + s] = E.mid; J["wrist" + s] = lerp(E.mid, E.end, 0.82); J["hand" + s] = E.end; });
     return J;
   }

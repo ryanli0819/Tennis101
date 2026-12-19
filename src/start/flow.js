@@ -168,11 +168,11 @@
   const cap = s => s.charAt(0) + s.slice(1).toLowerCase();
   /* LINEUP: every pro as a small pixel figure, height to scale (real heightM; 1 px = 1 cm / PX_CM), in his hard-court kit
      (src/players/looks.js + research) with his racket's paint (rackets.js). A slow idle bob; touch or hover = name + height. */
-  let lineupRaf = 0, lineupOff = null;
+  let lineupOff = null;
   let hero = null;
   /* PLAY OFFLINE: the one-line installers (install.sh, install.ps1), the one for the visitor's system */
   const GET = /Win/.test(navigator.platform || "") ? "irm https://imryanli.com/Tennis101/install.ps1 | iex" : "curl -fsSL https://imryanli.com/Tennis101/install.sh | bash";
-  function stopLineup() { if (hero) { hero.stop(); hero = null; } cancelAnimationFrame(lineupRaf); lineupRaf = 0; if (lineupOff) { lineupOff(); lineupOff = null; } }
+  function stopLineup() { if (hero) { hero.stop(); hero = null; } if (lineupOff) { lineupOff(); lineupOff = null; } }
   /* Drawn height: the real 18 cm between the tallest and shortest pro would be ~9 % on screen, too little to read, so the
      lineup stretches the difference (like the game's HEIGHT_CONTRAST): shortest pro = SHORT_SHARE of the tallest. Order and
      the numbers in the label are the real ones. */
@@ -180,56 +180,37 @@
   function lineup(box, pros, onPick) {
     const cv = box.querySelector("canvas"), who = box.querySelector(".sf-who"), g = cv.getContext("2d");
     if (!pros.length) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let W = 0, H = 0, S = 1, slot = 0, hot = -1, rows = 1, per = pros.length;
     const hiM = pros[0].heightM, loM = pros[pros.length - 1].heightM;
     const share = P => hiM === loM ? 1 : SHORT_SHARE + (1 - SHORT_SHARE) * (P.heightM - loM) / (hiM - loM);
-    const tallPx = () => Math.min(rows > 1 ? H * 0.66 : H - 12, slot / 7.4 * 21.4);   // a figure (≈7 units wide) must fit its slot
+    const tallPx = () => Math.min(rows > 1 ? H * 0.66 : H - 12, slot * 2.8);   // a body is about a third as wide as it is tall: it must fit its slot
     const place = k => { const row = Math.floor(k / per), i = k % per;                  // row 0 = back (tallest), drawn first
       const back = rows > 1 && row === 0;
       return { cx: Math.round(slot * (i + 0.5)), base: back ? H - 1 - Math.round(H * 0.3) : H - 1 }; };
     const fit = () => {
       const r = box.getBoundingClientRect();
-      S = Math.max(2, Math.round(r.height / 70));                  // logical pixel size: the figure stays chunky
-      W = Math.max(1, Math.floor(r.width / S)); H = Math.max(1, Math.floor(r.height / S));
+      H = Math.max(1, Math.min(236, Math.round(r.height * (window.devicePixelRatio || 1)))); S = r.height / H;      // never finer than the baked bodies: the pixel look stays
+      W = Math.max(1, Math.round(r.width / S));
       rows = r.width < 640 ? 2 : 1;                                  // narrow screens: a team photo, tallest row at the back
       per = Math.ceil(pros.length / rows);
       cv.width = W; cv.height = H; slot = W / per;
     };
-    const kit = P => (P.outfits && (P.outfits.hard || P.outfits.clay)) || {};
-    function figure(P, cx, base, t, k) {
-      const o = kit(P), h = Math.round(tallPx() * share(P)), u = h / 21.4;         // 21.4 body units: shoes to hair
-      const bob = still ? 0 : Math.round(Math.sin(t * 2.2 + k * 0.9) * 0.6);
-      const R = (x, y, w, hh, c) => { g.fillStyle = c; g.fillRect(Math.round(cx + x * u), Math.round(base - y * u + bob), Math.max(1, Math.round(w * u)), Math.max(1, Math.round(hh * u))); };
-      const skin = P.skin || "#e1b48b", hair = P.hair || "#2a1c14", shirt = o.shirt || P.shirt || "#3a5a9a", shorts = o.shorts || "#f1f1ec", shoes = o.shoes || "#f4f4f0";
-      const lefty = !!P.lefty, side = lefty ? -1 : 1, L = P.look || {};
-      R(-1.6, 1, 1.4, 1, shoes); R(0.3, 1, 1.4, 1, shoes);                          // shoes
-      R(-1.3, 6, 1.1, 5, skin); R(0.3, 6, 1.1, 5, skin);                            // legs
-      R(-1.8, 9, 3.6, 3, shorts);                                                    // shorts
-      R(-2.2, 14.5, 4.4, 5.6, shirt);                                                // shirt
-      if (!o.sleeveless) { R(-3.1, 14.4, 1, 2, shirt); R(2.1, 14.4, 1, 2, shirt); }
-      R(-3.1, 12.4, 0.9, 3.6, skin); R(2.2, 12.4, 0.9, 3.6, skin);                  // arms
-      const rk = (window.RACKET_LOOK && RACKET_LOOK[P.id]) || { frame: "#1d1d22", accent: "#f2f2ef" };
-      const hx = side > 0 ? 2.6 : -3.6;                                              // racket in the playing hand
-      R(hx + 0.2, 10.2, 0.5, 2.6, rk.frame); R(hx - 0.5, 12.6, 1.9, 3, rk.frame); R(hx - 0.2, 12.2, 1.3, 2.2, rk.accent || "#eee");
-      R(-1.5, 18, 3, 3.4, skin);                                                     // head
-      R(-1.6, 18.2, 3.2, 1.2, hair);                                                 // hair
-      if (L.long || (P.hairStyle && /long|shoulder/.test(P.hairStyle.top || ""))) R(-1.7, 17.4, 0.6, 2.6, hair), R(1.1, 17.4, 0.6, 2.6, hair);
-      if (L.band) R(-1.6, 17.2, 3.2, 0.6, L.band);
-      if (L.cap) { R(-1.7, 18.4, 3.4, 1.1, o.cap || P.cap || "#f4f4f0"); R(L.cap === "back" ? -2.6 : 1.2, 17.5, 1.4, 0.45, o.cap || P.cap || "#f4f4f0"); }
-      return h;
+    /* the pros' own 3D bodies, baked into one picture (src/start/lineup-data.js, tools/body3d/lineup.py); nothing moves here, so it is drawn only when something changes */
+    const LU = window.LINEUP, pic = new Image(), CELL = LU ? LU.h : 240, TALL = 226 / 1.98;          // px per metre in the picture; his soles stand 6 px above its edge
+    function figure(P, cx, base, lift) {
+      const n = LU ? LU.ids.indexOf(P.id) : -1, h = tallPx() * share(P); if (n < 0 || !pic.naturalWidth) return;
+      const q = h / (P.heightM * TALL); g.drawImage(pic, n * LU.w, 0, LU.w, CELL, Math.round(cx - LU.w * q / 2), Math.round(base - (CELL - 6) * q - lift), Math.round(LU.w * q), Math.round(CELL * q));
     }
-    function draw(ts) {
-      const t = (ts || 0) / 1000;
-      g.clearRect(0, 0, W, H);
+    function draw() {
+      g.clearRect(0, 0, W, H); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
       for (let k = 0; k < pros.length; k++) {
-        const { cx, base } = place(k);
-        g.fillStyle = "rgb(0 0 0 / .35)"; g.fillRect(cx - Math.round(slot * 0.32), base, Math.round(slot * 0.64), 1);   // shadow
-        figure(pros[k], cx, base, t, k);
-        if (k === hot) { g.fillStyle = "#d8ee4c"; g.fillRect(cx - 1, base - Math.round(tallPx() * share(pros[k])) - 5, 2, 2); }
+        const { cx, base } = place(k), on = k === hot, top = Math.round(tallPx() * share(pros[k]));
+        g.fillStyle = "rgb(0 0 0 / .4)"; g.beginPath(); g.ellipse(cx, base - 2, slot * 0.34, Math.max(2, H * 0.014), 0, 0, 7); g.fill();   // shadow
+        g.filter = hot >= 0 && !on ? "brightness(.62)" : "none"; figure(pros[k], cx, base - 2, on ? H * 0.012 : 0); g.filter = "none";
+        if (on) { const r = Math.max(2, Math.round(H / 70)); g.fillStyle = "#d8ee4c"; g.fillRect(cx - r, base - top - 6 * r, 2 * r, 2 * r); }
       }
-      if (!still) lineupRaf = requestAnimationFrame(draw);
     }
+    pic.onload = draw; if (LU) pic.src = LU.src;
     function pick(clientX, clientY) {
       const r = cv.getBoundingClientRect(), fx = (clientX - r.left) / r.width * W, fy = (clientY - r.top) / r.height * H;
       let k = -1, best = 1e9;                                       // the figure whose body is nearest the finger
@@ -242,12 +223,12 @@
       who.innerHTML = `${P.first} ${cap(P.last)}<small>${P.heightM.toFixed(2)} M · ${P.weightKg} KG${P.lefty ? " · LEFTY" : ""}</small>`;
       const bw = box.clientWidth, lw = who.offsetWidth, x = place(k).cx / W * bw;            // keep the label on screen
       who.style.left = Math.max(lw / 2 + 4, Math.min(bw - lw / 2 - 4, x)) + "px";
-      if (still) draw(0);
+      draw();
     }
-    const mv = e => pick(e.clientX, e.clientY), lv = () => { hot = -1; who.hidden = true; if (still) draw(0); };
+    const mv = e => pick(e.clientX, e.clientY), lv = () => { hot = -1; who.hidden = true; draw(); };
     cv.addEventListener("pointermove", mv); cv.addEventListener("pointerdown", e => { mv(e); if (hot >= 0 && onPick) onPick(pros[hot]); }); cv.addEventListener("pointerleave", lv);
-    const ro = new ResizeObserver(() => { fit(); if (still) draw(0); }); ro.observe(box);
-    fit(); draw(0);
+    const ro = new ResizeObserver(() => { fit(); draw(); }); ro.observe(box);
+    fit(); draw();
     lineupOff = () => { ro.disconnect(); };
   }
   function show(n) {
