@@ -130,13 +130,13 @@
       J("hip" + s, L, 480); rest["hip" + s].z = z(JY.hip); J("knee" + s, L, JY.knee); J("ankle" + s, L, JY.ankle); }
     const put = (p, u, v, w, c, m) => { mu.push(...(m || [0, 0, 0])); pos.push(p.x, p.y, p.z); uv.push(u, v); bw.push(w[0], w[1], w[2]); col.push(...(c || [0, 0, 0, 0])); return pos.length / 3 - 1; };
     /* a tube of rings: front points take the front picture, back points the back one */
-    let v0 = 3, AX = 0, axis = null; const tube = (T, depth, weight, warp, mus, N = 9, round = null) => { let prev = null; const cap = ring => { for (let i = 1; i < N - 1; i++) { idx.push(ring[0], ring[i], ring[i + 1]); idx.push(ring[N], ring[N + i], ring[N + i + 1]); } };
+    const SOCK = 716; let v0 = 3, v1 = 796, AX = 0, axis = null; const tube = (T, depth, weight, warp, mus, N = 9, round = null) => { let prev = null; const cap = ring => { for (let i = 1; i < N - 1; i++) { idx.push(ring[0], ring[i], ring[i + 1]); idx.push(ring[N], ring[N + i], ring[N + i + 1]); } };
       for (const r of T) { const [y, a0, a1, b0, b1] = r, k = near(r), hw = Math.max(2, Math.min(a1 - a0, b1 - b0)) / 2, cx = (r[k] + r[k + 1]) / 2, [, dk, dy] = depth(y, hw), ring = [], w = weight(y);
         for (const back of [0, 1]) for (let i = 0; i < N; i++) {
           const th = Math.PI * i / (N - 1), cs = back ? -Math.cos(th) : Math.cos(th), sn = Math.sin(th) * (back ? -1 : 1);
           const rd = round ? round(y) : 1, p = V((cx + cs * hw * rd) * U, sn * hw * dk * rd * U + dy, z(y)); if (warp) warp(p, y, cs, sn, hw); const m = mus ? mus(y, cs, sn) : null; if (m && m[1]) { p.x += cs * m[1] * 0.35; p.y += sn * m[1] * 0.6; }
           const c0 = back ? b0 : a0, c1 = back ? b1 : a1, h2 = Math.max(0.5, (c1 - c0) / 2 - 3.5);                                // 3.5 px in from the drawn black outline
-          const xr = (c0 + c1) / 2 + (0.55 * cs + 0.45 * (1 - 2 * th / Math.PI) * (back ? -1 : 1)) * h2; ring.push(put(p, back ? uB(xr) : uF(xr), vv(clamp(y, v0, 796)), w, D.soft && D.soft(y, cs) ? [0, 0, 0, 0.25] : null, m)); if (axis && axis(y)) ctr.set(ring[ring.length - 1], V(cx * U, dy, z(y + 12))); }
+          const xr = (c0 + c1) / 2 + (0.55 * cs + 0.45 * (1 - 2 * th / Math.PI) * (back ? -1 : 1)) * h2; ring.push(put(p, back ? uB(xr) : uF(xr), vv(clamp(y, v0, v1)), w, D.soft && D.soft(y, cs) ? [0, 0, 0, 0.25] : null, m)); if (axis && axis(y)) ctr.set(ring[ring.length - 1], V(cx * U, dy, z(y + 12))); }
         if (prev) for (let i = 0; i < ring.length; i++) { if (i === N - 1 || i === 2 * N - 1) continue; idx.push(prev[i], prev[i + 1], ring[i], ring[i], prev[i + 1], ring[i + 1]); }
         else cap(ring, true); prev = ring; } cap(prev, false); };
     const mixW = (a, c, y, y0, r) => [BI[a], BI[c], sm((y - y0 + r) / (2 * r))];
@@ -198,11 +198,11 @@
         [MUS.fore, 0.007 * hill(y, 328, 36) * (0.6 + 0.4 * Math.abs(cs))]].sort((p, q) => q[1] - p[1])[0]; return [c[0] + k, c[1], 0]; }, N, y => (y < 178 ? 0.12 + 0.88 * Math.sqrt(Math.max(0, 1 - ((178 - y) / 35.2) ** 2)) : 1));
       D.soft = null; AX = 0; v0 = D.hem + 18;                                                                     // the top of the shorts never shows the shirt's hem
       /* THE HIP: the top of the shorts belongs to the pelvis and passes to the thigh around the hip joint, like a sleeve at the shoulder. All on the thigh, it swung out as a hollow box. */
-      const hipTop = D.hem + 2, hipEnd = JY.hip + 100, legRows = [...Array.from({ length: Math.ceil((hipEnd - hipTop) / 8) }, (_, i) => { const r = pick(D["leg" + s], hipTop + 8 * i); r[0] = hipTop + 8 * i; return r; }), ...D["leg" + s].filter(r => r[0] > hipEnd + 3)];
-      D.soft = y => y < 505; axis = y => y < hipEnd; tube(legRows, y => pick(DEPTH.leg, y), y => (y < hipEnd ? [BI.pelvis, BI["th" + s], sm((y - hipTop) / (hipEnd - hipTop))] : y < 660 ? mixW("th" + s, "sh" + s, y, JY.knee, 30) : [BI["sh" + s], BI["sh" + s], 0]), null, (y, cs, sn) => { const k = s === "R" ? 0 : 8, c = [
+      const hipTop = D.hem + 2, hipEnd = JY.hip + 100, legRows = [...Array.from({ length: Math.ceil((hipEnd - hipTop) / 8) }, (_, i) => { const r = pick(D["leg" + s], hipTop + 8 * i); r[0] = hipTop + 8 * i; return r; }), ...D["leg" + s].filter(r => r[0] > hipEnd + 3 && r[0] < SOCK), ...[SOCK, 738, 764].map(y => { const r = pick(D["leg" + s], SOCK); r[0] = y; return r; })];      // below SOCK the picture shows a shoe seen from above: the sock goes on down into the 3D shoe instead
+      v1 = 701; D.soft = y => y < 505; axis = y => y < hipEnd; tube(legRows, y => pick(DEPTH.leg, y), y => (y < hipEnd ? [BI.pelvis, BI["th" + s], sm((y - hipTop) / (hipEnd - hipTop))] : y < 660 ? mixW("th" + s, "sh" + s, y, JY.knee, 30) : [BI["sh" + s], BI["sh" + s], 0]), null, (y, cs, sn) => { const k = s === "R" ? 0 : 8, c = [
         [MUS.quad, sn > 0 ? 0.011 * hill(y, 505, 62) * (0.45 + 0.55 * at(cs, 0.45, 0.6)) : 0], [MUS.ham, sn < 0 ? 0.008 * hill(y, 500, 58) * -sn : 0],
         [MUS.calf, sn < 0 ? 0.012 * hill(y, 628, 46) * (0.4 + 0.6 * at(cs, 0.4, 0.6)) : 0]].sort((p, q) => q[1] - p[1])[0]; return [c[0] + k, c[1], y > 440 && y < 512 ? 0.9 * sm((y - 440) / 60) : 0]; }, N, y => 0.80 + 0.20 * Math.sqrt(clamp((y - hipTop) / 34, 0, 1))); axis = D.soft = null;
-      v0 = 3; shoe(s);
+      v0 = 3; v1 = 796; shoe(s);
     }
     for (const s of ["R", "L"]) for (const fist of [0, 1]) { const from = idx.length; hand(s, fist); range[(fist ? "g" : "o") + s] = [from, idx.length - from]; }
     /* a hand: palm, four fingers with three bones each, a thumb. Open and loose, or closed round a handle; pose() says which one is drawn. Lengths in H (a hand is 0.108 H, Winter). */
@@ -218,13 +218,34 @@
         fist ? [1.25, 1.35, 0.75] : [0.30 + 0.07 * (3 - i), 0.42 + 0.05 * (3 - i), 0.28], r, i % 2 ? 1 : 0.93));
       { const d0 = fist ? norm(add(add(dn, th, 0.55), pm, 0.9)) : norm(add(add(dn, th, 0.62), pm, 0.28)), sv = norm(cross(d0, pm)); digit(at(0.012, 0.0155, 0.003), d0, sv, [0.027, 0.022, 0.016], fist ? [0, 0.5, 0.7] : [0, 0.1, 0.16], 0.0068, 0.98); }
     }
-    function shoe(s) {                                                                    // a real shoe: heel, waist, ball, toe; his own colours
-      const A = rest["ankle" + s], up = rgb(D.col.shoe), so = rgb(D.col.sole === D.col.shoe ? shadeHex(D.col.shoe, -0.25) : D.col.sole), dk = up.map((v, i) => (i < 3 ? v * 0.78 : v));
-      const S = [[-0.048, 0.016, 0.034], [-0.040, 0.023, 0.052], [-0.015, 0.025, 0.060], [0.020, 0.027, 0.054], [0.055, 0.031, 0.037], [0.083, 0.031, 0.030], [0.101, 0.026, 0.026], [0.110, 0.016, 0.020]];   // [forward, half width, height] in H
-      let prev = null; const M = [[-1, 0, so], [-1.04, 0.012, so], [-1, 0.0125, up], [-0.86, 0.6, up], [-0.42, 1, dk], [0.42, 1, dk], [0.86, 0.6, up], [1, 0.0125, up], [1.04, 0.012, so], [1, 0, so]];
-      const f0 = V(A.x, 0, 0); for (const [f, w, h] of S) { const ring = M.map(([sx, hh, c]) => put(V(f0.x + sx * w, f, hh <= 0.0125 ? hh : hh * h), 0, 0, [BI["ft" + s], BI["ft" + s], 0], [c[0], c[1], c[2], 1]));
-        if (prev) for (let i = 0; i < ring.length; i++) { const j = (i + 1) % ring.length; idx.push(prev[i], prev[j], ring[i], ring[i], prev[j], ring[j]); } else for (let i = 1; i < ring.length - 1; i++) idx.push(ring[0], ring[i], ring[i + 1]);
-        prev = ring; } for (let i = 1; i < prev.length - 1; i++) idx.push(prev[0], prev[i], prev[i + 1]);
+    /* a real trainer (Ryan, Dec 19: "fix the shoes"; before it was a smooth block with the picture's shoe smeared round his ankle): outsole, thick pale
+       midsole, upper with a toe cap and a heel counter, tongue, laces, and a padded collar open round the sock. Seen on the gallery pictures; sizes in H ESTIMATED.
+       Every band has its own points, so its edges stay sharp. f = forward of the ankle, o = toward his own outside. No logos. */
+    function shoe(s) {
+      const A = rest["ankle" + s], sd = s === "R" ? 1 : -1, w0 = [BI["ft" + s], BI["ft" + s], 0], K = SHOE[D.id] || {}, kit = D.kitShoe, c4 = (h, k = 1) => { const c = rgb(h); return [c[0] * k, c[1] * k, c[2] * k, 1]; }, U0 = kit || K.up || D.col.shoe, lum = rgb(U0).slice(0, 3).reduce((x, y) => x + y) / 3;
+      const UP = c4(U0, lum > 0.8 ? 0.97 : 1), PAD = c4(U0, lum > 0.8 ? 0.74 : lum > 0.5 ? 0.82 : 0.72), CAP = c4(shadeHex(U0, lum > 0.8 ? -0.14 : lum > 0.5 ? -0.10 : 0.14)), MID = c4(K.mid || "#f3eee6", lum > 0.8 ? 0.93 : 1), OUTS = c4(K.sole || (lum > 0.5 ? shadeHex(U0, -0.45) : "#b9a58a")), LACE = c4(K.lace || (lum > 0.8 ? "#ffffff" : lum > 0.5 ? "#f7f5ee" : "#d9d6cf")), LINE = c4(U0, lum > 0.5 ? 0.56 : 0.5), IN = c4(U0, 0.38);
+      const P = (f, o, h, c) => put(V(A.x + sd * o, f, h), 0, 0, w0, c), quad = (a, b, c, d) => idx.push(a, b, c, c, b, d);
+      /* stations: [f, half width, top of the midsole, height of the upper, half width on top, sole lifted off the ground, sideways curve] */
+      const S = [[-0.051, 0.0125, 0.019, 0.040, 0.008, 0.0045, 0], [-0.0465, 0.0195, 0.0185, 0.054, 0.014, 0.0015, 0], [-0.034, 0.0235, 0.018, 0.0545, 0.0195, 0, 0], [-0.012, 0.0245, 0.0165, 0.049, 0.0215, 0, 0], [0.008, 0.0245, 0.0155, 0.050, 0.0195, 0, 0], [0.026, 0.0260, 0.0145, 0.0475, 0.0150, 0, 0.0005],
+        [0.046, 0.0292, 0.0135, 0.0385, 0.0140, 0, 0.0010], [0.066, 0.0308, 0.0130, 0.0320, 0.0145, 0, 0.0005], [0.084, 0.0290, 0.0130, 0.0275, 0.0145, 0.0008, -0.0010], [0.098, 0.0235, 0.0130, 0.0240, 0.0120, 0.0028, -0.0025], [0.107, 0.0150, 0.0135, 0.0200, 0.0070, 0.0055, -0.0035], [0.110, 0.0060, 0.0140, 0.0165, 0.0030, 0.0075, -0.0040]];
+      /* the line across a station, from the ground up: [share of the half width, height] */
+      const across = ([f, w, m, h, t, g]) => [[0.90, g], [1.0, g + 0.0050], [1.07, m - 0.002], [1.03, m], [1.0, m + 0.0012], [0.99, m + (h - m) * 0.30], [0.90 + 0.10 * t / w, m + (h - m) * 0.62], [(t / w) * 1.06, h - 0.0016], [t / w, h]];
+      const side = (S, f) => (f < -0.030 ? CAP : f > 0.080 ? CAP : UP), band = (i0, i1, colour) => { for (let k = 1; k < S.length; k++) for (const q of [-1, 1]) { const a = S[k - 1], b = S[k], X = across(a), Y2 = across(b), c = colour(S, (a[0] + b[0]) / 2); let p = null;
+        for (let i = i0; i <= i1; i++) { const n = [P(a[0], q * X[i][0] * a[1] + a[6], X[i][1], c), P(b[0], q * Y2[i][0] * b[1] + b[6], Y2[i][1], c)]; if (p) quad(p[0], p[1], n[0], n[1]); p = n; } } };
+      band(0, 1, () => OUTS); band(1, 3, () => MID); band(3, 4, () => LINE); band(4, 6, side); band(6, 7, () => CAP); band(7, 8, () => PAD);
+      for (let k = 1; k < S.length; k++) { const a = S[k - 1], b = S[k], g = S => [P(S[0], -0.9 * S[1] + S[6], S[5], OUTS), P(S[0], 0.9 * S[1] + S[6], S[5], OUTS)]; quad(...g(a), ...g(b)); }                                       // the ground side
+      { const e = S[0], X = across(e); for (const [i0, i1, c] of [[0, 1, OUTS], [1, 3, MID], [3, 7, CAP], [7, 8, PAD]]) { let p = null; for (let i = i0; i <= i1; i++) { const n = [P(e[0], -X[i][0] * e[1], X[i][1], c), P(e[0], X[i][0] * e[1], X[i][1], c)]; if (p) quad(p[0], p[1], n[0], n[1]); p = n; } } }          // the back of the heel
+      { const e = S[S.length - 1], X = across(e); let p = null; for (let i = 0; i < X.length; i++) { const c = i < 2 ? OUTS : i < 4 ? MID : CAP, n = [P(e[0], -X[i][0] * e[1] + e[6], X[i][1], c), P(e[0], X[i][0] * e[1] + e[6], X[i][1], c)]; if (p) quad(p[0], p[1], n[0], n[1]); p = n; } }                          // the tip
+      for (let k = 6; k < S.length; k++) { const a = S[k - 1], b = S[k], c = k > 8 ? CAP : k > 7 ? UP : PAD, row = S => [-1, 0, 1].map(q => P(S[0], q * S[4] + S[6], S[3] + (q ? 0 : 0.0022), c)), p = row(a), n = row(b); quad(p[0], p[1], n[0], n[1]); quad(p[1], p[2], n[1], n[2]); }                          // the top of the foot
+      /* tongue, up out of the collar in front of the sock */
+      { const T = [[0.030, 0.0485, 0.0125], [0.0265, 0.057, 0.0130], [0.0235, 0.0655, 0.0115]], fr = T.map(([f, h, w]) => [-1, 0, 1].map(q => P(f + (q ? -0.0035 : 0), q * w, h, UP))); for (let i = 1; i < 3; i++) { quad(fr[i - 1][0], fr[i - 1][1], fr[i][0], fr[i][1]); quad(fr[i - 1][1], fr[i - 1][2], fr[i][1], fr[i][2]); } const bk = [-1, 0, 1].map(q => P(0.0185 + (q ? -0.003 : 0), q * 0.0115, 0.064, PAD)); quad(fr[2][0], fr[2][1], bk[0], bk[1]); quad(fr[2][1], fr[2][2], bk[1], bk[2]); }
+      /* the padded collar: a soft ring round the sock, higher at the heel and at the tongue */
+      { const n = 14, ring = []; for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2, ca = Math.cos(t), sa = Math.sin(t), h = 0.0505 + 0.0060 * Math.max(0, -sa) + 0.0030 * Math.max(0, sa), at = (r, dz, c) => { const p = V(A.x + sd * ca * (0.0205 + r), -0.0085 + sa * (0.0305 + r), h + dz), i = put(p, 0, 0, w0, c); ctr.set(i, V(A.x + sd * ca * 0.0205, -0.0085 + sa * 0.0305, h)); return i; }; ring.push([at(0.0040, -0.0045, PAD), at(0.0036, 0.0015, PAD), at(0.0006, 0.0038, PAD), at(-0.0025, 0.0016, IN), at(-0.0035, -0.0050, IN)]); }
+        for (let i = 0; i < n; i++) { const a = ring[i], b = ring[(i + 1) % n]; for (let k = 1; k < 5; k++) quad(a[k - 1], b[k - 1], a[k], b[k]); } }
+      /* laces: five flat bars over the tongue, each a little crooked */
+      const top = f => { const r = pick(S, f); return [r[3], r[4], r[6]]; };
+      for (let j = 0; j < 5; j++) { const f = 0.0335 + j * 0.0088, bar = [-1, -0.5, 0, 0.5, 1].map(q => { const f1 = f + q * 0.0022 * (j % 2 ? 1 : -1), [h, t, o] = top(f1), x = q * t * 1.02 + o, z1 = h + 0.0036 - 0.0016 * q * q; return [P(f1 - 0.0019, x, z1 + 0.0007, LACE), P(f1 + 0.0019, x, z1, LACE), P(f1 + 0.0026, x, z1 - 0.0026, LINE)]; }); for (let i = 1; i < 5; i++) { quad(bar[i - 1][0], bar[i][0], bar[i - 1][1], bar[i][1]); quad(bar[i - 1][1], bar[i][1], bar[i - 1][2], bar[i][2]); } }
+      for (const q of [-1, 1]) { const a = P(0.0315, q * 0.002, top(0.0315)[0] + 0.0052, LACE), b = P(0.0345, q * 0.0125, top(0.034)[0] + 0.0062, LACE), c = P(0.0395, q * 0.0105, top(0.039)[0] + 0.0046, LACE); idx.push(a, b, c); }                    // the bow
     }
     // normals from the faces, joined where front and back meet
     const nr = new Float32Array(pos.length), key = new Map();
@@ -238,6 +259,9 @@
     for (let i = 0; i < weld.length; i++) { const w = weld[i] * 3, l = Math.hypot(acc[w], acc[w + 1], acc[w + 2]) || 1; nr[3 * i] = acc[w] / l; nr[3 * i + 1] = acc[w + 1] / l; nr[3 * i + 2] = acc[w + 2] / l; }
     return { pos: new Float32Array(pos), nr, uv: new Float32Array(uv), bw: new Float32Array(bw), col: new Float32Array(col), mu: new Float32Array(mu), idx: new Uint16Array(idx), rest, range };
   }
+  /* his own shoe where the average colour of the picture is not enough: upper, midsole, outsole, laces. SEEN on gallery-front/back.png, hex by eye (ESTIMATED) */
+  const SHOE = { alcaraz: { up: "#26262a", sole: "#d9cfc0" }, fritz: { up: "#202023", sole: "#c9a66e" }, "auger-aliassime": { up: "#222f5e", mid: "#cdb9e0", sole: "#a98cc6", lace: "#c9c6dc" }, kyrgios: { up: "#1f1f22", mid: "#2b2a2c", sole: "#c9824a", lace: "#8a8783" }, nadal: { sole: "#23365f" },
+    lehecka: { mid: "#dfe9f3", sole: "#8fb3d6" }, federer: { sole: "#a87b4f" }, medvedev: { sole: "#b08a55" }, shelton: { sole: "#8f9a24" }, "davidovich-fokina": { sole: "#8f9a24" }, tien: { sole: "#b9c244" }, paul: { up: "#efe6d6", sole: "#c9b48c" } };
   const MUS = { del: 0, bic: 1, tri: 2, fore: 3, quad: 4, ham: 5, calf: 6, glu: 7, pec: 16, lat: 18, trap: 20 }, NM = 22, lerpN = (a, c, t) => a + (c - a) * t;   // arms, legs, glutes: + 8 on his left; chest and back: + 1
   const rgb = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, 1]; };
   const shadeHex = (h, k) => "#" + rgb(h).slice(0, 3).map(v => Math.round(clamp(k < 0 ? v * (1 + k) : v + (1 - v) * k, 0, 1) * 255).toString(16).padStart(2, "0")).join("");
@@ -299,7 +323,7 @@
   }
   /* a hand or a ball at his hip can widen one picture's shorts: where front and back disagree by more than 12 px the narrower one counts */
   const tidy = D => { const leg = T => T.map(r => { const o = r.slice(); for (const [p, q] of [[1, 3], [2, 4]]) if (Math.abs(o[p] - o[q]) > 12) o[p] = o[q] = Math.abs(o[p]) < Math.abs(o[q]) ? o[p] : o[q]; return o; }); return { ...D, legR: leg(D.legR), legL: leg(D.legL) }; };
-  const M2 = (D, P) => { if (P.outfit3d && P.cap) D.col.cap = P.cap; if (P.outfit3d && P.shoes) { D.col.shoe = P.shoes; D.col.sole = shadeHex(P.shoes, -0.3); } return D; };
+  const M2 = (D, P) => { if (P.outfit3d && P.cap) D.col.cap = P.cap; if (P.outfit3d && P.shoes) { D.kitShoe = P.shoes; } return D; };
   /* His figure, front and back side by side. On a court where he wears another outfit (P.outfit3d), shirt, shorts and cap are re-coloured:
      each pixel keeps how much lighter or darker it was than the cloth, so the folds stay. */
   function skin(D, f, b, P) {
