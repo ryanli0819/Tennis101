@@ -16,7 +16,7 @@
     sinner:            { fh: { up: 0.048, wide: 1.096, fin: 0.114, hop: 0.08 }, bh: { up: 0.06, low: 0.014, fin: 0.095 } },
     alcaraz:           { fh: { up: 0.12, arm: 0.09, low: 0.014, wrap: 0.064, kick: 0.119 }, bh: { up: 0.12, fin: 0.152, kick: 0.102 } },
     shelton:           { fh: { up: -0.096, low: 0.018, wide: 1.16, long: 0.068, fin: 0.076 }, bh: { up: -0.096, fin: 0.152 } },
-    medvedev:          { bh: { up: 0.072, low: -0.014, lean: -3.2, fin: 0.114, kick: 0.119 } },
+    medvedev:          { fh: { up: 0.05, wide: 1.1, arm: -0.06 }, bh: { up: 0.072, low: -0.014, lean: -3.2, fin: 0.114, kick: 0.119 } },
     cobolli:           { fh: { up: 0.05, tip: 0.42, lean: 11.2, low: 0.014, wide: 1.224, fin: -0.114, kick: 0.068 } },
     fils:              { fh: { up: 0.096, lean: -4.8, low: -0.022, arm: 0.15, long: 0.068, fin: 0.133 }, bh: { low: -0.018, lean: -3.2 } },
     tiafoe:            { fh: { up: -0.168, lay: 0.825, long: 0.085, low: 0.009, wide: 1.16, arm: 0.06, fin: 0.114 }, bh: { up: -0.096, lay: 0.375, fin: 0.19 } },
