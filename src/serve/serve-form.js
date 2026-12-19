@@ -43,35 +43,63 @@
   /* two bones from a to b (moved closer if out of reach), bending toward pole */
   const bend = (a, b, l1, l2, pole) => { let d = sub(b, a), L = len(d) || 1e-6; const M = (l1 + l2) * 0.998, n = unit(d); if (L > M) { L = M; b = add(a, n, M); } const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), r = Math.sqrt(Math.max(0, l1 * l1 - x * x)); let p = add(pole, n, -dot(pole, n)); if (len(p) < 1e-4) p = cross(n, V(1, 0, 0)); return { k: add(add(a, n, x), unit(p), r), e: b }; };
 
+  /* FROM FILM (Ryan, Dec 19: "refine roger's second serve, augsslime's first and second, djokovic's first and second, and alcaraz's").
+     Times are SEEN frame by frame, then put on real time from each video's slow-motion factor (factor ESTIMATED except Federer's 240 fps):
+       federer 2nd  youtube v-trNvBmFyE 15-26 s (240 fps, side view): feet apart all the way, off the court 0.08 s before contact, down 0.26 s after
+       auger-aliassime  TXLUoG7qVeo 5.2-8.6 s and 36.2-39.6 s (both serves, side view): feet together from the toss, deep squat, back leg level then straight up
+       djokovic  k5L2ZpzCNjo 32.2-35.6 s and 43.8-49.8 s (front and back view): back foot drawn half way up, long bow, back leg level behind him
+       alcaraz  R2Ukue3bLGE 12.2-13.9 s (side view): wide stance, back foot drawn up to the front foot, deep squat, back heel above his hips on landing
+     off / land = seconds from contact; back = [start, gathered] back ankle along the court, gather = when; squat = lowest hips; kick = back ankle level
+     behind him, fold = its highest point. Fractions of height, by eye: ESTIMATED. In the air the hips follow gravity. */
+  const FED = { off: -0.085, land: 0.25, back: [-0.12, -0.10], gather: [-0.6, -0.4], squat: 0.46, kick: 0.47, fold: 0.50 }, FAA = { off: -0.14, land: 0.16, back: [-0.10, 0.045], gather: [-1.15, -0.80], squat: 0.42, kick: 0.53, fold: 0.70 },
+    NOV = { off: -0.12, land: 0.17, back: [-0.12, -0.01], gather: [-0.55, -0.30], squat: 0.435, kick: 0.46, fold: 0.52 }, CAR = { off: -0.13, land: 0.17, back: [-0.17, 0.04], gather: [-0.77, -0.55], squat: 0.42, kick: 0.50, fold: 0.70 };
+  const FILM = { federer: { second: FED }, "auger-aliassime": { first: FAA, second: FAA }, djokovic: { first: NOV, second: NOV }, alcaraz: { first: CAR, second: CAR } };
+  const FRONT = 0.14, LEAP = 0.20, GO = FRONT + LEAP + 0.06, END = 0.66;      // front ankle at the start, how far in he lands, where his hips end up (x H), when he is back on two feet (s)
+  const film = (id, role) => (FILM[id] && FILM[id][role]) || null;
+  /* a smooth line through [time, value, slope?]: no overshoot where the slope is not given */
+  const path = (K, t) => { const n = K.length - 1; if (t <= K[0][0]) return K[0][1]; if (t >= K[n][0]) return K[n][1]; let k = 0; while (t > K[k + 1][0]) k++;
+    const sl = j => (K[j + 1][1] - K[j][1]) / (K[j + 1][0] - K[j][0]), m = j => { if (K[j][2] != null) return K[j][2]; if (!j || j === n) return 0; const a = sl(j - 1), b = sl(j); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
+    const h = K[k + 1][0] - K[k][0], u = (t - K[k][0]) / h, v = 1 - u; return K[k][1] * (1 + 2 * u) * v * v + K[k + 1][1] * (3 - 2 * u) * u * u + m(k) * h * u * v * v - m(k + 1) * h * u * u * v; };
+  /* hips (f, z) and ankles of this moment, along the court from where he stood (x H) */
+  function legsOf(Q, t, H, az) { if (!Q.k || Q.H !== H) { const F = Q.land - Q.off, g = 9.81 / H, z0 = 0.565, z1 = 0.50, v0 = (z1 - z0) / F + g * F / 2, L = FRONT + LEAP, mid = (FRONT + Q.back[1]) / 2, o = Q.off, l = Q.land; Q.H = H;
+      Q.k = { hz: [[-0.95, 0.52], [-0.70, 0.51], [-0.36, Q.squat], [o, z0, v0]], fly: [z0, v0, g], dn: [[l, z1, v0 - g * F], [l + 0.12, 0.465], [END, 0.505]],
+        hf: [[Q.gather[0], 0], [-0.36, mid + 0.05], [o, FRONT + 0.035], [0, FRONT + 0.035 + (LEAP - 0.105) * -o / F], [l, L - 0.07], [END, GO]],
+        ff: [[o, FRONT], [l, L]], fz: [[o - 0.12, 0], [o, 0.05], [0, 0.10], [l, 0]],
+        bf: [[Q.gather[0], Q.back[0]], [Q.gather[1], Q.back[1]], [o, Q.back[1] + 0.02], [0, FRONT - 0.07], [l, L - 0.40], [l + 0.09, L - 0.46], [l + 0.20, L - 0.36 + (Q.fold > 0.6 ? 0.08 : 0)], [l + 0.31, L - 0.18], [END, GO - 0.04]],
+        bz: [[Q.gather[0], 0], [(Q.gather[0] + Q.gather[1]) / 2, Math.min(0.02, 0.1 * (Q.back[1] - Q.back[0]))], [Q.gather[1], 0], [-0.34, 0.01], [o, 0.06], [0, 0.13], [l, Q.kick - 0.12], [l + 0.09, Q.kick], [l + 0.20, Q.fold - az], [l + 0.33, 0.20], [END, 0.01]] }; }
+    const K = Q.k, u = t - Q.off; return { hf: path(K.hf, t), hz: t < Q.off ? path(K.hz, t) : t < Q.land ? K.fly[0] + K.fly[1] * u - K.fly[2] * u * u / 2 : path(K.dn, t), ff: path(K.ff, t), fz: path(K.fz, t), bf: path(K.bf, t), bz: path(K.bz, t) }; }
+
   function apply(W, c) {
     const hit = c.lefty ? "left" : "right", off = c.lefty ? "right" : "left", H = c.H, t = c.t; if (!W[hit + "Hip"] || !W[off + "Hip"] || !W[hit + "Shoulder"] || !W[off + "Shoulder"]) return W;
     const cx = (W[hit + "Hip"].x + W[off + "Hip"].x) / 2, cy = (W[hit + "Hip"].y + W[off + "Hip"].y) / 2, L = p => V((p.x - cx) * c.h, (p.y - cy) * c.f, p.z), set = (n, v) => { const p = W[n]; if (p) { p.x = cx + v.s * c.h; p.y = cy + v.f * c.f; p.z = v.z; } else W[n] = { x: cx + v.s * c.h, y: cy + v.f * c.f, z: v.z }; };
     const J = {}; for (const n in W) if (W[n] && typeof W[n].x === "number" && typeof W[n].z === "number" && n[0] !== "_") J[n] = L(W[n]);
-    const tr = Math.min(c.trophy, -0.24), K = [tr - 1.1, tr - 0.35, tr, Math.max(-0.13, tr * 0.5), 0, 0.10, 0.22, 0.40, 0.80], g = n => at(KEY[n], K, t), mid = (a, b) => mix(J[a], J[b], 0.5);
+    const Q = film(c.id, c.role), G = Q && legsOf(Q, t, H, c.ankleZ / H), tr = Math.min(c.trophy, -0.24), K = [tr - 1.1, tr - 0.35, tr, Math.max(-0.13, tr * 0.5), 0, 0.10, 0.22, 0.40, 0.80], g = n => at(KEY[n], K, t), mid = (a, b) => mix(J[a], J[b], 0.5);
     const hy = (a, b) => { const d = sub(J[a], J[b]); return Math.atan2(-d.f, d.s); }, pro = c.profile ? 1 : 0, hipY = near(hy(hit + "Hip", off + "Hip"), (pro ? 88 : g("hip")) * D, g("hipTol") * D), chY = near(hy(hit + "Shoulder", off + "Shoulder"), (pro ? 92 : g("chest")) * D, g("chestTol") * D);
     /* ON THE COURT until he pushes off: some clips read a whole body too high long before the jump */
     { const fly = Math.max(0, Math.min(J[hit + "Ankle"].z, J[off + "Ankle"].z) - c.ankleZ) * (1 - sm((t + 0.30) / 0.14)); if (fly > 0 && t < 0) for (const n in J) J[n] = V(J[n].s, J[n].f, J[n].z - fly); }
     /* TRUNK: its sideways lean is his own, the lean toward the net comes from the keys */
-    const P0 = mid(hit + "Hip", off + "Hip"), C0 = mid(hit + "Shoulder", off + "Shoulder"), T0 = sub(C0, P0), Lt = c.body.trunk * H, sd = cl(T0.s / len(T0), -0.5, 0.5), kick = c.kind === "kick" ? 1 - sm((t - 0.02) / 0.1) : 0, ln = (g("lean") - 7 * kick * sm((t - tr + 0.3) / 0.3)) * D;
+    const P0 = mid(hit + "Hip", off + "Hip"), C0 = mid(hit + "Shoulder", off + "Shoulder"), T0 = sub(C0, P0), Lt = c.body.trunk * H, sd = cl(T0.s / len(T0), -0.5, 0.5), kick = c.kind === "kick" ? 1 - sm((t - 0.02) / 0.1) : 0, ln = (g("lean") * (Q && t > 0.05 ? 1 + 0.28 * sm((t - 0.05) / 0.15) : 1) - 7 * kick * sm((t - tr + 0.3) / 0.3)) * D;
     /* bending over the ball: a trunk the flat clip shows too short is really leaning toward the camera's blind axis, the way he faces */
-    const early = 1 - sm((t - tr + 0.75) / 0.4), bow = Math.acos(cl(len(T0) / Lt, 0.78, 1)) * 0.85 * early, uz = Math.sqrt(1 - sd * sd), P = add(P0, V(0, g("push") * H, 0)), T1 = V(sd * Lt, Math.sin(ln) * uz * Lt, Math.cos(ln) * uz * Lt), T = add(V(T1.s * Math.cos(bow), T1.f * Math.cos(bow), T1.z * Math.cos(bow)), V(Math.sin(chY), Math.cos(chY), 0), Math.sin(bow) * Lt);
+    const early = 1 - sm((t - tr + 0.75) / 0.4), bow = Math.acos(cl(len(T0) / Lt, 0.78, 1)) * 0.85 * early, uz = Math.sqrt(1 - sd * sd), P = Q ? V(0, G.hf * H - c.fwd, P0.z + (G.hz * H - P0.z) * sm((t + 1.0) / 0.35)) : add(P0, V(0, g("push") * H, 0)), T1 = V(sd * Lt, Math.sin(ln) * uz * Lt, Math.cos(ln) * uz * Lt), T = add(V(T1.s * Math.cos(bow), T1.f * Math.cos(bow), T1.z * Math.cos(bow)), V(Math.sin(chY), Math.cos(chY), 0), Math.sin(bow) * Lt);
     const S0 = sub(J[hit + "Shoulder"], J[off + "Shoulder"]), Ls = len(S0), tz = cl(S0.z / Ls, -0.55, 0.55), cz = Math.sqrt(1 - tz * tz), S = V(Math.cos(chY) * cz * Ls, -Math.sin(chY) * cz * Ls, tz * Ls), hold = t < 0 ? sm((t + 0.16) / 0.13) : 1 - sm((t - 0.01) / 0.06), AL = [c.body.upperArm * H, c.body.forearm * H];
     /* REACH: where the new lean would leave his hand short of the contact point, the whole body goes with it (he is in the air) */
-    if (J[hit + "Wrist"] && t > -0.2) { const w0 = J[hit + "Wrist"], sh = add(add(P, T), S, 0.5), d = V(w0.s - sh.s, 0.10 * H, w0.z - sh.z), over = len(d) - (AL[0] + AL[1]) * 0.985, k = t < 0 ? sm((t + 0.2) / 0.2) : 1 - sm(t / 0.14); if (over > 0) { const u = unit(V(d.s, 0, d.z)); P.s += u.s * over * 1.08 * k; P.z += u.z * over * 1.08 * k; } }
+    if (!Q && J[hit + "Wrist"] && t > -0.2) { const w0 = J[hit + "Wrist"], sh = add(add(P, T), S, 0.5), d = V(w0.s - sh.s, 0.10 * H, w0.z - sh.z), over = len(d) - (AL[0] + AL[1]) * 0.985, k = t < 0 ? sm((t + 0.2) / 0.2) : 1 - sm(t / 0.14); if (over > 0) { const u = unit(V(d.s, 0, d.z)); P.s += u.s * over * 1.08 * k; P.z += u.z * over * 1.08 * k; } }
     /* LEGS first: the hips may have to sink so both feet reach */
     const hw = len(sub(J[hit + "Hip"], J[off + "Hip"])) / 2, hd = V(Math.cos(hipY), -Math.sin(hipY), 0), leg = [c.body.thigh * H, c.body.shank * H], LG = { [hit]: leg, [off]: leg }, A = {};
     /* a planted foot stays put: the tracker's drift is taken out until he pushes off; only a real step (more than the leash) moves it */
     { const M = c.mem, free = sm((t + 0.34) / 0.14); if (M.t == null || t < M.t || t - M.t > 0.3) { M[hit] = null; M[off] = null; } M.t = t; for (const [n, lash] of [[off, 0.11], [hit, 0.06]]) { const a = J[n + "Ankle"], x = cx * c.h + a.s; if (M[n] == null) M[n] = x; M[n] = cl(M[n], x - lash * H, x + lash * H); a.s += (M[n] - x) * (1 - free); if (free >= 1) M[n] = x; } }
     const land = sm((t - 0.35 * c.air) / Math.max(0.05, 0.65 * c.air)); A[off] = V(J[off + "Ankle"].s, g("frontF") * H, Math.max(c.ankleZ, J[off + "Ankle"].z + (c.ankleZ - J[off + "Ankle"].z) * land)); A[hit] = V(J[hit + "Ankle"].s, g("backF") * H, Math.max(c.ankleZ, J[hit + "Ankle"].z));
-    const kw = sm((t - 0.05) / 0.18), dn = sm((t - 0.30) / 0.22), Q = c.kick; let back = kw * (1 - dn);
-    { const hp = add(P, hd, hw), k = V(hp.s + Q.out * (1 - 0.4 * dn) * H, P.f - Q.back * (1 - 0.45 * dn) * H, (Q.up + (c.ankleZ / H + 0.015 - Q.up) * dn) * H); A[hit] = mix(A[hit], k, kw); }
-    let sink = 0; for (const [n, q] of [[hit, 1], [off, -1]]) { if (n === hit && t > 0) continue; const hp = add(P, hd, q * hw), M = (LG[n][0] + LG[n][1]) * 0.995, dx = Math.hypot(A[n].s - hp.s, A[n].f - hp.f), z = Math.sqrt(Math.max(0, M * M - dx * dx)); if (A[n].z < c.ankleZ + 0.03 * H) sink = Math.max(sink, hp.z - A[n].z - z); }
+    if (Q) { A[off] = V((0.02 - 0.06 * sm((t - Q.off) / 0.25)) * H, G.ff * H - c.fwd, c.ankleZ + G.fz * H); A[hit] = V((-0.03 + 0.09 * sm((t - Q.off) / 0.3)) * H, G.bf * H - c.fwd, c.ankleZ + G.bz * H); }
+    const kw = sm((t - 0.05) / 0.18), dn = sm((t - 0.30) / 0.22), back = Q ? 0 : kw * (1 - dn);
+    if (!Q) { const Q = c.kick; const hp = add(P, hd, hw), k = V(hp.s + Q.out * (1 - 0.4 * dn) * H, P.f - Q.back * (1 - 0.45 * dn) * H, (Q.up + (c.ankleZ / H + 0.015 - Q.up) * dn) * H); A[hit] = mix(A[hit], k, kw); }
+    let sink = 0; for (const [n, q] of [[hit, 1], [off, -1]]) { if (n === hit && t > 0 || Q && t > Q.off) continue; const hp = add(P, hd, q * hw), M = (LG[n][0] + LG[n][1]) * 0.995, dx = Math.hypot(A[n].s - hp.s, A[n].f - hp.f), z = Math.sqrt(Math.max(0, M * M - dx * dx)); if (A[n].z < c.ankleZ + 0.03 * H) sink = Math.max(sink, hp.z - A[n].z - z); }
     P.z -= Math.min(sink, 0.12 * H); const Ch = add(P, T);
     const fy = { [off]: (pro ? 45 : g("front")) * D, [hit]: (pro ? 88 : g("back")) * D };
-    for (const [n, q] of [[hit, 1], [off, -1]]) { const hp = add(P, hd, q * hw), yaw = (fy[n] + hipY) / 2, pole = n === hit && back > 0 ? unit(mix(V(Math.sin(yaw), Math.cos(yaw), 0), V(0.1, 0.9, -0.5), back)) : V(Math.sin(yaw), Math.cos(yaw), 0), R = bend(hp, A[n], LG[n][0], LG[n][1], pole);
+    for (const [n, q] of [[hit, 1], [off, -1]]) { const hp = add(P, hd, q * hw), yaw = (fy[n] + hipY) / 2, fc = V(Math.sin(yaw), Math.cos(yaw), 0), lg = unit(sub(A[n], hp)), dl = lg.s * fc.s + lg.f * fc.f,
+        air = Q ? sm((t - Q.off) / 0.12) : 0, px = V(-fc.s * lg.z, -fc.f * lg.z, dl), pole = Q ? unit(mix(fc, px, air)) : n === hit && back > 0 ? unit(mix(V(Math.sin(yaw), Math.cos(yaw), 0), V(0.1, 0.9, -0.5), back)) : V(Math.sin(yaw), Math.cos(yaw), 0), R = bend(hp, A[n], LG[n][0], LG[n][1], pole);
       set(n + "Hip", hp); set(n + "Knee", R.k); set(n + "Ankle", R.e);
       /* FOOT: where the knee goes, flat on the court; as the heel rises the toes stay down, in the air they hang; on the kick the sole turns up */
-      const up = Math.max(0, R.e.z - c.ankleZ), tp = -0.26 - Math.min(0.95, Math.asin(cl(up / (0.15 * H), 0, 1))), fl = V(Math.sin(fy[n]) * Math.cos(tp), Math.cos(fy[n]) * Math.cos(tp), Math.sin(tp)), d = n === hit ? unit(mix(fl, V(0, -0.45, -0.89), back)) : fl, Lf = 0.11 * H, toe = add(R.e, d, Lf); toe.z = Math.max(0.012 * H, toe.z);
+      const up = Math.max(0, R.e.z - c.ankleZ), tp = -0.26 - Math.min(0.95, Math.asin(cl(up / (0.15 * H), 0, 1))), fl = V(Math.sin(fy[n]) * Math.cos(tp), Math.cos(fy[n]) * Math.cos(tp), Math.sin(tp)), sh = unit(sub(R.e, R.k)), ax = sh.s * Math.sin(fy[n]) + sh.f * Math.cos(fy[n]), d = Q && n === hit ? unit(mix(fl, unit(add(V(-Math.sin(fy[n]) * sh.z, -Math.cos(fy[n]) * sh.z, ax), sh, 0.75)), sm((t - Q.off - 0.05) / 0.12) * (1 - sm((t - 0.50) / 0.14)))) : n === hit ? unit(mix(fl, V(0, -0.45, -0.89), back)) : fl, Lf = 0.11 * H, toe = add(R.e, d, Lf); toe.z = Math.max(0.012 * H, toe.z);
       set(n + "Toe", toe); set(n + "Heel", add(R.e, V(d.s, d.f, 0), -0.04 * H)); }
     /* CHEST, then everything that hangs from it, carried in the chest's own frame */
     const F0 = frame(S0, T0), F1 = frame(S, T);
@@ -79,7 +107,7 @@
     for (const [n, q] of [[hit, 1], [off, -1]]) { const sh = add(Ch, S, q / 2), e0 = J[n + "Elbow"], w0 = J[n + "Wrist"], s0 = J[n + "Shoulder"]; set(n + "Shoulder", sh); if (!e0 || !w0) continue;
       const [l1, l2] = AL, side = v => V(v.s * q, v.f, v.z), [ku, kf] = arm(q > 0 ? HIT : OFF, t), w = q > 0 ? sm(t / 0.07) : sm((t + 0.17) / 0.15);
       const u = unit(mix(unit(into(F0, sub(e0, s0))), side(ku), w)), f = unit(mix(unit(into(F0, sub(w0, e0))), side(kf), w)); let e = add(sh, out(F1, u), l1), wr = add(e, out(F1, f), l2);
-      if (q > 0) { const k = hold; if (k > 0) { const goal = V(w0.s, wr.f, w0.z), R = bend(sh, mix(wr, goal, k), l1, l2, sub(e, sh)); e = R.k; wr = R.e; } }      // CONTACT: the hand is exactly where the clip and the toss have it
+      if (q > 0) { const k = hold; if (k > 0) { const goal = Q ? add(sh, unit(V(cl((w0.s - sh.s) / H, -0.10, 0.14), c.kind === "kick" ? 0.04 : 0.09, 0.34)), (l1 + l2) * 0.985) : V(w0.s, wr.f, w0.z), R = bend(sh, mix(wr, goal, k), l1, l2, sub(e, sh)); e = R.k; wr = R.e; } }      // CONTACT: the hand is exactly where the clip and the toss have it
       /* CLEAR OF THE BODY: a hand the flat clip put inside the trunk goes round to its front, and the elbow follows by its own bones, out to its side */
       { const a = 0.135 * H, b = 0.112 * H, inT = v => { const z = v.z / H; return z > 0.02 || z < -0.40 ? 0 : sm((0.02 - z) / 0.06) * sm((z + 0.40) / 0.06); }, q0 = into(F1, sub(wr, Ch)), fdir = unit(sub(wr, e)), hq = add(q0, into(F1, fdir), 0.05 * H);
         const behind = q > 0 && t > tr - 0.05 && t < 0; const push = v => { if (behind && v.f < 0) return 0;      // the racket drop: his hand belongs behind his back
@@ -89,5 +117,5 @@
     if (W._pelvis) { W._pelvis.x = cx + P.s * c.h; W._pelvis.y = cy + P.f * c.f; W._pelvis.z = P.z; W._pelvis.dx = (c.lefty ? -1 : 1) * hd.s * c.h; W._pelvis.dy = (c.lefty ? -1 : 1) * hd.f * c.f; }
     return W;
   }
-  root.ServeForm = { apply, KEY };
+  root.ServeForm = { apply, KEY, film, GO, END };
 })(typeof window !== "undefined" ? window : globalThis);

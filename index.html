@@ -291,7 +291,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/animation/walk-style.js?v=1.0.1"></script>   <!-- the whole walking body, each pro's own -->
 <script src="src/walkon/sprite-walk.js?v=1.2.1"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
-<script src="src/serve/serve-form.js?v=1.0.4"></script>
+<script src="src/serve/serve-form.js?v=1.1.1"></script>
 <script src="src/serve/serve-types.js?v=0.2.0"></script>
 <script src="src/players/handedness.js?v=0.14.0"></script>
 <!-- Fixed-length 3D skeleton (body-motion-engineer, HQ-20261117-002): limits from datasets/anatomy/joints.json. Off for players without a skeleton. -->
@@ -2938,6 +2938,11 @@ function straightArm(i, W, m, t) {
   Object.assign(El, nEl); Object.assign(Wr, nWr);
   for (const n of ["Index", "Hand"]) { const v = W[hit + n]; if (v) { v.x += dW.x; v.y += dW.y; v.z += dW.z; } }
 }
+/* SERVES FROM FILM (src/serve/serve-form.js): these step into the court and stay in their own finish until both feet are down again */
+const serveRole = (i, m) => (servesOf(i).second === m ? "second" : "first");
+function filmEnd(i, m) { const Q = window.ServeForm && !window.SERVE_FORM_OFF && !m.measuredDepth && ServeForm.film(PLAYERS[i].id, serveRole(i, m)); if (!Q) return {}; const E = m.events; return { film: true, free: E.contact + 0.36, end: E.contact + ServeForm.END, fwd: ServeForm.GO * visHeight(PLAYERS[i]) }; }
+function serveForm(i, W, m, t, kind, mem) { const E = m.events, id = PLAYERS[i].id, f = -sideSign(i), H = visHeight(PLAYERS[i]), body = StrokeChain.bodyOf(id);
+  return ServeForm.apply(W, { id, role: serveRole(i, m), body, mem, lefty: HANDEDNESS.lefty(id), H, ankleZ: body.ankleZ * H, t: t - E.contact, trophy: E.trophy - E.contact, air: serveJump(i, m).air, fwd: serveTravel(i, m, t).fwd, kind, h: f * handSign(PLAYERS[i]), f, kick: SERVE_KICK[id] || SERVE_KICK_REST, profile: SERVE_PROFILE[id] }); }
 function serveJump(i, m) {
   if (m._jump && m._jump.i === PLAYERS[i].id) return m._jump;
   const E = m.events, hit = HANDEDNESS.lefty(PLAYERS[i].id) ? "left" : "right";   // PM.17b: HANDEDNESS, helper space (z only: mirror-invariant)
@@ -2946,7 +2951,7 @@ function serveJump(i, m) {
   const reach = (C[hit + "Wrist"] ? C[hit + "Wrist"].z : PLAYERS[i].heightM) + RACKET_M * 0.9;   // this clip's reach (reported)
   const bodyReach = ARM_UP_REACH * PLAYERS[i].heightM + RACKET_M * 0.9;   // his size decides the jump, not the clip's crouch
   const lift = clamp(SERVE_REACH_M - bodyReach, SERVE_JUMP_MIN, SERVE_JUMP_MAX) + ((m.travel && m.travel.up) || 0), air = Math.sqrt(2 * lift / 9.81);   // + an explosive jumper's extra (travel.up, watched)
-  return (m._jump = { i: PLAYERS[i].id, reach, lift, air, end: Math.max(E.finish, E.contact + air + 0.06), fwd: (m.travel && m.travel.fwd) || 0 });
+  return (m._jump = { i: PLAYERS[i].id, reach, lift, air, end: Math.max(E.finish, E.contact + air + 0.06), fwd: (m.travel && m.travel.fwd) || 0, ...filmEnd(i, m) });
 }
 function serveTravel(i, m, t) {
   const J = serveJump(i, m), E = m.events, dt = t - E.contact;
@@ -3179,8 +3184,7 @@ function stepMotion(i, dt) {
   // BODY SKELETON (HQ-20261117-002): refit the displayed joints onto the player's fixed-length skeleton (bones keep their
   // length, joints stay in SOURCED limits). Guarded: only players with a skeleton (Alcaraz, Sinner), only once limits load.
   fitCapture(i, W, mo, { H: visHeight(PLAYERS[i]) });   // HQ-20261207-001.PM.6: the drawn height, every pro; PM.17b: helper-space W only
-  if (window.ServeForm && !m.measuredDepth && !window.SERVE_FORM_OFF) { const f = -sideSign(i), Hd = visHeight(PLAYERS[i]);   // SERVE FORM: feet, hips, lean and follow-through in depth (src/serve/serve-form.js)
-    ServeForm.apply(W, { id: PLAYERS[i].id, body: StrokeChain.bodyOf(PLAYERS[i].id), mem: mo.form || (mo.form = {}), lefty, H: Hd, ankleZ: StrokeChain.bodyOf(PLAYERS[i].id).ankleZ * Hd, t: mo.t - E.contact, trophy: E.trophy - E.contact, air: serveJump(i, m).air, kind: mo.kind, h: f * handSign(PLAYERS[i]), f, kick: SERVE_KICK[PLAYERS[i].id] || SERVE_KICK_REST, profile: SERVE_PROFILE[PLAYERS[i].id] }); }
+  if (window.ServeForm && !m.measuredDepth && !window.SERVE_FORM_OFF) serveForm(i, W, m, mo.t, mo.kind, mo.form || (mo.form = {}));   // SERVE FORM: feet, hips, lean and follow-through in depth (src/serve/serve-form.js)
   if (sv) {
     if (mo.t < b0) {                                     // during the ritual the ball waits in the racket hand
       const h = W[hit + "Hand"] || W[hit + "Wrist"]; Object.assign(ball, { x: h.x, y: h.y + 0.04, z: h.z });
@@ -3196,21 +3200,23 @@ function stepMotion(i, dt) {
         anatomize(i, C, E.contact);                      // aim the toss at the corrected racket hand
         serveKindReach(i, C, m, E.contact, mo.kind);     // ... moved to this serve type's contact spot
         fitCapture(i, C, mo, { t: E.contact, stateless: true, H: visHeight(PLAYERS[i]) });   // same skeleton as drawn
+        if (serveJump(i, m).film) serveForm(i, C, m, E.contact, mo.kind, {});   // a serve from film meets the ball where its own body reaches
         const T = Math.max(0.2, E.contact - E.tossRelease);
         sv.release = { ...W[toss + "Wrist"] };
-        sv.hit = { x: C[hit + "Wrist"].x, z: C[hit + "Wrist"].z + RACKET_M * 0.9 };
+        sv.hit = { x: C[hit + "Wrist"].x, y: serveJump(i, m).film ? C[hit + "Wrist"].y - sideSign(i) * 0.04 : null, z: C[hit + "Wrist"].z + RACKET_M * 0.9 };
         sv.vz = (sv.hit.z - sv.release.z + 0.5 * 9.81 * T * T) / T;   // z(T) = hit height under gravity
       }
       const tt = mo.t - E.tossRelease, span = Math.max(0.2, E.contact - E.tossRelease), u = Math.min(1, tt / span);
       ball.x = sv.release.x + (sv.hit.x - sv.release.x) * u;
       const tf = ((TOSS_BY_KIND[mo.kind] || {}).fwd || 0) * -sideSign(i);   // SERVE TYPES: a flat toss further in front, a kick toss behind
-      ball.y = sv.release.y + (pos[i].y - sideSign(i) * 0.45 + tf - sv.release.y) * u;   // from the hand (ahead of him, side-on), drifting into the court
+      ball.y = sv.release.y + ((sv.hit.y ?? pos[i].y - sideSign(i) * 0.45 + tf) - sv.release.y) * u;   // from the hand (ahead of him, side-on), drifting into the court
       ball.z = sv.release.z + sv.vz * tt - 0.5 * 9.81 * tt * tt;
       if (mo.t >= E.contact && !(NETPLAY.on && i === 1)) { rally.serve = null; hitBall(i, true); }   // contact: the serve leaves the racket (online: his device sends it)
     }
   }
-  if (mo.t >= serveJump(i, m).end) {                     // landed: back to the normal sprite, where he landed
-    const f = serveJump(i, m).fwd; if (f) pos[i].y += f * (PLAYERS[i].side === "near" ? 1 : -1);
+  const JP = serveJump(i, m);
+  if (mo.t >= JP.end || (JP.film && mo.t >= JP.free && Math.hypot(pos[i].vx || 0, pos[i].vy || 0) > 0.4)) {   // landed (or already running): back to the normal sprite, where he is now
+    const f = serveTravel(i, m, mo.t).fwd; if (f) pos[i].y += f * (PLAYERS[i].side === "near" ? 1 : -1);
     pos[i].motion = null;
   }
 }

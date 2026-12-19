@@ -19,5 +19,29 @@
         "seconds": "5.8-12.1"
       }
     ]
+  },
+  "observed": [
+    {
+      "id": "serve1",
+      "url": "https://www.youtube.com/watch?v=k5L2ZpzCNjo",
+      "title": "Novak Djokovic Serve Technique [Slow Motion]",
+      "surface": "hard (US Open)",
+      "camera": "from the front (32 s) and from behind (44 s)",
+      "watchedOn": "2026-12-19"
+    }
+  ],
+  "serve": {
+    "role": "practice serves; first or second not stated",
+    "stance": "narrow platform, back foot drawn part of the way up, back heel lifts out",
+    "toss": "arm up until ~0.2 s before contact",
+    "trophy": "long bow: hips and knees forward, chest up",
+    "contact": "off the court, trunk leaning left and in",
+    "finish": "lands on the front foot, back leg nearly straight and level behind him, then the knee bends",
+    "seen": [
+      "serve1 32.2-35.6",
+      "serve1 43.8-49.8"
+    ],
+    "confidence": "clear",
+    "fpsNotes": "slow-motion factor not given, ESTIMATED ~4.2"
   }
 }
