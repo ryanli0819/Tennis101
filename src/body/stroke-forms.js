@@ -16,8 +16,8 @@
     sinner:            { fh: { up: 0.048, wide: 1.096, fin: 0.114, hop: 0.08 }, bh: { up: 0.06, low: 0.014, fin: 0.095 } },
     alcaraz:           { fh: { up: 0.12, arm: 0.09, low: 0.014, wrap: 0.064, kick: 0.119 }, bh: { up: 0.12, fin: 0.152, kick: 0.102 } },
     shelton:           { fh: { up: -0.096, low: 0.018, wide: 1.16, long: 0.068, fin: 0.076 }, bh: { up: -0.096, fin: 0.152 } },
-    medvedev:          { fh: { up: 0.05, wide: 1.1, arm: -0.06 }, bh: { up: 0.072, low: -0.014, lean: -3.2, fin: 0.114, kick: 0.119 } },
-    cobolli:           { fh: { up: 0.05, tip: 0.42, lean: 11.2, low: 0.014, wide: 1.224, fin: -0.114, kick: 0.068 } },
+    medvedev:          { fh: { up: 0.144, lean: -3.2, arm: 0.12, wrap: 0.08, fin: 0.06, kick: 0.119 }, bh: { up: 0.072, low: -0.014, lean: -3.2, fin: 0.114, kick: 0.119 } },
+    cobolli:           { fh: { up: 0.05, tip: 0.42, lean: 11.2, low: 0.014, wide: 1.224, kick: 0.068 } },
     fils:              { fh: { up: 0.096, lean: -4.8, low: -0.022, arm: 0.15, long: 0.068, fin: 0.133 }, bh: { low: -0.018, lean: -3.2 } },
     tiafoe:            { fh: { up: -0.168, lay: 0.825, long: 0.085, low: 0.009, wide: 1.16, arm: 0.06, fin: 0.114 }, bh: { up: -0.096, lay: 0.375, fin: 0.19 } },
     "de-minaur":       { fh: { up: 0.024, tip: 0.56, lean: -6.4, low: -0.022, wide: 0.872 }, bh: { up: -0.072, low: 0.022 } },
@@ -31,9 +31,9 @@
     "davidovich-fokina": { fh: { up: 0.108, low: 0.029, wide: 1.256, lean: 4.8, fin: -0.133 }, bh: { up: 0.108, low: 0.022 } },
     nakashima:         { fh: { up: 0.048, tip: 0.48, arm: -0.12, lean: -3.2, low: -0.009, fin: 0.095 } },
     tien:              { fh: { up: -0.036, arm: -0.09, low: 0.014, fin: 0.133, hop: 0.096 }, bh: { up: -0.084, low: 0.011 } },
-    federer:           { fh: { up: 0.024, lean: -8, low: -0.022, wide: 0.904, arm: 0.18, long: 0.068, fin: -0.19, wrap: 0.048 } },
+    federer:           { fh: { up: 0.024, lean: -8, low: -0.022, wide: 0.904, arm: 0.18, long: 0.068, fin: -0.19, wrap: 0.048 }, bh: { up: 0.06, lean: -4.8, low: -0.009, fin: 0.133 } },
     nadal:             { fh: { up: 0.096, low: 0.018, hop: 0.08 }, bh: { up: -0.096, low: 0.025, fin: 0.152, kick: 0.119 } },
-    kyrgios:           { fh: { up: -0.144, tip: 0.64, lay: 0.675, long: 0.068, lean: 4.8, fin: 0.057 } },
+    kyrgios:           { fh: { up: -0.144, tip: 0.64, lay: 0.675, long: 0.068, lean: 4.8, fin: 0.057 }, bh: { up: -0.036, lean: -4.8, low: -0.014, fin: 0.133, kick: 0.119 } },
   };
   const lerp = (a, b, w) => a + (b - a) * w;
   /* how much of the backswing habit each moment takes, and how much of the finish: 0 at contact */

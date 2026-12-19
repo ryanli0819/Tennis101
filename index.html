@@ -301,7 +301,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
      BEFORE skeleton.js (fitWorld accepts only its helper-space W). player-artist HQ-20261207-001.PM.17b -->
 <script src="src/body/capture-court.js?v=0.1.0"></script>
 <script src="src/body/skeleton.js?v=0.16.0"></script>
-<script src="src/body/stroke-forms.js?v=1.0.1"></script>
+<script src="src/body/stroke-forms.js?v=1.0.3"></script>
 <script src="src/body/stroke-chain.js?v=0.8.0"></script>
 <!-- Match sprite on true-scale bones (body-motion-engineer, HQ-20261207-001.PM.6): drawPlayer's hip, knee, ankle, toe, shoulder, elbow, wrist, hand and head from StrokeChain.bodyOf(id) x H, IK, no fallback body -->
 <script src="src/body/sprite-rig.js?v=0.2.0"></script>
@@ -595,7 +595,7 @@ function updateCamera(dt) {
 }
 
 function resize() {
-  const W = innerWidth, H = innerHeight;
+  const W = innerWidth, H = innerHeight, same = W === cssW && H === cssH && BH > 0, share = HZ / BH;
   dpr = Math.min(devicePixelRatio || 1, 2); // cap at 2: that's the 2× quality backing
   const basePx = W < 700 ? 2 : 3;           // original CSS pixels per design pixel (4ba74ac)
   PX = (fpsTier === 30 || dpr < 2) ? 1 : 2; // 2× buffers only on a 2× backing; 1× at DPR 1 and at the 30 tier
@@ -606,7 +606,7 @@ function resize() {
   buf.width = BW; buf.height = BH;
   abuf.width = BW * AS; abuf.height = BH * AS;
   F = Math.min(BW * 0.63, BH * 0.95);
-  setHorizon();
+  if (same) HZ = share * BH; else setHorizon();   // only the picture quality changed: the view stays exactly where it was, also in the middle of a camera move
   makeCrowd();
 }
 function proj(x, y, z = 0) {
@@ -4172,6 +4172,7 @@ function retakeServe(no, call) {
    ===================================================================== */
 let last = performance.now(), lastDraw = 0, lastRaf = 0, fpsClimb = 0, fpsDrop = 0, fpsSticky = 0;
 const FPS_WIN = 90, fpsWork = [], fpsPaint = [], fpsRaf = [];
+let newQuality = false;                                  // the buffers change size at the start of the next frame: a resize wipes the picture just drawn
 const fpsTierLog = [];                                   // recent tier changes (for evidence)
 function fpsP90(a) { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(0.9 * (s.length - 1)))]; }
 function fpsMean(a) { return a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0; }
@@ -4199,7 +4200,7 @@ function adaptFps(workMs, paintMs) {
       const rec = { t: +gameT.toFixed(3), from, to: fpsTier, p90_work_ms: +qWork.toFixed(2), p90_paint_ms: +qPaint.toFixed(2), avg_paint_fps: +avgPaintFps.toFixed(2), avg_raf_fps: +avgRafFps.toFixed(2) };
       fpsTierLog.push(rec); if (fpsTierLog.length > 40) fpsTierLog.shift();
       console.info("[fps-tier]", from, "->", fpsTier, "p90_work_ms", rec.p90_work_ms, "p90_paint_ms", rec.p90_paint_ms, "avg_paint_fps", rec.avg_paint_fps, "avg_raf_fps", rec.avg_raf_fps);
-      if (fpsTier === 30) { fpsSticky = 8; resize(); }    // 1× buffer; sticky windows so 30↔60 cannot flap after a quality drop
+      if (fpsTier === 30) { fpsSticky = 8; newQuality = true; }    // 1× buffer; sticky windows so 30↔60 cannot flap after a quality drop
     }
   } else if (fpsTier < 120 && workHeadroom && deliveredHeadroom && fpsSticky === 0) {
     fpsDrop = 0;
@@ -4209,7 +4210,7 @@ function adaptFps(workMs, paintMs) {
       const rec = { t: +gameT.toFixed(3), from, to: fpsTier, p90_work_ms: +qWork.toFixed(2), p90_paint_ms: +qPaint.toFixed(2), avg_paint_fps: +avgPaintFps.toFixed(2), avg_raf_fps: +avgRafFps.toFixed(2) };
       fpsTierLog.push(rec); if (fpsTierLog.length > 40) fpsTierLog.shift();
       console.info("[fps-tier]", from, "->", fpsTier, "p90_work_ms", rec.p90_work_ms, "p90_paint_ms", rec.p90_paint_ms, "avg_paint_fps", rec.avg_paint_fps, "avg_raf_fps", rec.avg_raf_fps);
-      if (from === 30) resize();
+      if (from === 30) newQuality = true;
     }
   } else { fpsClimb = 0; fpsDrop = 0; }
 }
@@ -4229,8 +4230,8 @@ function frame(now) {
   if (!innerWidth || !innerHeight) return;              // hidden / zero-size window: nothing to draw
   const serveComing = (nextServe && nextServe.ready && !rally) || (rally && (rally.serve || (rally.shot && rally.shot.isServe)));
   pos.forEach((p, i) => { p.receiving = !!serveComing && i !== S.server && !S.over; restStep(p, i); });   // the receiver drops into the return stance
-  if (canvas.width !== Math.round(innerWidth * Math.min(devicePixelRatio || 1, 2)) ||
-      canvas.height !== Math.round(innerHeight * Math.min(devicePixelRatio || 1, 2))) resize();
+  if (newQuality || canvas.width !== Math.round(innerWidth * Math.min(devicePixelRatio || 1, 2)) ||
+      canvas.height !== Math.round(innerHeight * Math.min(devicePixelRatio || 1, 2))) { newQuality = false; resize(); lastDraw = 0; }   // lastDraw 0: this frame paints, so the wiped screen is never shown
   if (!paused && !Sticky.isOpen()) {                     // a pause (or a sticky note) freezes the game clock, the rally and the serve timer
     gameT += dt; runTimers();
     if (walking()) walkOn.step(dt);
