@@ -29,10 +29,48 @@
     leg: [[402, 1.15, -0.004], [470, 1.12, -0.004], [540, 1.12, 0], [572, 1.12, 0.004], [630, 1.14, -0.010], [690, 1.08, -0.006], [754, 1.1, -0.002]],
   };
 
+  /* ---------- the head's own picture ---------- */
+  /* FACES: the rows (of 800) of his brow, eyes, nose tip, mouth and chin, MEASURED by eye on gallery-front.png. The skull is sculpted on CANON's rows
+     and stretched to his, so a nose is never sculpted where his lips are drawn. */
+  const CANON = [61, 70, 86, 100, 119], FACES = { sinner: [62, 69, 86, 99, 119], alcaraz: [57, 64, 84, 97, 123], zverev: [49, 55, 73, 84, 106], shelton: [59, 65, 84, 97, 119], medvedev: [56, 62, 79, 90, 109],
+    cobolli: [60, 69, 86, 100, 118], fils: [53, 60, 78, 92, 115], tiafoe: [51, 60, 76, 90, 118], "de-minaur": [61, 68, 87, 101, 123], jodar: [62, 69, 88, 100, 120], djokovic: [61, 67, 88, 99, 121],
+    fritz: [56, 64, 80, 94, 114], "auger-aliassime": [58, 68, 88, 101, 122], paul: [58, 65, 84, 98, 118], lehecka: [59, 67, 87, 101, 123], mensik: [57, 65, 82, 95, 115], "davidovich-fokina": [69, 77, 97, 110, 134],
+    nakashima: [58, 67, 87, 99, 121], tien: [64, 71, 91, 104, 126], federer: [66, 73, 94, 104, 127], nadal: [66, 73, 92, 106, 128], kyrgios: [57, 67, 85, 98, 122] };
+  const bend = (A, C) => { const a = [1, ...A, 150], c = [1, ...C, 150]; return y => { let k = 0; while (k < a.length - 2 && y > a[k + 1]) k++; return c[k] + (c[k + 1] - c[k]) * (y - a[k]) / (a[k + 1] - a[k]); }; };
+  const HEADW = 320, picW = D => D.f[0] + D.b[0] + 4, texW = D => picW(D) + 4 + HEADW;                // the canvas: front, back, then the head unrolled (his right ear, face, left ear, back)
+  function headRow(D) {                                                                       // his outline at row y; below the jaw it widens into the shoulders, so the neck is kept
+    const can = bend(D.face || CANON, CANON), raw = bend(CANON, D.face || CANON); let hw0 = 0; for (const r of D.head) if (r[0] > 30 && r[0] < 90) hw0 = Math.max(hw0, Math.min(r[2] - r[1], r[4] - r[3]) / 2);
+    const y0 = raw(101), y1 = raw(126), neckW = Math.min(...[0, 1, 2, 3, 4, 5].map(i => pick(D.head, y0 + (y1 - y0) * i / 5)).map(r => Math.min(r[2] - r[1], r[4] - r[3]))) / 2 + 2, jawW = Math.min(hw0, neckW * 1.12);
+    const row = y => { const r = pick(D.head, y), k = can(y); r[0] = y; if (k <= 100) return r; const lim = k < 118 ? hw0 + (jawW * 0.86 - hw0) * sm((k - 96) / 22) : neckW * 0.92;
+      const c = q => { const m = (r[q] + r[q + 1]) / 2, h = Math.min(lim, (r[q + 1] - r[q]) / 2); return [m - h, m + h]; }; return [y, ...c(1), ...c(3)]; };
+    return { can, raw, row };
+  }
+  /* UNROLL: the two flat pictures only know his front and his back; stretched round the side they smear into stripes. Here the face keeps the front picture up to
+     50 degrees, and from there his own cheek runs on to the hairline, and his own hair (or cap, or band) from the back picture runs forward to it. */
+  function unroll(D, a, w) {
+    const { can, row } = headRow(D), x0 = picW(D) + 4, E = 50, rad = Math.PI / 180, tri = (v, n) => { v = v % (2 * n); return v < n ? v : 2 * n - v; };
+    const px = (back, r, sd, deg, y) => { const c0 = r[back ? 3 : 1], c1 = r[back ? 4 : 2], xr = (c0 + c1) / 2 + sd * Math.sin(deg * rad) * Math.max(0.5, (c1 - c0) / 2 - 3.5); return 4 * (clamp(Math.round(y), 2, 160) * w + Math.round(back ? D.f[0] + 4 + D.b[1] + xr : D.f[1] - xr)); };
+    const shift = [1, -1].map(sd => { let best = 0, bs = 1e9; for (let q = -16; q <= 16; q++) { let e = 0, n = 0; for (let y = 18; y < 62; y++) for (const g of [40, 46]) { const A = px(0, row(y), sd, g, y), B = px(1, row(y + q), sd, g, y + q); if (a[A + 3] < 128 || a[B + 3] < 128) continue; for (let k = 0; k < 3; k++) e += Math.abs(a[A + k] - a[B + k]); n++; }
+      e = e / (n || 1) + Math.abs(q) * 1.2; if (e < bs) { bs = e; best = q; } } return best; });                                   // where a band or cap edge sits higher in one picture than in the other
+    const neck = [null, null];
+    for (let y = 151; y >= 0; y--) { const k = can(y), rag = 1.1 * Math.sin(y * 2.1) + 1.6 * Math.sin(y * 0.55),
+        line0 = (k < 52 ? 52 : k < 70 ? 52 + (k - 52) * 0.75 : k < 88 ? 65.5 + (k - 70) * 0.35 : k < 92 ? 72 + (k - 88) * 8 : k < 124 ? 104 : 92) + (k > 46 && k < 92 ? rag : 0), fade = 1 - sm((k - 58) / 14), cheek = [1, -1].map(sd => {      // the cheek past 50 degrees is one calm colour, his own (dark where he has a beard), not a copy of the curls beside his face
+          const L = [], m = [0, 0, 0]; for (let q = -2; q <= 2; q++) for (let g = 20; g <= 38; g += 2) { const i = px(0, row(clamp(y + q, 1, 150)), sd, g, y + q); if (a[i + 3] > 128) L.push(i); } const lum = i => a[i] + a[i + 1] + a[i + 2];
+          if (!L.length) return null; L.sort((p, q) => lum(p) - lum(q)); const n = Math.ceil(L.length / 2), at0 = L.length >> 2; for (let i = at0; i < at0 + n; i++) for (let q = 0; q < 3; q++) m[q] += a[L[Math.min(i, L.length - 1)] + q] / n; return m; }), cap = D.brim && y > 26 && y < 52;   // temple, sideburn, then behind the ear
+      for (let i = 0; i < HEADW; i++) { let line = line0; const al = (i + 0.5) / HEADW * 360, sd = Math.cos(al * rad) >= 0 ? 1 : -1, ph = Math.abs(((al - 90 + 540) % 360) - 180), o = 4 * (y * w + x0 + i); let j;     // ph: degrees from his nose
+        if (cap && ph > 40) line = 40;                                                         // a cap's side is all cap: no shadow of the peak on it
+        const under = k > 119 - 25 * sm((ph - 40) / 55), C = k > 60 && ph < line && ph > 44 ? (under && neck[sd > 0 ? 0 : 1] || cheek[sd > 0 ? 0 : 1]) : null;       // the jaw climbs from the chin to the ear: under it he has his neck, not his beard
+        if (ph < line) j = px(0, row(y), sd, ph <= E ? ph : E - tri(ph - E, 11), y);
+        else { const ps = 180 - ph, yy = y + shift[sd > 0 ? 0 : 1] * fade * clamp((130 - ph) / 80, 0, 1) * (ph > 130 ? 0 : 1); j = px(1, row(yy), sd, ps <= E ? ps : E - tri(ps - E, 17), yy); }
+        const t = C ? sm((ph - 44) / 8) : 0, gr = 1 + 0.035 * Math.sin((i >> 1) * 12.9 + (y >> 1) * 78.2);
+        for (let q = 0; q < 3; q++) a[o + q] = C ? a[j + q] * (1 - t) + C[q] * gr * t : a[j + q]; a[o + 3] = 255; }
+      if (k > 126 && k < 134) cheek.forEach((c, i) => { if (c) neck[i] = c; }); }
+  }
+
   /* ---------- mesh ---------- */
   function build(D) {
     const pos = [], uv = [], bw = [], col = [], mu = [], idx = [], JY = root.BODY3D_DATA.joints, N = 9, NH = 17;
-    const W = D.f[0] + D.b[0] + 4, uF = xr => (D.f[1] - xr) / W, uB = xr => (D.f[0] + 4 + D.b[1] + xr) / W, vv = y => y / 800;
+    const W = texW(D), uF = xr => (D.f[1] - xr) / W, uB = xr => (D.f[0] + 4 + D.b[1] + xr) / W, vv = y => y / 800, uH = al => (picW(D) + 4 + clamp(al / (2 * Math.PI) * HEADW, 0.5, HEADW - 0.5)) / W;
     const near = r => Math.abs(r[1] + r[2]) <= Math.abs(r[3] + r[4]) ? 1 : 3;             // the view with the arm closer to the body gives the shape
     const cen = r => { const k = near(r); return (r[k] + r[k + 1]) / 2 * U; };
     const rows = T => y => pick(T, y), z = y => (800 - y) * U;
@@ -42,13 +80,13 @@
       J("hip" + s, L, 480); rest["hip" + s].z = z(JY.hip); J("knee" + s, L, JY.knee); J("ankle" + s, L, JY.ankle); }
     const put = (p, u, v, w, c, m) => { mu.push(...(m || [0, 0, 0])); pos.push(p.x, p.y, p.z); uv.push(u, v); bw.push(w[0], w[1], w[2]); col.push(...(c || [0, 0, 0, 0])); return pos.length / 3 - 1; };
     /* a tube of rings: front points take the front picture, back points the back one */
-    let v0 = 3; const tube = (T, depth, weight, warp, mus, N = 9) => { let prev = null; const cap = ring => { for (let i = 1; i < N - 1; i++) { idx.push(ring[0], ring[i], ring[i + 1]); idx.push(ring[N], ring[N + i], ring[N + i + 1]); } };
+    let v0 = 3, HEAD3 = false; const tube = (T, depth, weight, warp, mus, N = 9) => { let prev = null; const cap = ring => { for (let i = 1; i < N - 1; i++) { idx.push(ring[0], ring[i], ring[i + 1]); idx.push(ring[N], ring[N + i], ring[N + i + 1]); } };
       for (const r of T) { const [y, a0, a1, b0, b1] = r, k = near(r), hw = Math.max(2, Math.min(a1 - a0, b1 - b0)) / 2, cx = (r[k] + r[k + 1]) / 2, [, dk, dy] = depth(y, hw), ring = [], w = weight(y);
         for (const back of [0, 1]) for (let i = 0; i < N; i++) {
           const th = Math.PI * i / (N - 1), cs = back ? -Math.cos(th) : Math.cos(th), sn = Math.sin(th) * (back ? -1 : 1);
           const p = V((cx + cs * hw) * U, sn * hw * dk * U + dy, z(y)); if (warp) warp(p, y, cs, sn, hw); const m = mus ? mus(y, cs, sn) : null; if (m && m[1]) { p.x += cs * m[1] * 0.35; p.y += sn * m[1] * 0.6; }
           const c0 = back ? b0 : a0, c1 = back ? b1 : a1, h2 = Math.max(0.5, (c1 - c0) / 2 - 3.5);                                // 3.5 px in from the drawn black outline
-          const xr = (c0 + c1) / 2 + cs * h2; ring.push(put(p, back ? uB(xr) : uF(xr), vv(clamp(y, v0, 796)), w, null, m)); }
+          const xr = (c0 + c1) / 2 + cs * h2; ring.push(put(p, HEAD3 ? uH(th + (back ? Math.PI : 0)) : back ? uB(xr) : uF(xr), vv(clamp(y, v0, 796)), w, null, m)); }
         if (prev) for (let i = 0; i < ring.length; i++) { if (i === N - 1 || i === 2 * N - 1) continue; idx.push(prev[i], prev[i + 1], ring[i], ring[i], prev[i + 1], ring[i + 1]); }
         else cap(ring, true); prev = ring; } cap(prev, false); };
     const mixW = (a, c, y, y0, r) => [BI[a], BI[c], sm((y - y0 + r) / (2 * r))];
@@ -62,25 +100,24 @@
         [MUS.trap + sd, sn < 0 ? 0.006 * hill(y, 158, 26) * at(cs, 0.3, 0.4) : 0], [MUS.glu + sd * 8, sn < 0 ? 0.010 * hill(y, 436, 46) * at(cs, 0.48, 0.46) : 0]].sort((p, q) => q[1] - p[1])[0]; return [c[0], c[1], cl]; });
     /* HEAD: a skull, not an egg. His own outline gives the width; the profile (brow, eye sockets, nose, lips, chin, the back of the skull, the nape)
        comes from these two side curves, H in front of and behind the ear line. */
-    let hw0 = 0; for (const r of D.head) if (r[0] > 30 && r[0] < 90) hw0 = Math.max(hw0, Math.min(r[2] - r[1], r[4] - r[3]) / 2);
     const FACE = [[1, 0.014], [5, 0.027], [12, 0.041], [25, 0.053], [40, 0.059], [60, 0.060], [70, 0.055], [80, 0.055], [92, 0.055], [100, 0.055], [108, 0.052], [114, 0.053], [119, 0.046], [124, 0.030], [134, 0.027], [148, 0.030]],
       BACK = [[1, 0.014], [5, 0.028], [12, 0.043], [25, 0.057], [42, 0.066], [60, 0.067], [76, 0.060], [92, 0.048], [106, 0.039], [120, 0.035], [134, 0.037], [148, 0.044]];
-    const neckW = Math.min(...D.head.filter(r => r[0] > 100 && r[0] < 126).map(r => Math.min(r[2] - r[1], r[4] - r[3]))) / 2 + 2, jawW = Math.min(hw0, neckW * 1.12);   // below the jaw the outline widens into the shoulders: keep the neck
-    const HD = []; for (let y = 1; y <= 148; y += y < 20 ? 4 : y < 56 ? 6 : y < 122 ? 4 : 6) { const r = pick(D.head, y); r[0] = y; if (y > 100) { const lim = y < 118 ? lerpN(hw0, jawW * 0.86, sm((y - 96) / 22)) : neckW * 0.92;
-        const c = k => { const m = (r[k] + r[k + 1]) / 2, h = Math.min(lim, (r[k + 1] - r[k]) / 2); return [m - h, m + h]; }; HD.push([y, ...c(1), ...c(3)]); } else HD.push(r); }
+    const { can, raw, row } = headRow(D), HD = []; for (let y = 1; y <= 148; y += y < 20 ? 4 : y < 44 ? 6 : y < 136 ? 3 : 6) HD.push(row(y));
     const bump = (v, c, w) => Math.exp(-(((v - c) / w) ** 2));
-    tube(HD, () => [0, 0, 0], y => (y < 104 ? [BI.head, BI.head, 0] : y < 126 ? [BI.head, BI.neck, sm((y - 104) / 20)] : [BI.neck, BI.chest, sm((y - 128) / 20)]), (p, y, cs, sn) => {
+    HEAD3 = true; tube(HD, () => [0, 0, 0], y0 => { const y = can(y0); return y < 104 ? [BI.head, BI.head, 0] : y < 126 ? [BI.head, BI.neck, sm((y - 104) / 20)] : [BI.neck, BI.chest, sm((y - 128) / 20)]; }, (p, y0, cs, sn) => { const y = can(y0);
       const a = Math.abs(cs), f = sn > 0, d = pick(f ? FACE : BACK, y)[1], round = Math.pow(Math.abs(sn), f && y > 52 && y < 122 ? 0.72 : 0.95); p.y = (f ? 1 : -1) * d * round + 0.002;
       if (!f) return;
-      if (D.brim && y >= 33 && y <= 50) { p.y += 0.054 * Math.sqrt(Math.max(0, 1 - cs * cs)) * (y >= 39 ? 1 : 0.5); if (y >= 39) p.z -= 0.004 * (1 - a); }                      // the peak of a cap
+      if (D.brim && y0 >= 33 && y0 <= 50) { p.y += 0.054 * Math.sqrt(Math.max(0, 1 - cs * cs)) * (y0 >= 39 ? 1 : 0.5); if (y0 >= 39) p.z -= 0.004 * (1 - a); }                      // the peak of a cap
       if (y > 52 && y < 124) p.y += 0.004 * bump(y, 61, 4) * bump(a, 0.35, 0.28) - 0.007 * bump(y, 71, 5) * bump(a, 0.4, 0.17)                // brow, eye sockets
         + 0.0035 * bump(y, 82, 6) * bump(a, 0.6, 0.16) + 0.004 * bump(y, 99, 4) * bump(a, 0, 0.26) - 0.003 * bump(y, 106, 3) * bump(a, 0, 0.3) + 0.006 * bump(y, 114, 5) * bump(a, 0, 0.3)   // cheekbones, lips, the dip under them, chin
-        + (y > 62 && y < 92 ? (0.005 + 0.015 * sm((y - 62) / 24)) * (y > 88 ? 0.45 : 1) * bump(cs, 0, 0.13 + 0.03 * sm((y - 74) / 12)) : 0);                                  // the nose: bridge to tip
+        + (y > 62 && y < 92 ? (0.004 + 0.011 * sm((y - 62) / 24)) * (y > 88 ? 0.45 : 1) * bump(cs, 0, 0.13 + 0.03 * sm((y - 74) / 12)) : 0);                                  // the nose: bridge to tip
       if (y > 120) p.y += 0.003 * bump(a, 0.45, 0.2);                                                                                          // the two cords of the neck
-    }, (y, cs, sn) => [0, 0, sn < 0.2 && y > 70 && y < 124 ? 0.75 * sm((y - 70) / 34) * (y < 118 ? 1 : 0.3) : 0], NH);                            // hair at the sides and the nape trails
-    if (!D.noEars) for (const sd of [1, -1]) { const rr = pick(D.head, 78), w = Math.min(rr[2] - rr[1], rr[4] - rr[3]) / 2 * U, sk = rgb(D.col.skin || "#d9a274"), dk = sk.map((v, i) => (i < 3 ? v * 0.8 : v)), E = [];      // ears: a flat shell with a darker bowl
-      for (let i = 0; i < 8; i++) { const t = i / 8 * Math.PI * 2; E.push(put(V(sd * (w + 0.003 + 0.004 * Math.max(0, -Math.cos(t))), 0.002 + 0.0085 * Math.cos(t), z(79) + 0.0155 * Math.sin(t)), 0, 0, [BI.head, BI.head, 0], sk)); }
-      const c0 = put(V(sd * (w + 0.0005), 0.004, z(79)), 0, 0, [BI.head, BI.head, 0], dk), c1 = put(V(sd * (w - 0.012), 0.004, z(79)), 0, 0, [BI.head, BI.head, 0], sk); for (let i = 0; i < 8; i++) { const j = (i + 1) % 8; idx.push(c0, E[i], E[j]); idx.push(c1, E[i], E[j]); } }
+    }, (y, cs, sn) => [0, 0, sn < 0.2 && (y = can(y)) > 70 && y < 124 ? 0.75 * sm((y - 70) / 34) * (y < 118 ? 1 : 0.3) : 0], NH); HEAD3 = false;                            // hair at the sides and the nape trails
+    /* ears: between the brow and the nose tip, leaning back, a rim, a darker bowl and a lobe; the colour of his own cheek */
+    if (!D.noEars) for (const sd of [1, -1]) { const yc = raw(76), rr = pick(D.head, yc), w = Math.min((rr[2] - rr[1]) / 2, (rr[4] - rr[3]) / 2) * U - 0.0015, hh = clamp((raw(90) - raw(62)) * U / 2, 0.013, 0.018), sk = rgb(D.col.face || D.col.skin || "#d9a274"), mul = k => sk.map((v, i) => (i < 3 ? v * k : v)), n = 12;
+      const loop = (r, out, c) => Array.from({ length: n }, (_, i) => { const t = i / n * Math.PI * 2, up = Math.sin(t), nar = up < 0 ? 1 + 0.35 * up : 1, fy = -0.006 + r * (0.0105 * Math.cos(t) * nar - 0.0035 * up); return put(V(sd * (w + out * (0.68 - 0.32 * Math.cos(t))), fy, z(yc) + r * hh * up), 0, 0, [BI.head, BI.head, 0], c); });
+      const base = loop(0.82, 0, mul(0.8)), rim = loop(1, 0.0085, mul(0.97)), inn = loop(0.62, 0.006, mul(0.72)), mid = put(V(sd * (w + 0.002), -0.006, z(yc)), 0, 0, [BI.head, BI.head, 0], mul(0.6));
+      for (let i = 0; i < n; i++) { const k = (i + 1) % n; idx.push(base[i], base[k], rim[i], rim[i], base[k], rim[k], rim[i], rim[k], inn[i], inn[i], rim[k], inn[k], inn[i], inn[k], mid); } }
     for (const s of ["R", "L"]) {
       tube(D["arm" + s], y => pick(DEPTH.arm, y), y => (y < 194 ? [BI.chest, BI["ua" + s], sm((y - 146) / 46)] : y < 350 ? mixW("ua" + s, "fa" + s, y, JY.elbow, 22) : mixW("fa" + s, "ha" + s, y, JY.wrist, 10)), null, (y, cs, sn) => { const o = s === "R" ? cs : -cs, k = s === "R" ? 0 : 8, c = [
         [MUS.del, 0.010 * hill(y, 190, 40) * Math.max(0, 0.6 + 0.4 * o)], [MUS.bic, sn > 0 ? 0.012 * hill(y, 250, 44) * sn : 0], [MUS.tri, sn < 0 ? 0.010 * hill(y, 240, 50) * -sn : 0],
@@ -166,7 +203,7 @@
     models.set(k, {});
     let im = images.get(P.id); if (!im) images.set(P.id, im = Promise.all(["front", "back"].map(v => img("assets/sprites/" + P.id + "/gallery-" + v + ".png"))));
     const fit = { ...P };
-    im.then(([f, b]) => { const M = { ...D, brim: BRIM[P.id], col: { ...D.col } }; models.set(k, upload(build(M2(M, fit)), skin(M, f, b, fit))); })
+    im.then(([f, b]) => { const M = { ...D, brim: BRIM[P.id], face: FACES[P.id], col: { ...D.col } }, tex = skin(M, f, b, fit); models.set(k, upload(build(M2(M, fit)), tex)); })
       .catch(e => { console.warn("[body3d] " + P.id + ": 2D figure instead:", e.message); });
     return false;
   }
@@ -174,7 +211,7 @@
   /* His figure, front and back side by side. On a court where he wears another outfit (P.outfit3d), shirt, shorts and cap are re-coloured:
      each pixel keeps how much lighter or darker it was than the cloth, so the folds stay. */
   function skin(D, f, b, P) {
-    const c = root.document.createElement("canvas"); c.width = D.f[0] + D.b[0] + 4; c.height = 800; const g = c.getContext("2d", { willReadFrequently: true });
+    const c = root.document.createElement("canvas"); c.width = texW(D); c.height = 800; const g = c.getContext("2d", { willReadFrequently: true });
     g.drawImage(f, 0, 0); g.drawImage(b, D.f[0] + 4, 0);
     const I = g.getImageData(0, 0, c.width, 800), a = I.data, zone = [];
     const rule = (from, to, y0, y1) => { if (to && P.outfit3d) zone.push({ s: rgb(from).map(v => v * 255), t: rgb(to).map(v => v * 255), y0, y1 }); };
@@ -206,20 +243,25 @@
       for (let y = Zn.y0; y < Zn.y1; y++) for (let x = 0; x < c.width; x++) { const i = 4 * (y * c.width + x); if (a[i + 3] < 100) continue;
         const L = a[i] + a[i + 1] + a[i + 2], q2 = ch(a[i], a[i + 1], a[i + 2]), dS = Math.hypot(q2[0] - s0[0], q2[1] - s0[1], q2[2] - s0[2]) + Math.abs(L - L0) / 1800, dK = Math.hypot(q2[0] - skc[0], q2[1] - skc[1], q2[2] - skc[2]) + (L < 150 ? 0.12 : 0);
         if (dS > dK) continue; const dl = (L - L0) / 3 * 0.75; for (let k = 0; k < 3; k++) a[i + k] = clamp(Zn.t[k] + dl, 0, 255); } }
+    /* the black outline of the collar and the shoulders would be a smudge from the side: it takes the shirt's colour */
+    { const C0 = cs[0], CL = C0[0] + C0[1] + C0[2]; [D.f[1], D.f[0] + 4 + D.b[1]].forEach(cx => { for (let y = 124; y < 176; y++) for (let k = 28; k < 96; k++) for (const sd of [-1, 1]) { const i = 4 * (y * c.width + Math.round(cx) + sd * k), L = a[i] + a[i + 1] + a[i + 2]; if (a[i + 3] < 128 || L < Math.min(CL * 0.42, 130)) { for (let q = 0; q < 3; q++) a[i + q] = C0[q] * 0.82; a[i + 3] = 255; } } }); }
+    unroll(D, a, c.width);
+    { const m = [0, 0, 0]; let n = 0; const y0 = Math.round((D.face[1] * 2 + D.face[2]) / 3), y1 = D.face[2]; for (let y = y0; y <= y1; y++) for (const k of [-30, -27, -24, 24, 27, 30]) { const i = 4 * (y * c.width + Math.round(D.f[1]) + k); for (let q = 0; q < 3; q++) m[q] += a[i + q]; n++; }
+      D.col.face = "#" + m.map(v => Math.round(v / n).toString(16).padStart(2, "0")).join(""); }                                // his cheek: the ears take it
     g.putImageData(I, 0, 0); return c;
   }
   /* COSTUME: the same mesh (one pro's outline) with a painted skin: shirt, shorts or trousers, cap or hair, a plain face. */
   const BASE = "paul";
   function costume(k) {                                                                     // k = { shirt, legs, skin, hair, hat, bare, shoe, id? }
     const id = k.id && root.BODY3D_DATA.pros[k.id] ? k.id : BASE, key = "@" + id + [k.shirt, k.legs, k.skin, k.hair, k.hat, k.bare ? 1 : 0, k.shoe].join(); let m = models.get(key); if (m) return m; if (!init()) return null;
-    const D0 = root.BODY3D_DATA.pros[id], D = { ...D0, brim: !!k.hat, col: { ...D0.col, shoe: k.shoe || "#e9e9e6", sole: "#f7f7f4" } }, c = root.document.createElement("canvas"), W = D.f[0] + D.b[0] + 4; c.width = W; c.height = 800; const g = c.getContext("2d");
+    const D0 = root.BODY3D_DATA.pros[id], D = { ...D0, brim: !!k.hat, face: [56, 65, 83, 96, 118], col: { ...D0.col, shoe: k.shoe || "#e9e9e6", sole: "#f7f7f4" } }, c = root.document.createElement("canvas"), W = texW(D); c.width = W; c.height = 800; const g = c.getContext("2d", { willReadFrequently: true });
     const R = (x, y, w, h, q) => { g.fillStyle = q; g.fillRect(x, y, w, h); };
     for (const v of [0, 1]) { const x0 = v ? D.f[0] + 4 : 0, w = v ? D.b[0] : D.f[0], cx = x0 + (v ? D.b[1] : D.f[1]);
       R(x0, 0, w, 800, k.skin); R(x0, 134, w, 112, k.shirt); R(cx - 82, 240, 164, D.hem - 240, k.shirt); R(cx - 100, D.hem, 200, (k.bare ? 520 : 760) - D.hem, k.legs); if (!k.bare) R(x0, 246, 0, 0, k.shirt);
       R(x0, 238, w, 8, shadeHex(k.shirt, -0.2)); R(cx - 100, D.hem - 4, 200, 8, shadeHex(k.legs, -0.25)); if (k.bare) R(x0, 700, w, 60, "#f1f1ee");
       R(cx - 60, 0, 120, v ? 100 : 40, k.hat || k.hair); if (k.hat && v) R(cx - 60, 52, 120, 48, k.hair); R(cx - 60, 36, 14, 40, k.hair); R(cx + 46, 36, 14, 40, k.hair);
       if (!v) { R(cx - 20, 134, 40, 16, k.skin); for (const s of [-1, 1]) { R(cx + s * 19 - 8, 54, 16, 4, shadeHex(k.hair, 0.05)); R(cx + s * 19 - 7, 62, 14, 7, "#f4f1ea"); R(cx + s * 19 - 3, 62, 6, 7, "#1b1b1f"); } R(cx - 4, 74, 8, 9, shadeHex(k.skin, -0.18)); R(cx - 11, 94, 22, 4, "#a4574a"); } }
-    m = upload(build(D), c); models.set(key, m); return m;
+    const I = g.getImageData(0, 0, W, 800); unroll(D, I.data, W); g.putImageData(I, 0, 0); m = upload(build(D), c); models.set(key, m); return m;
   }
 
   /* ---------- posing: rest bone -> world bone ---------- */
