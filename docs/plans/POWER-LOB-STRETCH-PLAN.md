@@ -19,7 +19,7 @@ Rules for every agent (as `agents/_shared/RULES.md` and `docs/handoff/STANDING-R
 - Respect `prefers-reduced-motion`. Units: metres, seconds.
 - Read only what your section names; don't re-read files you have already read. Keep `index.html` hooks small.
 - Scoring rules never change. `main` must stay playable.
-- Before you finish: run your section's checks in the game page (`python3 -m http.server 8101`, open it in a browser
+- Before you finish: run your section's checks in the game page (`python3 -m http.server 8101 --bind 127.0.0.1`, open it in a browser
   you can drive, or the vm harness in `tests/game-page-rig.mjs` if Node is available) and report the numbers.
 - End by writing what you did, open problems and the exact next step in `agents/<name>/LOG.md`.
 

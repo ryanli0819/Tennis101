@@ -12,7 +12,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4, pinned: a moved tag cannot bring in other code
       - shell: bash
         run: |
           python3 -c 'import socket, runpy; socket.getfqdn = lambda name="": name; runpy.run_module("http.server", run_name="__main__")' 9000 --bind 127.0.0.1 >/dev/null 2>&1 &
@@ -33,7 +33,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4, pinned: a moved tag cannot bring in other code
       - shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'

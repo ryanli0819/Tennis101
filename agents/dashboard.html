@@ -1,5 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agent Control Room</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Silkscreen&display=swap">
@@ -155,7 +156,7 @@ async function load(force) {
     const names = new Set(branches.map(b => b.name));
     await Promise.all(REG.agents.map(async a => {
       const br = "agent/" + a.name, L = LIVE[a.name] = { branch: names.has(br) ? br : null };
-      L.prs = pulls.filter(p => p.head.ref === br);
+      L.prs = pulls.filter(p => p.head.ref === br && p.head.repo?.full_name === REG.repo);   // a stranger's fork can use the same branch name
       L.questions = questions.filter(q => q.labels.some(l => l.name === "agent:" + a.name));
       if (L.branch) {
         const [c] = await gh(`/commits?sha=${encodeURIComponent(br)}&per_page=1`);

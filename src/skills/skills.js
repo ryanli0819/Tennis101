@@ -31,7 +31,7 @@
     alcaraz: { speed: 18, agility: 19, endurance: 16, strength: 16, serve: 14, control: 15, reflexes: 16, netPlay: 17 },
   };
 
-  const clamp = v => Math.max(1, Math.min(20, Math.round(v)));
+  const clamp = v => (Number.isFinite(v) ? Math.max(1, Math.min(20, Math.round(v))) : BASE);   // a saved value that is not a number counts as average
 
   // Skills for a player: the defaults, plus any saved changes in the profile (kept outside a match).
   function getSkills(id) {
