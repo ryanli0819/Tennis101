@@ -145,11 +145,11 @@
   /* Move a body along the path at HIS walking speed (WalkGait: speed = stride × cadence). The path's last point
      is the goal; a shot cut snaps him to that shot's start (TV cuts). The old clock `p.run += dt * (0.4 + sp/3)`
      advanced a run cycle that was not distance/stride, so the stance foot skated. */
-  function place(name, path, t, dt, carry) {
+  function place(name, path, t, dt, carry, by) {   // by: seconds he has to get there; a slow walker then starts closer, nobody is late
     const p = body(name);
-    const st = p._wg || (p._wg = WalkGait.make());
     const who = name === "you" ? PLAYERS[0] : name === "opp" ? PLAYERS[1] : C.ex[name];
     const H = who.heightM, id = who.id;
+    const st = p._wg || (p._wg = WalkGait.make()); if (!who.extra && root.WalkStyle) { const w = WalkStyle.of(id); st.sk = w.sk; st.ck = w.ck; }
     const ent = id && D.CARRY[id] ? D.entrance(id) : D.COMMON;
     const mode = ent.paceShot && ent.paceShot.indexOf(C.shot) >= 0 ? "fast" : "normal";
     const hop = ent.hopShot && ent.hopShot.indexOf(C.shot) >= 0 ? HOP_M : 0;
@@ -160,6 +160,7 @@
       let hx = end.x - at.x, hy = end.y - at.y, d = Math.hypot(hx, hy);
       if (d < 1e-4) { hx = 0; hy = 1; d = 1; }
       WalkGait.seed(st, at.x, at.y, hx / d, hy / d, H, mode);
+      const can = by ? Math.max(0.5, st.speed * by - 0.45) : d; if (d > can) WalkGait.seed(st, end.x - hx / d * can, end.y - hy / d * can, hx / d, hy / d, H, mode);
     } else {
       const end = path(1e9);
       WalkGait.advance(st, dt, H, end.x, end.y, mode);
@@ -168,7 +169,7 @@
     p.vx = st.hx * st.speedUsed; p.vy = st.hy * st.speedUsed;
     p.moving = st.speedUsed > 0.2;
     p._phase = st.frac; p.gait = st;
-    p.carry = carry || null;
+    p.carry = carry || null; p.walkIn = 1;
     if (p.carry) {
       if (ent.shoesShots && ent.shoesShots.indexOf(C.shot) >= 0) p.carry.shoes = 1;
       if (ent.bags === 2) p.carry.bags = 2;
@@ -352,8 +353,9 @@
       cam(lerp(start.x, B.x, crane), lerp(start.y, B.y, crane), lerp(start.h, B.h, crane), lerp(start.zoom, 1, crane), lerp(start.hz, B.hz, crane));
       drawCourt(); startActors();
       items.push(actor(0, drawNet));
-      pro(items, "you", t < 19.25 ? "front" : "back", place("you", yp, t, dt, null));      // racket in hand (taken out at the chair)
-      pro(items, "opp", t < 19.65 ? "back" : "front", place("opp", op, t, dt, null));
+      const you = place("you", yp, t, dt, null, 2.8), opp = place("opp", op, t, dt, null, 3.2); you.walkIn = opp.walkIn = 1 - ease((t - 20.2) / 0.6);   // the walk hands over to the match's own ready pose
+      pro(items, "you", t < 19.25 ? "front" : "back", you);      // racket in hand
+      pro(items, "opp", t < 19.65 ? "back" : "front", opp);
       // THE BALL KID behind the server's baseline (s14: arm snapped up, ball in the open palm; s13: the other hand, WalkOnData feed)
       const kidAt = s === 0 ? { x: 1.9, y: -15.6 } : { x: -1.9, y: 15.6 }, kidOut = s === 0 ? { x: 3.8, y: -17.6 } : { x: -3.8, y: 17.6 };
       const raise = t < 16.9 ? 0 : t < 17.2 ? (t - 16.9) / 0.3 : t < 19.0 ? 1 : clamp01(1 - (t - 19.0) / 0.25);
