@@ -19,10 +19,11 @@
     for (const k of ["pelvis", "hipR", "hipL"]) J[k] = add(J[k], W(0.008 + sway, 0, 0)); for (const k of ["chest", "shoulderR", "shoulderL", "headTop"]) J[k] = add(J[k], W(sway * 1.4, 0.004 * br, 0.0022 * br));
     [["R", 1], ["L", -1]].forEach(([s, sd]) => {
       const z0 = J["ankle" + s].z, foot = W(sd * 0.078, sd > 0 ? 0.02 : -0.015, 0); J["ankle" + s] = V(foot.x, foot.y, z0); J["toe" + s] = add(J["ankle" + s], W(sd * 0.032, 0.095, -0.02)); J["knee" + s] = add(mix(J["hip" + s], J["ankle" + s], 0.5), W(sd * 0.004, 0.016, 0));
-      const sh = J["shoulder" + s], hang = W(sd * 0.142, 0.02, 0.485), fold = add(sd > 0 ? W(-0.105, 0.112, 0.728) : W(0.086, 0.094, 0.69), W(0, 0.004 * br, 0.0024 * br));
+      const sh = J["shoulder" + s], hang = W(sd * 0.142, 0.02, 0.485), fold = add(sd > 0 ? W(-0.062, 0.128, 0.722) : W(0.050, 0.092, 0.684), W(0, 0.004 * br, 0.0024 * br));
       const k = ease(sd > 0 ? f * 1.25 - 0.25 : f * 1.25), hd = add(mix(hang, fold, k), W(0, 0.10 * Math.sin(PI * k), 0.02 * Math.sin(PI * k)));
       const pole = add(W(sd * 0.35, -1, -0.3), sub(W(sd * 0.75, 0.25, -1), W(sd * 0.35, -1, -0.3)), k), K = bend(sh, hd, 0.172 * H, 0.185 * H, pole);
-      J["elbow" + s] = K.el; J["wrist" + s] = mix(K.el, K.end, 0.82); J["hand" + s] = K.end; });
+      J["elbow" + s] = K.el; J["wrist" + s] = mix(K.el, K.end, 0.82); J["hand" + s] = K.end;
+      if (k > 0.02) J["aim" + s] = norm(mix(norm(sub(K.end, K.el)), norm(sd > 0 ? W(-0.80, -0.50, 0.10) : W(0.85, -0.52, 0.02)), k)); });   // folded, the hands lie round the other arm
     return J;
   }
 
