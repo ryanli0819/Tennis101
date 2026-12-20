@@ -211,6 +211,44 @@
     [0.95, K({})],
   ];
 
+  /* SLICE FINISHES FROM FILM (ATP Finals 2019, youtube mdTUrvjbDhc; seconds in datasets/players/<id>/style.json, "slice"). Backhand side only:
+     no forehand slice was seen. Order and times after contact SEEN at 0.05 s steps, metres and degrees ESTIMATED. Everything up to contact is
+     the shared slice, so the ball, the timing and the reach do not change.
+       federer     set (542.9-543.4 s): hand down to the hip, then across and up to shoulder height on his right, held, wide base at +0.5 s
+       federerLow  stretched (28.7-29.2 s): the racket keeps going down and stays low by the front knee, free arm thrown back
+       djokovic    (560.1-560.8 s): the trunk folds over the front leg, then the arm ends out to his right at shoulder height, racket upright */
+  const sL = { x: -0.30, y: -0.12, yaw: -42 }, sR = { x: 0.05, y: 0.25, yaw: -38 }, wL = { x: -0.34, y: 0.02, yaw: -14 }, wR = { x: 0.30, y: 0.10, yaw: -4 };
+  const FILM_SLICE = {
+    federer: [
+      [0.09, K({ pY: -26, tY: -36, lean: 13, tilt: 3, drop: 0.08, sy: 0.06, fL: { ...sL, heel: 0.6 }, fR: sR,
+                 hand: { x: -0.10, y: 0.58, z: 0.92 }, u: clk(7, 0.3), n: v(0, 0.45, 0.89), free: { x: -0.46, y: -0.12, z: 1.02 }, thr: 0, pR: v(-0.1, 0, -1), pF: v(-0.8, -0.5, -0.35) })],
+      [0.24, K({ pY: -8, tY: 8, lean: 8, tilt: 2, drop: 0.055, sy: 0.07, fL: { x: -0.32, y: -0.10, yaw: -32, heel: 0.8 }, fR: { x: 0.10, y: 0.24, yaw: -28 },
+                 hand: { x: 0.62, y: 0.40, z: 1.46 }, u: clk(2, 0.15), n: v(0, 0.7, 0.7), free: { x: -0.36, y: 0.12, z: 0.98 }, thr: 0, pR: v(0.5, -0.2, -0.85), pF: v(-0.9, -0.3, -0.3) })],
+      [0.42, K({ pY: -4, tY: 10, lean: 8, tilt: 1, drop: 0.055, sy: 0.05, fL: { x: -0.34, y: -0.06, yaw: -24, heel: 0.4 }, fR: { x: 0.18, y: 0.20, yaw: -16 },
+                 hand: { x: 0.60, y: 0.34, z: 1.40 }, u: clk(0.6, 0), n: v(0.1, 0.9, 0.4), free: { x: -0.40, y: 0.16, z: 1.0 }, thr: 0, pR: v(0.5, -0.2, -0.85), pF: v(-0.9, -0.3, -0.3) })],
+      [0.62, K({ pY: -2, tY: 2, lean: 11, drop: 0.065, fL: wL, fR: wR, hand: { x: 0.44, y: 0.42, z: 1.12 }, u: v(0.35, 0.3, 0.88), n: v(0.4, 0.7, 0), free: { x: -0.34, y: 0.26, z: 1.04 }, thr: 0, pR: v(0.5, -0.2, -0.85), pF: v(-0.9, -0.2, -0.4) })],
+      [0.95, K({})]],
+    federerLow: [
+      [0.12, K({ pY: -30, tY: -48, lean: 17, tilt: 4, drop: 0.10, sy: 0.08, fL: { ...sL, heel: 0.6 }, fR: sR,
+                 hand: { x: -0.30, y: 0.60, z: 0.66 }, u: clk(7.5, 0.3), n: v(-0.2, 0.5, 0.84), free: { x: -0.56, y: -0.46, z: 1.16 }, thr: 0, pR: v(-0.2, 0, -1), pF: v(-0.7, -0.6, -0.4) })],
+      [0.42, K({ pY: -26, tY: -38, lean: 15, tilt: 3, drop: 0.10, sy: 0.08, fL: { ...sL, yaw: -36, heel: 0.5 }, fR: { ...sR, yaw: -34 },
+                 hand: { x: -0.22, y: 0.62, z: 0.62 }, u: clk(6.3, 0.3), n: v(-0.2, 0.5, 0.84), free: { x: -0.54, y: -0.42, z: 1.12 }, thr: 0, pR: v(-0.1, 0, -1), pF: v(-0.7, -0.6, -0.4) })],
+      [0.66, K({ pY: -10, tY: -14, lean: 13, tilt: 1, drop: 0.08, sy: 0.03, fL: wL, fR: { x: 0.24, y: 0.14, yaw: -12 },
+                 hand: { x: 0.06, y: 0.52, z: 0.86 }, u: v(0.1, 0.75, 0.2), n: v(0.4, 0.2, 0.84), free: { x: -0.42, y: 0.05, z: 1.02 }, thr: 0, pR: v(0.3, -0.1, -0.95), pF: v(-0.9, -0.1, -0.4) })],
+      [0.95, K({})]],
+    djokovic: [
+      [0.10, K({ pY: -28, tY: -36, lean: 27, tilt: 2, drop: 0.095, sy: 0.08, fL: { ...sL, heel: 0.8 }, fR: sR,
+                 hand: { x: -0.06, y: 0.64, z: 0.84 }, u: clk(6.5, 0.3), n: v(0, 0.45, 0.89), free: { x: -0.40, y: -0.10, z: 1.02 }, thr: 0, pR: v(0, 0, -1), pF: v(-0.8, -0.5, -0.35) })],
+      [0.27, K({ pY: -10, tY: 8, lean: 21, tilt: 1, drop: 0.08, sy: 0.07, fL: { x: -0.32, y: -0.10, yaw: -32, heel: 0.7 }, fR: { x: 0.10, y: 0.24, yaw: -28 },
+                 hand: { x: 0.64, y: 0.44, z: 1.38 }, u: clk(11.6, 0.05), n: v(0, 0.95, 0.2), free: { x: -0.36, y: 0.10, z: 0.96 }, thr: 0, pR: v(0.5, -0.3, -0.8), pF: v(-0.9, -0.3, -0.3) })],
+      [0.48, K({ pY: -4, tY: 10, lean: 12, tilt: 1, drop: 0.06, sy: 0.04, fL: { x: -0.34, y: -0.04, yaw: -22, heel: 0.3 }, fR: { x: 0.20, y: 0.18, yaw: -14 },
+                 hand: { x: 0.62, y: 0.36, z: 1.40 }, u: clk(11.3, 0.05), n: v(0, 0.95, 0.2), free: { x: -0.38, y: 0.14, z: 0.98 }, thr: 0, pR: v(0.5, -0.3, -0.8), pF: v(-0.9, -0.3, -0.3) })],
+      [0.70, K({ lean: 8, drop: 0.035, fL: { x: -0.28, y: 0, yaw: -12 }, fR: { x: 0.26, y: 0.08, yaw: 2 }, hand: { x: 0.42, y: 0.40, z: 1.12 }, u: v(0.2, 0.35, 0.9), n: v(0.5, 0.6, 0), free: { x: -0.30, y: 0.26, z: 1.04 }, thr: 0, pR: v(0.5, -0.2, -0.85), pF: v(-0.9, -0.2, -0.4) })],
+      [0.95, K({})]],
+  };
+  /* which finish he plays: his own from film, low when he is stretched if that was seen; null = the shared one (sliceEnd) */
+  const sliceFilm = (id, stretched) => (stretched && FILM_SLICE[id + "Low"] ? id + "Low" : FILM_SLICE[id] ? id : null);
+
   /* SMASH (overhead): sideways like a serve, free arm pointing up at the ball, racket dropped behind the back, then up and
      through at full reach, pronation, finish across to the left hip. Timing GAME-DESIGN (serve-like, shortened). */
   const SMASH = [
@@ -463,11 +501,12 @@
     const F = opt.form && root.StrokeForms, f = F && F.of(opt.form, kind);
     if (f) { const key = opt.form + ":" + kind; return formCache[key] || (formCache[key] = F.apply(KINDS[kind], f, /^fh/.test(kind) ? 1 : -1)); }
     if (kind === "slice" || kind === "fhSlice") {
-      const c = opt.sliceEnd ?? 4.5, key = kind + ":" + c;
+      const c = opt.sliceEnd ?? 4.5, film = kind === "slice" ? FILM_SLICE[opt.film] : null, key = kind + ":" + (film ? opt.film : c);
       if (!sliceCache[key]) {
         // end clock → finish height: 5 o'clock = low (~0.75 m), 3.5 = chest (~1.25 m), between them linear (film: Alcaraz / Federer)
         const z = clamp(0.75 + (5 - c) / 1.5 * 0.5, 0.65, 1.3);
         let ks = SLICE({ c, z });                                   // c as seen on the BACKHAND side: 5 = low across the body, 3.5 = chest high
+        if (film) ks = ks.filter(([t]) => t <= 0).concat(film);     // his own finish (FILM_SLICE); up to contact nothing changes
         if (kind === "fhSlice") ks = ks.map(([t, k]) => [t, mirrorKey(k)]);
         sliceCache[key] = ks;
       }
@@ -784,5 +823,5 @@
   const STYLE_SWITCH = Object.freeze({ until: -0.20, fade: 0.25 });
   const styleSwitchOk = (from, to, tau) => tau < STYLE_SWITCH.until && isStyle(to) && sideOf(from) === sideOf(to);
 
-  root.StrokeChain = { API: 2, fadeFor, STYLE_SWITCH, styleSwitchOk, sideOf, keysFor, sample, resolveZ, mix, pose, bodyOf, BODY_KEYS, StrokeChainError, activation, CHAIN, KINDS: Object.keys(KINDS).concat(["slice", "fhSlice"]), LIM, W, EST, flexDeg, REACH_MAX };
+  root.StrokeChain = { API: 2, fadeFor, STYLE_SWITCH, styleSwitchOk, sideOf, keysFor, sliceFilm, sample, resolveZ, mix, pose, bodyOf, BODY_KEYS, StrokeChainError, activation, CHAIN, KINDS: Object.keys(KINDS).concat(["slice", "fhSlice"]), LIM, W, EST, flexDeg, REACH_MAX };
 })(typeof window !== "undefined" ? window : globalThis);
