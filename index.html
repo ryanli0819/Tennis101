@@ -125,12 +125,12 @@ body { background: var(--night); color: var(--ink); font-family: var(--f-name); 
 @media (prefers-reduced-motion: reduce) { .sm-opt { transition: none; } }
 /* ---------- STICKY NOTES (src/hud/sticky-notes.js): the game stops, a paper note points at the thing it explains ---------- */
 .sticky-layer { position: fixed; inset: 0; z-index: 9; background: rgb(6 10 20 / .38); cursor: pointer; }
-.sticky { position: absolute; width: min(260px, calc(100vw - 24px)); padding: 12px 14px 10px; background: #ffe66b; color: #1f1a08;
-  border-radius: 2px 2px 10px 2px; box-shadow: 0 6px 0 rgb(0 0 0 / .35); transform: rotate(-1.5deg); font: 12px/1.45 var(--f-pix); letter-spacing: .02em; }
+.sticky { position: absolute; width: min(24em, calc(100vw - 24px)); padding: 1em 1.1em .8em; background: #ffe66b; color: #1f1a08;
+  border-radius: 2px 2px 10px 2px; box-shadow: 0 6px 0 rgb(0 0 0 / .35); transform: rotate(-1.5deg); font: 600 clamp(17px, min(4.6vw, 2.9vh), 34px)/1.3 var(--f-name); }
 .sticky::before { content: ""; position: absolute; top: -7px; left: 50%; width: 46px; height: 14px; margin-left: -23px; background: rgb(255 255 255 / .55); transform: rotate(2deg); }
-.sticky b { display: block; font-weight: 400; font-size: 13px; margin-bottom: 4px; color: #7a2e00; }
+.sticky b { display: block; font-weight: 700; font-size: 1.2em; margin-bottom: 4px; color: #7a2e00; }
 .sticky p { margin: 0 0 6px; }
-.sticky small { display: block; font-size: 10px; opacity: .6; }
+.sticky small { display: block; font-size: .75em; opacity: .7; }
 .sticky-arrow { position: absolute; inset: 0; pointer-events: none; }
 /* while a note is up, the thing it points at shows above the dimming but takes no taps */
 body.noting .serve-menu { z-index: 10; }
@@ -138,6 +138,35 @@ body.noting .serve-menu * { pointer-events: none !important; }
 .sticky-arrow line, .sticky-arrow polyline { stroke: #ffe66b; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .sticky-arrow circle { stroke: #ffe66b; stroke-width: 2; fill: none; stroke-dasharray: 4 3; }
 .pause-actions { display: grid; gap: 8px; }
+/* ---------- HOW TO PLAY (src/hud/how-to.js): --hu is a share of the player's own window, every size hangs on it ---------- */
+.howto { --hu: clamp(15px, min(5.6vw, 4.6vh), 60px); position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgb(6 10 20 / .95);
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); touch-action: none; user-select: none; -webkit-user-select: none; }
+.howto-card { width: min(100%, calc(var(--hu) * 19)); display: grid; gap: calc(var(--hu) * .7); justify-items: center; text-align: center; }
+.howto-pic { min-height: calc(var(--hu) * 5.6); display: grid; align-content: center; gap: calc(var(--hu) * .25); }
+.howto-keys { display: flex; justify-content: center; gap: calc(var(--hu) * .25); }
+.howto kbd { font-family: var(--f-pix); font-size: calc(var(--hu) * 1.15); line-height: 1; min-width: calc(var(--hu) * 2.5); height: calc(var(--hu) * 2.5); display: grid; place-items: center; box-sizing: border-box;
+  color: var(--chip-ink); background: #eef2fa; border-radius: calc(var(--hu) * .3); box-shadow: 0 calc(var(--hu) * .25) 0 #8d99b3; }
+.howto kbd.wide { padding: 0 calc(var(--hu) * 1.1); }
+.howto kbd.down { background: var(--ball); transform: translateY(calc(var(--hu) * .18)); box-shadow: 0 calc(var(--hu) * .07) 0 #7f8d1f; }
+.howto h2 { margin: 0; font-size: calc(var(--hu) * 2.3); line-height: 1; font-weight: 700; color: var(--ball); }
+.howto p { margin: 0; min-height: 2.5em; font-size: calc(var(--hu) * 1.3); line-height: 1.25; font-weight: 600; color: var(--ink); text-wrap: balance; }
+.howto-foot { width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(var(--hu) * .5); }
+.howto-foot .btn { font-size: max(15px, calc(var(--hu) * .72)); min-height: 44px; padding: .45em 1.1em; justify-self: start; } .howto-foot .btn.primary { justify-self: end; }
+.howto-dots { display: flex; gap: calc(var(--hu) * .25); } .howto-dots i { width: calc(var(--hu) * .3); height: calc(var(--hu) * .3); border-radius: 50%; background: rgb(255 255 255 / .25); } .howto-dots i.on { background: var(--ball); }
+.howto-pad { position: relative; width: calc(var(--hu) * 9); height: calc(var(--hu) * 5.4); border: 2px solid rgb(255 255 255 / .35); border-radius: calc(var(--hu) * .7); overflow: hidden; }
+.howto-pad i { position: absolute; left: 50%; top: 50%; width: calc(var(--hu) * 1.5); height: calc(var(--hu) * 1.5); margin: calc(var(--hu) * -.75); border-radius: 50%; background: var(--ball); opacity: 0; --x: 0; --y: 0; }
+.howto-pad i { --to: translate(calc(var(--hu) * var(--x)), calc(var(--hu) * var(--y))); }
+.g-drag i:first-child { animation: ht-drag 2.4s ease-in-out infinite; opacity: 1; }
+.g-aim i, .g-side i:first-child, .g-down i:first-child, .g-fling i:first-child, .g-serve i:first-child { animation: ht-flick 2.4s ease-out infinite; }
+.g-aim i { top: 78%; } .g-aim i:nth-child(1) { --x: -2.4; --y: -2.6; } .g-aim i:nth-child(2) { --y: -3; animation-delay: .8s; } .g-aim i:nth-child(3) { --x: 2.4; --y: -2.6; animation-delay: 1.6s; }
+.g-side i:first-child { left: 28%; --x: 4; } .g-down i:first-child { top: 25%; --y: 2.7; } .g-fling i:first-child { left: 30%; top: 65%; --x: 4; --y: -1.6; } .g-serve i:first-child { left: 72%; top: 72%; --x: -2.6; --y: -1.8; }
+.g-tap i:nth-child(1) { left: 25%; opacity: .45; } .g-tap i:nth-child(2) { left: 75%; animation: ht-tap 1.2s ease-out infinite; }
+.g-two i:nth-child(1), .g-two i:nth-child(2) { animation: ht-tap 1.4s ease-out infinite; } .g-two i:nth-child(1) { left: 38%; } .g-two i:nth-child(2) { left: 62%; }
+@keyframes ht-drag { 0%, 100% { transform: translate(calc(var(--hu) * -2.4), 0); } 50% { transform: translate(calc(var(--hu) * 2.4), calc(var(--hu) * -.8)); } }
+@keyframes ht-flick { 0% { opacity: 0; transform: none; } 12% { opacity: 1; transform: none; } 32% { opacity: 1; transform: var(--to); } 45%, 100% { opacity: 0; transform: var(--to); } }
+@keyframes ht-tap { 0%, 60%, 100% { opacity: 0; transform: scale(1.25); } 15%, 40% { opacity: 1; transform: scale(.9); } }
+@media (max-height: 480px) { .howto { --hu: clamp(14px, 5.2vh, 30px); } .howto-card { width: min(100%, calc(var(--hu) * 30)); gap: calc(var(--hu) * .5); } .howto p { min-height: 1.25em; } }
+@media (prefers-reduced-motion: reduce) { .howto-pad i { animation: none !important; } .howto-pad i:first-child, .g-two i:nth-child(2), .g-tap i:nth-child(2) { opacity: 1; } }
 /* VAR: the challenge button (between points only, above the serve menu) and the replay */
 .var-btn { position: fixed; z-index: 7; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(150px + env(safe-area-inset-bottom, 0px)); min-height: 44px;
   padding: 0 14px; border: 2px solid var(--ball); border-radius: 5px; background: var(--panel-2); color: var(--ink); font-family: var(--f-pix); font-size: 12px; cursor: pointer;
@@ -266,6 +295,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
     <p class="muted" id="pauseScore" style="margin:0;color:var(--muted)"></p>
     <div class="pause-actions">
       <button class="btn primary" type="button" id="resumeBtn">Resume <kbd>ESC</kbd></button>
+      <button class="btn" type="button" id="pauseHow">How to play</button>
       <button class="btn" type="button" id="pauseNew">New match</button>
     </div>
   </div>
@@ -285,7 +315,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <!-- Skill points (Skills Coach) and Sinner's real serve, captured from video (Serve Analyst) -->
 <script src="src/skills/player-skills.js?v=0.1.0"></script>
 <script src="src/skills/skills.js?v=0.9.1"></script>
-<script src="src/skills/power-shots.js?v=0.1.0"></script>
+<script src="src/skills/power-shots.js?v=0.2.0"></script>
 <script src="src/skills/split-step.js?v=0.11.0"></script>
 <script src="src/animation/run-cycle.js?v=1.4.1"></script>
 <script src="src/animation/walk-gait.js?v=1.1.0"></script>
@@ -321,6 +351,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <!-- Shot-route pick state (Controls Designer, HQ-20261129-003.GP.1): window, default, cycle; the input and cue are wired below -->
 <script src="src/controls/route-pick.js?v=0.15.0"></script>
 <!-- Shot routes (HQ-20261129-003.GP.2, Ball Physicist): pure routesFor / landing model; wrapped below planShot. -->
+<script src="src/ball/bounce.js?v=1.0.0"></script>
 <script src="src/ball/routes.js?v=0.16.0"></script>
 <!-- WALK-ON from film (Grokbot, datasets/walkon/walkon.grok.json): the data first, then the scene painter -->
 <script src="src/walkon/walkon-data.js?v=1.0.0"></script>
@@ -332,6 +363,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/serve/control/receiver-hold.js?v=0.1.0"></script>
 <script src="src/players/colors.js?v=0.1.1"></script>
 <script src="src/hud/sticky-notes.js?v=0.1.1"></script>
+<script src="src/hud/how-to.js?v=1.0.0"></script>
 <script src="src/court/line-calls.js?v=0.5.0"></script>   <!-- line calls: touches the paint = in; judges, challenges -->
 <script src="src/court/officials.js?v=0.3.0"></script>
 <script src="src/court/ball-kids.js?v=1.0.0"></script>   <!-- the dead ball, and who picks it up -->
@@ -1782,7 +1814,7 @@ function strokeKind(i, p, fh, slice, lob, smash, style) {
 function contactETA(sh, i) {
   const r = pos[i], reach = BODY[i].reach * (sh.isServe ? 1.15 : 1) + stretchOf(r), dt = 1 / 60, pace = SURF().bounce;
   let prevD = Infinity;
-  for (let t = Math.max(sh.t, sh.t1); t < sh.t1 + 1.3 * sh.t2; t += dt) {
+  for (let t = Math.max(sh.t, sh.t1); t < sh.t1 + deadAt(sh) * sh.t2; t += dt) {
     const u = (t - sh.t1) / sh.t2;
     const x = sh.bounce.x + (sh.end.x - sh.bounce.x) * u + sh.kick.side * u, y = sh.bounce.y + (sh.end.y - sh.bounce.y) * u;
     const d = Math.hypot(x - r.x, y - r.y), passing = d > prevD; prevD = d;
@@ -1806,7 +1838,7 @@ function lockStyle(sh) {
     return { x: sh.bounce.x + (sh.end.x - sh.bounce.x) * u + sh.kick.side * u, y: sh.bounce.y + (sh.end.y - sh.bounce.y) * u,
              z: Math.max(0, sh.end.z * u + 3.6 * pace * sh.kick.up * u * (1 - u)) }; };
   let need = Infinity;
-  for (let t = Math.max(sh.t, sh.t1 + 0.3 * sh.t2); t < sh.t1 + 1.28 * sh.t2; t += 1 / 60) {
+  for (let t = Math.max(sh.t, sh.t1 + 0.3 * sh.t2); t < sh.t1 + deadAt(sh) * sh.t2; t += 1 / 60) {
     const b = at(t), dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy), tau = Math.max(0, t - sh.t - 0.05);
     const v0 = d > 1e-6 ? Math.max(0, (p.vx * dx + p.vy * dy) / d) : 0;
     need = Math.min(need, Math.max(0, d - Math.min(B.top * tau, v0 * tau + 0.5 * B.accel * tau * tau)));
@@ -3565,6 +3597,8 @@ function smashPick(side) {                                   // a flick: left / 
    netMiss: about a third of the misses go into the net, as they do in a match (GAME-DESIGN share). */
 const SLICE = { g: 6.2, skew: 0.24, bend: [0.35, 0.75] }, NET_CLEAR = 0.11, NET_MISS = 0.35;
 const flightZ = (sh, u) => sh.from.z * (1 - u) + sh.arc * u * (1 - u) * (1 + (sh.skew || 0) * (2 * u - 1)) + (sh.netZ || 0) * u;
+/* ONE BOUNCE RULE (src/ball/bounce.js): speed and angle in, less friction, give speed and angle out; then real gravity. */
+const offCourt = sh => Bounce.settle(sh, { surface: cfg.surface, bounce: SURF().bounce }), deadAt = sh => Bounce.deadAt(sh, SURF().bounce);
 function settleFlight(sh) {
   const y0 = sh.from.y, y1 = sh.bounce.y;
   if (sh.serve && sh.serve.net) { sh.netZ = 0.62; return sh; }                 // a serve into the net: it reaches the mesh at this height, then drops
@@ -3647,9 +3681,9 @@ function planShot(hitter, isServe, q, out, sv = null, type = "drive", aim = null
     kick = { up: up * tall * (kind === "flat" ? (d.flatLow || 1) : 1), side: (kind === "kick" ? -sweep : sweep) * SK.side * spinK * j };
     endZ = SK.endZ * (kind === "flat" ? (d.flatLow || 1) : 1);
   }
-  return settleFlight({ hitter, recv, from, bounce: { x: bx, y: by }, end: { x: cx, y: cy, z: endZ }, isServe, serve: sv, arc, curve: curve * (1 - 0.6 * mo.flat), kick, type,
+  return offCourt(settleFlight({ hitter, recv, from, bounce: { x: bx, y: by }, end: { x: cx, y: cy, z: endZ }, isServe, serve: sv, arc, curve: curve * (1 - 0.6 * mo.flat), kick, type,
            t1: dist / speed, t2: (0.42 - 0.08 * q) / SURF().pace * (slice ? 1.5 : 1) * (1 - FLAT.skid * mo.flat) * (isServe ? SK.skid : 1), t: 0, out, bounced: false, prevD: Infinity, prevV: Infinity,
-           speed, mom: mo.mom, flat: mo.flat, power: !!pw, stretch: !isServe && shotStyle === "stretch" });
+           speed, mom: mo.mom, flat: mo.flat, power: !!pw, stretch: !isServe && shotStyle === "stretch" }));
 }
 
 /* LOB and SMASH flights (see LOB / SMASH above). Same shot object as planShot, so stepRally flies them unchanged. */
@@ -3674,9 +3708,9 @@ function planHigh(hitter, q, out, type, aim, from, legs) {
   const cy = lob ? (aim ? sign * rand(12.8, 14.2) : LP.cy) : by + sign * rand(4.5, 6.5);
   const k = (cy - from.y) / (by - from.y), cx = Math.max(-6.5, Math.min(6.5, from.x + (bx - from.x) * k));
   const kick = lob ? { up: LP.up, side: 0 } : { up: 1.5, side: 0 };
-  return { hitter, recv, from, bounce: { x: bx, y: by }, end: { x: cx, y: cy, z: lob ? LP.endZ : 1.7 }, isServe: false, serve: null, arc,
+  return offCourt({ hitter, recv, from, bounce: { x: bx, y: by }, end: { x: cx, y: cy, z: lob ? LP.endZ : 1.7 }, isServe: false, serve: null, arc,
            curve: rand(-0.15, 0.15), kick, type, t1, t2: (lob ? LP.t2 : 0.55) / SURF().pace, lobKind: lob ? LP.kind : null, smashT: lob ? null : pos[hitter].smashTm, t: 0, out, bounced: false, prevD: Infinity, prevV: Infinity,
-           speed, mom: 0, flat: 0, lob, smash: lob, smashZ: lob ? Math.min(2.6, smashTop(recv) * 0.9) : 0 };
+           speed, mom: 0, flat: 0, lob, smash: lob, smashZ: lob ? Math.min(2.6, smashTop(recv) * 0.9) : 0 });
 }
 
 /* SHOT ROUTES (HQ-20261129-003.GP.2, Ball Physicist; design.md r2 + manager STEER). routesFor(ctx) → 3–4 routes the hitter
@@ -3701,7 +3735,7 @@ function predictContact(i, sh) {
     x: sh.bounce.x + (e.x - sh.bounce.x) * u + sh.kick.side * u, y: sh.bounce.y + (e.y - sh.bounce.y) * u,
     z: Math.max(0, e.z * u + 3.6 * SURF().bounce * sh.kick.up * u * (1 - u)) });
   let prev = Infinity, hit = null;
-  for (let u = 0.3; u <= 1.6 + 1e-9; u += 0.01) {
+  for (let u = 0.3, end = deadAt(sh); u <= end; u += 0.01) {
     const b = at(u), d = Math.hypot(b.x - P.x, b.y - P.y);
     if (d <= reach && (u >= 0.95 || d > prev)) { hit = b; break; }
     prev = d;
@@ -4004,7 +4038,7 @@ function stepRally(dt) {
     if (sh.out) return callPoint(sh.recv, sh.netZ ? "NET" : "OUT");
   }
   if (remoteBall(sh)) {                                  // keep the ball flying until his device's call arrives
-    const u = Math.min(1.6, (sh.t - sh.t1) / sh.t2);
+    const u = Math.min(deadAt(sh), (sh.t - sh.t1) / sh.t2);
     ball.x = sh.bounce.x + (sh.end.x - sh.bounce.x) * u + sh.kick.side * u; ball.y = sh.bounce.y + (sh.end.y - sh.bounce.y) * u;
     ball.z = Math.max(0, sh.end.z * u + 3.6 * SURF().bounce * sh.kick.up * u * (1 - u));
     return;
@@ -4019,9 +4053,9 @@ function stepRally(dt) {
     const passing = d > sh.prevD;
     sh.prevD = d;
     const reach = BODY[sh.recv].reach * (sh.isServe ? 1.15 : 1) + stretchOf(r);    // returners stretch further for a serve; a full stretch further still
-    if (d <= reach && (u >= 0.95 || passing)) return hitBall(sh.recv, false, false, canSmash(sh) && ball.z >= SMASH.zMin);   // a high bounce is smashed too (never off a smash)
+    if (d <= reach && ball.z <= smashTop(sh.recv) && (u >= 0.95 || passing)) return hitBall(sh.recv, false, false, canSmash(sh) && ball.z >= SMASH.zMin);   // a high bounce is smashed too (never off a smash)
   }
-  if (u >= 1.28) {                                 // second bounce
+  if (u >= deadAt(sh)) {                           // second bounce, or gone past the walls
     const who = PLAYERS[sh.hitter].last;
     callPoint(sh.hitter, sh.serve && sh.serve.ace ? `ACE — ${who}` : sh.recv === 0 ? `${who} — OUT OF REACH` : `WINNER — ${who}`);
   }
@@ -4234,7 +4268,7 @@ function frame(now) {
   pos.forEach((p, i) => { p.receiving = !!serveComing && i !== S.server && !S.over; restStep(p, i); });   // the receiver drops into the return stance
   if (newQuality || canvas.width !== Math.round(innerWidth * Math.min(devicePixelRatio || 1, 2)) ||
       canvas.height !== Math.round(innerHeight * Math.min(devicePixelRatio || 1, 2))) { newQuality = false; resize(); lastDraw = 0; }   // lastDraw 0: this frame paints, so the wiped screen is never shown
-  if (!paused && !Sticky.isOpen()) {                     // a pause (or a sticky note) freezes the game clock, the rally and the serve timer
+  if (!paused && !Sticky.isOpen() && (!HowTo.isOpen() || NETPLAY.on)) {                     // a pause (or a sticky note) freezes the game clock, the rally and the serve timer
     gameT += dt; runTimers();
     if (walking()) walkOn.step(dt);
     else if (rally) { clock += dt; stepRally(dt); trackBall(dt); }
@@ -4589,38 +4623,38 @@ function guide(id, title, keys, touch, at) {
   return Sticky.show(id, { title, text: TOUCH.matches ? touch : keys, at });
 }
 function guideCheck() {
-  if (Sticky.isOpen() || paused || S.over || NETPLAY.on || !window.StartFlow || StartFlow.isOpen() || walking()) return;
+  if (Sticky.isOpen() || HowTo.isOpen() || paused || S.over || NETPLAY.on || !window.StartFlow || StartFlow.isOpen() || walking()) return;
   if (!SM.el.hidden) {
     const r = SM.racket.getBoundingClientRect();
     if (guide("serve-menu", "YOUR SERVE",
-      "Hover the racket: flat, slice and kick fan out. Hover one to read it and see how good he is at it, click to choose. Keys F · E · R. Nothing chosen = ★, his best.",
-      "Touch the racket, slide onto flat, slice or kick and let go. Nothing chosen = ★, his best.",
+      "F = fast, E = curve, R = high jump. Pick none and you get ★, your best.",
+      "Touch the racket and slide to a serve. Pick none and you get ★, your best.",
       { x: r.left + r.width / 2, y: r.top + r.height / 2 })) return;
     const p = proj(aim.x, aim.y);
     if (guide("serve-aim", "YOUR AIM",
-      "Your head marks where the serve goes: arrow keys, or click the service box. The short line on the baseline is where this serve is hit from: walk there with WASD. V = first person.",
-      "Your head marks where the serve goes: tap or drag in the service box. The bar under your feet walks with you: move to change where you serve from.",
+      "Arrow keys or a click move your target. WASD moves where you serve from.",
+      "Tap the service box to aim. Drag to move where you serve from.",
       toCss(p))) return;
   }
   if (S.server === 1 && rally && rally.serve && camMode !== "pov") {
     const ih = Math.round(Math.min(cssH * 0.36, cssW * 0.42)), iw = Math.round(ih * 60 / 78);
     if (guide("receive", "HIS SERVE",
-      "Watch his toss in this window. In front = flat: fast and low. Out to his side = slice: it curves. Behind his head = kick: it jumps high.",
-      "Watch his toss in this window. In front = flat: fast and low. Out to his side = slice: it curves. Behind his head = kick: it jumps high.",
+      "Watch the toss. In front = fast, to the side = curve, behind the head = high jump.",
+      "Watch the toss. In front = fast, to the side = curve, behind the head = high jump.",
       { x: cssW - 16 - iw / 2, y: 16 + ih / 2 })) return;
   }
   if (routePick.isOpen() && rally && rally.shot) {
     const st = routePick.state(), r = st.routes.find(q => q.id === st.defId) || st.routes[0];
     if (r && guide("routes", "WHERE TO HIT",
-      "These marks are your shot routes. ← ↑ → picks one before you hit, ↓ goes back. Nothing picked = the middle one.",
-      "These marks are your shot routes. Flick up-left, up or up-right to pick one before you hit. Nothing picked = the middle one.",
+      "Press ← ↑ → to pick a mark before you hit. Pick none and it goes to the middle.",
+      "Flick up-left, up or up-right to pick a mark. Pick none and it goes to the middle.",
       toCss(proj(r.target.x, r.target.y, 0)))) return;
   }
   if (smashWindow()) {
     const a = smashAim || { x: 0, y: sideSign(1) * 7.5 };
     if (guide("smash", "SMASH!",
-      "A lob is coming: you look up through your own eyes. Aim with ← ↑ →, or click the court. Get under the ball.",
-      "A lob is coming: you look up through your own eyes. Flick, or tap the court, to aim. Get under the ball.",
+      "Run under the ball. Aim with ← ↑ → or a click on the court.",
+      "Run under the ball. Flick or tap the court to aim.",
       toCss(proj(a.x, a.y, 0)))) return;
   }
 }
@@ -4784,6 +4818,7 @@ function setPaused(on, fromNet = false) {
 }
 /* Called by the start flow (src/start/flow.js) with everything the player chose. */
 function startMatch({ bestOf, tbTo, surface, venue, playerId, firstServer, opponentId = null, mode = "bot", net = null }) {
+  HowTo.close();
   if (!WalkOnData.venueFor(surface).includes(venue)) throw new Error(`startMatch: venue "${venue}" is not a venue of the ${surface} court`);
   cfg.bestOf = bestOf; cfg.tbTo = tbTo; cfg.surface = surface; cfg.venue = venue;
   netLeave();
@@ -4800,6 +4835,7 @@ function startMatch({ bestOf, tbTo, surface, venue, playerId, firstServer, oppon
     document.body.classList.remove("walkon"); resetPositions(); renderScore();
     if (firstServer === "r") toast(`Coin toss: ${PLAYERS[cfg.firstServer].last} serves first`);
     queueServe(READY + 1.0 + thinkTime(), 1);                          // the first serve comes by itself after a short READY
+    if (cfg.opp !== "net") HowTo.first(() => input.keys.clear());       // a new player learns the moves first; the clock waits
   };
   if (WALKON_ON && cfg.opp !== "net" && !REDUCED()) {          // reduced motion: straight to the match (no camera moves at all)
     document.body.classList.add("walkon");               // the scoreboard and HUD hide while you walk on (CSS)
@@ -4972,6 +5008,7 @@ function toast(msg) {
 
 document.getElementById("resumeBtn").onclick = () => setPaused(false);
 document.getElementById("pauseNew").onclick = () => openSetup(1);
+document.getElementById("pauseHow").onclick = () => HowTo.open(() => document.getElementById("resumeBtn").focus());
 /* SLICE ARMED: the one switch for "your next shot is a slice" (Slice button, sideways flick). It disarms after one shot
    (hitBall). E held as you hit is separate and unchanged. The button may be gone (HUD cleanup); then only the state changes. */
 function setSliceArmed(on) {
@@ -5120,7 +5157,7 @@ resize(); resetPositions(); renderScore(); requestAnimationFrame(frame);
 <script src="src/lockerroom/gallery.js?v=0.21.0"></script>
 <script src="src/start/hero3d.js?v=1.1.0"></script>
 <script src="src/start/lineup-data.js?v=1.0.3"></script>
-<script src="src/start/flow.js?v=2.1.0"></script>
+<script src="src/start/flow.js?v=2.2.0"></script>
 <!-- Captured serves. Roster, then the stabilized motions (every pro, including Alcaraz). -->
 <script src="src/serve/motion/roster-serves.js?v=0.12.0"></script>
 <!-- Every pro's skin, hair, signature headwear and match kit (Ryan, Nov 29: "everyone looks the same") -->
