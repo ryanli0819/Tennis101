@@ -37,6 +37,16 @@
       "surface": "grass",
       "camera": "side view from the stands, 240 fps",
       "watchedOn": "2026-12-19"
+    },
+    {
+      "id": "v1",
+      "url": "https://www.youtube.com/watch?v=mdTUrvjbDhc",
+      "title": "Roger Federer vs Novak Djokovic - ATP Finals 2019 Extended Highlights | 4K",
+      "event": "ATP Finals 2019, London",
+      "surface": "hard (indoor)",
+      "camera": "high TV camera behind the near baseline; a few low replays",
+      "watchedOn": "2026-12-19",
+      "coverage": "near-side rallies swept at about 0.5 s, the moments listed here at 0.05-0.1 s; not every second of the video"
     }
   ],
   "serve": {
@@ -51,5 +61,159 @@
     ],
     "confidence": "clear",
     "fpsNotes": "240 fps shown at 30: 8 x slow"
-  }
+  },
+  "slice": {
+    "hands": "one",
+    "set": {
+      "takeback": "racket up beside the head, free hand on its throat, shoulders turned side-on",
+      "contact": "about 542.87, around chest height, beside and in front of him, arm long",
+      "finish": "hand drops to hip height just after the ball (542.95-543.0), then sweeps on across to his right and up to shoulder height (543.10), held to about 543.30; free hand stays low",
+      "legs": "lunges onto the front foot, back heel up",
+      "recovery": "feet wide apart again by 543.4, 0.5 s after contact",
+      "seen": [
+        "v1 542.50-543.45"
+      ],
+      "confidence": "clear"
+    },
+    "stretched": {
+      "takeback": "racket high behind the head while he strides across (28.40-28.50)",
+      "contact": "about 28.66, arm fully out to his left, body low",
+      "finish": "racket keeps going down and stays low beside the front knee (28.75-29.10): no sweep up to the right; free arm thrown back",
+      "legs": "long low lunge, knees deeply bent",
+      "recovery": "square and wide by 29.3, pushes off to his right at 29.6",
+      "seen": [
+        "v1 28.40-29.20"
+      ],
+      "confidence": "clear"
+    }
+  },
+  "forehand": {
+    "stance": "open, very wide when stretched",
+    "takeback": "racket upright in front with both hands, then the left arm points out to the side as the racket drops",
+    "contact": "hitting arm long, out to the side and in front",
+    "finish": "high over the head on a full swing; when stretched the racket stops upright in front of the face",
+    "legs": "crossover step, then a long stride onto the outside foot; sits very low at contact and stays low while he brakes",
+    "seen": [
+      "v1 12.2-13.0",
+      "v1 20.3-21.1 (replay of the same shot)",
+      "v1 207.3-208.3",
+      "v1 210.4-211.7"
+    ],
+    "confidence": "clear"
+  },
+  "backhand": {
+    "hands": "one",
+    "takeback": "racket up beside the head, free hand on its throat",
+    "contact": "about 525.87, in front; the racket has dropped to about knee height 0.07 s earlier",
+    "finish": "arm long and high over his right side (525.99-526.10), free arm back",
+    "legs": "steps in with the front foot, comes up onto his toes",
+    "recovery": "wide base at 526.4, then walks in",
+    "seen": [
+      "v1 525.3-526.6"
+    ],
+    "confidence": "clear"
+  },
+  "returns": {
+    "ready": "feet far apart, knees bent, trunk forward, at or just behind the baseline",
+    "split": "feet land wide at 514.1-514.3, first step at 514.4",
+    "forehandReturn": "steps forward and across, contact about 514.75, off the ground just after",
+    "backhandBlock": "racket up early (681.60), contact about 681.90 far out to his left, almost no swing: the racket stops upright on that same side (682.04-682.35), then a deep knee bend to brake",
+    "seen": [
+      "v1 1.0-2.7",
+      "v1 513.2-515.2",
+      "v1 681.2-683.2"
+    ],
+    "confidence": "clear"
+  },
+  "running": {
+    "recovery": "after a wide forehand he brakes low for about 0.5 s (12.9-13.4), then pushes off the outside foot back to the middle with side steps",
+    "splitStep": "wide and low near the centre of the baseline before each reply",
+    "seen": [
+      "v1 12.9-14.3",
+      "v1 29.2-30.5",
+      "v1 10.75-11.5"
+    ]
+  },
+  "motionSequences": [
+    {
+      "stroke": "backhand-slice",
+      "video": "v1",
+      "start": 542.5,
+      "end": 543.45,
+      "step": 0.05,
+      "camera": "high, behind the player",
+      "notes": "set slice, whole body in view",
+      "keyFrames": [
+        "racket up 542.80",
+        "contact 542.87",
+        "finish 543.10"
+      ]
+    },
+    {
+      "stroke": "backhand-slice",
+      "video": "v1",
+      "start": 28.4,
+      "end": 29.2,
+      "step": 0.05,
+      "camera": "high, behind the player",
+      "notes": "stretched slice; feet partly behind the scoreboard",
+      "keyFrames": [
+        "racket up 28.45",
+        "contact 28.66",
+        "low finish 28.80"
+      ]
+    },
+    {
+      "stroke": "backhand",
+      "video": "v1",
+      "start": 525.3,
+      "end": 526.6,
+      "step": 0.1,
+      "camera": "high, behind the player",
+      "notes": "topspin backhand",
+      "keyFrames": [
+        "racket low 525.80",
+        "contact 525.87",
+        "finish 525.99"
+      ]
+    },
+    {
+      "stroke": "return-backhand-block",
+      "video": "v1",
+      "start": 681.6,
+      "end": 682.35,
+      "step": 0.05,
+      "camera": "high, behind the player",
+      "notes": "blocked return",
+      "keyFrames": [
+        "racket up 681.60",
+        "contact 681.90",
+        "stop 682.04"
+      ]
+    },
+    {
+      "stroke": "forehand-stretch",
+      "video": "v1",
+      "start": 12.2,
+      "end": 14.3,
+      "step": 0.1,
+      "camera": "high, behind the player",
+      "notes": "wide forehand and recovery",
+      "keyFrames": [
+        "plant 12.49",
+        "contact 12.60",
+        "push off 13.49"
+      ]
+    }
+  ],
+  "gameHints": {
+    "racket-coach": "Two slice finishes: set = across and up to shoulder height on his right; stretched = stays low by the front knee. The backhand return is a block that stops on its own side.",
+    "body-animator": "Slice: contact to the end of the sweep takes about 0.23 s, then the finish is held about 0.2 s. After a wide forehand keep the body low for about 0.5 s before the push back.",
+    "animator": "Return stance and split are much wider than the hips; recover into that same wide base."
+  },
+  "notSeen": [
+    "the racket face angle at contact (the camera is too high)",
+    "a forehand slice",
+    "whether the shot at the net in the replay at 178.9-180.1 was hit before the bounce"
+  ]
 }

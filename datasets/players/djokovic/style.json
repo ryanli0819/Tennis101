@@ -28,6 +28,16 @@
       "surface": "hard (US Open)",
       "camera": "from the front (32 s) and from behind (44 s)",
       "watchedOn": "2026-12-19"
+    },
+    {
+      "id": "v1",
+      "url": "https://www.youtube.com/watch?v=mdTUrvjbDhc",
+      "title": "Roger Federer vs Novak Djokovic - ATP Finals 2019 Extended Highlights | 4K",
+      "event": "ATP Finals 2019, London",
+      "surface": "hard (indoor)",
+      "camera": "high TV camera behind the near baseline; a few low replays",
+      "watchedOn": "2026-12-19",
+      "coverage": "near-side rallies swept at about 0.5 s, the moments listed here at 0.05-0.1 s; not every second of the video"
     }
   ],
   "serve": {
@@ -43,5 +53,120 @@
     ],
     "confidence": "clear",
     "fpsNotes": "slow-motion factor not given, ESTIMATED ~4.2"
-  }
+  },
+  "slice": {
+    "hands": "one (his left hand lets go just before contact; his normal backhand has two)",
+    "takeback": "racket up behind the head, left hand on its throat, shoulders turned",
+    "contact": "about 560.07, low, around shin height, out to his left",
+    "finish": "trunk folds forward over the front leg (560.14-560.25) while the arm swings across; ends with the arm out to his right at shoulder height, racket upright, held 560.30-560.55",
+    "legs": "long lunge, back leg stretched out behind",
+    "recovery": "upright and square by 560.8",
+    "seen": [
+      "v1 559.50-560.99"
+    ],
+    "confidence": "clear"
+  },
+  "forehand": {
+    "stretch": "lunges to his right for a wide serve with the racket reaching low, and the ball ends up past him; trunk nearly level, racket close to the court, several small steps to stop",
+    "seen": [
+      "v1 350.6-352.4"
+    ],
+    "confidence": "partial"
+  },
+  "backhand": {
+    "hands": "two",
+    "takeback": "racket low and back on his left side, knees bent",
+    "contact": "about 555.27, in front, arms long",
+    "finish": "over the right shoulder (555.40-555.60)",
+    "legs": "weight onto the front foot, then the back foot comes round",
+    "recovery": "pushes off the outside foot at 555.8-556.0",
+    "stretch": "near-full split at the baseline, body folds forward over the front leg and stays down about 0.4 s",
+    "seen": [
+      "v1 554.6-556.2",
+      "v1 104.7-105.8 (stretch)"
+    ],
+    "confidence": "clear"
+  },
+  "returns": {
+    "ready": "feet very far apart, knees bent, trunk upright, just behind the baseline",
+    "split": "lands wide about 552.3-552.4, turns at 552.5",
+    "backhandReturn": "steps in, contact about 552.90, high two-handed finish, back foot kicks up behind him (552.99-553.19)",
+    "seen": [
+      "v1 552.0-553.6"
+    ],
+    "confidence": "clear"
+  },
+  "running": {
+    "splitStep": "wide and low near the centre before each reply",
+    "seen": [
+      "v1 561.2-562.2"
+    ]
+  },
+  "motionSequences": [
+    {
+      "stroke": "backhand-slice",
+      "video": "v1",
+      "start": 559.8,
+      "end": 560.55,
+      "step": 0.05,
+      "camera": "high, behind the player",
+      "notes": "one-handed slice, whole body in view",
+      "keyFrames": [
+        "racket up 559.80",
+        "contact 560.07",
+        "finish 560.34"
+      ]
+    },
+    {
+      "stroke": "backhand",
+      "video": "v1",
+      "start": 554.6,
+      "end": 556.2,
+      "step": 0.1,
+      "camera": "high, behind the player",
+      "notes": "two-handed drive and push-off",
+      "keyFrames": [
+        "contact 555.27",
+        "finish 555.49"
+      ]
+    },
+    {
+      "stroke": "return-backhand",
+      "video": "v1",
+      "start": 552.0,
+      "end": 553.6,
+      "step": 0.1,
+      "camera": "high, behind the player",
+      "notes": "two-handed return",
+      "keyFrames": [
+        "split 552.30",
+        "contact 552.90",
+        "back-foot kick 553.09"
+      ]
+    },
+    {
+      "stroke": "backhand-stretch",
+      "video": "v1",
+      "start": 104.7,
+      "end": 105.8,
+      "step": 0.1,
+      "camera": "high, behind the player",
+      "notes": "split reach",
+      "keyFrames": [
+        "split 105.00",
+        "fold 105.30"
+      ]
+    }
+  ],
+  "gameHints": {
+    "racket-coach": "Slice finish: arm out to the right at shoulder height with the racket upright and held, not low across the body.",
+    "body-animator": "On a low slice the trunk folds well forward over the front leg right after contact, then straightens in about 0.5 s. Return backhand: the back foot kicks up.",
+    "animator": "Return stance is very wide; a full stretch on the backhand is close to the splits."
+  },
+  "notSeen": [
+    "the racket face angle at contact (the camera is too high)",
+    "a forehand slice",
+    "a volley up close",
+    "whether the racket touched the ball at 350.9-351.1"
+  ]
 }
