@@ -47,7 +47,7 @@
 //   chance = K × rate × q × (1 + 0.25 × stepping in) × (0.45 if his last stroke was a power drive) × (1 − 0.5 × fatigue)
 //   stepping in = his speed toward the opponent's side, 0..1 at 1.5 m/s (a step into the ball, MOMENTUM in index.html).
 //
-// THE POWER DRIVE (plan): full FLAT (index.html FLAT: low arc, low skidding bounce), speedAdd 8..14 m/s over a normal
+// THE POWER DRIVE (plan): full FLAT (index.html FLAT: low arc, low skidding bounce), speedAdd 5..11 m/s (8..14 until Dec 19: the ball now keeps its speed after the bounce) over a normal
 // drive (by rate and Strength), deep, down the line or cross-court, out chance × OUT_MUL (≥ 88 % in when fresh and set).
 //
 // STRETCH (GAME-DESIGN): the ball can only just be reached: need > 0.9 × reach and ≤ reach + lunge, or he is late
@@ -101,7 +101,7 @@
     STEP_IN: 0.25, STEP_FULL: 1.5,
     AGAIN: 0.45,       // a second power drive in a row: × 0.45
     TIRED: 0.5,        // × (1 − 0.5 × fatigue)
-    SPEED_ADD: [8, 14],
+    SPEED_ADD: [5, 11],
     OUT_MUL: 1.25,
   };
   const STRETCH = {
