@@ -8,7 +8,8 @@
      low   sits lower into the legs, share of body height (− = taller) lean  trunk further forward, degrees (− = more upright)
      wide  stance width, × the shared one                              arm   free arm stretched further across, m (− = folded)
      fin   finish higher (+) or lower (−), m                           wrap  finish further round the neck, m
-     hop   front foot leaves the ground through contact, m             kick  back foot dragged up behind after contact, m */
+     hop   front foot leaves the ground through contact, m             kick  back foot dragged up behind after contact, m
+     loop  racket raised high early in the turn, then dropped under the ball before the swing, m (a big circle of the whole arm) */
 (function (root) {
   "use strict";
   const FORM = {
@@ -16,7 +17,10 @@
     sinner:            { fh: { up: 0.048, wide: 1.096, fin: 0.114, hop: 0.08 }, bh: { up: 0.06, low: 0.014, fin: 0.095 } },
     alcaraz:           { fh: { up: 0.12, arm: 0.09, low: 0.014, wrap: 0.064, kick: 0.119 }, bh: { up: 0.12, fin: 0.152, kick: 0.102 } },
     shelton:           { fh: { up: -0.096, low: 0.018, wide: 1.16, long: 0.068, fin: 0.076 }, bh: { up: -0.096, fin: 0.152 } },
-    medvedev:          { fh: { up: 0.144, lean: -3.2, arm: 0.12, wrap: 0.08, fin: 0.06, kick: 0.119 }, bh: { up: 0.072, low: -0.014, lean: -3.2, fin: 0.114, kick: 0.119 } },
+    /* medvedev (Ryan, Dec 20: "players should recognise him"; youtube iuOvL1HdYOc, 120 fps): forehand 26.5-27.7 s and 29.2-29.5 s the racket goes up
+       high over his head before it drops and swings, 17.37-17.6 s finish high over the left shoulder; backhand 8.7-9.4 s racket head high behind,
+       9.5-10.3 s very wide, low stance, 10.6-11.6 s both arms stay long and straight out to his left at shoulder height (stiff) */
+    medvedev:          { fh: { up: 0.168, loop: 0.12, lean: -3.2, arm: 0.12, wrap: 0.08, fin: 0.152, kick: 0.119 }, bh: { up: 0.156, long: 0.068, low: 0.014, wide: 1.192, lean: -3.2, wrap: -0.08, fin: -0.03, kick: 0.119 } },
     cobolli:           { fh: { up: 0.05, tip: 0.42, lean: 11.2, low: 0.014, wide: 1.224, kick: 0.068 } },
     fils:              { fh: { up: 0.096, lean: -4.8, low: -0.022, arm: 0.15, long: 0.068, fin: 0.133 }, bh: { low: -0.018, lean: -3.2 } },
     tiafoe:            { fh: { up: -0.168, lay: 0.825, long: 0.085, low: 0.009, wide: 1.16, arm: 0.06, fin: 0.114 }, bh: { up: -0.096, lay: 0.375, fin: 0.19 } },
@@ -47,6 +51,7 @@
       const z = 1 - (k.zf || 0), base = a > 0 ? a : b;
       o.hand.z += (f.up || 0) * a * z + (f.fin || 0) * b * z; o.hand.y -= (f.long || 0) * (t > -0.5 ? a : 0); o.hand.x -= s * (f.wrap || 0) * b;
       if (f.up > 0) { const c = t < -0.6 ? 1 : 0.45; o.hand.y += f.up * 0.9 * a * c; o.hand.x += s * f.up * 0.7 * a; }   // a high takeback goes up in front of the face, clear of the shoulder (film)
+      if (f.loop) o.hand.z += f.loop * (t <= -0.4 ? a : t < -0.06 ? -0.6 * a : 0);
       if (f.tip) o.u.y += f.tip * a * 1.2;
       if (f.lay) { o.u.z = lerp(o.u.z, 0.25, f.lay * a); o.u.y = lerp(o.u.y, f.tip ? 0.6 : -0.6, f.lay * a * 0.6); }
       { const l = Math.hypot(o.u.x, o.u.y, o.u.z) || 1; o.u.x /= l; o.u.y /= l; o.u.z /= l; }

@@ -22,5 +22,28 @@
     "notSeen": [
       "backhand: not certain in BYbrT2Xadb8; SLW0uXUxhzU shows an empty near court"
     ]
+  },
+  "observed": [
+    {
+      "id": "v-Xew",
+      "url": "https://www.youtube.com/watch?v=XewX3v0Ku6o",
+      "title": "Flavio Cobolli Flat Serve Slow Motion",
+      "event": "hard-court event (practice court)",
+      "surface": "hard",
+      "camera": "court-level, side-behind, slow motion",
+      "watchedOn": "2026-12-20"
+    }
+  ],
+  "serve": {
+    "type": "flat",
+    "stance": "feet close together along the court from the start; side-to-side spacing normal (v-Xew 17.0-19.7)",
+    "trophy": "knees deeply bent, toss arm straight up (v-Xew 17.0-19.7)",
+    "jump": "long time in the air (v-Xew 21.25-23.2)",
+    "finish": "lands on the left foot about 23.5, right leg kicked up level behind and the trunk folded forward (v-Xew 24.0-25.5)",
+    "seen": [
+      "v-Xew 17-27.5"
+    ],
+    "confidence": "clear",
+    "fpsNotes": "sampled at 0.25 s on slow motion, factor not printed"
   }
 }

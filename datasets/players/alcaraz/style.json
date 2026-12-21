@@ -28,6 +28,15 @@
       "surface": "hard (Indian Wells practice)",
       "camera": "side view across the net",
       "watchedOn": "2026-12-19"
+    },
+    {
+      "id": "v-yeKa",
+      "url": "https://www.youtube.com/watch?v=yeKa6zTxh_c",
+      "title": "Carlos Alcaraz Serve Technique [Slow Motion]",
+      "event": "US Open (practice and match)",
+      "surface": "hard",
+      "camera": "court-level, side-behind (10-16 s) and front (24-30 s), slow motion",
+      "watchedOn": "2026-12-20"
     }
   ],
   "appearance": {
@@ -134,5 +143,16 @@
     ],
     "confidence": "clear",
     "fpsNotes": "looks close to real time (ESTIMATED)"
+  },
+  "serveFilm2": {
+    "trophy": "long, low trophy with deep knee bend and the feet close together (v-yeKa 10.5-12.6, 27.4-28.2)",
+    "jump": "explosive, feet well off the court at contact (v-yeKa 13.5-13.9, 29.2-29.9)",
+    "landing": "lands on the left foot, right leg flung up high behind, trunk folded forward (v-yeKa 14.1-15.1)",
+    "seen": [
+      "v-yeKa 10.5-15.1",
+      "v-yeKa 24-30"
+    ],
+    "confidence": "clear",
+    "fpsNotes": "sampled at 0.2 s on a slow-motion clip, factor not printed"
   }
 }

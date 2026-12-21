@@ -322,7 +322,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/animation/walk-style.js?v=1.0.1"></script>   <!-- the whole walking body, each pro's own -->
 <script src="src/walkon/sprite-walk.js?v=1.2.1"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
-<script src="src/serve/serve-form.js?v=1.1.1"></script>
+<script src="src/serve/serve-form.js?v=1.2.0"></script>
 <script src="src/serve/serve-types.js?v=0.2.0"></script>
 <script src="src/players/handedness.js?v=0.14.0"></script>
 <!-- Fixed-length 3D skeleton (body-motion-engineer, HQ-20261117-002): limits from datasets/anatomy/joints.json. Off for players without a skeleton. -->
@@ -334,7 +334,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
      BEFORE skeleton.js (fitWorld accepts only its helper-space W). player-artist HQ-20261207-001.PM.17b -->
 <script src="src/body/capture-court.js?v=0.1.0"></script>
 <script src="src/body/skeleton.js?v=0.16.0"></script>
-<script src="src/body/stroke-forms.js?v=1.0.3"></script>
+<script src="src/body/stroke-forms.js?v=1.1.0"></script>
 <script src="src/body/stroke-chain.js?v=0.9.0"></script>
 <!-- Match sprite on true-scale bones (body-motion-engineer, HQ-20261207-001.PM.6): drawPlayer's hip, knee, ankle, toe, shoulder, elbow, wrist, hand and head from StrokeChain.bodyOf(id) x H, IK, no fallback body -->
 <script src="src/body/sprite-rig.js?v=0.2.0"></script>
@@ -988,7 +988,12 @@ function handsOut(J, H, rk, hit, drop) {   // drop: the racket hand is behind hi
     const s = Math.min(1, (T.top - z) / T.soft, (z - T.bot) / T.soft); return s * H * (side ? Math.max(0, (Math.sqrt(1 - y * y) - x * side) * T.a) : (Math.sqrt(1 - x * x) - y) * T.b); };
   for (const [q, sd] of [["R", 1], ["L", -1]]) {
     const behind = drop && q === hit && dt3(dif(J["wrist" + q], J.chest), F) < 0, m = behind ? -Math.max(0, need(mirrorF(J["hand" + q], J.chest, F), 0), need(mirrorF(J["wrist" + q], J.chest, F), 0)) : Math.max(need(J["hand" + q], 0), need(J["wrist" + q], 0)), e = need(J["elbow" + q], sd), mv = (p, v, a) => ({ x: p.x + v.x * a, y: p.y + v.y * a, z: p.z + v.z * a });
-    if (m) { J["hand" + q] = mv(J["hand" + q], F, m); J["wrist" + q] = mv(J["wrist" + q], F, m); if (rk && q === hit) rk.g = mv(rk.g, F, m); }
+    if (m) { const S = J["shoulder" + q], E0 = J["elbow" + q], W0 = J["wrist" + q], L1 = Math.hypot(E0.x - S.x, E0.y - S.y, E0.z - S.z), L2 = Math.hypot(W0.x - E0.x, W0.y - E0.y, W0.z - E0.z);
+      J["hand" + q] = mv(J["hand" + q], F, m); J["wrist" + q] = mv(W0, F, m); if (rk && q === hit) rk.g = mv(rk.g, F, m);
+      /* the elbow follows by its own bones (Dec 20: it stayed put, and Cobolli's forearm stretched 0.26 -> 0.45 m in the racket drop) */
+      const W1 = J["wrist" + q], d0 = dif(W1, S), d = Math.hypot(d0.x, d0.y, d0.z) || 1e-6, n = { x: d0.x / d, y: d0.y / d, z: d0.z / d }, D = Math.min(d, (L1 + L2) * 0.999), a = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+      const p0 = dif(E0, S), pk = dt3(p0, n), pl = { x: p0.x - n.x * pk, y: p0.y - n.y * pk, z: p0.z - n.z * pk }, pn = Math.hypot(pl.x, pl.y, pl.z);
+      if (pn > 1e-5) { J["elbow" + q] = { x: S.x + n.x * a + pl.x / pn * h, y: S.y + n.y * a + pl.y / pn * h, z: S.z + n.z * a + pl.z / pn * h }; if (D < d) J["wrist" + q] = mv(S, n, D); } }
     if (e > 0) J["elbow" + q] = mv(J["elbow" + q], Rt, e * sd);
   }
 }
@@ -2976,6 +2981,26 @@ const serveRole = (i, m) => (servesOf(i).second === m ? "second" : "first");
 function filmEnd(i, m) { const Q = window.ServeForm && !window.SERVE_FORM_OFF && !m.measuredDepth && ServeForm.film(PLAYERS[i].id, serveRole(i, m)); if (!Q) return {}; const E = m.events; return { film: true, free: E.contact + 0.36, end: E.contact + ServeForm.END, fwd: ServeForm.GO * visHeight(PLAYERS[i]) }; }
 function serveForm(i, W, m, t, kind, mem) { const E = m.events, id = PLAYERS[i].id, f = -sideSign(i), H = visHeight(PLAYERS[i]), body = StrokeChain.bodyOf(id);
   return ServeForm.apply(W, { id, role: serveRole(i, m), body, mem, lefty: HANDEDNESS.lefty(id), H, ankleZ: body.ankleZ * H, t: t - E.contact, trophy: E.trophy - E.contact, air: serveJump(i, m).air, fwd: serveTravel(i, m, t).fwd, kind, h: f * handSign(PLAYERS[i]), f, kick: SERVE_KICK[id] || SERVE_KICK_REST, profile: SERVE_PROFILE[id] }); }
+/* HIGHER TOSSES (Ryan, Dec 20: "higher tosses, so they can jump up to the ball"): the contact spot is solved first, then the ball
+   leaves the hand early enough to peak TOSS_OVER above it and fall back onto the racket (the hand still rises after it, as on film).
+   Never before the bounces end + 0.1 s, at most TOSS_EARLY_MAX early. GAME-DESIGN: coaches teach a toss that peaks a little
+   above the highest reach (ESTIMATED 0.3-0.6 m); it was 0.07-0.2 m. Gravity is untouched. */
+const TOSS_OVER = 0.45, TOSS_EARLY_MAX = 0.3;
+function tossRelease(i, m, mo, sv, slot, toss, hit, bouncesEnd) {
+  const E = m.events, C = captureWorld(i, pos[i], m, E.contact, slot.C);   // PM.17b: helper space (its own buffers and transform)
+  applyTravel(i, C, m, E.contact);
+  anatomize(i, C, E.contact);                            // aim the toss at the corrected racket hand
+  serveKindReach(i, C, m, E.contact, mo.kind);           // ... moved to this serve type's contact spot
+  fitCapture(i, C, mo, { t: E.contact, stateless: true, H: visHeight(PLAYERS[i]) });   // same skeleton as drawn
+  if (serveJump(i, m).film) serveForm(i, C, m, E.contact, mo.kind, {});   // a serve from film meets the ball where its own body reaches
+  sv.hit = { x: C[hit + "Wrist"].x, y: serveJump(i, m).film ? C[hit + "Wrist"].y - sideSign(i) * 0.04 : null, z: C[hit + "Wrist"].z + RACKET_M * 0.9 };
+  let rel = E.tossRelease; const lo = E.tossRelease - Math.max(0, Math.min(TOSS_EARLY_MAX, E.tossRelease - bouncesEnd - 0.1));
+  for (let pass = 0; pass < 2; pass++) {                 // twice: the hand is lower where the ball now leaves it
+    const z0 = captureWorld(i, pos[i], m, rel, slot.C)[toss + "Wrist"].z, D = Math.max(0, sv.hit.z - z0), g = 9.81, v = Math.sqrt(2 * g * (D + TOSS_OVER));
+    rel = clamp(E.contact - (v + Math.sqrt(Math.max(0, v * v - 2 * g * D))) / g, lo, E.tossRelease);
+  }
+  return rel;
+}
 function serveJump(i, m) {
   if (m._jump && m._jump.i === PLAYERS[i].id) return m._jump;
   const E = m.events, hit = HANDEDNESS.lefty(PLAYERS[i].id) ? "left" : "right";   // PM.17b: HANDEDNESS, helper space (z only: mirror-invariant)
@@ -3224,22 +3249,15 @@ function stepMotion(i, dt) {
     } else if (mo.t < bouncesEnd) {                      // ROUTINE: he bounces the ball nB times
       const P = (bouncesEnd - b0) / nB, f = ((mo.t - b0) / P) % 1, h = W[toss + "Hand"] || W[toss + "Wrist"];
       Object.assign(ball, { x: h.x, y: h.y + 0.25, z: Math.max(0, h.z - 0.035) * (2 * f - 1) ** 2 });   // under the palm → ground → palm
-    } else if (mo.t < E.tossRelease) {
+    } else if (mo.t < (sv.rel ?? (sv.rel = tossRelease(i, m, mo, sv, slot, toss, hit, bouncesEnd)))) {
       Object.assign(ball, W[toss + "Wrist"]);            // ball in the tossing hand
     } else {
-      if (!sv.release) {                                 // solve the toss once: release point → contact point
-        const C = captureWorld(i, pos[i], m, E.contact, slot.C);   // PM.17b: helper space (its own buffers and transform)
-        applyTravel(i, C, m, E.contact);
-        anatomize(i, C, E.contact);                      // aim the toss at the corrected racket hand
-        serveKindReach(i, C, m, E.contact, mo.kind);     // ... moved to this serve type's contact spot
-        fitCapture(i, C, mo, { t: E.contact, stateless: true, H: visHeight(PLAYERS[i]) });   // same skeleton as drawn
-        if (serveJump(i, m).film) serveForm(i, C, m, E.contact, mo.kind, {});   // a serve from film meets the ball where its own body reaches
-        const T = Math.max(0.2, E.contact - E.tossRelease);
+      if (!sv.release) {                                 // the toss leaves the hand here and meets the racket at contact
+        const T = Math.max(0.2, E.contact - sv.rel);
         sv.release = { ...W[toss + "Wrist"] };
-        sv.hit = { x: C[hit + "Wrist"].x, y: serveJump(i, m).film ? C[hit + "Wrist"].y - sideSign(i) * 0.04 : null, z: C[hit + "Wrist"].z + RACKET_M * 0.9 };
         sv.vz = (sv.hit.z - sv.release.z + 0.5 * 9.81 * T * T) / T;   // z(T) = hit height under gravity
       }
-      const tt = mo.t - E.tossRelease, span = Math.max(0.2, E.contact - E.tossRelease), u = Math.min(1, tt / span);
+      const tt = mo.t - sv.rel, span = Math.max(0.2, E.contact - sv.rel), u = Math.min(1, tt / span);
       ball.x = sv.release.x + (sv.hit.x - sv.release.x) * u;
       const tf = ((TOSS_BY_KIND[mo.kind] || {}).fwd || 0) * -sideSign(i);   // SERVE TYPES: a flat toss further in front, a kick toss behind
       ball.y = sv.release.y + ((sv.hit.y ?? pos[i].y - sideSign(i) * 0.45 + tf) - sv.release.y) * u;   // from the hand (ahead of him, side-on), drifting into the court
