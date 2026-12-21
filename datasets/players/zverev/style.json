@@ -19,5 +19,27 @@
         "seconds": "3.7-7.2"
       }
     ]
+  },
+  "observed": [
+    {
+      "id": "v-pg",
+      "url": "https://www.youtube.com/watch?v=pg_dxIvJRZo",
+      "title": "Alexander Zverev Serve Slow Motion (Side View)",
+      "event": "US Open",
+      "surface": "hard",
+      "camera": "court-level side view, very slow motion",
+      "watchedOn": "2026-12-20"
+    }
+  ],
+  "serve": {
+    "stance": "feet come together (pinpoint) as the toss arm rises (v-pg 84.0-87.5)",
+    "trophy": "deep knee bend at the lowest point (v-pg 86.8-87.2)",
+    "jump": "big jump, racket overhead (v-pg 87.6-88.4); contact about 88.4-88.8",
+    "finish": "pronation and the arm across (v-pg 89.2-89.6); lands on the left foot, right leg kicked up behind (v-pg 90.0), then the trunk bent far over the front leg, back leg nearly level, carried into the court (v-pg 90.4-96)",
+    "seen": [
+      "v-pg 84-96"
+    ],
+    "confidence": "clear",
+    "fpsNotes": "sampled at 0.4 s on very slow motion (factor ESTIMATED 4-10x)"
   }
 }

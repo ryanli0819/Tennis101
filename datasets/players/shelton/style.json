@@ -20,6 +20,15 @@
       "surface": "hard (outdoor, blue)",
       "camera": "court-level, behind the near player, real time at 60 fps; some zooms across the net",
       "watchedOn": "2026-12-12"
+    },
+    {
+      "id": "v-6Sq",
+      "url": "https://www.youtube.com/watch?v=6SqAvIqny3I",
+      "title": "Ben Shelton Serve in Slow Motion 4K",
+      "event": "practice court",
+      "surface": "hard",
+      "camera": "court-level side view, slow motion",
+      "watchedOn": "2026-12-20"
     }
   ],
   "appearance": {
@@ -179,5 +188,16 @@
         "seconds": "2.0-12.0"
       }
     ]
+  },
+  "serveFilm2": {
+    "toss": "high: the ball rises well above and a little behind his head (v-6Sq 6.0-6.3); Ryan: tosses to his right and behind, and jumps toward it (the side view cannot show the right-left part)",
+    "trophy": "deep knees (v-6Sq 6.0-7.0)",
+    "jump": "big jump, contact high (v-6Sq 7.8-8.1)",
+    "landing": "lands on the right foot (his front foot, left-handed), left leg kicked up level behind (v-6Sq 8.5-9.6)",
+    "seen": [
+      "v-6Sq 4.5-10.2"
+    ],
+    "confidence": "partial",
+    "fpsNotes": "sampled at 0.15 s on slow motion"
   }
 }
