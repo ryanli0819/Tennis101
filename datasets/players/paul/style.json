@@ -19,5 +19,15 @@
         "seconds": "1.6-5.6"
       }
     ]
+  },
+  "serveFeet": {
+    "kind": "platform",
+    "seen": "narrower: about 0.2 of his height in the picture, unchanged until take-off",
+    "video": "https://www.youtube.com/watch?v=8nrSUyzFFEc",
+    "seconds": "22-42.6",
+    "camera": "front quarter",
+    "serve": "first (as listed in datasets/footage/top20.json)",
+    "watchedOn": "2026-12-21",
+    "note": "kind and timing SEEN; amounts read off the picture, ESTIMATED; used by FILM in src/serve/serve-form.js"
   }
 }

@@ -69,7 +69,25 @@
     ZV = { off: -0.15, land: 0.24, back: [-0.12, 0.07], gather: [-1.0, -0.72], squat: 0.40, kick: 0.53, fold: 0.70 }, COB = { off: -0.14, land: 0.23, back: [0.0, 0.06], gather: [-0.9, -0.62], squat: 0.41, kick: 0.52, fold: 0.68 },
     MED = { off: -0.11, land: 0.26, back: [-0.14, 0.05], gather: [-0.80, -0.50], squat: 0.44, kick: 0.48, fold: 0.53, load: LOW },
     SHE = { off: -0.16, land: 0.25, back: [-0.15, -0.02], gather: [-0.8, -0.55], squat: 0.41, kick: 0.52, fold: 0.60, aim: [-0.10, -0.03], drift: -0.05 };
-  const FILM = { federer: { second: FED }, "auger-aliassime": { first: FAA, second: FAA }, djokovic: { first: NOV, second: NOV }, alcaraz: { first: CAR, second: CAR },
+  /* THE DISTANCE BETWEEN THE FEET (Ryan, Dec 21), front ankle to back ankle, for the pros who had no row. back + side = where the back ankle stands, start and
+     gathered (x H); platform = the back foot never moves, pinpoint = it is drawn up. Which of the two, and when: SEEN in slow motion on youtube; the amounts are
+     read off the pictures and corrected for the camera's angle by eye: ESTIMATED. side: 16-26 cm across the court in 14 juniors (PMC8297898, abstract only).
+       federer 1st  WsQ0ghZg5FE 5-21.9 s, side: platform, 0.31 H apart to the end | jodar jNnhYeRfyYo 24-39 s, side: platform, 0.27-0.32 H
+       paul 8nrSUyzFFEc 22-42.6 s, front quarter: platform, narrower, 0.2 H | nakashima QCgumTftWp0 2.6-6.5 s, front quarter: platform, 0.21-0.24 H
+       sinner ZU0tVNMI1qo 37-46.8 s, from the net: platform, wide across | tien w_C7WCf0Q2Y 289-299 s, from the net (left-handed): platform
+       tiafoe DnjZqPocLeM 14-32 s, from behind: platform, close, back heel rises early | nadal 4ulUCZqvvV8 156-173.5 s, side: pinpoint, 0.30 H, then 0.09 H from 166.5
+       lehecka Nd8hqaYvcQc 47.5-61.9 s: pinpoint, shoes touch from 54 | mensik mahQKAR-uAY 8-21 s: pinpoint, together by 14.7
+       de minaur 2TUIxZtAWnM 9-29 s, from behind: pinpoint, drawn up at 17-18.5 | fritz y03GdaSvz_w 5-24.6 s: close from the start, touching from 13
+       davidovich fokina VGGNcvuFjJo 10-30 s, from behind: pinpoint, 20.5-22 | fils khSXwL4Rg7U 197.2-198.9 s (real speed): pinpoint
+       kyrgios HrNRY1sMCmU 0-1.8 s (real speed), from behind: pinpoint */
+  const row = (kind, back, side, off, land, squat, kick, fold, gather) => ({ kind, back, side, off, land, squat, kick, fold, gather: gather || [-0.6, -0.4] });
+  const FE1 = row("platform", [-0.16, -0.15], [0.06, 0.06], -0.09, 0.23, 0.46, 0.47, 0.50), JOD = row("platform", [-0.13, -0.15], [0.07, 0.07], -0.11, 0.22, 0.42, 0.45, 0.50), PAU = row("platform", [-0.10, -0.10], [0.08, 0.08], -0.13, 0.22, 0.43, 0.42, 0.48),
+    NAK = row("platform", [-0.10, -0.11], [0.08, 0.08], -0.10, 0.18, 0.45, 0.48, 0.50), SIN = row("platform", [-0.12, -0.11], [0.13, 0.13], -0.12, 0.22, 0.43, 0.50, 0.62), TIE = row("platform", [-0.08, -0.08], [0.11, 0.10], -0.10, 0.20, 0.43, 0.53, 0.68),
+    TIA = row("platform", [-0.06, -0.05], [0.10, 0.10], -0.11, 0.22, 0.42, 0.38, 0.42), NAD = row("pinpoint", [-0.16, 0.05], [0.08, 0.05], -0.13, 0.19, 0.42, 0.30, 0.36, [-0.94, -0.66]), LEH = row("pinpoint", [-0.07, 0.07], [0.09, 0.05], -0.14, 0.20, 0.42, 0.42, 0.48, [-1.10, -0.80]),
+    MEN = row("pinpoint", [-0.14, 0.04], [0.09, 0.05], -0.13, 0.18, 0.40, 0.48, 0.50, [-0.68, -0.42]), DEM = row("pinpoint", [-0.14, 0.06], [0.12, 0.05], -0.12, 0.22, 0.45, 0.46, 0.50, [-0.72, -0.50]), FRI = row("pinpoint", [0.0, 0.06], [0.07, 0.05], -0.15, 0.18, 0.42, 0.50, 0.55, [-1.0, -0.75]),
+    DAV = row("pinpoint", [-0.13, 0.06], [0.10, 0.05], -0.16, 0.23, 0.43, 0.36, 0.40, [-0.85, -0.60]), FIL = row("pinpoint", [-0.14, 0.05], [0.09, 0.05], -0.11, 0.20, 0.42, 0.48, 0.52, [-0.68, -0.40]), KYR = row("pinpoint", [-0.14, 0.04], [0.10, 0.05], -0.12, 0.22, 0.44, 0.52, 0.64, [-0.65, -0.38]); KYR.up = [-0.66, -0.36];      // up = his toss arm rises then and stays straight up (SEEN at 1.0 s; the clips read it as never above the shoulder)
+  const both = q => ({ first: q, second: q });
+  const FILM = { federer: { first: FE1, second: FED }, jodar: both(JOD), paul: both(PAU), nakashima: both(NAK), sinner: both(SIN), tien: both(TIE), tiafoe: both(TIA), nadal: both(NAD), lehecka: both(LEH), mensik: both(MEN), "de-minaur": both(DEM), fritz: both(FRI), "davidovich-fokina": both(DAV), fils: both(FIL), kyrgios: both(KYR), "auger-aliassime": { first: FAA, second: FAA }, djokovic: { first: NOV, second: NOV }, alcaraz: { first: CAR, second: CAR },
     zverev: { first: ZV, second: ZV }, cobolli: { first: COB, second: COB }, shelton: { first: SHE, second: SHE }, medvedev: { first: MED, second: MED } };
   const FRONT = 0.14, LEAP = 0.20, GO = FRONT + LEAP + 0.06, END = 0.66;      // front ankle at the start, how far in he lands, where his hips end up (x H), when he is back on two feet (s)
   const film = (id, role) => (FILM[id] && FILM[id][role]) || null;
@@ -106,7 +124,7 @@
     /* a planted foot stays put: the tracker's drift is taken out until he pushes off; only a real step (more than the leash) moves it */
     { const M = c.mem, free = sm((t + 0.34) / 0.14); if (M.t == null || t < M.t || t - M.t > 0.3) { M[hit] = null; M[off] = null; } M.t = t; for (const [n, lash] of [[off, 0.11], [hit, 0.06]]) { const a = J[n + "Ankle"], x = cx * c.h + a.s; if (M[n] == null) M[n] = x; M[n] = cl(M[n], x - lash * H, x + lash * H); a.s += (M[n] - x) * (1 - free); if (free >= 1) M[n] = x; } }
     const land = sm((t - 0.35 * c.air) / Math.max(0.05, 0.65 * c.air)); A[off] = V(J[off + "Ankle"].s, g("frontF") * H, Math.max(c.ankleZ, J[off + "Ankle"].z + (c.ankleZ - J[off + "Ankle"].z) * land)); A[hit] = V(J[hit + "Ankle"].s, g("backF") * H, Math.max(c.ankleZ, J[hit + "Ankle"].z));
-    if (Q) { A[off] = V((0.02 - 0.06 * sm((t - Q.off) / 0.25)) * H + air, G.ff * H - c.fwd, c.ankleZ + G.fz * H); A[hit] = V((-0.03 + 0.09 * sm((t - Q.off) / 0.3)) * H + air, G.bf * H - c.fwd, c.ankleZ + G.bz * H); }
+    if (Q) { const sd = Q.side || [0.05, 0.05], wide = sd[0] + (sd[1] - sd[0]) * sm((t - Q.gather[0]) / (Q.gather[1] - Q.gather[0])), lf = 0.4 * wide, lb = -0.6 * wide, up = sm((t - Q.off) / 0.25); A[off] = V((lf + (-0.04 - lf) * up) * H + air, G.ff * H - c.fwd, c.ankleZ + G.fz * H); A[hit] = V((lb + (0.06 - lb) * sm((t - Q.off) / 0.3)) * H + air, G.bf * H - c.fwd, c.ankleZ + G.bz * H); }
     const kw = sm((t - 0.05) / 0.18), dn = sm((t - 0.30) / 0.22), back = Q ? 0 : kw * (1 - dn);
     if (!Q) { const Q = c.kick; const hp = add(P, hd, hw), k = V(hp.s + Q.out * (1 - 0.4 * dn) * H, P.f - Q.back * (1 - 0.45 * dn) * H, (Q.up + (c.ankleZ / H + 0.015 - Q.up) * dn) * H); A[hit] = mix(A[hit], k, kw); }
     let sink = 0; for (const [n, q] of [[hit, 1], [off, -1]]) { if (n === hit && t > 0 || Q && t > Q.off) continue; const hp = add(P, hd, q * hw), M = (LG[n][0] + LG[n][1]) * 0.995, dx = Math.hypot(A[n].s - hp.s, A[n].f - hp.f), z = Math.sqrt(Math.max(0, M * M - dx * dx)); if (A[n].z < c.ankleZ + 0.03 * H) sink = Math.max(sink, hp.z - A[n].z - z); }
@@ -124,6 +142,7 @@
     for (const [n, q] of [[hit, 1], [off, -1]]) { const sh = add(Ch, S, q / 2), e0 = J[n + "Elbow"], w0 = J[n + "Wrist"], s0 = J[n + "Shoulder"]; set(n + "Shoulder", sh); if (!e0 || !w0) continue;
       const [l1, l2] = AL, side = v => V(v.s * q, v.f, v.z), [ku, kf] = arm(q > 0 ? HIT : OFF, t), w = q > 0 ? sm(t / 0.07) : sm((t + 0.17) / 0.15);
       const u = unit(mix(unit(into(F0, sub(e0, s0))), side(ku), w)), f = unit(mix(unit(into(F0, sub(w0, e0))), side(kf), w)); if (q > 0 && Q && Q.load && t < -0.12) { const [lu, lf] = arm(Q.load, t), k = sm((t + 1.15) / 0.25) * (1 - sm((t + 0.32) / 0.14)); Object.assign(u, unit(mix(u, side(lu), k))); Object.assign(f, unit(mix(f, side(lf), k))); }
+      if (q < 0 && Q && Q.up) { const k = sm((t - Q.up[0]) / (Q.up[1] - Q.up[0])) * (1 - sm((t + 0.17) / 0.15)); Object.assign(u, unit(mix(u, side(unit(V(0.12, 0.42, 0.90))), k))); Object.assign(f, unit(mix(f, side(unit(V(-0.04, 0.30, 0.95))), k))); }
       let e = add(sh, out(F1, u), l1), wr = add(e, out(F1, f), l2);
       if (q > 0) { const k = hold; if (k > 0) { const goal = Q ? add(sh, unit(Q.aim ? V(Q.aim[0], Q.aim[1], 0.34) : V(cl((w0.s - sh.s) / H, -0.10, 0.14), c.kind === "kick" ? 0.04 : 0.09, 0.34)), (l1 + l2) * 0.985) : V(w0.s, wr.f, w0.z), R = bend(sh, mix(wr, goal, k), l1, l2, sub(e, sh)); e = R.k; wr = R.e; } }      // CONTACT: the hand is exactly where the clip and the toss have it
       /* CLEAR OF THE BODY: a hand the flat clip put inside the trunk goes round to its front, and the elbow follows by its own bones, out to its side */

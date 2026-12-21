@@ -32,7 +32,7 @@
     const L = root.RACKET_LOOK_OF && root.RACKET_LOOK_OF(P.id); if (!L || !root.RacketPaint) return null;
     const left = root.HANDEDNESS && root.HANDEDNESS.lefty(P.id), n = left ? "L" : "R", sd = left ? -1 : 1, ca = Math.cos(dir), sa = Math.sin(dir), D = (r, w, z) => norm(V(r * ca - w * sa, r * sa + w * ca, z)), k = ease(left ? f * 1.25 : f * 1.25 - 0.25);
     const u = norm(mix(D(sd * 0.12, 0.8, -0.62), D(-sd * 0.50, 0.24, 0.86), k)), a = norm(mix(D(1, 0, 0), D(0.25, 1, 0), k)), g = add(J["hand" + n], D(0, 1, 0), 0.012 * H * k); J["grip" + n] = 1;
-    return { g, u, n: a, L, near: g.y + u.y * 0.4 < J.pelvis.y };
+    return { g, u, n: a, L, hand: n, at: 0.035, near: g.y + u.y * 0.4 < J.pelvis.y };
   }
 
   function mount(box, pros, startId, onChange) {
@@ -53,7 +53,7 @@
       if (B3 && B3.ready(P)) { const J = pose(P, h, dir, still ? 0 : t, f), sweep = still ? -0.8 : Math.cos(t * 0.45) * 0.9;
         const facing = -Math.cos(dir), look = facing > 0.35 ? V(mx * 1.4 - Math.sin(dir) * 0.4, -2.2, -my * 0.35) : null;
         const rk = racketOf(P, h, dir, J, f), rkDraw = () => { RacketPaint.draw(og, (x, y, z) => { const s = F / (dist + y); return { x: W / 2 + x * s, y: cam.HZ + (cam.h - z) * s, s }; }, { x: 0, y: -dist, z: cam.h }, rk.g, rk.u, rk.n, rk.L, 1); if (on < 0.95) { og.globalCompositeOperation = "source-atop"; og.fillStyle = "rgba(5,10,22," + 0.35 * (1 - on) + ")"; og.fillRect(0, 0, W, H); og.globalCompositeOperation = "source-over"; } };
-        if (rk && !rk.near) rkDraw(); ok = B3.draw(og, cam, P, J, { H: h, look, key: still ? null : "hero", t: still ? null : t, light: { x: sweep || 0.01, lo: 0.34 + 0.22 * on, hi: 0.5 + 0.72 * on } }); if (rk && rk.near && ok) rkDraw(); }
+        if (rk && !rk.near) rkDraw(); ok = B3.draw(og, cam, P, J, { H: h, look, rk, key: still ? null : "hero", t: still ? null : t, light: { x: sweep || 0.01, lo: 0.34 + 0.22 * on, hi: 0.5 + 0.72 * on } }); if (rk && rk.near && ok) { rkDraw(); B3.fist(og, cam, [rk.hand]); } }
       else if (!(B3 && B3.on)) { let im = photo.get(P.id); if (!im) { im = new Image(); im.onload = () => still && paint(); im.src = "assets/sprites/" + P.id + "/gallery-front.png"; photo.set(P.id, im); } if (im.complete && im.naturalWidth) { const hh = h * M, ww = im.naturalWidth * hh / im.naturalHeight; og.drawImage(im, cx - ww / 2, floor - hh, ww, hh); ok = true; } }   // no WebGL: his picture
       if (ok) { g.save(); g.globalAlpha = 0.2 * on; g.translate(0, 2 * floor); g.scale(1, -1); g.drawImage(off, 0, 0); g.restore();                                  // the polished floor mirrors him
         const fade = g.createLinearGradient(0, floor, 0, H); fade.addColorStop(0, "rgba(5,10,22,0)"); fade.addColorStop(1, "rgba(5,10,22,.9)"); g.fillStyle = fade; g.fillRect(0, floor, W, H - floor);

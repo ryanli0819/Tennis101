@@ -19,5 +19,15 @@
         "seconds": "1.6-4.5"
       }
     ]
+  },
+  "serveFeet": {
+    "kind": "pinpoint",
+    "seen": "about 0.22 of his height apart at the toss, drawn up at 17-18.5",
+    "video": "https://www.youtube.com/watch?v=2TUIxZtAWnM",
+    "seconds": "9-29",
+    "camera": "behind",
+    "serve": "unknown",
+    "watchedOn": "2026-12-21",
+    "note": "kind and timing SEEN; amounts read off the picture, ESTIMATED; used by FILM in src/serve/serve-form.js"
   }
 }

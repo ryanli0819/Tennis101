@@ -19,5 +19,15 @@
         "seconds": "1.0-4.5"
       }
     ]
+  },
+  "serveFeet": {
+    "kind": "pinpoint",
+    "seen": "apart at the toss, together by about 14.7",
+    "video": "https://www.youtube.com/watch?v=mahQKAR-uAY",
+    "seconds": "8-21",
+    "camera": "behind",
+    "serve": "first (as listed in datasets/footage/top20.json)",
+    "watchedOn": "2026-12-21",
+    "note": "kind and timing SEEN; amounts read off the picture, ESTIMATED; used by FILM in src/serve/serve-form.js"
   }
 }

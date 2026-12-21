@@ -19,5 +19,15 @@
         "seconds": "11.5-13.4"
       }
     ]
+  },
+  "serveFeet": {
+    "kind": "pinpoint",
+    "seen": "apart at 197.2, together by 198.0",
+    "video": "https://www.youtube.com/watch?v=khSXwL4Rg7U",
+    "seconds": "197.2-198.9",
+    "camera": "behind, real speed",
+    "serve": "first (as listed in datasets/footage/top20.json)",
+    "watchedOn": "2026-12-21",
+    "note": "kind and timing SEEN; amounts read off the picture, ESTIMATED; used by FILM in src/serve/serve-form.js"
   }
 }

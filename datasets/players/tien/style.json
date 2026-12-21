@@ -25,5 +25,15 @@
         "seconds": "7.9-12.0"
       }
     ]
+  },
+  "serveFeet": {
+    "kind": "platform",
+    "seen": "feet stay in place, close; right leg lands, left shoe swings up above his hips",
+    "video": "https://www.youtube.com/watch?v=w_C7WCf0Q2Y",
+    "seconds": "289-299",
+    "camera": "from the net",
+    "serve": "first (as listed in datasets/footage/top20.json)",
+    "watchedOn": "2026-12-21",
+    "note": "kind and timing SEEN; amounts read off the picture, ESTIMATED; used by FILM in src/serve/serve-form.js"
   }
 }

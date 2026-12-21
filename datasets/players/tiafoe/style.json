@@ -19,5 +19,15 @@
         "seconds": "2.0-5.7"
       }
     ]
+  },
+  "serveFeet": {
+    "kind": "platform",
+    "seen": "feet close, neither moves; the back heel rises early",
+    "video": "https://www.youtube.com/watch?v=DnjZqPocLeM",
+    "seconds": "14-32",
+    "camera": "behind",
+    "serve": "first",
+    "watchedOn": "2026-12-21",
+    "note": "kind and timing SEEN; amounts read off the picture, ESTIMATED; used by FILM in src/serve/serve-form.js"
   }
 }

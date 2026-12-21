@@ -168,5 +168,15 @@
     "a slice",
     "whether a given serve was a 1st or 2nd",
     "depth (toward the net) of the racket: the camera is behind him"
-  ]
+  ],
+  "serveFeet": {
+    "kind": "pinpoint",
+    "seen": "about 0.30 of his height apart at the toss, drawn up to 0.09 by 166.5",
+    "video": "https://www.youtube.com/watch?v=4ulUCZqvvV8",
+    "seconds": "156-173.5",
+    "camera": "side",
+    "serve": "first (as listed in datasets/footage/top20.json)",
+    "watchedOn": "2026-12-21",
+    "note": "kind and timing SEEN; amounts read off the picture, ESTIMATED; used by FILM in src/serve/serve-form.js"
+  }
 }
