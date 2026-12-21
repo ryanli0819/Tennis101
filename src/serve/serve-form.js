@@ -40,8 +40,8 @@
   /* orthonormal frame of the chest: o = toward the hitting shoulder, u = up the trunk, f = front */
   const frame = (line, trunk) => { const u = unit(trunk), o = unit(add(line, u, -dot(line, u))), f = cross(u, o); return { o, u, f }; };
   const into = (F, v) => V(dot(v, F.o), dot(v, F.f), dot(v, F.u)), out = (F, c) => add(add(V(F.o.s * c.s, F.o.f * c.s, F.o.z * c.s), F.f, c.f), F.u, c.z);
-  /* two bones from a to b (moved closer if out of reach), bending toward pole */
-  const bend = (a, b, l1, l2, pole) => { let d = sub(b, a), L = len(d) || 1e-6; const M = (l1 + l2) * 0.998, n = unit(d); if (L > M) { L = M; b = add(a, n, M); } const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), r = Math.sqrt(Math.max(0, l1 * l1 - x * x)); let p = add(pole, n, -dot(pole, n)); if (len(p) < 1e-4) p = cross(n, V(1, 0, 0)); return { k: add(add(a, n, x), unit(p), r), e: b }; };
+  /* two bones from a to b: moved closer if out of reach, and never closer than the folded arm (Dec 20: Paul's arm stretched 26 % for a frame) */
+  const bend = (a, b, l1, l2, pole) => { let d = sub(b, a), L = len(d) || 1e-6; const M = (l1 + l2) * 0.998, m0 = Math.abs(l1 - l2) * 1.002 + 1e-4, n = unit(d); if (L > M) { L = M; b = add(a, n, M); } else if (L < m0) { L = m0; b = add(a, n, m0); } const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), r = Math.sqrt(Math.max(0, l1 * l1 - x * x)); let p = add(pole, n, -dot(pole, n)); if (len(p) < 1e-4) p = cross(n, V(1, 0, 0)); return { k: add(add(a, n, x), unit(p), r), e: b }; };
 
   /* FROM FILM (Ryan, Dec 19: "refine roger's second serve, augsslime's first and second, djokovic's first and second, and alcaraz's").
      Times are SEEN frame by frame, then put on real time from each video's slow-motion factor (factor ESTIMATED except Federer's 240 fps):
