@@ -322,7 +322,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/animation/walk-style.js?v=1.0.1"></script>   <!-- the whole walking body, each pro's own -->
 <script src="src/walkon/sprite-walk.js?v=1.2.1"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
-<script src="src/serve/serve-form.js?v=1.2.0"></script>
+<script src="src/serve/serve-form.js?v=1.2.1"></script>
 <script src="src/serve/serve-types.js?v=0.2.0"></script>
 <script src="src/players/handedness.js?v=0.14.0"></script>
 <!-- Fixed-length 3D skeleton (body-motion-engineer, HQ-20261117-002): limits from datasets/anatomy/joints.json. Off for players without a skeleton. -->
@@ -981,20 +981,27 @@ function serveArm(i, p, W) {
    clips and the old 2D poses had no depth there). The racket goes with the hand. Sizes in H: the trunk of the 3D mesh plus the arm's thickness. */
 const mirrorF = (p, c, F) => { const k = 2 * ((p.x - c.x) * F.x + (p.y - c.y) * F.y + (p.z - c.z) * F.z); return { x: p.x - F.x * k, y: p.y - F.y * k, z: p.z - F.z * k }; };   // the same point on the other side of the chest
 const TRUNK = { a: 0.112, b: 0.088, top: 0.0, bot: -0.37, soft: 0.06 };
-function handsOut(J, H, rk, hit, drop) {   // drop: the racket hand is behind his back (a serve's racket drop): it leaves the trunk backward
+function handsOut(J, H, rk, hit, drop, keep) {   // drop: the racket hand is behind his back (a serve's racket drop): it leaves the trunk backward; keep: the arm keeps its bones (serves)
   const dif = (a, c) => ({ x: a.x - c.x, y: a.y - c.y, z: a.z - c.z }), dt3 = (a, c) => a.x * c.x + a.y * c.y + a.z * c.z, U = V3.norm(dif(J.chest, J.pelvis)), r0 = dif(J.shoulderR, J.shoulderL), k = dt3(r0, U);
   const Rt = V3.norm({ x: r0.x - U.x * k, y: r0.y - U.y * k, z: r0.z - U.z * k }), F = { x: U.y * Rt.z - U.z * Rt.y, y: U.z * Rt.x - U.x * Rt.z, z: U.x * Rt.y - U.y * Rt.x }, T = TRUNK;
   const need = (p, side) => { const d = dif(p, J.chest), z = dt3(d, U) / H, x = dt3(d, Rt) / H / T.a, y = dt3(d, F) / H / T.b; if (z > T.top || z < T.bot || x * x + y * y >= 1) return 0;
     const s = Math.min(1, (T.top - z) / T.soft, (z - T.bot) / T.soft); return s * H * (side ? Math.max(0, (Math.sqrt(1 - y * y) - x * side) * T.a) : (Math.sqrt(1 - x * x) - y) * T.b); };
   for (const [q, sd] of [["R", 1], ["L", -1]]) {
     const behind = drop && q === hit && dt3(dif(J["wrist" + q], J.chest), F) < 0, m = behind ? -Math.max(0, need(mirrorF(J["hand" + q], J.chest, F), 0), need(mirrorF(J["wrist" + q], J.chest, F), 0)) : Math.max(need(J["hand" + q], 0), need(J["wrist" + q], 0)), e = need(J["elbow" + q], sd), mv = (p, v, a) => ({ x: p.x + v.x * a, y: p.y + v.y * a, z: p.z + v.z * a });
-    if (m) { const S = J["shoulder" + q], E0 = J["elbow" + q], W0 = J["wrist" + q], L1 = Math.hypot(E0.x - S.x, E0.y - S.y, E0.z - S.z), L2 = Math.hypot(W0.x - E0.x, W0.y - E0.y, W0.z - E0.z);
-      J["hand" + q] = mv(J["hand" + q], F, m); J["wrist" + q] = mv(W0, F, m); if (rk && q === hit) rk.g = mv(rk.g, F, m);
-      /* the elbow follows by its own bones (Dec 20: it stayed put, and Cobolli's forearm stretched 0.26 -> 0.45 m in the racket drop) */
-      const W1 = J["wrist" + q], d0 = dif(W1, S), d = Math.hypot(d0.x, d0.y, d0.z) || 1e-6, n = { x: d0.x / d, y: d0.y / d, z: d0.z / d }, D = Math.min(d, (L1 + L2) * 0.999), a = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
-      const p0 = dif(E0, S), pk = dt3(p0, n), pl = { x: p0.x - n.x * pk, y: p0.y - n.y * pk, z: p0.z - n.z * pk }, pn = Math.hypot(pl.x, pl.y, pl.z);
-      if (pn > 1e-5) { J["elbow" + q] = { x: S.x + n.x * a + pl.x / pn * h, y: S.y + n.y * a + pl.y / pn * h, z: S.z + n.z * a + pl.z / pn * h }; if (D < d) J["wrist" + q] = mv(S, n, D); } }
-    if (e > 0) J["elbow" + q] = mv(J["elbow" + q], Rt, e * sd);
+    if (!m && !(e > 0)) continue;
+    if (!keep) { if (m) { J["hand" + q] = mv(J["hand" + q], F, m); J["wrist" + q] = mv(J["wrist" + q], F, m); if (rk && q === hit) rk.g = mv(rk.g, F, m); } if (e > 0) J["elbow" + q] = mv(J["elbow" + q], Rt, e * sd); continue; }   // strokes and blends: as before (measured: their arms stay out of the body this way)
+    const S = J["shoulder" + q], E0 = J["elbow" + q], L1 = Math.hypot(E0.x - S.x, E0.y - S.y, E0.z - S.z), L2 = Math.hypot(J["wrist" + q].x - E0.x, J["wrist" + q].y - E0.y, J["wrist" + q].z - E0.z);
+    if (m) { J["hand" + q] = mv(J["hand" + q], F, m); J["wrist" + q] = mv(J["wrist" + q], F, m); if (rk && q === hit) rk.g = mv(rk.g, F, m); }
+    /* the elbow goes where it is pushed (out of the chest, the forearm with it) or stays, but always by its own bones: it moved alone before
+       (Dec 20: Cobolli's forearm stretched 0.26 -> 0.45 m in the racket drop, Kyrgios's upper arm shrank 0.37 -> 0.24 m). Up to three pushes. */
+    for (let it = 0, ee = e; it < 3; it++, ee = need(J["elbow" + q], sd)) {
+      if (it && !(ee > 0)) break;
+      if (ee > 0) { const k = ee * sd; J["hand" + q] = mv(J["hand" + q], Rt, k); J["wrist" + q] = mv(J["wrist" + q], Rt, k); if (rk && q === hit) rk.g = mv(rk.g, Rt, k); }
+      const P = ee > 0 ? mv(J["elbow" + q], Rt, ee * sd) : J["elbow" + q], W1 = J["wrist" + q], d0 = dif(W1, S), d = Math.hypot(d0.x, d0.y, d0.z) || 1e-6, n = { x: d0.x / d, y: d0.y / d, z: d0.z / d };
+      const D = clamp(d, Math.abs(L1 - L2) * 1.002 + 1e-4, (L1 + L2) * 0.999), a = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+      const p0 = dif(P, S), pk = dt3(p0, n), pl = { x: p0.x - n.x * pk, y: p0.y - n.y * pk, z: p0.z - n.z * pk }, pn = Math.hypot(pl.x, pl.y, pl.z);
+      if (pn > 1e-5) { J["elbow" + q] = { x: S.x + n.x * a + pl.x / pn * h, y: S.y + n.y * a + pl.y / pn * h, z: S.z + n.z * a + pl.z / pn * h }; if (D !== d) { const w2 = mv(S, n, D), sh = dif(w2, W1); J["wrist" + q] = w2; J["hand" + q] = mv(J["hand" + q], sh, 1); } }
+    }
   }
 }
 /* HUMAN SPEED: the fastest each bone may turn (rad/s). Above elite values for the arms (elbow extension and shoulder rotation in a serve reach
@@ -1016,7 +1023,7 @@ function joinPose(i, p, J, src, rk, hit) {
       if (an > mx) { any = true; const sn = Math.sin(an), q = sn > 1e-3 ? Math.sin(an - mx) / sn : 1, w = sn > 1e-3 ? Math.sin(mx) / sn : 0.05; m = V3.norm({ x: o.x * q + d.x * w, y: o.y * q + d.y * w, z: o.z * q + d.z * w }); }
       N[a] = { x: N[c].x + m.x * l, y: N[c].y + m.y * l, z: N[c].z + m.z * l }; }
     if (any) { moved = true; Object.assign(J, N); const w1 = J["wrist" + hit]; if (rk) rk.g = { x: rk.g.x + w1.x - w0.x, y: rk.g.y + w1.y - w0.y, z: rk.g.z + w1.z - w0.z }; } }
-  if (moved) handsOut(J, visHeight(PLAYERS[i]), rk, hit);   // the way between two poses can lead through the trunk: hands and elbows go round it
+  if (moved) handsOut(J, visHeight(PLAYERS[i]), rk, hit, false, src === "clip");   // the way between two poses can lead through the trunk: hands and elbows go round it
   const L = { pel: { x: J.pelvis.x - p.x, y: J.pelvis.y - p.y }, pz: J.pelvis.z, ru: rk ? rk.u : { x: 0, y: 0, z: 1 }, rn: rk ? rk.n : { x: 1, y: 0, z: 0 } }; for (const [a, c] of JOIN_TREE) L[a] = V3.norm(rel(J[a], J[c]));
   st.last = L; st.at = gameT;
 }
@@ -1097,7 +1104,7 @@ function drawCapturedFigure(i, p, W) {
       J["hip" + n] = W[s + "Hip"]; J["knee" + n] = W[s + "Knee"]; J["ankle" + n] = an; J["heel" + n] = null;
       J["toe" + n] = add3(an, mul3(W[s + "Toe"] ? Shoe.levelDir(an, W[s + "Toe"], Hd) : { x: fx, y: fy, z: 0 }, 0.1 * Hd));
       J["shoulder" + n] = W[s + "Shoulder"]; J["elbow" + n] = e; J["wrist" + n] = w; J["hand" + n] = W[s + "Hand"] || add3(w, mul3(V3.norm(sub3(w, e)), 0.05 * Hd)); if (s === hit) J["grip" + n] = 1; }
-    const w3 = W[hit + "Wrist"], rk3 = { g: w3, ...serveRacket(i, p, W[hit + "Elbow"], w3) }; handsOut(J, Hd, rk3, hit === "left" ? "L" : "R", !!(p.motion && p.motion.m && p.motion.t > p.motion.m.events.trophy - 0.1 && p.motion.t < p.motion.m.events.contact)); joinPose(i, p, J, "clip", rk3, hit === "left" ? "L" : "R"); const r = rk3.g, away = depthKey(add3(r, mul3(rk3.u, 0.45))) > depthKey(sMid), RL = RACKET_LOOK[P.id] || RACKET_LOOK.sinner;
+    const w3 = W[hit + "Wrist"], rk3 = { g: w3, ...serveRacket(i, p, W[hit + "Elbow"], w3) }; handsOut(J, Hd, rk3, hit === "left" ? "L" : "R", !!(p.motion && p.motion.m && p.motion.t > p.motion.m.events.trophy - 0.1 && p.motion.t < p.motion.m.events.contact), true); joinPose(i, p, J, "clip", rk3, hit === "left" ? "L" : "R"); const r = rk3.g, away = depthKey(add3(r, mul3(rk3.u, 0.45))) > depthKey(sMid), RL = RACKET_LOOK[P.id] || RACKET_LOOK.sinner;
     if (away) drawRacket(r, rk3.u, rk3.n, RL);
     Body3D.draw(b, body3dCam(), P3D(P), J, { H: Hd, look: lookAtBall(p, J.headTop, R0, 0), key: i, t: gameT + walkOn.time(), light: body3dLight() });
     if (!away) drawRacket(r, rk3.u, rk3.n, RL);
