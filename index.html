@@ -322,7 +322,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/animation/walk-style.js?v=1.0.1"></script>   <!-- the whole walking body, each pro's own -->
 <script src="src/walkon/sprite-walk.js?v=1.2.1"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
-<script src="src/serve/serve-form.js?v=1.2.1"></script>
+<script src="src/serve/serve-form.js?v=1.3.1"></script>
 <script src="src/serve/serve-types.js?v=0.2.0"></script>
 <script src="src/players/handedness.js?v=0.14.0"></script>
 <!-- Fixed-length 3D skeleton (body-motion-engineer, HQ-20261117-002): limits from datasets/anatomy/joints.json. Off for players without a skeleton. -->
@@ -334,7 +334,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
      BEFORE skeleton.js (fitWorld accepts only its helper-space W). player-artist HQ-20261207-001.PM.17b -->
 <script src="src/body/capture-court.js?v=0.1.0"></script>
 <script src="src/body/skeleton.js?v=0.16.0"></script>
-<script src="src/body/stroke-forms.js?v=1.1.0"></script>
+<script src="src/body/stroke-forms.js?v=1.2.0"></script>
 <script src="src/body/stroke-chain.js?v=0.9.0"></script>
 <!-- Match sprite on true-scale bones (body-motion-engineer, HQ-20261207-001.PM.6): drawPlayer's hip, knee, ankle, toe, shoulder, elbow, wrist, hand and head from StrokeChain.bodyOf(id) x H, IK, no fallback body -->
 <script src="src/body/sprite-rig.js?v=0.2.0"></script>
@@ -958,11 +958,11 @@ function lookAtBall(p, head, R, turn) {
    head (trophy), then the hand falls behind the back (drop, ~0.13 s before contact) and the elbow leads up to the ball. Directions are in the
    chest's own frame [out to his racket side, forward, up]; order and times from film (Sinner, style.json serve), angles ESTIMATED. His own clip
    keeps the timing, the trunk, the legs and the contact. SERVE_ARM = how much is guided: 1 where the clip ran through the body. */
-const SERVE_ARM = { sinner: 1, federer: 1, zverev: 1, djokovic: 1, fritz: 1, cobolli: 1, jodar: 0.9, medvedev: 0.9, paul: 0.9, kyrgios: 0.9, nakashima: 0.8 }, SERVE_ARM_REST = 0.7;
+const SERVE_ARM = { sinner: 1, federer: 1, zverev: 1, djokovic: 1, fritz: 1, cobolli: 1, jodar: 0.9, medvedev: 0.9, paul: 0.9, kyrgios: 0.9, nakashima: 0.8 }, SERVE_ARM_REST = 0.7, SERVE_ARM_FROM = { medvedev: -0.46 };   // FROM: his racket stays low until then (film, `load` in serve-form.js)
 const ARM_KEYS = [[0.84, -0.38, -0.10], [0.10, 0.22, 0.97]], ARM_MID = [[0.86, -0.34, 0.18], [-0.50, -0.45, 0.60]], ARM_DROP = [[0.78, -0.12, 0.55], [-0.30, -0.62, -0.72]], ARM_UP = [[0.50, 0.10, 0.86], [0.42, -0.45, 0.35]];
 function serveArm(i, p, W) {
   const mo = p.motion, E = mo && mo.m && mo.m.events; if (!E || mo.m.measuredDepth) return W;
-  const t = mo.t - E.contact, rel = E.tossRelease - E.contact + 0.04, tk = Math.min(E.trophy - E.contact, -0.26), sm = x => { const c = clamp(x, 0, 1); return c * c * (3 - 2 * c); };
+  const t = mo.t - E.contact, rel = SERVE_ARM_FROM[PLAYERS[i].id] ?? E.tossRelease - E.contact + 0.04, tk = Math.min(E.trophy - E.contact, -0.26), sm = x => { const c = clamp(x, 0, 1); return c * c * (3 - 2 * c); };
   const w = (SERVE_ARM[PLAYERS[i].id] || SERVE_ARM_REST) * sm((t - rel) / Math.max(0.12, tk - rel)) * (1 - sm((t + 0.10) / 0.08)); if (w <= 0) return W;
   const lefty = HANDEDNESS.lefty(PLAYERS[i].id), hit = lefty ? "left" : "right", off = lefty ? "right" : "left", S0 = W[hit + "Shoulder"], S1 = W[off + "Shoulder"], El = W[hit + "Elbow"], Wr = W[hit + "Wrist"], Hd = W[hit + "Hand"];
   const sb = (a, c) => ({ x: a.x - c.x, y: a.y - c.y, z: a.z - c.z }), L = a => Math.hypot(a.x, a.y, a.z), up = V3.norm({ x: (S0.x + S1.x - W.leftHip.x - W.rightHip.x) / 2, y: (S0.y + S1.y - W.leftHip.y - W.rightHip.y) / 2, z: (S0.z + S1.z - W.leftHip.z - W.rightHip.z) / 2 });
@@ -984,8 +984,9 @@ const TRUNK = { a: 0.112, b: 0.088, top: 0.0, bot: -0.37, soft: 0.06 };
 function handsOut(J, H, rk, hit, drop, keep) {   // drop: the racket hand is behind his back (a serve's racket drop): it leaves the trunk backward; keep: the arm keeps its bones (serves)
   const dif = (a, c) => ({ x: a.x - c.x, y: a.y - c.y, z: a.z - c.z }), dt3 = (a, c) => a.x * c.x + a.y * c.y + a.z * c.z, U = V3.norm(dif(J.chest, J.pelvis)), r0 = dif(J.shoulderR, J.shoulderL), k = dt3(r0, U);
   const Rt = V3.norm({ x: r0.x - U.x * k, y: r0.y - U.y * k, z: r0.z - U.z * k }), F = { x: U.y * Rt.z - U.z * Rt.y, y: U.z * Rt.x - U.x * Rt.z, z: U.x * Rt.y - U.y * Rt.x }, T = TRUNK;
-  const need = (p, side) => { const d = dif(p, J.chest), z = dt3(d, U) / H, x = dt3(d, Rt) / H / T.a, y = dt3(d, F) / H / T.b; if (z > T.top || z < T.bot || x * x + y * y >= 1) return 0;
-    const s = Math.min(1, (T.top - z) / T.soft, (z - T.bot) / T.soft); return s * H * (side ? Math.max(0, (Math.sqrt(1 - y * y) - x * side) * T.a) : (Math.sqrt(1 - x * x) - y) * T.b); };
+  const need = (p, side) => { const d = dif(p, J.chest), z = dt3(d, U) / H, x = dt3(d, Rt) / H / T.a, y = dt3(d, F) / H / T.b; if (z > T.top || z < T.bot || (keep && !side ? x * x >= 1 : x * x + y * y >= 1)) return 0;
+    let s = Math.min(1, (T.top - z) / T.soft, (z - T.bot) / T.soft); if (keep && !side) { const g = Math.sqrt(1 - x * x), c = clamp((y + g) / 0.7 + 1, 0, 1); if (y >= g) return 0; s *= c * c * (3 - 2 * c); }   // serves: a hand coming from behind is eased to the front, not thrown there in one frame (Dec 21: Nakashima)
+    return s * H * (side ? Math.max(0, (Math.sqrt(1 - y * y) - x * side) * T.a) : (Math.sqrt(1 - x * x) - y) * T.b); };
   for (const [q, sd] of [["R", 1], ["L", -1]]) {
     const behind = drop && q === hit && dt3(dif(J["wrist" + q], J.chest), F) < 0, m = behind ? -Math.max(0, need(mirrorF(J["hand" + q], J.chest, F), 0), need(mirrorF(J["wrist" + q], J.chest, F), 0)) : Math.max(need(J["hand" + q], 0), need(J["wrist" + q], 0)), e = need(J["elbow" + q], sd), mv = (p, v, a) => ({ x: p.x + v.x * a, y: p.y + v.y * a, z: p.z + v.z * a });
     if (!m && !(e > 0)) continue;
