@@ -34,8 +34,14 @@
   /* arms after contact, in the chest's frame [out to its own side, forward, up]: [seconds, upper arm, forearm] */
   const HIT = [[0.0, [0.30, 0.25, 0.92], [0.05, 0.25, 0.97]], [0.05, [0.46, 0.66, 0.60], [0.08, 0.86, 0.50]], [0.11, [0.22, 0.92, 0.05], [-0.28, 0.86, -0.42]], [0.20, [-0.12, 0.80, -0.58], [-0.62, 0.48, -0.62]], [0.34, [-0.26, 0.64, -0.72], [-0.84, 0.26, -0.48]], [0.70, [-0.05, 0.42, -0.90], [-0.66, 0.66, -0.36]]];
   const OFF = [[-0.16, [0.30, 0.40, 0.40], [-0.20, 0.50, 0.70]], [-0.02, [0.34, 0.28, -0.88], [-0.58, 0.74, 0.22]], [0.20, [0.50, -0.10, -0.86], [-0.20, 0.72, -0.30]], [0.70, [0.34, 0.00, -0.94], [0.05, 0.55, -0.80]]];
-  const at = (A, K, t) => { let k = 0; while (k < K.length - 2 && t > K[k + 1]) k++; return A[k] + (A[k + 1] - A[k]) * sm((t - K[k]) / (K[k + 1] - K[k])); };
-  const arm = (A, t) => { let k = 0; while (k < A.length - 2 && t > A[k + 1][0]) k++; const u = sm((t - A[k][0]) / (A[k + 1][0] - A[k][0])), m = j => { const a = A[k][j], b = A[k + 1][j]; return unit(V(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u)); }; return [m(1), m(2)]; };
+  /* One flowing line through the keys (Ryan, Dec 21: "make the serves more smooth"). Every key used to be eased in AND out, so hips, chest, lean and arms
+     slowed to a stop at each one and started again. Now a key is passed at speed; it only stops where the motion really turns round. */
+  const flow = (v, T, n, t) => { if (t <= T(0)) return v(0); if (t >= T(n)) return v(n); let k = 0; while (t > T(k + 1)) k++; const h = T(k + 1) - T(k), u = (t - T(k)) / h, w = 1 - u;
+    const m = j => { if (j <= 0 || j >= n) return 0; const h0 = T(j) - T(j - 1), h1 = T(j + 1) - T(j), a = (v(j) - v(j - 1)) / h0, b = (v(j + 1) - v(j)) / h1; return (a * h1 + b * h0) / (h0 + h1); };
+    let m0 = m(k), m1 = m(k + 1); const d = (v(k + 1) - v(k)) / h, lim = 3 * Math.abs(d); if (m0 * d <= 0) m0 = 0; if (m1 * d <= 0) m1 = 0; m0 = cl(m0, -lim, lim); m1 = cl(m1, -lim, lim);      // no overshoot past a key
+    return v(k) * (1 + 2 * u) * w * w + v(k + 1) * (3 - 2 * u) * u * u + m0 * h * u * w * w - m1 * h * u * u * w; };
+  const at = (A, K, t) => flow(k => A[k], k => K[k], K.length - 1, t);
+  const arm = (A, t) => { const m = j => unit(V(...[0, 1, 2].map(q => flow(k => A[k][j][q], k => A[k][0], A.length - 1, t)))); return [m(1), m(2)]; };
   const near = (v, c, tol) => { let d = Math.atan2(Math.sin(v - c), Math.cos(v - c)) / (tol || 1e-6); return c + tol * Math.tanh(d); };      // his own angle, eased into the human range
   /* orthonormal frame of the chest: o = toward the hitting shoulder, u = up the trunk, f = front */
   const frame = (line, trunk) => { const u = unit(trunk), o = unit(add(line, u, -dot(line, u))), f = cross(u, o); return { o, u, f }; };
@@ -130,8 +136,8 @@
     let sink = 0; for (const [n, q] of [[hit, 1], [off, -1]]) { if (n === hit && t > 0 || Q && t > Q.off) continue; const hp = add(P, hd, q * hw), M = (LG[n][0] + LG[n][1]) * 0.995, dx = Math.hypot(A[n].s - hp.s, A[n].f - hp.f), z = Math.sqrt(Math.max(0, M * M - dx * dx)); if (A[n].z < c.ankleZ + 0.03 * H) sink = Math.max(sink, hp.z - A[n].z - z); }
     P.z -= Math.min(sink, 0.12 * H); const Ch = add(P, T);
     const fy = { [off]: (pro ? 45 : g("front")) * D, [hit]: (pro ? 88 : g("back")) * D };
-    for (const [n, q] of [[hit, 1], [off, -1]]) { const hp = add(P, hd, q * hw), yaw = (fy[n] + hipY) / 2, fc = V(Math.sin(yaw), Math.cos(yaw), 0), lg = unit(sub(A[n], hp)), dl = lg.s * fc.s + lg.f * fc.f,
-        air = Q ? sm((t - Q.off) / 0.12) : 0, px = V(-fc.s * lg.z, -fc.f * lg.z, dl), pole = Q ? unit(mix(fc, px, air)) : n === hit && back > 0 ? unit(mix(V(Math.sin(yaw), Math.cos(yaw), 0), V(0.1, 0.9, -0.5), back)) : V(Math.sin(yaw), Math.cos(yaw), 0), R = bend(hp, A[n], LG[n][0], LG[n][1], pole);
+    for (const [n, q] of [[hit, 1], [off, -1]]) { const hp = add(P, hd, q * hw), yaw = (fy[n] + hipY) / 2, lg = unit(sub(A[n], hp)), air = Q ? sm((t - Q.off) / 0.12) : 0, fc = unit(mix(V(Math.sin(yaw), Math.cos(yaw), 0), V(0, 1, 0), n === hit ? air : 0)), dl = lg.s * fc.s + lg.f * fc.f,      // the kicking leg bends toward the net: side-on Shelton's knee rose above his hip
+        px = V(-fc.s * lg.z, -fc.f * lg.z, dl), pole = Q ? unit(mix(fc, px, air)) : n === hit && back > 0 ? unit(mix(V(Math.sin(yaw), Math.cos(yaw), 0), V(0.1, 0.9, -0.5), back)) : V(Math.sin(yaw), Math.cos(yaw), 0), R = bend(hp, A[n], LG[n][0], LG[n][1], pole);
       set(n + "Hip", hp); set(n + "Knee", R.k); set(n + "Ankle", R.e);
       /* FOOT: where the knee goes, flat on the court; as the heel rises the toes stay down, in the air they hang; on the kick the sole turns up */
       const up = Math.max(0, R.e.z - c.ankleZ), tp = -0.26 - Math.min(0.95, Math.asin(cl(up / (0.15 * H), 0, 1))), fl = V(Math.sin(fy[n]) * Math.cos(tp), Math.cos(fy[n]) * Math.cos(tp), Math.sin(tp)), sh = unit(sub(R.e, R.k)), ax = sh.s * Math.sin(fy[n]) + sh.f * Math.cos(fy[n]), d = Q && n === hit ? unit(mix(fl, unit(add(V(-Math.sin(fy[n]) * sh.z, -Math.cos(fy[n]) * sh.z, ax), sh, 0.75)), sm((t - Q.off - 0.05) / 0.12) * (1 - sm((t - 0.50) / 0.14)))) : n === hit ? unit(mix(fl, V(0, -0.45, -0.89), back)) : fl, Lf = 0.11 * H, toe = add(R.e, d, Lf); toe.z = Math.max(0.012 * H, toe.z);
@@ -155,5 +161,5 @@
     if (W._pelvis) { W._pelvis.x = cx + P.s * c.h; W._pelvis.y = cy + P.f * c.f; W._pelvis.z = P.z; W._pelvis.dx = (c.lefty ? -1 : 1) * hd.s * c.h; W._pelvis.dy = (c.lefty ? -1 : 1) * hd.f * c.f; }
     return W;
   }
-  root.ServeForm = { apply, KEY, film, GO, END };
+  root.ServeForm = { apply, KEY, film, GO, END, flow };
 })(typeof window !== "undefined" ? window : globalThis);
