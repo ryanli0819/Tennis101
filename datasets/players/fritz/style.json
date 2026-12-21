@@ -19,5 +19,15 @@
         "seconds": "3.8-5.4"
       }
     ]
+  },
+  "serveFeet": {
+    "kind": "pinpoint",
+    "seen": "close from the start, touching from about 13",
+    "video": "https://www.youtube.com/watch?v=y03GdaSvz_w",
+    "seconds": "5-24.6",
+    "camera": "front",
+    "serve": "unknown",
+    "watchedOn": "2026-12-21",
+    "note": "kind and timing SEEN; amounts read off the picture, ESTIMATED; used by FILM in src/serve/serve-form.js"
   }
 }

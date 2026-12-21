@@ -20,5 +20,15 @@
       }
     ],
     "notSeen": []
+  },
+  "serveFeet": {
+    "kind": "pinpoint",
+    "seen": "one foot well behind at 0.0, together by 1.0; toss arm straight up",
+    "video": "https://www.youtube.com/watch?v=HrNRY1sMCmU",
+    "seconds": "0-1.8",
+    "camera": "behind, real speed",
+    "serve": "first (as listed in datasets/footage/top20.json)",
+    "watchedOn": "2026-12-21",
+    "note": "kind and timing SEEN; amounts read off the picture, ESTIMATED; used by FILM in src/serve/serve-form.js"
   }
 }

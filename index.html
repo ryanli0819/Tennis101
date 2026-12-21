@@ -322,7 +322,8 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/animation/walk-style.js?v=1.0.1"></script>   <!-- the whole walking body, each pro's own -->
 <script src="src/walkon/sprite-walk.js?v=1.2.1"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
-<script src="src/serve/serve-form.js?v=1.3.1"></script>
+<script src="src/serve/serve-form.js?v=1.4.0"></script>
+<script src="src/serve/serve-wrist.js?v=1.0.0"></script>
 <script src="src/serve/serve-types.js?v=0.2.0"></script>
 <script src="src/players/handedness.js?v=0.14.0"></script>
 <!-- Fixed-length 3D skeleton (body-motion-engineer, HQ-20261117-002): limits from datasets/anatomy/joints.json. Off for players without a skeleton. -->
@@ -339,7 +340,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <!-- Match sprite on true-scale bones (body-motion-engineer, HQ-20261207-001.PM.6): drawPlayer's hip, knee, ankle, toe, shoulder, elbow, wrist, hand and head from StrokeChain.bodyOf(id) x H, IK, no fallback body -->
 <script src="src/body/sprite-rig.js?v=0.2.0"></script>
 <script src="src/body/body3d-data.js?v=1.0.1"></script>
-<script src="src/body/body3d.js?v=2.0.2"></script>   <!-- 3D bodies: every pro, the officials and the ball kids -->
+<script src="src/body/body3d.js?v=2.1.0"></script>   <!-- 3D bodies: every pro, the officials and the ball kids -->
 <script src="src/players/shoe.js?v=0.1.0"></script>   <!-- the one 3D shoe of every player on court -->
 <!-- Racket targets in the pro's own reach (racket-coach, HQ-20261207-001.PM.10 r1): racketPose's guard, RacketReach.fit (translation only) on the rig's lean- and turn-aware shoulders (spriteShoulders), bodyOf(id) x H; racketPose throws without it -->
 <script src="src/racket/reach.js?v=0.4.0"></script>
@@ -1105,10 +1106,14 @@ function drawCapturedFigure(i, p, W) {
       J["hip" + n] = W[s + "Hip"]; J["knee" + n] = W[s + "Knee"]; J["ankle" + n] = an; J["heel" + n] = null;
       J["toe" + n] = add3(an, mul3(W[s + "Toe"] ? Shoe.levelDir(an, W[s + "Toe"], Hd) : { x: fx, y: fy, z: 0 }, 0.1 * Hd));
       J["shoulder" + n] = W[s + "Shoulder"]; J["elbow" + n] = e; J["wrist" + n] = w; J["hand" + n] = W[s + "Hand"] || add3(w, mul3(V3.norm(sub3(w, e)), 0.05 * Hd)); if (s === hit) J["grip" + n] = 1; }
-    const w3 = W[hit + "Wrist"], rk3 = { g: w3, ...serveRacket(i, p, W[hit + "Elbow"], w3) }; handsOut(J, Hd, rk3, hit === "left" ? "L" : "R", !!(p.motion && p.motion.m && p.motion.t > p.motion.m.events.trophy - 0.1 && p.motion.t < p.motion.m.events.contact), true); joinPose(i, p, J, "clip", rk3, hit === "left" ? "L" : "R"); const r = rk3.g, away = depthKey(add3(r, mul3(rk3.u, 0.45))) > depthKey(sMid), RL = RACKET_LOOK[P.id] || RACKET_LOOK.sinner;
+    const w3 = W[hit + "Wrist"], rk3 = { g: w3, ...serveRacket(i, p, W[hit + "Elbow"], w3) }; handsOut(J, Hd, rk3, hit === "left" ? "L" : "R", !!(p.motion && p.motion.m && p.motion.t > p.motion.m.events.trophy - 0.1 && p.motion.t < p.motion.m.events.contact), true); joinPose(i, p, J, "clip", rk3, hit === "left" ? "L" : "R"); holdRacket(p, J, rk3, hit === "left" ? "L" : "R", Hd); const r = rk3.g, away = depthKey(add3(r, mul3(rk3.u, 0.45))) > depthKey(sMid), RL = RACKET_LOOK[P.id] || RACKET_LOOK.sinner;
+    const tk = p.motion && p.motion.m ? p.motion.t - ((rally && rally.serve && rally.serve.rel) || p.motion.m.events.tossRelease) : 9, hs = hit === "left" ? "L" : "R", ts = hs === "R" ? "L" : "R", ease3 = x => { const c = clamp(x, 0, 1); return c * c * (3 - 2 * c); };
+    /* THE TOSS HAND: the ball lies in a half-closed hand with the palm up, the fingers open as it leaves, and the hand folds in again as the arm drops */
+    J["palm" + ts] = { x: 0, y: -0.35 * R0, z: 1, w: 0.9 * ease3((tk + 0.55) / 0.35) * (1 - ease3((tk - 0.35) / 0.25)) }; J["curl" + ts] = tk < 0 ? 0.55 : 0.05 + 0.40 * ease3((tk - 0.45) / 0.35);
+    const held = { ...rk3, hand: hs, at: HOLD.hit, palm: true };
     if (away) drawRacket(r, rk3.u, rk3.n, RL);
-    Body3D.draw(b, body3dCam(), P3D(P), J, { H: Hd, look: lookAtBall(p, J.headTop, R0, 0), key: i, t: gameT + walkOn.time(), light: body3dLight() });
-    if (!away) drawRacket(r, rk3.u, rk3.n, RL);
+    Body3D.draw(b, body3dCam(), P3D(P), J, { H: Hd, look: lookAtBall(p, J.headTop, R0, 0), key: i, t: gameT + walkOn.time(), light: body3dLight(), rk: held });
+    if (!away) { drawRacket(r, rk3.u, rk3.n, RL); Body3D.fist(b, body3dCam(), [hs]); }
     return;
   }
   const light = V3.norm({ x: lit < 0 ? -0.7 : 0.7, y: -0.2, z: 0.62 });
@@ -1608,6 +1613,7 @@ const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t);
 /* The racket is a real object in court space: grip point, shaft direction u, string-face normal n.
    Projected like the court, so its length, angle and how "open" the face looks are right from any camera:
    face-on = a full oval with strings, edge-on = a thin line. (ox, oy) shifts it with the body's bob/crouch. */
+const HOLD = { hit: 0.035, two: 0.125, throat: 0.25 };      // where a hand closes round the racket, metres from the grip point (the butt is 0.03 behind it): the racket hand, the second hand of a backhand, the throat
 const RACKET = { len: 0.685, handle: 0.2, headL: 0.33, headW: 0.26 };
 function drawRacket(grip, u, n, look, ox = 0, oy = 0) {       // the object itself: src/racket/paint.js
   RacketPaint.draw(b, ox || oy ? (x, y, z) => { const r = proj(x, y, z); r.x += ox; r.y += oy; return r; } : proj, { x: CAM_X, y: -CAM_BACK, z: CAM_H }, grip, u, n, look, 1 / AS);
@@ -2092,8 +2098,8 @@ function drawWalker(i, pos, P, H, J0, rk0, rs, fs, R, look) {
   let J = wp.J, rk = wp.rk || rk0;
   if (w < 1) { const M = {}; for (const n in J) M[n] = J[n] && J[n].x != null && J0[n] ? V3.lerp(J0[n], J[n], w) : J[n]; if (w < 0.5) { M.gripR = J0.gripR; M.gripL = J0.gripL; } J = M; rk = { g: V3.lerp(rk0.g, rk.g, w), u: V3.norm(V3.lerp(rk0.u, rk.u, w)), n: V3.norm(V3.lerp(rk0.n, rk.n, w)) }; }
   const far = rk.g.y + rk.u.y * 0.42 > J.pelvis.y + 0.02, show = !P.extra; if (show && far) drawRacket(rk.g, rk.u, rk.n, look);
-  Body3D.draw(b, body3dCam(), P3D(P), J, { H, calm: 0, look: wp.look, key: P.extra ? null : i, t: gameT + walkOn.time(), light: body3dLight(), bags: bags3D(pos.carry, look) });
-  if (show && !far) drawRacket(rk.g, rk.u, rk.n, look);
+  Body3D.draw(b, body3dCam(), P3D(P), J, { H, calm: 0, look: wp.look, key: P.extra ? null : i, t: gameT + walkOn.time(), light: body3dLight(), bags: bags3D(pos.carry, look), rk: show ? { ...rk, hand: rs, at: rk.throat ? HOLD.throat : HOLD.hit } : null });
+  if (show && !far) { drawRacket(rk.g, rk.u, rk.n, look); Body3D.fist(b, body3dCam(), [rs]); }
   if (show && w < 1) joinPose(i, pos, J, "walk", rk, rs);   // remember the last pose, so the match's first pose fades in from it instead of snapping
   if (c.shoes) { const p = proj(J["hand" + fs].x, J["hand" + fs].y, J["hand" + fs].z), a = p.s * 0.17, sc = P.shoes || "#f2f2ef"; b.fillStyle = sc; b.fillRect(q(p.x - a), q(p.y), q(a * 1.7), q(a * 0.6)); b.fillStyle = shade(sc, -0.3); b.fillRect(q(p.x - a * 0.8), q(p.y + a * 0.6), q(a * 1.7), q(a * 0.5)); }
 }
@@ -2192,8 +2198,8 @@ function drawPlayer(i, pos, swing) {
     if (pos.gait && window.WalkStyle) return drawWalker(i, pos, P, Hv, J, { g: rG, u: rp.u, n: rp.n }, rs, fs, R, look);
     const rk = { g: rG, u: rp.u, n: rp.n }; if (!pos.carry) handsOut(J, Hv, rk, rs); if (!P.extra && !pos.gait) joinPose(i, pos, J, rally ? "rig" : "idle", rk, rs);
     if (behind && !pos.carry) drawRacket(rk.g, rk.u, rk.n, look);
-    Body3D.draw(b, body3dCam(), P3D(P), J, { H: Hv, calm: pos.gait ? 0 : 1 - fw, look: lookAtBall(pos, SR.headTop, R, hTurn), key: P.extra ? null : i, t: gameT + walkOn.time(), light: body3dLight(), bags: bags3D(pos.carry, look) });
-    if (!behind && !pos.carry) drawRacket(rk.g, rk.u, rk.n, look);
+    Body3D.draw(b, body3dCam(), P3D(P), J, { H: Hv, calm: pos.gait ? 0 : 1 - fw, look: lookAtBall(pos, SR.headTop, R, hTurn), key: P.extra ? null : i, t: gameT + walkOn.time(), light: body3dLight(), bags: bags3D(pos.carry, look), rk: pos.carry ? null : { ...rk, hand: rs, at: HOLD.hit, hand2: J["grip" + fs] ? fs : null, at2: rp.twoHands ? HOLD.two : HOLD.throat } });
+    if (!behind && !pos.carry) { drawRacket(rk.g, rk.u, rk.n, look); Body3D.fist(b, body3dCam(), [rs, fs]); }
     if (pos.carry && pos.carry.shoes) { const hS = P2(SR.free.hand), sc = P.shoes || "#f2f2ef"; b.fillStyle = sc; b.fillRect(q(hS.x - w * 0.16), q(hS.y - w * 0.06), q(w * 0.32), q(w * 0.1)); b.fillStyle = shade(sc, -0.3); b.fillRect(q(hS.x - w * 0.14), q(hS.y + w * 0.04), q(w * 0.28), q(w * 0.08)); }
     return;
   }
@@ -3047,27 +3053,17 @@ function serveKindReach(i, W, m, t, kind) {
   move(hit + "Elbow", 0.6); move(hit + "Shoulder", 0.2, 0.6);
   for (const n of ["head", "nose", "neck", "chest", "leftEar", "rightEar"]) move(n, 0, 1);
 }
+/* The racket sits in the palm, not on the wrist (Dec 21): the strings used to meet the ball 9 cm too low. Eased in at the start of the clip and out at its end. */
+function holdRacket(p, J, rk, s, H) {
+  const mo = p.motion, E = mo && mo.m && mo.m.events; if (!E) return; const sm = x => { const c = clamp(x, 0, 1); return c * c * (3 - 2 * c); }, k = sm((mo.t - (mo.t0 ?? 0)) / 0.3) * (1 - sm((mo.t - E.contact - 0.45) / 0.2)), w = J["wrist" + s];
+  const G = Body3D.gripOf(s, { ...rk, palm: true }, V3.norm({ x: w.x - J["elbow" + s].x, y: w.y - J["elbow" + s].y, z: w.z - J["elbow" + s].z })), g = { x: w.x + G.off.x * H - rk.u.x * HOLD.hit, y: w.y + G.off.y * H - rk.u.y * HOLD.hit, z: w.z + G.off.z * H - rk.u.z * HOLD.hit }; rk.g = V3.lerp(rk.g, g, k);
+}
 function applyTravel(i, W, m, t) {
   straightArm(i, W, m, t);
   const tr = serveTravel(i, m, t), dir = PLAYERS[i].side === "near" ? 1 : -1;
   for (const n in W) { const v = W[n]; if (v && typeof v.z === "number") { v.z += tr.up; v.y += tr.fwd * dir; } }
   return tr;
 }
-/* SERVE WRIST (Ryan, Dec 12: "learn ... the wrist pronation"). Until now a server's racket was a straight line out of his forearm.
-   These keys are the racket's own direction, MEASURED (+-0.017 s) from Nadal v Shelton (youtube RZqWsxd9WlY, 60 fps, from behind:
-   Shelton contacts at 11.03, 27.79 and 34.39, Nadal at 88.58 and 161.28): the head falls behind the back, points straight down,
-   comes up EDGE-ON, and within 0.02 s of contact the forearm turns over (pronation) so the strings face the net; 0.05 s after contact
-   the racket is past level on the HITTING side with the hand still up at head height, 0.07 s after it points down, and only then does
-   it cross to the other hip. The depth (f) cannot be read from behind: ESTIMATED.
-   [seconds from contact, u (racket direction), n (string face)], each [h toward his hitting side, f toward the net, z up]. */
-const SERVE_WRIST_PROS = new Set(["shelton", "nadal"]);   // only the two the film shows
-const SERVE_WRIST = [
-  [-0.185, [-0.50, -0.80, 0.20], [0.80, -0.50, 0.10]], [-0.12, [-0.35, -0.50, -0.80], [0.90, -0.30, -0.15]],
-  [-0.065, [-0.15, -0.30, -0.95], [0.98, -0.10, -0.10]], [-0.033, [-0.35, -0.75, 0.55], [0.90, -0.40, 0.0]],
-  [0, [-0.18, 0.05, 0.98], [0.10, 1.00, 0.0]], [0.017, [0.40, 0.35, 0.85], [-0.25, 0.95, -0.2]],
-  [0.034, [0.78, 0.50, 0.36], [-0.60, 0.75, 0.0]], [0.05, [0.72, 0.58, -0.38], [-0.60, 0.70, 0.3]],
-  [0.07, [0.38, 0.48, -0.80], [-0.80, 0.55, 0.0]], [0.12, [-0.10, 0.15, -0.98], [-0.95, 0.20, 0.1]],
-  [0.22, [-0.65, -0.15, -0.72], [-0.60, 0.60, 0.4]], [0.36, [-0.72, -0.10, -0.60], [-0.50, 0.70, 0.4]] ];
 /* LANDING KICK (the same film): both land on the front foot ~0.2 s after contact while the back leg swings up behind them. Shelton's
    heel gets near hip height, out to his hitting side (all 4 serves watched, peak +0.25 to +0.35 s); Nadal's to about knee height
    (both serves watched, +0.25 to +0.3 s). up = ankle height, out = sideways, back = behind him (fractions of height, ESTIMATED by eye).
@@ -3086,20 +3082,12 @@ function landKick(i, W, t, hit) {
     const d = { x: q.x - o.x, y: q.y - o.y, z: q.z - o.z }, L = Math.hypot(d.x, d.y, d.z), k = n === "Toe" ? 1 : -0.35;
     q.x = an.x + d.x * (1 - w); q.y = an.y + d.y * (1 - w) - f * 0.5 * L * w * k; q.z = an.z + d.z * (1 - w) - 0.86 * L * w * k; }
 }
-/* The racket of a captured serve: u and n in court axes. Other pros, and outside the keys, keep the forearm's line; the film's
-   direction fades in from 0.30 s to 0.185 s before contact (the racket drop) and out 0.36-0.60 s after it. */
+/* The racket of a captured serve: u and n in court axes. The path, for every pro: src/serve/serve-wrist.js. */
 function serveRacket(i, p, e, r) {
-  const u0 = V3.norm({ x: r.x - e.x, y: r.y - e.y, z: r.z - e.z }), n0 = V3.norm({ x: 0, y: u0.z, z: -u0.y }), mo = p.motion;
-  const E = mo && mo.m && mo.m.events;
-  if (!E) return { u: u0, n: n0 };
-  const t = mo.t - E.contact, sm = x => { const c = clamp(x, 0, 1); return c * c * (3 - 2 * c); }, w = t < 0 ? sm((t + 0.30) / 0.115) : 1 - sm((t - 0.36) / 0.24);
-  if (w <= 0) return { u: u0, n: n0 };
-  const K = SERVE_WRIST, f = -sideSign(i), h = f * handSign(PLAYERS[i]), tc = clamp(t, K[0][0], K[K.length - 1][0]);
-  let k = 0; while (k < K.length - 2 && tc > K[k + 1][0]) k++;
-  const s = (tc - K[k][0]) / (K[k + 1][0] - K[k][0]);
-  const at = j => { const a = K[k][j], c = K[k + 1][j]; return V3.norm({ x: h * (a[0] + (c[0] - a[0]) * s), y: f * (a[1] + (c[1] - a[1]) * s), z: a[2] + (c[2] - a[2]) * s }); };
-  const u = V3.norm(V3.lerp(u0, at(1), w)), nb = V3.lerp(n0, at(2), w), d = nb.x * u.x + nb.y * u.y + nb.z * u.z;
-  return { u, n: V3.norm({ x: nb.x - u.x * d, y: nb.y - u.y * d, z: nb.z - u.z * d }) };   // the face stays square to the shaft
+  const u0 = V3.norm({ x: r.x - e.x, y: r.y - e.y, z: r.z - e.z }), mo = p.motion, E = mo && mo.m && mo.m.events;
+  if (!E) return { u: u0, n: V3.norm({ x: 0, y: u0.z, z: -u0.y }) };
+  const f = -sideSign(i), h = f * handSign(PLAYERS[i]), o = ServeWrist.pose(mo.t - E.contact, [u0.x * h, u0.y * f, u0.z], mo.wrist || (mo.wrist = {})), W = a => ({ x: a[0] * h, y: a[1] * f, z: a[2] });
+  return { u: W(o.u), n: W(o.n) };
 }
 /* SIDE PROFILE (Ryan, Nov 29: "make sure that ben is facing the side lines of his view as he serves ... so the entire
    motion is a side profile"). Each frame the whole pose turns round the pelvis so the lead line (tossing shoulder and
@@ -5181,7 +5169,7 @@ resize(); resetPositions(); renderScore(); requestAnimationFrame(frame);
 <script src="src/lockerroom/gallery-data.js?v=0.1.0"></script>
 <script src="src/players/profiles.js?v=0.1.0"></script>   <!-- real player profiles for the locker-room card (Body Scout; generated by datasets/players/tools/build_profiles.py) -->
 <script src="src/lockerroom/gallery.js?v=0.21.0"></script>
-<script src="src/start/hero3d.js?v=1.1.0"></script>
+<script src="src/start/hero3d.js?v=1.2.0"></script>
 <script src="src/start/lineup-data.js?v=1.0.3"></script>
 <script src="src/start/flow.js?v=2.2.0"></script>
 <!-- Captured serves. Roster, then the stabilized motions (every pro, including Alcaraz). -->

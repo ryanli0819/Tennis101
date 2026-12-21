@@ -22,5 +22,15 @@
     "notSeen": [
       "the forehand clip qVbhZbFMlBM showed an empty court in the parts looked at"
     ]
+  },
+  "serveFeet": {
+    "kind": "pinpoint",
+    "seen": "back foot slides up from 51 to 54, then the shoes touch",
+    "video": "https://www.youtube.com/watch?v=Nd8hqaYvcQc",
+    "seconds": "47.5-61.9",
+    "camera": "front quarter",
+    "serve": "first (as listed in datasets/footage/top20.json)",
+    "watchedOn": "2026-12-21",
+    "note": "kind and timing SEEN; amounts read off the picture, ESTIMATED; used by FILM in src/serve/serve-form.js"
   }
 }

@@ -1,10 +1,12 @@
 /* BODY 3D (Ryan, Dec 18: "build a 3D model for each one of the players so that it's not like a 2D plain image shifting").
-   Every pro is a jointed 3D mesh (17 bones, ~2,300 points) built from the outline of his own pixel figure, front and back
+   Every pro is a jointed 3D mesh (19 bones, ~2,300 points) built from the outline of his own pixel figure, front and back
    (body3d-data.js, tools/body3d/bake.py), with that figure's pixels wrapped round it. The game's own joints (SpriteRig, the stroke
    chain, the captured serves, the walking gait) move the bones; nothing here invents a movement. Officials and ball kids are
    the same kind of mesh in a painted costume.
      Body3D.ready(P)                      can this player be drawn? (WebGL2 there, his figure loaded; starts loading it otherwise)
      Body3D.draw(ctx, cam, P, J, opt)     J = { pelvis, chest, headTop, hipR/L, kneeR/L, ankleR/L, toeR/L, shoulderR/L, elbowR/L, wristR/L, handR/L }
+       hands: gripR/L = round a handle; curlR/L = 0 open .. 1 closed; palmR/L = { x, y, z, w } where the palm faces; opt.rk = { g, u, n, hand, at, hand2, at2, palm } the racket held
+     Body3D.fist(ctx, cam, ["R"])         the gripping hand again, right after draw(), over a racket drawn in front
                                           in court metres, R/L = HIS right and left. cam = { BW, HZ, F, x, back, h, AS }. opt = { H, look, light, bag }
                                           opt.calm 0..1 = no stroke: elbows hang down by the ribs. opt.key + opt.t (seconds): whose body this is and the game clock. They give him his own momentum: the head
                                           turns on a damped spring and stays level while the trunk leans, each muscle swells and lets go at its own
@@ -14,7 +16,8 @@
    ready() stays false and the old 2D figure is drawn. */
 (function (root) {
   "use strict";
-  const U = 1 / 800, BN = ["pelvis", "chest", "head", "uaR", "faR", "haR", "uaL", "faL", "haL", "thR", "shR", "ftR", "thL", "shL", "ftL", "neck", "belly"], BI = {};
+  const SHUT = 6, GRIP = 0.62;      // steps from an open hand to a fist; the angle of the handle across the palm (rad, ESTIMATED: 35 degrees, a continental or eastern grip)
+  const U = 1 / 800, BN = ["pelvis", "chest", "head", "uaR", "faR", "haR", "uaL", "faL", "haL", "thR", "shR", "ftR", "thL", "shL", "ftL", "neck", "belly", "fwR", "fwL"], BI = {};
   BN.forEach((n, i) => { BI[n] = i; });
   const V = (x, y, z) => ({ x, y, z }), sub = (a, c) => V(a.x - c.x, a.y - c.y, a.z - c.z), add = (a, c, k = 1) => V(a.x + c.x * k, a.y + c.y * k, a.z + c.z * k);
   const dot = (a, c) => a.x * c.x + a.y * c.y + a.z * c.z, cross = (a, c) => V(a.y * c.z - a.z * c.y, a.z * c.x - a.x * c.z, a.x * c.y - a.y * c.x);
@@ -193,7 +196,7 @@
           lock(p, nn, F, ln * g * (k > 62 ? 0.75 : 1), wd * (0.85 + 0.3 * h1), lift * thin * (0.7 + 0.7 * h1) * (ok ? 1 : 0.6), 0.16 + 0.68 * hsh(r + 5, j * 3 + 1) + 0.10 * (1 - k / 50), bone(k), 0); } } }
       if (D.maneAt) for (const [p, n, q, i] of D.maneAt) { const h1 = hsh(q, i), h2 = hsh(i, q + 9), cu = type === "curl"; let F = norm(add(V(0, 0, -1), n, 0.18)); const tw = (h1 - 0.5) * (cu ? 3 : 1.1), S = cross(n, F); F = norm(add(V(F.x * Math.cos(tw), F.y * Math.cos(tw), F.z * Math.cos(tw)), S, Math.sin(tw))); lock(p, n, F, (cu ? 0.015 : 0.034) * (0.8 + 0.5 * h2), cu ? 0.0135 : 0.015, 0.0075 * (0.7 + 0.6 * h2), 0.15 + 0.75 * hsh(q + 3, i * 2), [BI.head, BI.neck, 0.3 * sm(q / 12)], 0.9 * sm(q / 12)); } }
     for (const s of ["R", "L"]) {
-      D.soft = y => y < 226; v0 = 166; AX = armX(D); tube([pick(D["arm" + s], 150), ...D["arm" + s].filter(r => r[0] <= 410)].map((r, i) => (i ? r : [143, ...r.slice(1)])), y => pick(DEPTH.arm, y), y => (y < 194 ? [BI.chest, BI["ua" + s], sm((y - 146) / 46)] : y < 350 ? mixW("ua" + s, "fa" + s, y, JY.elbow, 22) : mixW("fa" + s, "ha" + s, y, JY.wrist, 10)), null, (y, cs, sn) => { const o = s === "R" ? cs : -cs, k = s === "R" ? 0 : 8, c = [
+      D.soft = y => y < 226; v0 = 166; AX = armX(D); tube([pick(D["arm" + s], 150), ...D["arm" + s].filter(r => r[0] <= 410)].map((r, i) => (i ? r : [143, ...r.slice(1)])), y => pick(DEPTH.arm, y), y => (y < 194 ? [BI.chest, BI["ua" + s], sm((y - 146) / 46)] : y < JY.elbow + 22 ? mixW("ua" + s, "fa" + s, y, JY.elbow, 22) : y < JY.wrist - 14 ? [BI["fa" + s], BI["fw" + s], clamp((y - JY.elbow - 22) / (JY.wrist - JY.elbow - 36), 0, 1)] : mixW("fw" + s, "ha" + s, y, JY.wrist, 14)), null, (y, cs, sn) => { const o = s === "R" ? cs : -cs, k = s === "R" ? 0 : 8, c = [
         [MUS.del, 0.010 * hill(y, 190, 40) * Math.max(0, 0.6 + 0.4 * o)], [MUS.bic, sn > 0 ? 0.012 * hill(y, 250, 44) * sn : 0], [MUS.tri, sn < 0 ? 0.010 * hill(y, 240, 50) * -sn : 0],
         [MUS.fore, 0.007 * hill(y, 328, 36) * (0.6 + 0.4 * Math.abs(cs))]].sort((p, q) => q[1] - p[1])[0]; return [c[0] + k, c[1], 0]; }, N, y => (y < 178 ? 0.12 + 0.88 * Math.sqrt(Math.max(0, 1 - ((178 - y) / 35.2) ** 2)) : 1));
       D.soft = null; AX = 0; v0 = D.hem + 18;                                                                     // the top of the shorts never shows the shirt's hem
@@ -204,19 +207,23 @@
         [MUS.calf, sn < 0 ? 0.012 * hill(y, 628, 46) * (0.4 + 0.6 * at(cs, 0.4, 0.6)) : 0]].sort((p, q) => q[1] - p[1])[0]; return [c[0] + k, c[1], y > 440 && y < 512 ? 0.9 * sm((y - 440) / 60) : 0]; }, N, y => 0.80 + 0.20 * Math.sqrt(clamp((y - hipTop) / 34, 0, 1))); axis = D.soft = null;
       v0 = 3; v1 = 796; shoe(s);
     }
-    for (const s of ["R", "L"]) for (const fist of [0, 1]) { const from = idx.length; hand(s, fist); range[(fist ? "g" : "o") + s] = [from, idx.length - from]; }
-    /* a hand: palm, four fingers with three bones each, a thumb. Open and loose, or closed round a handle; pose() says which one is drawn. Lengths in H (a hand is 0.108 H, Winter). */
-    function hand(s, fist) {
+    range.hands = [idx.length, 0]; for (const s of ["R", "L"]) for (let k = 0; k <= SHUT + 1; k++) { const from = idx.length; hand(s, Math.min(1, k / SHUT), k > SHUT); range[(k > SHUT ? "g" : "h" + k) + s] = [from, idx.length - from]; } range.hands[1] = idx.length;
+    /* a hand: palm, four fingers with three bones each, a thumb. fist = 0 (open) .. 1 (closed), one mesh for each step, so
+       fingers close and open in time; grip = round a racket: the handle runs across the palm from the heel of the hand to the first finger (GRIP radians), and
+       the fingers wrap round IT, not round the palm. pose() says which one is drawn. Lengths in H (a hand is 0.108 H, Winter). */
+    function hand(s, fist, grip) {
       const sd = s === "R" ? 1 : -1, w = rest["wrist" + s], dn = norm(sub(rest["tip" + s], w)), tw = 0.6, th0 = V(-sd * Math.sin(tw), Math.cos(tw), 0), th = norm(add(th0, dn, -dot(th0, dn))), pm0 = cross(th, dn), pm = dot(pm0, V(-sd, 0, 0)) > 0 ? pm0 : V(-pm0.x, -pm0.y, -pm0.z);      // along the hand, toward the thumb, out of the palm
-      const at = (a, b, c) => add(add(add(w, dn, a), th, b), pm, c), base = rgb(D.col.hand || D.col.skin).map((v, i) => (i < 3 ? v * [0.97, 0.88, 0.79][i] : v)), tone = k => base.map((v, i) => (i < 3 ? Math.min(1, v * k) : v)), bw1 = [BI["ha" + s], BI["ha" + s], 0];
+      rest["hf" + s] = { th, dn, pm }; const mixA = (a, b) => a.map((v, i) => v + (b[i] - v) * fist), at = (a, b, c) => add(add(add(w, dn, a), th, b), pm, c), base = rgb(D.col.hand || D.col.skin).map((v, i) => (i < 3 ? v * [0.97, 0.88, 0.79][i] : v)), tone = k => base.map((v, i) => (i < 3 ? Math.min(1, v * k) : v)), bw1 = [BI["ha" + s], BI["ha" + s], 0];
       const ringAt = (c, u, v, ru, rv, n, col) => Array.from({ length: n }, (_, i) => { const t = (i + 0.5) / n * Math.PI * 2, i0 = put(add(add(c, u, Math.cos(t) * ru), v, Math.sin(t) * rv), 0, 0, bw1, col); ctr.set(i0, c); return i0; });
       const close = (r, c, col) => { const m = put(c, 0, 0, bw1, col); ctr.set(m, add(c, dn, -0.004)); for (let i = 0; i < r.length; i++) idx.push(r[i], r[(i + 1) % r.length], m); };
       const palm = [[-0.014, 0.0135, 0.0105, 0], [0.004, 0.0175, 0.0115, 0], [0.020, 0.0215, 0.0115, 0.001], [0.042, 0.0225, 0.0105, 0.001], [0.055, 0.020, 0.008, 0]].map(([a, b, c, o]) => ringAt(at(a, 0, o), th, pm, b, c, 10, tone(1))); loft(palm, true); close(palm[4], at(0.058, 0, 0), tone(0.9));
+      const gq = V(th.x * Math.cos(GRIP) + dn.x * Math.sin(GRIP), th.y * Math.cos(GRIP) + dn.y * Math.sin(GRIP), th.z * Math.cos(GRIP) + dn.z * Math.sin(GRIP)), gp = V(dn.x * Math.cos(GRIP) - th.x * Math.sin(GRIP), dn.y * Math.cos(GRIP) - th.y * Math.sin(GRIP), dn.z * Math.cos(GRIP) - th.z * Math.sin(GRIP));      // along the handle, and across it
       const digit = (p, dir, side, lens, curls, r0, k) => { let a = 0, rings = []; const step = (c, d, r, q) => { const nn = norm(cross(d, side)); rings.push(ringAt(c, side, nn, r, r, 6, tone(q))); }; let c = p, d = dir; const bendBy = g => { const n = norm(add(pm, dir, -dot(pm, dir))); return norm(add(V(dir.x * Math.cos(g), dir.y * Math.cos(g), dir.z * Math.cos(g)), n, Math.sin(g))); };
         step(c, d, r0, 0.9 * k); lens.forEach((l, i) => { a += curls[i]; d = bendBy(a); c = add(c, d, l); step(c, d, r0 * (i === lens.length - 1 ? 0.72 : 0.97 - 0.05 * i), (i === lens.length - 1 ? 1.1 : 1) * k); }); loft(rings, true); close(rings[rings.length - 1], add(c, d, r0 * 0.55), tone(1.1 * k)); };
-      [[-0.0165, 0.036, 0.0052], [-0.0055, 0.046, 0.0057], [0.0057, 0.050, 0.0058], [0.0167, 0.045, 0.0056]].forEach(([b, l, r], i) => digit(at(0.050 - 0.004 * Math.abs(i - 2), b, 0), norm(add(dn, th, (i - 1.6) * (fist ? 0 : 0.05))), th, [l * 0.44, l * 0.32, l * 0.24],
-        fist ? [1.25, 1.35, 0.75] : [0.30 + 0.07 * (3 - i), 0.42 + 0.05 * (3 - i), 0.28], r, i % 2 ? 1 : 0.93));
-      { const d0 = fist ? norm(add(add(dn, th, 0.55), pm, 0.9)) : norm(add(add(dn, th, 0.62), pm, 0.28)), sv = norm(cross(d0, pm)); digit(at(0.012, 0.0155, 0.003), d0, sv, [0.027, 0.022, 0.016], fist ? [0, 0.5, 0.7] : [0, 0.1, 0.16], 0.0068, 0.98); }
+      [[-0.0165, 0.036, 0.0052], [-0.0055, 0.046, 0.0057], [0.0057, 0.050, 0.0058], [0.0167, 0.045, 0.0056]].forEach(([b, l, r], i) => digit(at(0.050 - 0.004 * Math.abs(i - 2), b, 0), grip ? norm(add(gp, dn, 0.35)) : norm(add(dn, th, (i - 1.6) * 0.05 * (1 - fist))), grip ? gq : th, [l * 0.44, l * 0.32, l * 0.24],
+        grip ? [1.12 - 0.10 * i, 1.30, 0.80] : mixA([0.12 + 0.06 * (3 - i), 0.20 + 0.05 * (3 - i), 0.14], [1.25, 1.35, 0.75]), r, i % 2 ? 1 : 0.93));
+      if (grip) { const T = [[0.008, 0.0150, 0.002], [0.024, 0.0235, 0.0150], [0.040, 0.0175, 0.0285], [0.0500, 0.0060, 0.0325]].map(q => at(...q)), rr = [0.0078, 0.0070, 0.0062, 0.0050], rings = T.map((c, i) => { const d = norm(sub(T[Math.min(3, i + 1)], T[Math.max(0, i - 1)])), a = norm(cross(d, dn)), n = cross(d, a); return ringAt(c, a, n, rr[i], rr[i], 6, tone(i === 3 ? 1.08 : 0.98)); }); loft(rings, true); close(rings[3], add(T[3], norm(sub(T[3], T[2])), 0.003), tone(1.1)); }      // over the handle, down onto the fingers
+      else { const d0 = norm(add(add(dn, th, 0.62 - 0.07 * fist), pm, 0.28 + 0.62 * fist)), sv = norm(cross(d0, pm)); digit(at(0.012, 0.0155, 0.003), d0, sv, [0.027, 0.022, 0.016], mixA([0, 0.06, 0.10], [0, 0.5, 0.7]), 0.0068, 0.98); }
     }
     /* a real trainer (Ryan, Dec 19: "fix the shoes"; before it was a smooth block with the picture's shoe smeared round his ankle): outsole, thick pale
        midsole, upper with a toe cap and a heel counter, tongue, laces, and a padded collar open round the sock. Seen on the gallery pictures; sizes in H ESTIMATED.
@@ -270,7 +277,7 @@
   let gl = null, cv = null, prog = null, loc = null, dead = false, CW = 0, CH = 0;
   const VS = `#version 300 es
   precision highp float; layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 t; layout(location=3) in vec3 w; layout(location=4) in vec4 c; layout(location=5) in vec3 m;
-  uniform mat4 B[17]; uniform float A[22]; uniform vec3 W; uniform vec4 C0, C1, C2; out vec3 vn; out vec2 vt; out vec4 vc; out vec3 vw;
+  uniform mat4 B[19]; uniform float A[22]; uniform vec3 W; uniform vec4 C0, C1, C2; out vec3 vn; out vec2 vt; out vec4 vc; out vec3 vw;
   void main(){ mat4 M = B[int(w.x)] * (1.0 - w.z) + B[int(w.y)] * w.z; vec3 q = (M * vec4(p + n * m.y * A[int(m.x)], 1.0)).xyz + W * m.z; q.z = max(q.z, C2.w); vn = mat3(M) * n; vt = t; vc = c; vw = q;
     float d = q.y + C0.y; float sx = C0.w * 0.5 * d + (q.x - C0.x) * C1.x, sy = C1.y * d + (C0.z - q.z) * C1.x;            // proj() in index.html, times d
     gl_Position = vec4((sx - C1.z * d) * 2.0 / C2.x - d, -((sy - C1.w * d) * 2.0 / C2.y - d), clamp((d - C2.z) / 1.6, -1.0, 1.0) * d, d); }`;
@@ -398,7 +405,7 @@
   }
 
   /* ---------- posing: rest bone -> world bone ---------- */
-  const mats = new Float32Array(17 * 16);
+  const mats = new Float32Array(19 * 16);
   /* rotation that takes direction a to b by the shortest way, applied to v */
   function swing(a, b, v) { const c = dot(a, b), k = cross(a, b); if (c < -0.9995) return V(-v.x, -v.y, -v.z); const kv = cross(k, v), kk = dot(k, v) / (1 + c); return V(v.x * c + kv.x + k.x * kk, v.y * c + kv.y + k.y * kk, v.z * c + kv.z + k.z * kk); }
   function setM(n, o, r0, u0, f0, O, r1, u1, f1, sr, su, sf) {                                // rest frame (right, up, forward) at o -> world frame at O
@@ -411,17 +418,29 @@
     const d0 = norm(sub(b0, a0)), d1 = norm(sub(B, A), d0), L = v => V(F.r.x * v.x + F.f.x * v.y + F.u.x * v.z, F.r.y * v.x + F.f.y * v.y + F.u.y * v.z, F.r.z * v.x + F.f.z * v.y + F.u.z * v.z);
     const f0 = norm(swing(ref, d0, Y)), f2 = norm(swing(norm(L(ref)), d1, F.f), F.f), r0 = cross(d0, f0), hp = hinge && add(hinge, d1, -dot(hinge, d1)), hl = hp ? len(hp) : 0,
       f1 = hl > 0.05 ? norm(add(f2, sub(norm(hp), f2), sm((hl - 0.05) / 0.3) * (dot(norm(hp), f2) > -0.6 ? 1 : 0.999)), f2) : f2, r1 = cross(d1, f1), s = kl || len(sub(B, A)) / len(sub(b0, a0));
-    setM(n, a0, r0, d0, f0, A, r1, d1, f1, k, s, k); return { r: r1, d: d1, f: f1 };
+    setM(n, a0, r0, d0, f0, A, r1, d1, f1, k, s, k); return { r: r1, d: d1, f: f1, r0, d0, f0, s, k, a0, A };
   }
+  /* the same bone turned about its own length by a (rad) */
+  const twist = (n, T, a) => { const c = Math.cos(a), q = Math.sin(a), r = add(V(T.r.x * c, T.r.y * c, T.r.z * c), T.f, -q), f = add(V(T.f.x * c, T.f.y * c, T.f.z * c), T.r, q); setM(n, T.a0, T.r0, T.d0, T.f0, T.A, r, T.d, f, T.k, T.s, T.k); };
   /* MOMENTUM: what each body remembers between frames (his own clock, opt.t). Springs and muscle rates: GAME-DESIGN, set against Sinner's
      slow motion (datasets/players/sinner/style.json): the head settles in ~0.25 s, a muscle fires in ~0.05 s and lets go in ~0.16 s. */
+  const shut = { R: "h2", L: "h2" };
   const live = new Map(), act = new Float32Array(NM), want = new Float32Array(NM), sway = V(0, 0, 0), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const HEAD = { w: 15, yaw: 1.22, up: 0.95, down: -0.85, max: 11 };                                                            // spring (1/s); how far the neck turns from the chest (70°), up 54°, down 49°; never faster than 630°/s
   function memory(key, t) {
     if (key == null || t == null) return { dt: 0, fresh: true }; let m = live.get(key); if (!m) live.set(key, m = { A: new Float32Array(NM), t: -9 });
     m.dt = t - m.t; m.fresh = m.dt < 0 || m.dt > 0.25; m.t = t; return m;
   }
-  function pose(R, J, H, look, M, calm) {
+  /* the hand round a handle: its axes for this racket and forearm, and off = from the wrist to the middle of the handle in the palm (x H). was = the last roll, for strokes, dt = since then.
+     The roll is always an angle away from a direction that exists, never the direction of something that can shrink to nothing: that flipped the hand over in one frame. */
+  function gripOf(s, rk, fo, was, dt) {
+    const q = norm(rk.u), right = s === "R" ? 1 : -1, cg = Math.cos(GRIP), sg = Math.sin(GRIP), pm1 = add(V(rk.n.x * 0.7071, rk.n.y * 0.7071, rk.n.z * 0.7071), cross(q, rk.n), -0.7071 * right), pp = cross(pm1, q), pn = V(pp.x * right, pp.y * right, pp.z * right);
+    const fp = add(fo, q, -dot(fo, q)), w0 = was && !rk.palm ? add(was, q, -dot(was, q)) : pn, b0 = norm(w0, pn), b1 = cross(q, b0), y = dot(fp, b1), x = dot(fp, b0);
+    const a = rk.palm ? 1.25 * Math.tanh(1.3 * y) : was ? clamp(Math.atan2(y, x) * Math.min(1, len(fp) * 1.6) * (1 - Math.exp(-dt / 0.05)), -24 * dt, 24 * dt) : len(fp) > 0.05 ? Math.atan2(y, x) : 0;
+    const P = add(V(b0.x * Math.cos(a), b0.y * Math.cos(a), b0.z * Math.cos(a)), b1, Math.sin(a)), pc = cross(q, P);
+    const dn = add(V(q.x * sg, q.y * sg, q.z * sg), P, cg), th = add(V(q.x * cg, q.y * cg, q.z * cg), P, -sg), pm = V(pc.x * right, pc.y * right, pc.z * right); return { th, dn, pm, P, off: add(V(dn.x * 0.043, dn.y * 0.043, dn.z * 0.043), pm, 0.0165) };
+  }
+  function pose(R, J, H, look, M, calm, rk) {
     const P = frameOf(sub(J.hipR, J.hipL), sub(J.chest, J.pelvis)), C = frameOf(sub(J.shoulderR, J.shoulderL), sub(J.chest, J.pelvis)), tr = len(sub(J.chest, J.pelvis)) / (R.chest.z - R.pelvis.z), dt = M.dt;
     setM("pelvis", R.pelvis, X, Z, Y, J.pelvis, P.r, P.u, P.f, H, tr, H);
     const breath = M.t != null && !M.fresh ? Math.sin(M.t * 1.9) : 0, cw = clamp(len(sub(J.shoulderR, J.shoulderL)) / Math.abs(R.shoulderR.x - R.shoulderL.x) / H, 0.88, 1.06) * H; setM("chest", R.chest, X, Z, Y, J.chest, C.r, C.u, C.f, cw, tr, H * (1 + 0.02 * breath));
@@ -439,12 +458,37 @@
     for (const s of ["R", "L"]) { const out = V(s === "R" ? 1 : -1, 0, 0), sh0 = J["shoulder" + s], el0 = J["elbow" + s], wr0 = J["wrist" + s], hd = J["hand" + s], g = J["grip" + s];
       /* his shoulder is where his own outline has it (the 2D rig's shoulders are as wide as its thick sprite); the hand stays exactly where the game
          put it, the elbow keeps the side the game bent it to, the bones keep the game's lengths */
-      const q = sub(R["shoulder" + s], R.chest), rise = clamp((dot(sub(el0, sh0), C.u) / (len(sub(el0, sh0)) || 1) + 0.2) * 0.05, 0, 0.045), sh = add(add(add(J.chest, C.r, q.x * cw), C.f, q.y * H), C.u, (q.z + rise) * H);   // the collarbone lifts with a raised arm
-      const l1 = len(sub(el0, sh0)), l2 = len(sub(wr0, el0)) + len(sub(hd, wr0)), hang = !g && hd.z < J.pelvis.z + 0.02 * H, K = ik(sh, hd, l1, l2, hang ? add(V(-C.f.x, -C.f.y, -C.f.z), C.r, out.x * 0.35) : calm ? add(V((el0.x - (sh0.x + hd.x) / 2) * (1 - calm), (el0.y - (sh0.y + hd.y) / 2) * (1 - calm), (el0.z - (sh0.z + hd.z) / 2) * (1 - calm)), add(V(-C.f.x - C.u.x * 0.8, -C.f.y - C.u.y * 0.8, -C.f.z - C.u.z * 0.8), C.r, out.x * 0.3), 0.15 * H * calm) : sub(el0, lerp(sh0, hd, 0.5))), el = K.mid, wr = lerp(el, K.end, len(sub(wr0, el0)) / l2);
+      const q = sub(R["shoulder" + s], R.chest), rise = clamp((dot(sub(el0, sh0), C.u) / (len(sub(el0, sh0)) || 1) + 0.2) * 0.05, 0, 0.045), sh1 = add(add(add(J.chest, C.r, q.x * cw), C.f, q.y * H), C.u, (q.z + rise) * H),   // the collarbone lifts with a raised arm
+        fold = len(sub(wr0, sh0)) / H, sh = lerp(sh1, sh0, 0.92 * (1 - sm((fold - 0.11) / 0.10)));      // a hand at his own shoulder: the shoulder goes where the game has it, or the few centimetres between them threw the elbow to the other side in one frame (Kyrgios, Paul)
+      /* his own shoulder can sit a few centimetres nearer the hand than the game's: a straight arm then had slack, and the elbow buckled out to whichever side (Dec 21). The arm takes up to 8 % of it in. */
+      const fit = clamp(len(sub(hd, sh)) / (len(sub(hd, sh0)) || 1), 0.92, 1.03), l1 = len(sub(el0, sh0)) * fit, lw = len(sub(wr0, el0)) * fit, l2 = lw + len(sub(hd, wr0)) * fit, hang = !g && hd.z < J.pelvis.z + 0.02 * H, pole0 = hang ? add(V(-C.f.x, -C.f.y, -C.f.z), C.r, out.x * 0.35) : calm ? add(V((el0.x - (sh0.x + hd.x) / 2) * (1 - calm), (el0.y - (sh0.y + hd.y) / 2) * (1 - calm), (el0.z - (sh0.z + hd.z) / 2) * (1 - calm)), add(V(-C.f.x - C.u.x * 0.8, -C.f.y - C.u.y * 0.8, -C.f.z - C.u.z * 0.8), C.r, out.x * 0.3), 0.15 * H * calm) : sub(add(el0, sub(sh, sh0), 0.6), sh);      // aim for the game's own elbow, not for a side of the shoulder-to-hand line: folded, that line is 10 cm long and points anywhere
+      /* THE ELBOW KEEPS ITS SIDE: where the arm is straight its side means nothing, so it stays where it was; bent, it turns no faster than an elbow moves (7 m/s round the line) */
+      const pole = (() => { const n = norm(sub(hd, sh)), v = add(pole0, n, -dot(pole0, n)), l = len(v), was = !M.fresh && M.po && M.po[s]; let o = norm(v, X); if (was) { const b0 = norm(add(was, n, -dot(was, n)), o), b1 = cross(n, b0), a = Math.atan2(dot(o, b1), dot(o, b0)), dd = len(sub(hd, sh)) || 1e-6, xx = (l1 * l1 - l2 * l2 + dd * dd) / (2 * dd), rad = Math.sqrt(Math.max(0, l1 * l1 - xx * xx)), top = clamp(7 / Math.max(rad, 0.02), 16, 60) * dt,      // a nearly straight arm may turn its elbow quickly: it hardly moves
+          k = clamp(a * (1 - Math.exp(-dt / 0.02)) * (hang || calm ? 1 : clamp(l / (0.02 * H), 0, 1)), -top, top); o = add(V(b0.x * Math.cos(k), b0.y * Math.cos(k), b0.z * Math.cos(k)), b1, Math.sin(k)); } (M.po = M.po || {})[s] = o; return o; })();
+      let K = ik(sh, hd, l1, l2, pole), el = K.mid, wr = lerp(el, K.end, lw / l2);
+      /* A HAND ROUND A HANDLE (Dec 21): the racket is where the game has it, so the hand is built round the handle and the forearm goes to THAT wrist. The hand
+         may roll round the handle: it takes the roll that bends the wrist least, and near the line of the forearm the way the strings face decides (rk.palm). */
+      const HF = R["hf" + s], on = g && rk && (rk.hand === s ? rk.at : rk.hand2 === s ? rk.at2 : null), kg = M["g" + s] = M.fresh || M["g" + s] == null ? (on != null && on !== false ? 1 : 0) : clamp(M["g" + s] + (on != null && on !== false ? 1 : -1) * dt / 0.12, 0, 1); let G = null;
+      if (on != null && on !== false) { const c = add(rk.g, rk.u, on), e = sm(kg);
+        for (let it = 0; it < 3; it++) { G = gripOf(s, rk, norm(sub(wr, el)), M.p && M.p[s], dt); const wt = sub(c, V(G.off.x * H, G.off.y * H, G.off.z * H)); K = ik(sh, lerp(lerp(el0, hd, lw / l2), wt, e), l1, lw, pole); el = K.mid; wr = K.end; }
+        (M.p = M.p || {})[s] = G.P; } else if (M.p) M.p[s] = null;
       /* the elbow is a hinge: the biceps looks where the forearm folds to, and the forearm and hand follow that frame */
       const up = norm(sub(el, sh)), fo = norm(sub(wr, el)), T0 = limb("ua" + s, R["shoulder" + s], R["elbow" + s], sh, el, C, out, H, 0, fo), dn = V(0, 0, -1), Af = { f: T0.f, u: V(-T0.d.x, -T0.d.y, -T0.d.z) }; Af.r = cross(Af.f, Af.u);
       const T1 = limb("fa" + s, R["elbow" + s], R["wrist" + s], el, wr, Af, dn, H), Ah = { f: T1.f, u: V(-T1.d.x, -T1.d.y, -T1.d.z) }; Ah.r = cross(Ah.f, Ah.u);
-      limb("ha" + s, R["wrist" + s], R["tip" + s], wr, add(wr, norm(J["aim" + s] ? J["aim" + s] : g ? fo : add(add(fo, T1.f, 0.16), Z, -0.22))), Ah, dn, H, H);   // round a handle the hand is a fist
+      /* the hand's own frame: round the handle, or its rest way on the forearm (a palm the game asks for turns it: the toss, J.palm) */
+      const onF = v => { const a = dot(v, T1.r0), b = dot(v, T1.d0), d = dot(v, T1.f0); return V(T1.r.x * a + T1.d.x * b + T1.f.x * d, T1.r.y * a + T1.d.y * b + T1.f.y * d, T1.r.z * a + T1.d.z * b + T1.f.z * d); }, hd1 = norm(J["aim" + s] ? J["aim" + s] : g ? fo : add(add(fo, T1.f, 0.16), Z, -0.22)), th1 = swing(fo, hd1, onF(HF.th)); let hf = { dn: hd1, th: norm(add(th1, hd1, -dot(th1, hd1))) };
+      const side = th => { const c = cross(th, hf.dn), k = s === "R" ? 1 : -1; return V(c.x * k, c.y * k, c.z * k); }; hf.pm = side(hf.th);
+      { const p = J["palm" + s], w = p ? p.w : 0; if (w > 0) { const a = add(hf.pm, sub(p, hf.pm), w), pm = norm(add(a, hf.dn, -dot(a, hf.dn)), hf.pm), c = cross(hf.dn, pm), k = s === "R" ? 1 : -1; hf = { dn: hf.dn, pm, th: V(c.x * k, c.y * k, c.z * k) }; } }
+      if (G) { const e = sm(kg), d = norm(lerp(hf.dn, G.dn, e)), t = lerp(hf.th, G.th, e), th = norm(add(t, d, -dot(t, d)), G.th); hf = { dn: d, th }; hf.pm = side(th); }
+      /* a free hand rolls no faster than a forearm can: it keeps the way it faced and turns toward the way it wants to */
+      if (!G && M.free && M.free[s] && !M.fresh) { const q = hf.dn, a = M.free[s], b0 = norm(swing(a.dn, q, a.th)), c0 = norm(add(b0, q, -dot(b0, q)), hf.th), b1 = cross(q, c0), z = Math.atan2(dot(hf.th, b1), dot(hf.th, c0)), k = clamp(z * (1 - Math.exp(-dt / 0.06)), -16 * dt, 16 * dt); hf.th = add(V(c0.x * Math.cos(k), c0.y * Math.cos(k), c0.z * Math.cos(k)), b1, Math.sin(k)); hf.pm = side(hf.th); }
+      (M.free = M.free || {})[s] = { dn: hf.dn, th: hf.th };
+      (M.hf = M.hf || {})[s] = { wr, el, dn: hf.dn, pm: hf.pm, held: !!G };      // read by Bench.handCheck
+      setM("ha" + s, R["wrist" + s], HF.th, HF.dn, HF.pm, wr, hf.th, hf.dn, hf.pm, H, H, H);
+      /* PRONATION: the radius rolls over the ulna, so the turn of the hand spreads along the forearm: a third at the elbow, nearly all of it at the wrist */
+      { const a = onF(HF.th), t = swing(hf.dn, fo, hf.th), n0 = norm(add(a, fo, -dot(a, fo))), n1 = norm(add(t, fo, -dot(t, fo)), n0); let tw = Math.atan2(dot(cross(n0, n1), fo), dot(n0, n1)); const was = M["tw" + s]; if (!M.fresh && was != null) { while (tw - was > Math.PI) tw -= 2 * Math.PI; while (was - tw > Math.PI) tw += 2 * Math.PI; if (Math.abs(tw) > 4) tw = wrap(tw); } M["tw" + s] = tw; M["bend" + s] = Math.acos(clamp(dot(hf.dn, fo), -1, 1));
+        const t2 = 2.2 * Math.tanh(tw / 2.2); twist("fa" + s, T1, 0.34 * t2); twist("fw" + s, T1, 0.92 * t2); }
+      { const c = J["curl" + s] != null ? J["curl" + s] : g ? 1 : 0.30 + 0.12 * clamp(len(sub(hd, M["h" + s] || hd)) / (dt || 1) / 6, 0, 1), was = M["c" + s]; M["c" + s] = M.fresh || was == null ? c : was + (c - was) * (1 - Math.exp(-dt / 0.035)); if (dt > 0 || M.fresh) M["h" + s] = V(hd.x, hd.y, hd.z); shut[s] = G ? "g" : "h" + Math.round(clamp(M["c" + s], 0, 1) * SHUT); }      // a running hand closes a little, a hand at rest hangs half open
       const hp = J["hip" + s], kn = J["knee" + s], an = J["ankle" + s], down = V(0, 0, -1), T = limb("th" + s, R["hip" + s], R["knee" + s], hp, kn, P, down, H, 0, norm(sub(kn, an)));
       const Kf = { r: T.r.x * P.r.x + T.r.y * P.r.y + T.r.z * P.r.z < 0 ? V(-T.r.x, -T.r.y, -T.r.z) : T.r, u: V(-T.d.x, -T.d.y, -T.d.z), f: T.f }; limb("sh" + s, R["knee" + s], R["ankle" + s], kn, an, Kf, down, H);
       /* MUSCLES at work this frame: how far each joint is folded, and how fast it opens */
@@ -482,17 +526,23 @@
 
   /* ---------- draw ---------- */
   function render(m, J, cam, H, opt) {
-    pose(m.rest, J, H, opt.look, memory(opt.key, opt.t), opt.calm || 0);
+    pose(m.rest, J, H, opt.look, memory(opt.key, opt.t), opt.calm || 0, opt.rk);
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const pr = p => { const d = Math.max(0.4, p.y + cam.back), s = cam.F / d, x = cam.BW / 2 + (p.x - cam.x) * s, y = cam.HZ + (cam.h - p.z) * s, r = 0.1 * H * s; x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); };
-    for (const n in J) if (J[n] && J[n].x != null && n.slice(0, 3) !== "aim") pr(J[n]);
+    for (const n in J) if (J[n] && J[n].x != null && !/^(aim|palm|grip|curl)/.test(n)) pr(J[n]);
     const A = cam.AS; x0 = Math.floor(Math.max(x0, -2) * A) / A; y0 = Math.floor(Math.max(y0, -2) * A) / A; x1 = Math.min(x1, cam.BW + 2); y1 = Math.min(y1, cam.BH + 2);
     const w = Math.ceil((x1 - x0) * A), h = Math.ceil((y1 - y0) * A); if (!(w > 1 && h > 1) || J.pelvis.y + cam.back < 0.5) return null;
     size(w, h); gl.viewport(0, CH - h, w, h); gl.scissor(0, CH - h, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniformMatrix4fv(loc.B, false, mats); gl.uniform1fv(loc.A, act); gl.uniform3f(loc.W, sway.x, sway.y, sway.z); gl.uniform4f(loc.C0, cam.x, cam.back, cam.h, cam.BW); gl.uniform4f(loc.C1, cam.F, cam.HZ, x0, y0); gl.uniform4f(loc.C2, w / A, h / A, J.pelvis.y + cam.back, opt.floor == null ? 0 : opt.floor);
     const L = opt.light || { x: -0.6, lo: 0.68, hi: 1.14 }; gl.uniform4f(loc.L, L.x, -0.45, 0.8, 0); gl.uniform3f(loc.E, cam.x, -cam.back, cam.h); gl.uniform4f(loc.G, L.lo, L.hi, 0, 0);
-    gl.bindVertexArray(m.va); gl.bindTexture(gl.TEXTURE_2D, m.tex); { const r = m.range, n0 = r.oR[0], end = r.gL[0] + r.gL[1], part = ([a, n]) => gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, a * 2); part([0, n0]); if (m.n > end) part([end, m.n - end]); for (const s of ["R", "L"]) part(r[(J["grip" + s] ? "g" : "o") + s]); }
+    gl.bindVertexArray(m.va); gl.bindTexture(gl.TEXTURE_2D, m.tex); { const r = m.range, n0 = r.hands[0], end = r.hands[1], part = ([a, n]) => gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, a * 2); part([0, n0]); if (m.n > end) part([end, m.n - end]); for (const s of ["R", "L"]) part(r[shut[s] + s]); last = { m, w, h, x0, y0 }; }
     for (const g of opt.bags || []) { const B = bagOf(g.side, g.frame, g.trim); gl.bindVertexArray(B.va); gl.bindTexture(gl.TEXTURE_2D, B.tex); gl.drawElements(gl.TRIANGLES, B.n, gl.UNSIGNED_SHORT, 0); }
     return { x: x0, y: y0, w, h };
+  }
+  /* the hand on the handle again, over a racket drawn in front of the body (the racket is a flat picture: its handle would lie on top of the fingers). Call it right after draw(). */
+  let last = null;
+  function fist(ctx, cam, sides) {
+    if (!last) return; const { m, w, h, x0, y0 } = last, on = sides.filter(s => shut[s] === "g"); if (!on.length) return; gl.viewport(0, CH - h, w, h); gl.scissor(0, CH - h, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.bindVertexArray(m.va); gl.bindTexture(gl.TEXTURE_2D, m.tex);
+    for (const s of on) gl.drawElements(gl.TRIANGLES, m.range["g" + s][1], gl.UNSIGNED_SHORT, m.range["g" + s][0] * 2); ctx.drawImage(cv, 0, 0, w, h, x0, y0, w / cam.AS, h / cam.AS);
   }
   function draw(ctx, cam, P, J, opt) {
     const m = P.costume ? costume(P.costume) : models.get(keyOf(P)); if (!m || !m.va) return false;
@@ -530,6 +580,6 @@
       if (r) { if (S.c.width < r.w || S.c.height < r.h) { S.c.width = r.w + 8; S.c.height = r.h + 8; } else S.g.clearRect(0, 0, S.c.width, S.c.height); S.g.drawImage(cv, 0, 0, r.w, r.h, 0, 0, r.w, r.h); } }
     if (S.r) ctx.drawImage(S.c, 0, 0, S.r.w, S.r.h, S.r.x, S.r.y, S.r.w / cam.AS, S.r.h / cam.AS); return true;
   }
-  const api = { ready, draw, person, joints, build, costume, get on() { return !dead && !!root.BODY3D_DATA && init(); }, models, live, shadeHex };
+  const api = { ready, draw, fist, gripOf, person, joints, build, costume, get on() { return !dead && !!root.BODY3D_DATA && init(); }, models, live, shadeHex };
   root.Body3D = api; if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

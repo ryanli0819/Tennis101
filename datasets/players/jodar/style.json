@@ -16,5 +16,15 @@
     "notSeen": [
       "backhand: no swing clear enough to name in _MxdVdCF4_E 20-58 or 1etQfnMgzVs 60-90"
     ]
+  },
+  "serveFeet": {
+    "kind": "platform",
+    "seen": "feet about 0.27-0.32 of his height apart until take-off",
+    "video": "https://www.youtube.com/watch?v=jNnhYeRfyYo",
+    "seconds": "24-39",
+    "camera": "side",
+    "serve": "first",
+    "watchedOn": "2026-12-21",
+    "note": "kind and timing SEEN; amounts read off the picture, ESTIMATED; used by FILM in src/serve/serve-form.js"
   }
 }

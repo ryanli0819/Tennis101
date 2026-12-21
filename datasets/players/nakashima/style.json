@@ -16,5 +16,15 @@
     "notSeen": [
       "backhand: no swing clear enough to name in DSuc7PM4tEw 71-81 or 100-130"
     ]
+  },
+  "serveFeet": {
+    "kind": "platform",
+    "seen": "about 0.21-0.24 of his height, a little wider in the squat",
+    "video": "https://www.youtube.com/watch?v=QCgumTftWp0",
+    "seconds": "2.6-6.5",
+    "camera": "front quarter",
+    "serve": "unknown",
+    "watchedOn": "2026-12-21",
+    "note": "kind and timing SEEN; amounts read off the picture, ESTIMATED; used by FILM in src/serve/serve-form.js"
   }
 }
