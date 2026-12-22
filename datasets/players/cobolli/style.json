@@ -45,5 +45,15 @@
     ],
     "confidence": "clear",
     "fpsNotes": "sampled at 0.25 s on slow motion, factor not printed"
+  },
+  "serveFeet": {
+    "kind": "platform",
+    "seen": "about 0.2 of his height apart across the court from 10 to 20.5; neither foot moves until take-off",
+    "video": "https://www.youtube.com/watch?v=XewX3v0Ku6o",
+    "seconds": "10-21.5",
+    "camera": "behind, from the left",
+    "serve": "unknown",
+    "watchedOn": "2026-12-21",
+    "note": "kind and timing SEEN; amounts read off the picture, ESTIMATED; used by FILM in src/serve/serve-form.js"
   }
 }

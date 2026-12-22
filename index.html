@@ -322,7 +322,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/animation/walk-style.js?v=1.0.1"></script>   <!-- the whole walking body, each pro's own -->
 <script src="src/walkon/sprite-walk.js?v=1.2.1"></script>
 <script src="src/serve/motion/sinner-serve.js?v=0.11.0"></script>
-<script src="src/serve/serve-form.js?v=1.5.0"></script>
+<script src="src/serve/serve-form.js?v=1.6.0"></script>
 <script src="src/serve/serve-wrist.js?v=1.0.0"></script>
 <script src="src/serve/serve-smooth.js?v=1.0.0"></script>
 <script src="src/serve/serve-types.js?v=0.2.0"></script>
@@ -366,7 +366,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/players/colors.js?v=0.1.1"></script>
 <script src="src/hud/sticky-notes.js?v=0.1.1"></script>
 <script src="src/hud/how-to.js?v=1.0.0"></script>
-<script src="src/court/line-calls.js?v=0.5.0"></script>   <!-- line calls: touches the paint = in; judges, challenges -->
+<script src="src/court/line-calls.js?v=0.6.0"></script>   <!-- line calls: touches the paint = in; judges, challenges -->
 <script src="src/court/officials.js?v=0.3.0"></script>
 <script src="src/court/ball-kids.js?v=1.0.0"></script>   <!-- the dead ball, and who picks it up -->
 <script src="src/court/venue.js?v=0.4.0"></script>   <!-- crowd, sponsor walls, fence, benches, ball kids -->
@@ -3516,10 +3516,12 @@ function readyStep(dt) {
   }
 }
 /* A server must stand behind the baseline, between the centre mark and the singles sideline, on the correct side. */
+const SERVE_TOE = 0.25;                                   // front shoe's tip ahead of his hips in the stance (x height): ankle 0.14 + shoe
 function keepServeStance(i) {
   const p = pos[i], side = Math.sign(startPositions()[i].x) || 1, s = sideSign(i);
   p.x = side > 0 ? clamp(p.x, 0.2, COURT.SGL) : clamp(p.x, -COURT.SGL, -0.2);
-  p.y = s < 0 ? clamp(p.y, -14, -COURT.L - 0.05) : clamp(p.y, COURT.L + 0.05, 14);
+  const room = COURT.L + LineCalls.LINE.base / 2 + SERVE_TOE * visHeight(PLAYERS[i]);   // no foot fault: the front shoe's tip stays behind the paint (Ryan, Dec 21)
+  p.y = s < 0 ? clamp(p.y, -14, -room) : clamp(p.y, room, 14);
 }
 
 /* Serve routine for players without a captured motion: bounce the ball, toss it, hit it at the top of their reach. */
@@ -3553,7 +3555,7 @@ function startPositions() {
   const right = i => (PLAYERS[i].side === "near" ? 1 : -1);
   const sx = (deuce ? 1 : -1) * right(s) * 0.9;
   return {
-    [s]: { x: sx, y: sideSign(s) * 12.2 },
+    [s]: { x: sx, y: sideSign(s) * (COURT.L + LineCalls.LINE.base / 2 + SERVE_TOE * visHeight(PLAYERS[s])) },
     [r]: { x: -sx * 3.0, y: sideSign(r) * 12.6 }
   };
 }

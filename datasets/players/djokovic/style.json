@@ -168,5 +168,15 @@
     "a forehand slice",
     "a volley up close",
     "whether the racket touched the ball at 350.9-351.1"
-  ]
+  ],
+  "serveFeet": {
+    "kind": "pinpoint",
+    "seen": "about 0.16 of his height apart across the court; the back foot is drawn part of the way up and the feet stay apart",
+    "video": "https://www.youtube.com/watch?v=k5L2ZpzCNjo",
+    "seconds": "32.2-34.6, 43.8-47.4",
+    "camera": "side, then behind",
+    "serve": "unknown",
+    "watchedOn": "2026-12-21",
+    "note": "kind and timing SEEN; amounts read off the picture, ESTIMATED; used by FILM in src/serve/serve-form.js"
+  }
 }

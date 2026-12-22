@@ -15,7 +15,7 @@
    CHALLENGES: 3 a set; a right one is not used up (the tour's rule), and one more when a set reaches a tiebreak. */
 (function (root) {
   const LINE = Object.freeze({ side: 0.05, base: 0.05, touch: 0.05 });
-  const JUDGE = Object.freeze({ zone: 0.25, err: 0.4 });
+  const JUDGE = Object.freeze({ zone: 0.25, err: 0.02 });       // Ryan, Dec 21: at least 98 % of the calls are right, even on the paint's edge (was 0.4)
   const OUT_GAP = Object.freeze({ side: 0.08, base: 0.15 });        // a shot the dice call out lands at least this far past the limit
   const PER_SET = 3;
   const C = { L: 11.885, SGL: 4.115, SVC: 6.40 };

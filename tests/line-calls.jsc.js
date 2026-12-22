@@ -15,7 +15,7 @@ for (let k = 0; k < 4000; k++) { const a = Math.random() * 2 * Math.PI, ux = Mat
   const p = sv ? { x: Math.random() * 4.8 - 0.4, y: -Math.random() * 6.8 } : { x: Math.random() * 9 - 4.5, y: 11.885 + Math.random() - 0.5 }, e = L.edges(p, b).reduce((x, y) => (y.m < x.m ? y : x));
   const o = L.mark(ux, uy, e.line, Math.random() * 1.3), flat = e.at.x == null, n = flat ? uy : ux, t = flat ? ux : uy, reachO = Math.hypot(o.len * n, o.wid * t);
   ok(Math.abs(reachO - L.LINE.touch) < 1e-9, "the mark reaches exactly touch toward the line"); ok(o.len / o.wid > 1.34, "the mark is an oval"); }
-let wrong = 0; for (let k = 0; k < 20000; k++) { const j = L.judge({ x: 4.115 + L.LINE.side / 2 + L.LINE.touch, y: 5 }); if (j.truthIn !== j.calledIn) wrong++; } ok(Math.abs(wrong / 20000 - 0.4) < 0.02, "judge error on the limit 40 %");
+let wrong = 0; for (let k = 0; k < 20000; k++) { const j = L.judge({ x: 4.115 + L.LINE.side / 2 + L.LINE.touch, y: 5 }); if (j.truthIn !== j.calledIn) wrong++; } ok(wrong / 20000 < 0.025, "judges at least ~98 % right on the very limit");
 for (let k = 0; k < 2000; k++) { const j = L.judge({ x: 3.5, y: 5 }); ok(j.calledIn, "a clear ball is never called wrong"); }
 const R = o => ({ hitter: 0, recv: 1, net: false, truthIn: true, calledIn: false, m: 0.05, scored: true, serveNo: 0, clean: false, ...o });
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + " " + JSON.stringify(a));
