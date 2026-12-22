@@ -70,11 +70,11 @@
   /* load = the hitting arm before the drop, in the chest's frame like HIT. LOW: the racket hangs, then stays level at his waist until 0.6 s before
      contact and only stands up beside the head at -0.32 (medvedev r136.45-136.92, SEEN; the racket carries on the line of the forearm) */
   const LOW = [[-0.95, [0.22, -0.05, -0.97], [0.10, 0.72, -0.68]], [-0.65, [0.34, -0.25, -0.90], [0.05, 0.98, 0.10]], [-0.47, [0.55, -0.45, -0.70], [-0.05, 0.80, 0.60]], [-0.30, [0.82, -0.35, -0.25], [0.10, 0.30, 0.94]]];
-  const FED = { off: -0.085, land: 0.25, back: [-0.12, -0.10], gather: [-0.6, -0.4], squat: 0.46, kick: 0.47, fold: 0.50 }, FAA = { off: -0.14, land: 0.16, back: [-0.10, 0.045], gather: [-1.15, -0.80], squat: 0.42, kick: 0.53, fold: 0.70 },
-    NOV = { off: -0.12, land: 0.17, back: [-0.12, -0.01], gather: [-0.55, -0.30], squat: 0.435, kick: 0.46, fold: 0.52 }, CAR = { off: -0.15, land: 0.24, back: [-0.17, 0.05], gather: [-0.95, -0.62], squat: 0.40, kick: 0.56, fold: 0.66 },
-    ZV = { off: -0.15, land: 0.24, back: [-0.12, 0.07], gather: [-1.0, -0.72], squat: 0.40, kick: 0.53, fold: 0.70 }, COB = { off: -0.14, land: 0.23, back: [0.0, 0.06], gather: [-0.9, -0.62], squat: 0.41, kick: 0.52, fold: 0.68 },
-    MED = { off: -0.11, land: 0.26, back: [-0.14, 0.05], gather: [-0.80, -0.50], squat: 0.44, kick: 0.48, fold: 0.53, load: LOW },
-    SHE = { off: -0.16, land: 0.25, back: [-0.15, -0.02], gather: [-0.8, -0.55], squat: 0.41, kick: 0.52, fold: 0.60, aim: [-0.10, -0.03], drift: -0.05 };
+  const FED = { off: -0.085, land: 0.25, side: [0.12, 0.12], back: [-0.16, -0.15], gather: [-0.6, -0.4], squat: 0.46, kick: 0.47, fold: 0.50 }, FAA = { side: [0.10, 0.05], off: -0.14, land: 0.16, back: [-0.10, 0.045], gather: [-1.15, -0.80], squat: 0.42, kick: 0.53, fold: 0.70 },
+    NOV = { side: [0.16, 0.13], off: -0.12, land: 0.17, back: [-0.12, -0.01], gather: [-0.55, -0.30], squat: 0.435, kick: 0.46, fold: 0.52 }, CAR = { side: [0.12, 0.05], off: -0.15, land: 0.24, back: [-0.17, 0.05], gather: [-0.95, -0.62], squat: 0.40, kick: 0.56, fold: 0.66 },
+    ZV = { side: [0.10, 0.05], off: -0.15, land: 0.24, back: [-0.12, 0.07], gather: [-1.0, -0.72], squat: 0.40, kick: 0.53, fold: 0.70 }, COB = { side: [0.20, 0.20], off: -0.14, land: 0.23, back: [0.05, 0.05], gather: [-0.9, -0.62], squat: 0.41, kick: 0.52, fold: 0.68 },
+    MED = { side: [0.10, 0.05], off: -0.11, land: 0.26, back: [-0.14, 0.05], gather: [-0.80, -0.50], squat: 0.44, kick: 0.48, fold: 0.53, load: LOW },
+    SHE = { side: [0.10, 0.06], off: -0.16, land: 0.25, back: [-0.15, -0.02], gather: [-0.8, -0.55], squat: 0.41, kick: 0.52, fold: 0.60, aim: [-0.10, -0.03], drift: -0.05 };
   /* THE DISTANCE BETWEEN THE FEET (Ryan, Dec 21), front ankle to back ankle, for the pros who had no row. back + side = where the back ankle stands, start and
      gathered (x H); platform = the back foot never moves, pinpoint = it is drawn up. Which of the two, and when: SEEN in slow motion on youtube; the amounts are
      read off the pictures and corrected for the camera's angle by eye: ESTIMATED. side: 16-26 cm across the court in 14 juniors (PMC8297898, abstract only).
@@ -85,9 +85,12 @@
        lehecka Nd8hqaYvcQc 47.5-61.9 s: pinpoint, shoes touch from 54 | mensik mahQKAR-uAY 8-21 s: pinpoint, together by 14.7
        de minaur 2TUIxZtAWnM 9-29 s, from behind: pinpoint, drawn up at 17-18.5 | fritz y03GdaSvz_w 5-24.6 s: close from the start, touching from 13
        davidovich fokina VGGNcvuFjJo 10-30 s, from behind: pinpoint, 20.5-22 | fils khSXwL4Rg7U 197.2-198.9 s (real speed): pinpoint
-       kyrgios HrNRY1sMCmU 0-1.8 s (real speed), from behind: pinpoint */
+       kyrgios HrNRY1sMCmU 0-1.8 s (real speed), from behind: pinpoint
+     Ryan, Dec 21 ("spread wide, like a reverse V"), seen again: cobolli XewX3v0Ku6o 10-20.5 s: platform, 0.2 H apart ACROSS the court, neither foot moves;
+       djokovic k5L2ZpzCNjo 32.2-34.6 and 43.8-47.4 s: 0.16 H across, still apart after the back foot is drawn up. Federer's width across, and the start width
+       of auger-aliassime, alcaraz, zverev, medvedev and shelton: ESTIMATED inside the 16-26 cm above. */
   const row = (kind, back, side, off, land, squat, kick, fold, gather) => ({ kind, back, side, off, land, squat, kick, fold, gather: gather || [-0.6, -0.4] });
-  const FE1 = row("platform", [-0.16, -0.15], [0.06, 0.06], -0.09, 0.23, 0.46, 0.47, 0.50), JOD = row("platform", [-0.13, -0.15], [0.07, 0.07], -0.11, 0.22, 0.42, 0.45, 0.50), PAU = row("platform", [-0.10, -0.10], [0.08, 0.08], -0.13, 0.22, 0.43, 0.42, 0.48),
+  const FE1 = row("platform", [-0.16, -0.15], [0.12, 0.12], -0.09, 0.23, 0.46, 0.47, 0.50), JOD = row("platform", [-0.13, -0.15], [0.07, 0.07], -0.11, 0.22, 0.42, 0.45, 0.50), PAU = row("platform", [-0.10, -0.10], [0.08, 0.08], -0.13, 0.22, 0.43, 0.42, 0.48),
     NAK = row("platform", [-0.10, -0.11], [0.08, 0.08], -0.10, 0.18, 0.45, 0.48, 0.50), SIN = row("platform", [-0.12, -0.11], [0.13, 0.13], -0.12, 0.22, 0.43, 0.50, 0.62), TIE = row("platform", [-0.08, -0.08], [0.11, 0.10], -0.10, 0.20, 0.43, 0.53, 0.68),
     TIA = row("platform", [-0.06, -0.05], [0.10, 0.10], -0.11, 0.22, 0.42, 0.38, 0.42), NAD = row("pinpoint", [-0.16, 0.05], [0.08, 0.05], -0.13, 0.19, 0.42, 0.30, 0.36, [-0.94, -0.66]), LEH = row("pinpoint", [-0.07, 0.07], [0.09, 0.05], -0.14, 0.20, 0.42, 0.42, 0.48, [-1.10, -0.80]),
     MEN = row("pinpoint", [-0.14, 0.04], [0.09, 0.05], -0.13, 0.18, 0.40, 0.48, 0.50, [-0.68, -0.42]), DEM = row("pinpoint", [-0.14, 0.06], [0.12, 0.05], -0.12, 0.22, 0.45, 0.46, 0.50, [-0.72, -0.50]), FRI = row("pinpoint", [0.0, 0.06], [0.07, 0.05], -0.15, 0.18, 0.42, 0.50, 0.55, [-1.0, -0.75]),
