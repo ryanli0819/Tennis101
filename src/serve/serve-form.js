@@ -32,7 +32,9 @@
     backF:     [-0.12, -0.12, -0.12, -0.12, -0.15, -0.18, -0.16, -0.14, -0.12 ],
   };
   /* arms after contact, in the chest's frame [out to its own side, forward, up]: [seconds, upper arm, forearm] */
-  const HIT = [[0.0, [0.30, 0.25, 0.92], [0.05, 0.25, 0.97]], [0.05, [0.46, 0.66, 0.60], [0.08, 0.86, 0.50]], [0.11, [0.22, 0.92, 0.05], [-0.28, 0.86, -0.42]], [0.20, [-0.12, 0.80, -0.58], [-0.62, 0.48, -0.62]], [0.34, [-0.26, 0.64, -0.72], [-0.84, 0.26, -0.48]], [0.70, [-0.05, 0.42, -0.90], [-0.66, 0.66, -0.36]]];
+  /* the racket arm: SEEN from behind on youtube mfUsemACgsk 17.2-26 s (Zverev, 0.020 s of play for each second): the hand stays above the shoulder until +0.11 s,
+     goes OUT to his side with the elbow high while the racket turns over, and only then falls (Dec 22: it was level after 0.065 s and went straight ahead). Angles ESTIMATED. */
+  const HIT = [[0.0, [0.30, 0.25, 0.92], [0.05, 0.25, 0.97]], [0.036, [0.45, 0.42, 0.79], [0.28, 0.50, 0.82]], [0.076, [0.64, 0.56, 0.52], [0.50, 0.70, 0.50]], [0.106, [0.70, 0.64, 0.30], [0.52, 0.84, 0.10]], [0.138, [0.68, 0.72, 0.06], [0.32, 0.76, -0.56]], [0.180, [0.52, 0.80, -0.30], [0.00, 0.68, -0.74]], [0.250, [0.10, 0.82, -0.56], [-0.50, 0.58, -0.64]], [0.360, [-0.22, 0.68, -0.70], [-0.82, 0.32, -0.47]], [0.72, [-0.05, 0.42, -0.90], [-0.66, 0.66, -0.36]]];
   const OFF = [[-0.16, [0.30, 0.40, 0.40], [-0.20, 0.50, 0.70]], [-0.02, [0.34, 0.28, -0.88], [-0.58, 0.74, 0.22]], [0.20, [0.50, -0.10, -0.86], [-0.20, 0.72, -0.30]], [0.70, [0.34, 0.00, -0.94], [0.05, 0.55, -0.80]]];
   /* One flowing line through the keys (Ryan, Dec 21: "make the serves more smooth"). Every key used to be eased in AND out, so hips, chest, lean and arms
      slowed to a stop at each one and started again. Now a key is passed at speed; it only stops where the motion really turns round. */
@@ -170,5 +172,5 @@
     if (W._pelvis) { W._pelvis.x = cx + P.s * c.h; W._pelvis.y = cy + P.f * c.f; W._pelvis.z = P.z; W._pelvis.dx = (c.lefty ? -1 : 1) * hd.s * c.h; W._pelvis.dy = (c.lefty ? -1 : 1) * hd.f * c.f; }
     return W;
   }
-  root.ServeForm = { apply, KEY, film, GO, END, flow };
+  root.ServeForm = { apply, KEY, film, GO, END, flow, off: t => arm(OFF, t) };      // off = the tucked toss arm in the chest's frame, for toss-arm.js
 })(typeof window !== "undefined" ? window : globalThis);

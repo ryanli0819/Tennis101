@@ -235,5 +235,20 @@
         "watchedOn": "2026-12-21"
       }
     ]
+  },
+  "tossHand": {
+    "video": "https://www.youtube.com/watch?v=WsQ0ghZg5FE",
+    "camera": "side",
+    "watchedOn": "2026-12-22",
+    "timing": "slow motion, about 8x (ESTIMATED from the ball's own fall); release 12.35, contact 19.42",
+    "seen": [
+      "3-8: the ball hand rests on the racket's throat, racket low and toward the net, trunk leaning forward",
+      "8.5-10.6: the hands part, the ball hand drops to the front thigh, the racket falls back",
+      "11-12.35: a straight arm swings up, palm up, ball on the fingers, hand bent back a little; lets go at eye level",
+      "12.6-14.2: the fingers open and the hand goes on to straight up",
+      "18-18.9: still up, then level, at the chest, at the stomach"
+    ],
+    "notSeen": "how firmly the fingers hold the ball",
+    "amounts": "ESTIMATED in src/serve/toss-arm.js"
   }
 }

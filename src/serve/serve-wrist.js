@@ -7,7 +7,7 @@
    0.056 s after are SEEN from behind; in between it follows how a forearm turns: the palm faces his head, then the net, then outward, then back
    (pronation goes ONE way; the old Shelton and Nadal keys turned the strings the other way round). Amounts ESTIMATED.
    Local axes: h toward his hitting side, f toward the net, z up. Seconds from contact. Looks only: the grip point and the ball are untouched.
-     ServeWrist.at(t) -> { u, n }       ServeWrist.pose(t, arm, mem) -> { u, n }   arm = unit forearm (elbow to wrist), mem = an object kept for this serve */
+     ServeWrist.at(t) -> { u, n }       ServeWrist.pose(t, arm, mem, hold) -> { u, n }   arm = unit forearm (elbow to wrist), mem = an object kept for this serve, hold = the racket at rest (toss-arm.js) */
 (function (root) {
   const KEYS = [
     [-0.290, [-0.55, 0.35, 0.76], [0.35, 0.93, -0.17]], [-0.250, [-0.72, 0.45, 0.50], [0.50, 0.86, -0.05]], [-0.210, [-0.80, 0.50, 0.15], [0.40, 0.85, -0.10]],
@@ -32,14 +32,14 @@
   const at = t => axes(quatAt(t));
   /* outside the keys: the racket a little cocked up from the line of the forearm; the strings remember where they faced, so they never spin */
   const turn = (a, b, v) => { const c = dot(a, b), k = cross(a, b); if (c < -0.999) return v; const kv = cross(k, v), g = dot(k, v) / (1 + c); return [v[0] * c + kv[0] + k[0] * g, v[1] * c + kv[1] + k[1] * g, v[2] * c + kv[2] + k[2] * g]; };      // v carried along as a turns into b
-  function loose(t, arm, mem) {
-    const aim = unit([arm[0], arm[1] + 0.12, arm[2] + 0.30]), dt = mem.u && t >= mem.t && t - mem.t < 0.3 ? t - mem.t : -1; let u = aim, n;
-    if (dt < 0) n = square([0.35, 1, -0.1], u); else { u = unit(along(mem.u, along(aim, mem.u, -1), 1 - Math.exp(-dt / 0.045))); n = square(turn(mem.u, u, mem.n), u);      // the wrist gives a little, so the racket follows the arm softly
-      const w = along([0.35, 1, -0.1], u, -dot([0.35, 1, -0.1], u)), b = cross(u, n), a = Math.max(-5 * dt, Math.min(5 * dt, Math.atan2(dot(w, b), dot(w, n)) * Math.hypot(...w) * dt * 5)); n = along(n.map(v => v * Math.cos(a)), b, Math.sin(a)); }
+  function loose(t, arm, mem, hold) {      // hold = { u, w }: the ball rests on the racket, held out like that, strings upright
+    const hw = hold ? hold.w : 0, a0 = unit([arm[0], arm[1] + 0.12, arm[2] + 0.30]), aim = hw ? unit(along(a0, along(hold.u, a0, -1), hw)) : a0, face = hw ? along([0.35, 1, -0.1], along([-1, 0.15, 0], [0.35, 1, -0.1], -1), hw) : [0.35, 1, -0.1], dt = mem.u && t >= mem.t && t - mem.t < 0.3 ? t - mem.t : -1; let u = aim, n;
+    if (dt < 0) n = square(face, u); else { u = unit(along(mem.u, along(aim, mem.u, -1), 1 - Math.exp(-dt / 0.045))); n = square(turn(mem.u, u, mem.n), u);      // the wrist gives a little, so the racket follows the arm softly
+      const w = along(face, u, -dot(face, u)), b = cross(u, n), a = Math.max(-5 * dt, Math.min(5 * dt, Math.atan2(dot(w, b), dot(w, n)) * Math.hypot(...w) * dt * 5)); n = along(n.map(v => v * Math.cos(a)), b, Math.sin(a)); }
     mem.u = u; mem.n = n; mem.t = t; return { u, n };
   }
-  function pose(t, arm, mem) {
-    const w = t < 0 ? sm((t - T0 + IN) / IN) : 1 - sm((t - T1) / OUT), L = w < 1 ? loose(t, arm, mem) : null; let o = L;
+  function pose(t, arm, mem, hold) {
+    const w = t < 0 ? sm((t - T0 + IN) / IN) : 1 - sm((t - T1) / OUT), L = w < 1 ? loose(t, arm, mem, hold) : null; let o = L;
     if (w > 0) { const k = quatAt(t); if (w === 1) o = axes(k); else { const l = near(quat(L.u, L.n), k); o = axes(k.map((v, c) => l[c] + (v - l[c]) * w)); } }
     const c = Math.max(-1, Math.min(1, dot(o.u, arm))), a = Math.acos(c); if (a > BEND - 0.35) { const lim = BEND - 0.35 + 0.35 * Math.tanh((a - BEND + 0.35) / 0.35), d = a - lim, ax = unit(cross(o.u, arm)), rot = v => along(along(v.map(e => e * Math.cos(d)), cross(ax, v), Math.sin(d)), ax, dot(ax, v) * (1 - Math.cos(d))); o = { u: rot(o.u), n: rot(o.n) }; }
     /* outside the hit itself no hand turns a racket faster than 45 rad/s (Auger-Aliassime's clip ends in mid-swing) */
