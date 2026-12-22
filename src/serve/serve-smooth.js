@@ -12,7 +12,7 @@
   const DT = 0.0125, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1e-9; return [a[0] / l, a[1] / l, a[2] / l]; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
   const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   /* width of the curve in seconds: [away from the hit, at the hit]. Feet get little, so a planted foot stays planted and a landing stays a landing. */
-  const WIDE = { arm: [0.105, 0.020], free: [0.105, 0.055], trunk: [0.09, 0.026], hips: [0.045, 0.016], foot: [0.03, 0.016], knee: [0.06, 0.03] };
+  const WIDE = { arm: [0.105, 0.020], free: [0.045, 0.045], trunk: [0.09, 0.026], hips: [0.045, 0.016], foot: [0.03, 0.016], knee: [0.06, 0.03] };
   const HEAD = ["nose", "head", "neck", "chest", "leftEar", "rightEar", "leftEye", "rightEye"];
   const BUSY = 0.055, TURN = 11, SPREAD = 12, GIVE = 10;
   function make(t0, t1, contact, busy = -1e9, hit = "", high = 1.88) {

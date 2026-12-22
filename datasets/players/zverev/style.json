@@ -51,5 +51,17 @@
     "serve": "unknown",
     "watchedOn": "2026-12-22",
     "note": "kind and timing SEEN; distances +-0.03: measured on the court lines, two serves; used by FILM in src/serve/serve-form.js"
+  },
+  "afterContact": {
+    "video": "https://www.youtube.com/watch?v=mfUsemACgsk",
+    "camera": "behind",
+    "watchedOn": "2026-12-22",
+    "timing": "slow motion, 1 video second is about 0.020 s (ESTIMATED); contact 17.2",
+    "seen": [
+      "17.2-22.7: the hand stays above the shoulder and goes out to his right, elbow high",
+      "24: the upper arm still out, the forearm falling",
+      "26: the hand at hip to chest height"
+    ],
+    "amounts": "ESTIMATED in src/serve/serve-form.js (HIT)"
   }
 }
