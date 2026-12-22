@@ -218,12 +218,22 @@
   ],
   "serveFeet": {
     "kind": "platform",
-    "seen": "feet about 0.31 of his height apart from the bounce to take-off; the back foot never moves up",
-    "video": "https://www.youtube.com/watch?v=WsQ0ghZg5FE",
-    "seconds": "5-21.9",
-    "camera": "side",
-    "serve": "first",
-    "watchedOn": "2026-12-21",
-    "note": "kind and timing SEEN; amounts read off the picture, ESTIMATED; used by FILM in src/serve/serve-form.js"
+    "seen": "feet about 0.18 of his height apart across the court and 0.22 along it; neither foot moves until take-off",
+    "video": "https://www.youtube.com/watch?v=rm6vICEi1t0",
+    "seconds": "10-17, 50-58.5",
+    "camera": "level with the baseline, at his back",
+    "serve": "unknown",
+    "watchedOn": "2026-12-22",
+    "note": "kind and timing SEEN; distances +-0.05: scaled by his height and the tramlines; used by FILM in src/serve/serve-form.js",
+    "also": [
+      {
+        "seen": "feet about 0.31 of his height apart from the bounce to take-off; the back foot never moves up",
+        "video": "https://www.youtube.com/watch?v=WsQ0ghZg5FE",
+        "seconds": "5-21.9",
+        "camera": "side",
+        "serve": "first",
+        "watchedOn": "2026-12-21"
+      }
+    ]
   }
 }
