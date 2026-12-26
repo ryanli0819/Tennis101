@@ -8,11 +8,13 @@
 //                     (opponent and first serve sit on the same screen)
 //   (Dec 3) after Welcome: Opponent → the computer (any pro, the same one too), THE REAL SINNER (hard AI), or a player
 //   online (create a room and share its code, or join one). Online, the host's match, court and first serve are used.
+//   (Dec 26, Ryan: "straight to the start page") this file is the FIRST script of the page: the welcome page opens before
+//   the game has loaded and covers the court. ready() (the page's last line) then puts the players in and frees the buttons.
 // Ends by calling window.startMatch({ bestOf, tbTo, surface, venue, playerId, firstServer, opponentId, mode, net }).
 // =====================================================================
 (function () {
   const css = `
-  .sf { position: fixed; inset: 0; z-index: 10; overflow-y: auto; background: radial-gradient(ellipse at 50% 120%, #14254a 0%, var(--night) 60%);
+  .sf { position: fixed; inset: 0; z-index: 12; overflow-y: auto; background: radial-gradient(ellipse at 50% 120%, #14254a 0%, var(--night) 60%);
         padding: 24px max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px)); }
   .sf-in { max-width: 760px; margin: 0 auto; display: grid; gap: 20px; }
   .sf-steps { display: flex; gap: 6px; font: 8px var(--f-pix); letter-spacing: .08em; color: var(--muted); }
@@ -169,6 +171,20 @@
   /* LINEUP: every pro as a small pixel figure, height to scale (real heightM; 1 px = 1 cm / PX_CM), in his hard-court kit
      (src/players/looks.js + research) with his racket's paint (rackets.js). A slow idle bob; touch or hover = name + height. */
   let lineupOff = null;
+  /* What the welcome page says before ROSTER has loaded; tests/start-first.jsc.js holds it equal to ROSTER. */
+  const PROS = { n: 22, tallest: "Alexander Zverev", m: 1.98, shortest: "Learner Tien", gap: 18 };
+  let loaded = false, waiting = null;                    // waiting: the button pressed before the game was there
+  function whenReady(b, fn) {
+    if (loaded) return fn();
+    if (waiting) waiting.b.textContent = waiting.text;
+    waiting = { b, fn, text: b.textContent }; b.textContent = "Loading…";
+  }
+  function ready() {
+    loaded = true;
+    if (!isOpen() || step !== 0) return;
+    fillWelcome();
+    if (waiting) { const w = waiting; waiting = null; w.b.textContent = w.text; w.fn(); }
+  }
   let hero = null;
   /* PLAY OFFLINE: the one-line installers (install.sh, install.ps1), the one for the visitor's system */
   const GET = /Win/.test(navigator.platform || "") ? "irm https://imryanli.com/Tennis101/install.ps1 | iex" : "curl -fsSL https://imryanli.com/Tennis101/install.sh | bash";
@@ -231,6 +247,16 @@
     fit(); draw();
     lineupOff = () => { ro.disconnect(); };
   }
+  /* the parts of the welcome page that need the game: the line-up and the pro in 3D */
+  function fillWelcome() {
+    const v = root.querySelector(".sf-in"), tall = [...(window.ROSTER || [])].sort((a, b) => b.heightM - a.heightM);
+    lineup(v.querySelector(".sf-line"), tall, P => hero && hero.pick(P.id));
+    const plate = v.querySelector(".sf-plate p"), behind = v.querySelector(".sf-back");
+    if (window.Hero3D && tall.length) hero = window.Hero3D.mount(v.querySelector(".sf-3d"), window.ROSTER, choice.playerId, (P, byHand) => {
+      behind.textContent = P.last; plate.textContent = `${P.first} ${P.last}`; const sm = document.createElement("small"); sm.textContent = `${P.heightM.toFixed(2)} M · ${P.weightKg} KG${P.lefty ? " · LEFTY" : ""}`; plate.appendChild(sm);
+      if (byHand) choice.playerId = P.id; });                    // the pro you picked here is already selected in the locker room
+    v.querySelectorAll("[data-hero]").forEach(b => { b.onclick = () => hero && hero.step(+b.dataset.hero); });
+  }
   function show(n) {
     if (window.Gallery && window.Gallery.isOpen()) window.Gallery.close();      // leaving the locker room by any route closes the scene
     step = n;
@@ -238,30 +264,23 @@
     root.classList.toggle("welcome", n === 0);
     const v = root.querySelector(".sf-in");
     if (n === 0) {
-      const tall = [...(window.ROSTER || [])].sort((a, b) => b.heightM - a.heightM);
-      const gap = tall.length ? Math.round((tall[0].heightM - tall[tall.length - 1].heightM) * 100) : 0;
       v.innerHTML = `<div class="sf-welcome">
         <div class="sf-sky"></div><div class="sf-beam l"></div><div class="sf-beam r"></div><i class="sf-lamp l"></i><i class="sf-lamp r"></i>
         <div class="sf-cover"><div class="sf-hero">
-          <p class="sf-kicker">PIXEL TENNIS · ${tall.length} REAL PROS</p>
+          <p class="sf-kicker">PIXEL TENNIS · ${PROS.n} REAL PROS</p>
           <div class="sf-titlewrap"><h1 class="sf-title">Tennis<em>101</em></h1><div class="sf-ballx" aria-hidden="true"><i class="sf-ball"></i></div></div>
           <p class="sf-tag">Play inside a <b>real pro's body.</b></p>
-          <p class="sf-pitch">${tall.length ? `${tall[0].first} ${cap(tall[0].last)} is ${tall[0].heightM.toFixed(2)} m. ${tall[tall.length - 1].first} ${cap(tall[tall.length - 1].last)} is ${gap} cm shorter. ` : ""}You feel every centimetre: the reach, the stride, the serve, the legs that tire. Nothing moves you for you.</p>
+          <p class="sf-pitch">${PROS.tallest} is ${PROS.m.toFixed(2)} m. ${PROS.shortest} is ${PROS.gap} cm shorter. You feel every centimetre: the reach, the stride, the serve, the legs that tire. Nothing moves you for you.</p>
           <div class="sf-cta">${onResume ? `<button class="btn primary big" type="button" id="sfResume">Back to match →</button>` : ""}<button class="btn ${onResume ? "" : "primary "}big" type="button" data-go="next">${onResume ? "New match" : "Play now →"}</button><button class="btn big" type="button" id="sfHow">How to play</button></div>
           <ul class="sf-feats"><li>REAL HEIGHT &amp; WEIGHT</li><li>SERVES FROM MATCH FOOTAGE</li><li>NO AUTOPILOT</li><li>STAMINA NEVER RESETS</li></ul>
           <p class="sf-get"><span>Play offline:</span><code>${GET}</code><button type="button" id="sfCopy">Copy</button></p>
         </div><div class="sf-3d"><div class="sf-back" aria-hidden="true"></div><canvas role="img" aria-label="A pro in 3D. Drag to turn him round."></canvas>
           <div class="sf-plate"><button type="button" data-hero="-1" aria-label="Previous pro">‹</button><p aria-live="polite"></p><button type="button" data-hero="1" aria-label="Next pro">›</button></div></div></div>
-        <div class="sf-stage"><div class="sf-line"><canvas aria-label="The ${tall.length} pros side by side at their real heights, tallest on the left" role="img"></canvas><div class="sf-who" hidden></div></div><div class="sf-court"></div>
+        <div class="sf-stage"><div class="sf-line"><canvas aria-label="The ${PROS.n} pros side by side at their real heights, tallest on the left" role="img"></canvas><div class="sf-who" hidden></div></div><div class="sf-court"></div>
           <p class="sf-links"><a href="presentation/">How it was built</a> · <a href="src/serve/motion/viewer.html">Serve viewer</a> · <a href="agents/dashboard.html">Agent Control Room</a></p></div>
         <div class="sf-scan" aria-hidden="true"></div></div>`;
-      v.querySelector("#sfHow").onclick = () => window.HowTo.open();
-      lineup(v.querySelector(".sf-line"), tall, P => hero && hero.pick(P.id));
-      const plate = v.querySelector(".sf-plate p"), behind = v.querySelector(".sf-back");
-      if (window.Hero3D && tall.length) hero = window.Hero3D.mount(v.querySelector(".sf-3d"), window.ROSTER, choice.playerId, (P, byHand) => {
-        behind.textContent = P.last; plate.textContent = `${P.first} ${P.last}`; const sm = document.createElement("small"); sm.textContent = `${P.heightM.toFixed(2)} M · ${P.weightKg} KG${P.lefty ? " · LEFTY" : ""}`; plate.appendChild(sm);
-        if (byHand) choice.playerId = P.id; });                    // the pro you picked here is already selected in the locker room
-      v.querySelectorAll("[data-hero]").forEach(b => { b.onclick = () => hero && hero.step(+b.dataset.hero); });
+      { const how = v.querySelector("#sfHow"); how.onclick = () => whenReady(how, () => window.HowTo.open()); }
+      if (loaded) fillWelcome();
       const copy = v.querySelector("#sfCopy"); copy.onclick = async () => { try { await navigator.clipboard.writeText(GET); copy.textContent = "Copied"; } catch (e) { getSelection().selectAllChildren(v.querySelector(".sf-get code")); copy.textContent = "Press ⌘/Ctrl C"; } };
     } else if (n === 1) {
       v.innerHTML = `${steps(1)}<div><h2>Choose your match</h2><p class="sub">How long do you want to play?</p></div>
@@ -340,7 +359,7 @@
       v.appendChild(x);
     }
     const r = v.querySelector("#sfResume"); if (r) r.onclick = resume;
-    v.querySelectorAll("[data-go]").forEach(b => (b.onclick = () => go(b.dataset.go)));
+    v.querySelectorAll("[data-go]").forEach(b => (b.onclick = () => whenReady(b, () => go(b.dataset.go))));
     const first = n === 4 && window.Gallery && window.Gallery.isOpen() ? null : v.querySelector(n === 0 ? "#sfResume, [data-go=next]" : n === 11 ? "#sfCodeIn, [data-go=back]" : ".sf-opt");
     first && first.focus({ preventScroll: true });
     root.scrollTop = 0;
@@ -446,5 +465,5 @@
   function close() { if (window.Gallery && window.Gallery.isOpen()) window.Gallery.close(); root.hidden = true; stopLineup(); }
   const isOpen = () => !!root && !root.hidden;
 
-  window.StartFlow = { open, close, isOpen, SURFACES };
+  window.StartFlow = { open, ready, close, isOpen, SURFACES, PROS };
 })();
