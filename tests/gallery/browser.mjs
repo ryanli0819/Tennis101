@@ -450,11 +450,11 @@ try {
       // the same function: the game's BODY entry is bodyFor's answer, and bodyFor is applySkills(bodyStats, getSkills)
       const S0 = ROSTER[0]; choosePlayers(S0.id, "hard", ROSTER[1].id);
       out.same = JSON.stringify(BODY[0]) === JSON.stringify(withPower(applySkills(bodyStats(S0), getSkills(S0.id)))) && JSON.stringify(bodyFor(S0)) === JSON.stringify(BODY[0]);
-      // (a) a skill-adjusted input changes the panel: Sinner's saved Speed skill 20 (real profile storage, read by getSkills) → TOP follows in the panel AND in BODY
-      const before = panel("sinner"), prof = localStorage.getItem("tennis101.profile");
-      localStorage.setItem("tennis101.profile", JSON.stringify({ players: { sinner: { skills: { speed: 20 } } } }));
+      // (a) a skill-adjusted input changes the panel: Speed 15 + 5 bought steps = 20 (src/profile/profile.js, read by getSkills) → TOP follows in the panel AND in BODY
+      const before = panel("sinner"), prof = Profile.get();
+      Profile.set({ v: 2, xp: 1e5, pros: { sinner: { plus: { speed: 5 } } } });
       const viaSkill = panel("sinner"); choosePlayers("sinner", "hard", "alcaraz"); const gameSkill = f(BODY[0].top, 1);
-      if (prof == null) localStorage.removeItem("tennis101.profile"); else localStorage.setItem("tennis101.profile", prof);
+      Profile.set(prof);
       // (b) a patched applySkills (the place MOVE_PACE will land) changes the panel
       const real = window.applySkills; window.applySkills = (b, sk) => { const o = real(b, sk); return { ...o, top: o.top * 2, accel: o.accel * 3 }; };
       const patched = panel("sinner"); window.applySkills = real;

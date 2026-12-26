@@ -517,6 +517,13 @@
     try { S.pose.pose(poseFor(id), 0, id, 0); return 1; }
     catch (err) { if (err && err.code === "NO_BONE_TABLE") return 0; throw err; }
   }
+  function fillRows(rows) {                                  // tiles and skills: again after points are spent on him (refresh)
+    const el = S.el;
+    for (let i = 0; i < 6; i++) { const t = rows.tiles[i], e = el.tiles[i]; e.val.textContent = t.t; e.val.className = t.gap ? "gap" : ""; e.lab.textContent = t.label + (t.unit ? "\n" + t.unit : ""); }
+    for (let i = 0; i < rows.skills.length; i++) {
+      const k = rows.skills[i], e = el.skills[i]; e.lbl.textContent = k.name; e.num.textContent = k.t; e.num.className = "n" + (k.gap ? " gap" : ""); e.bar.style.width = (k.frac * 100) + "%";
+    }
+  }
   function onSelect(idx) {
     K[K_SEL] = idx; resetTimeline(); hideRows();
     const P = S.roster[idx], el = S.el, src = S.src, rows = statRows(P, src);
@@ -526,10 +533,7 @@
     el.name.textContent = titleName(P);
     const hand = rows.tiles[3].gap ? DASH : rows.tiles[3].t === "LEFT" ? "LEFT-HANDED" : "RIGHT-HANDED", nopose = S.has[idx] === 0;
     el.sub.textContent = (P.code || DASH) + " · " + hand;
-    for (let i = 0; i < 6; i++) { const t = rows.tiles[i], e = el.tiles[i]; e.val.textContent = t.t; e.val.className = t.gap ? "gap" : ""; e.lab.textContent = t.label + (t.unit ? "\n" + t.unit : ""); }
-    for (let i = 0; i < rows.skills.length; i++) {
-      const k = rows.skills[i], e = el.skills[i]; e.lbl.textContent = k.name; e.num.textContent = k.t; e.num.className = "n" + (k.gap ? " gap" : ""); e.bar.style.width = (k.frac * 100) + "%";
-    }
+    fillRows(rows);
     const pr = profileRows(P, S.src.PlayerProfiles ? S.src.PlayerProfiles[P.id] : null, new Date());
     for (let i = 0; i < pr.items.length; i++) { const t = pr.items[i], e = el.ptiles[i]; e.val.textContent = t.t; e.val.className = t.gap ? "gap" : ""; e.lab.textContent = t.label; }
     const gaps = rows.gaps.concat(pr.gaps);
@@ -571,7 +575,7 @@
 
   /* ---- input ---- */
   function onKey(e) {
-    if (!S.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!S.open || e.ctrlKey || e.metaKey || e.altKey || (root.ProfileUI && root.ProfileUI.isOpen())) return;
     const k = e.key, onBtn = e.target && e.target.tagName === "BUTTON" && S.el.root.contains(e.target);
     let handled = true;
     if (k === "Tab") {                                           // modal: Tab and Shift+Tab wrap inside the scene (canvas, Back, ◀, PICK, ▶)
@@ -820,6 +824,6 @@
     rows: S.rows.length, turnOn: K[K_TURN_ON] === 1, posed: K[K_POSED] === 1, vel: K[K_VEL] / 1024, turnAt: K[K_TURNAT], turnStart0: K[K_TURN0], sel0: K[K_SEL0], t0: K[K_T0], revealAt: K[K_REVEAL_ON] === 1 ? K[K_REVEAL] : -1, uSel: S.u[K[K_SEL]], u: Array.prototype.slice.call(S.u), hasTable: Array.prototype.slice.call(S.has), nopose: K[K_NOPOSE_ON] === 1, p1: K[K_P1], anim: K[K_ANIM] === 1, count: K[K_COUNT], boxes: Array.from({ length: K[K_COUNT] }, (_, k) => ({ id: O.id[k], d: S.bufs.d[O.id[k]], dw: O.dw[k], dh: O.dh[k], al: O.al[k] })), ubase: K[K_UBASE], surface: S.surface, venue: S.venue, done: S.done,
     visible: Array.prototype.slice.call(O.id, 0, K[K_COUNT]) } : null;
 
-  root.Gallery = Object.freeze({ open, close, setVenue, isOpen: () => S.open, GD, OPEN_DECISIONS, _debug: dbg, _state: state, _step: step });
+  root.Gallery = Object.freeze({ open, close, setVenue, isOpen: () => S.open, selected: () => (S.open ? S.roster[K[K_SEL]].id : ""), refresh: () => { if (S.open) fillRows(statRows(S.roster[K[K_SEL]], S.src)); }, GD, OPEN_DECISIONS, _debug: dbg, _state: state, _step: step });
   root.GalleryLogic = logic;
 })(typeof window !== "undefined" ? window : globalThis);
