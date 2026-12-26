@@ -47,6 +47,7 @@
   let P = null, changed = () => {};
   const load = () => { if (!P) { let raw = null; try { raw = JSON.parse(root.localStorage.getItem(KEY)); } catch (_) {} P = clean(raw); } return P; };
   const store = () => { try { root.localStorage.setItem(KEY, JSON.stringify(P)); } catch (_) {} }, save = () => { store(); changed(); };
+  const keeps = () => { try { root.localStorage.setItem(KEY + ".try", "1"); root.localStorage.removeItem(KEY + ".try"); return true; } catch (_) { return false; } };      // false: a browser or a frame that keeps nothing
   if (root.addEventListener) root.addEventListener("storage", e => { if (e.key === KEY || e.key === null) P = null; });      // another tab saved: read it again
   const row = id => load().pros[id] || (P.pros[id] = { played: 0, won: 0, plus: {} });
   const look = id => load().pros[id] || { played: 0, won: 0, plus: {} };
@@ -101,6 +102,6 @@
     value, why, add, take, free, xp: () => load().xp, toNext: () => load().xp % XP_PER_POINT,
     name: () => load().name, setName: s => { load().name = cleanName(s); save(); return P.name; },
     best: () => load().best, setBest: id => { load().best = ids().includes(id) ? id : ""; save(); },
-    start, point, undo, settle, finish,
+    start, point, undo, settle, finish, keeps,
   };
 })(typeof window !== "undefined" ? window : globalThis);
