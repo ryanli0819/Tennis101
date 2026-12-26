@@ -2,7 +2,7 @@
 // MY POINTS — the one screen for the points you earned: spend them on a pro, choose your best pro, sign in. Owner: Skills &
 // Progression Coach (Dec 26). Opens from the start page, the locker room and the result screen; never during play.
 // Logic: src/profile/profile.js. Sign-in: src/profile/account.js (its part shows only when that is switched on).
-// ProfileUI.open(proId, onClose) · isOpen() · result(el, gain) · label() · autosave()
+// ProfileUI.open(proId, onClose) · isOpen() · result(el, gain) · label()
 // =====================================================================
 (function (root) {
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -47,7 +47,7 @@
     const A = root.Account, Pr = root.Profile; box.textContent = "";
     const nick = el("input"); nick.type = "text"; nick.maxLength = 14; nick.value = Pr.name(); nick.placeholder = "Your nickname"; nick.setAttribute("aria-label", "Your nickname"); nick.autocomplete = "off"; nick.onchange = () => { nick.value = Pr.setName(nick.value); };
     box.append(nick);
-    if (!A.on()) { box.append(el("p", "dim", "Saved in this browser, on this device.")); return; }
+    if (!A.on()) { box.append(el("p", "dim", Pr.keeps() ? "Saved in this browser, on this device." : "This browser keeps nothing: your points last until you close the page.")); return; }
     const err = el("p", "err"); err.setAttribute("role", "alert");
     const run = async fn => { const layer = cur, all = [...box.querySelectorAll("button, input")]; err.textContent = ""; all.forEach(b => (b.disabled = true)); let bad = ""; try { await fn(); } catch (e) { bad = e.message; } if (cur !== layer) return; if (bad) { all.forEach(b => (b.disabled = false)); err.textContent = bad; } else render(); };
     const field = (type, label, auto) => { const i = el("input"); i.type = type; i.placeholder = label; i.setAttribute("aria-label", label); i.autocomplete = auto; i.required = true; return i; };
@@ -110,7 +110,7 @@
   /* Signed in: every change goes to the account 3 s later, and once when the page opens or the connection comes back. */
   let timer = 0;
   const send = () => { if (root.Account.email()) root.Account.sync().catch(() => {}); };
-  function autosave() { root.Profile.onChange(() => { clearTimeout(timer); timer = setTimeout(send, 3000); }); addEventListener("online", send); send(); }
+  root.Profile.onChange(() => { clearTimeout(timer); timer = setTimeout(send, 3000); }); addEventListener("online", send); send();
 
-  root.ProfileUI = { open, close, isOpen: () => !!cur, result, label, autosave };
+  root.ProfileUI = { open, close, isOpen: () => !!cur, result, label };
 })(window);

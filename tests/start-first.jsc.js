@@ -13,6 +13,7 @@ ok((html.match(/<script src="src\/start\/flow\.js/g) || []).length === 1, "the s
 // what the page says before the players have loaded = the real roster
 globalThis.window = globalThis; globalThis.navigator = { platform: "" };
 globalThis.document = { createElement: () => ({}), head: { appendChild() {} } };
+globalThis.Profile = { best: () => "nadal" };        // ready() asks for your best pro
 load("src/start/flow.js");
 const P = StartFlow.PROS, seen = new Map();            // the match pair is in index.html, the other 20 in roster-serves.js
 for (const src of [html.slice(html.indexOf("const ROSTER = [")).split("\n];")[0], readFile("src/serve/motion/roster-serves.js")])

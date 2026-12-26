@@ -36,4 +36,5 @@ ok(S(P.merge(q, q, q)) === S(q), "nothing new changes nothing");
 q = P.merge(P.fresh(), mk(700, { netPlay: 1 }, 1, "Guest"), mk(6000, { serve: 1 }, 5, "Ryan"), true); ok(q.xp === 6700 && q.name === "Ryan" && q.pros.sinner.plus.serve === 1 && !q.pros.sinner.plus.netPlay && q.pros.sinner.played === 6, "signing in adds your points and keeps the account's choices " + S(q));
 q = P.merge(P.fresh(), mk(700, { netPlay: 1 }, 1, "Guest"), null, true); ok(q.xp === 700 && q.name === "Guest" && q.pros.sinner.plus.netPlay === 1, "a new account starts with what you have");
 ok(P.merge(mk(5000, { netPlay: 2 }), mk(5000, {}), mk(5000, { netPlay: 2 })).pros.sinner === undefined, "a step taken back is taken back everywhere");
+ok(P.keeps() && !("tennis101.profile.try" in box), "this browser keeps data"); const realSet = localStorage.setItem; localStorage.setItem = () => { throw new Error("blocked"); }; ok(!P.keeps() && P.setName("Still here") === "Still here", "blocked storage: said so, and the game goes on"); localStorage.setItem = realSet;
 print(bad ? bad + " FAIL" : "ALL PASS (" + n + ")");
