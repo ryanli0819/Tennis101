@@ -2,7 +2,7 @@
 // MY POINTS — the one screen for the points you earned: spend them on a pro, choose your best pro, sign in. Owner: Skills &
 // Progression Coach (Dec 26). Opens from the start page, the locker room and the result screen; never during play.
 // Logic: src/profile/profile.js. Sign-in: src/profile/account.js (its part shows only when that is switched on).
-// ProfileUI.open(proId, onClose) · isOpen() · result(el, gain) · label() · autosave()
+// ProfileUI.open(proId, onClose) · isOpen() · result(el, gain) · label()
 // =====================================================================
 (function (root) {
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -110,7 +110,7 @@
   /* Signed in: every change goes to the account 3 s later, and once when the page opens or the connection comes back. */
   let timer = 0;
   const send = () => { if (root.Account.email()) root.Account.sync().catch(() => {}); };
-  function autosave() { root.Profile.onChange(() => { clearTimeout(timer); timer = setTimeout(send, 3000); }); addEventListener("online", send); send(); }
+  root.Profile.onChange(() => { clearTimeout(timer); timer = setTimeout(send, 3000); }); addEventListener("online", send); send();
 
-  root.ProfileUI = { open, close, isOpen: () => !!cur, result, label, autosave };
+  root.ProfileUI = { open, close, isOpen: () => !!cur, result, label };
 })(window);
