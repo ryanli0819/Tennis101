@@ -114,16 +114,17 @@
   };
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const skillsOf = id => (root.getSkills ? root.getSkills(id) : (root.PLAYER_SKILLS || {})[id]) || {};
-  function rule(id) {
-    const s = STYLE[id] || "", sk = skillsOf(id);
+  const skillsOf = (id, side) => (root.getSkills ? root.getSkills(id, side) : (root.PLAYER_SKILLS || {})[id]) || {};
+  const sideOf = i => (i === 1 ? "far" : "near");
+  function rule(id, side) {
+    const s = STYLE[id] || "", sk = skillsOf(id, side);
     let r = 0.28;
     for (const [re, d] of WORDS) if (re.test(s)) r += d;
     r += 0.02 * ((sk.strength ?? 13) - 13) + 0.01 * ((sk.control ?? 13) - 13);
     return r;
   }
-  function rate(id) {
-    let r = rule(id);
+  function rate(id, side) {
+    let r = rule(id, side);
     const n = NAMED[id]; if (n) r = clamp(r, n[0], n[1]);
     return +clamp(r, 0.15, 0.6).toFixed(2);
   }
@@ -151,7 +152,7 @@
       if (ok) {
         bump(stats.set, id);
         const step = clamp((ctx.forward || 0) / P.STEP_FULL, 0, 1);
-        const chance = P.K * rate(id) * clamp(ctx.q ?? 1, 0, 1) * (1 + P.STEP_IN * step) * (p.powerStreak ? P.AGAIN : 1) * (1 - P.TIRED * clamp(ctx.fatigue || 0, 0, 1));
+        const chance = P.K * rate(id, sideOf(i)) * clamp(ctx.q ?? 1, 0, 1) * (1 + P.STEP_IN * step) * (p.powerStreak ? P.AGAIN : 1) * (1 - P.TIRED * clamp(ctx.fatigue || 0, 0, 1));
         if (Math.random() < chance) out = "power";
       }
     }
@@ -163,7 +164,7 @@
 
   /* The power drive for the body that locked "power". Strength from getSkills (10 = neutral). */
   function plan(i, p, sh) {
-    const id = p.styleId, r = rate(id), str = (skillsOf(id).strength ?? 10);
+    const id = p.styleId, r = rate(id, sideOf(i)), str = (skillsOf(id, sideOf(i)).strength ?? 10);
     const k = clamp(0.6 * (r - 0.15) / 0.45 + 0.4 * (str - 10) / 10, 0, 1);
     return { speedAdd: P.SPEED_ADD[0] + (P.SPEED_ADD[1] - P.SPEED_ADD[0]) * k, flat: 1, target: Math.random() < 0.5 ? "line" : "cross", outMul: P.OUT_MUL };
   }

@@ -119,6 +119,7 @@
   .sf-exit { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); z-index: 11;
              font: 600 15px var(--f-name); letter-spacing: .05em; text-transform: uppercase; color: var(--ink); background: var(--panel);
              border: 1px solid var(--line); border-radius: 5px; padding: 7px 12px; cursor: pointer; }
+  .sf-me { min-height: 44px; } .sf-me.has { color: var(--ball); border-color: var(--ball); }
   .sf-exit:focus-visible { outline: 2px solid var(--ball); outline-offset: 2px; }
   /* room codes: 4 digits in a plain bold font (in the pixel font 1/7, 5/6, 0/8 blur together, Ryan Dec 5) */
   .sf-code { font: 800 clamp(44px, 12vw, 76px)/1 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .28em; color: var(--ball); margin: 0; user-select: all; }
@@ -180,7 +181,7 @@
     waiting = { b, fn, text: b.textContent }; b.textContent = "Loading…";
   }
   function ready() {
-    loaded = true;
+    loaded = true; if (window.Profile.best()) choice.playerId = window.Profile.best();      // your best pro is already picked
     if (!isOpen() || step !== 0) return;
     fillWelcome();
     if (waiting) { const w = waiting; waiting = null; w.b.textContent = w.text; w.fn(); }
@@ -249,7 +250,11 @@
   }
   /* the parts of the welcome page that need the game: the line-up and the pro in 3D */
   function fillWelcome() {
-    const v = root.querySelector(".sf-in"), tall = [...(window.ROSTER || [])].sort((a, b) => b.heightM - a.heightM);
+    const v = root.querySelector(".sf-in"), me = document.createElement("button");       // MY POINTS (src/profile/profile-ui.js)
+    const mine = () => { me.textContent = window.ProfileUI.label(); me.classList.toggle("has", window.Profile.free() > 0); };
+    me.type = "button"; me.className = "sf-exit sf-me"; mine(); v.querySelector(".sf-welcome").appendChild(me);
+    me.onclick = () => window.ProfileUI.open(choice.playerId, () => { mine(); if (window.Profile.best()) hero && hero.pick(window.Profile.best()); });
+    const tall = [...(window.ROSTER || [])].sort((a, b) => b.heightM - a.heightM);
     lineup(v.querySelector(".sf-line"), tall, P => hero && hero.pick(P.id));
     const plate = v.querySelector(".sf-plate p"), behind = v.querySelector(".sf-back");
     if (window.Hero3D && tall.length) hero = window.Hero3D.mount(v.querySelector(".sf-3d"), window.ROSTER, choice.playerId, (P, byHand) => {
@@ -305,11 +310,14 @@
          The opponent (computer mode) and first serve rows ride in the gallery's foot (its `extra`), on the screen where the pro is picked. */
       const R = window.ROSTER || [], name = r => `${r.first} ${cap(r.last)}`;
       v.innerHTML = `${steps(3)}`;
+      window.getSkills.official = choice.mode === "net";       // online the room shows, and the match uses, the official skills
       const extra = document.createElement("div");
       extra.innerHTML = (choice.mode === "pro" ? `<div class="sf-mini sf-opp">Opponent: <b>The real Sinner</b> · hard computer</div>`
         : choice.mode === "net" ? `<div class="sf-mini sf-opp">${guest() ? "Pick your pro, then wait for your friend to start." : "Your friend picks his own pro (the same one is fine)."}</div>`
         : `<div class="sf-mini sf-opp"><label>Opponent: <select id="sfOpp"><option value="">Any other pro</option>${R.map(r => `<option value="${r.id}">${name(r)}</option>`).join("")}</select></label></div>`)
         + (guest() ? "" : `<div class="sf-mini">First serve: <button type="button" data-fs="0">You</button><button type="button" data-fs="1">Opponent</button><button type="button" data-fs="r">Coin toss</button></div>`);
+      if (choice.mode !== "net") {                            // MY POINTS: spend them on the pro in front of you
+        const up = document.createElement("button"); up.type = "button"; up.id = "sfPts"; extra.querySelector(".sf-opp").append(" ", up); const say = () => { const n = window.Profile.free(); up.textContent = n ? `Upgrade · ${n}` : "My points"; }; say(); up.onclick = () => window.ProfileUI.open(window.Gallery.selected(), () => { say(); window.Gallery.refresh(); }); }
       const sel = extra.querySelector("#sfOpp");
       if (sel) { sel.value = choice.opponentId || ""; sel.onchange = () => (choice.opponentId = sel.value); }
       extra.querySelectorAll("[data-fs]").forEach(b => {

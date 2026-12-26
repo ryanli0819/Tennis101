@@ -33,13 +33,11 @@
 
   const clamp = v => (Number.isFinite(v) ? Math.max(1, Math.min(20, Math.round(v))) : BASE);   // a saved value that is not a number counts as average
 
-  // Skills for a player: the defaults, plus any saved changes in the profile (kept outside a match).
-  function getSkills(id) {
-    const base = { ...(PLAYER_SKILLS[id] || {}) };
-    try {
-      if (!window.getSkills.official) Object.assign(base, JSON.parse(localStorage.getItem("tennis101.profile") || "{}")?.players?.[id]?.skills || {});   // online both play the official skills
-    } catch {}
-    for (const s of SKILLS) base[s.id] = clamp(base[s.id] ?? BASE);
+  // Skills for a player: the defaults, plus the steps you bought for him (src/profile/profile.js). In a match pass his side:
+  // the "far" player is your opponent and gets the official skills, also when he is the same pro as yours.
+  function getSkills(id, side) {
+    const base = { ...(PLAYER_SKILLS[id] || {}) }, plus = window.Profile && side !== "far" && !window.getSkills.official ? window.Profile.plus(id) : {};   // online both play the official skills
+    for (const s of SKILLS) base[s.id] = clamp((base[s.id] ?? BASE) + (plus[s.id] || 0));
     return base;
   }
 

@@ -254,7 +254,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 
 <body>
 <!-- The start page first: it covers the court while the game loads (Ryan, Dec 26). StartFlow.ready() at the end fills it in. -->
-<script src="src/start/flow.js?v=2.3.0"></script>
+<script src="src/start/flow.js?v=2.4.0"></script>
 <script>StartFlow.open();</script>
 
 <canvas id="court" aria-label="Pixel tennis court: Jannik Sinner near side, Carlos Alcaraz far side"></canvas>
@@ -290,7 +290,9 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
       <h1 id="resultName">Sinner</h1>
     </div>
     <p class="result-line" id="resultLine"></p>
+    <p class="result-xp" id="resultXp" hidden></p>
     <button class="btn primary" type="button" id="againBtn">New match</button>
+    <button class="btn" type="button" id="resultPts">Use my points</button>
   </div>
 </div>
 
@@ -319,8 +321,9 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 
 <!-- Skill points (Skills Coach) and Sinner's real serve, captured from video (Serve Analyst) -->
 <script src="src/skills/player-skills.js?v=0.1.0"></script>
-<script src="src/skills/skills.js?v=0.9.1"></script>
-<script src="src/skills/power-shots.js?v=0.2.0"></script>
+<script src="src/profile/profile.js?v=1.0.0"></script>   <!-- the points you earn and spend, saved in this browser -->
+<script src="src/skills/skills.js?v=1.0.0"></script>
+<script src="src/skills/power-shots.js?v=0.3.0"></script>
 <script src="src/skills/split-step.js?v=0.11.0"></script>
 <script src="src/animation/run-cycle.js?v=1.4.1"></script>
 <script src="src/animation/walk-gait.js?v=1.1.0"></script>
@@ -372,6 +375,8 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/players/colors.js?v=0.1.1"></script>
 <script src="src/hud/sticky-notes.js?v=0.1.1"></script>
 <script src="src/hud/how-to.js?v=1.0.0"></script>
+<script src="src/profile/account.js?v=1.0.0"></script>
+<script src="src/profile/profile-ui.js?v=1.0.0"></script>
 <script src="src/court/line-calls.js?v=0.6.0"></script>   <!-- line calls: touches the paint = in; judges, challenges -->
 <script src="src/court/officials.js?v=0.3.0"></script>
 <script src="src/court/ball-kids.js?v=1.0.0"></script>   <!-- the dead ball, and who picks it up -->
@@ -436,7 +441,7 @@ function withPower(B) {
 }
 /* The body a pro RUNS with in a match: height/weight physics, his skill points, then power from agility. ONE function for the match
    (BODY, choosePlayers) and the pick-your-pro panel (TOP / ACCEL / REACH tiles in src/lockerroom/gallery.js), so the two cannot drift. */
-function bodyFor(P) { return withPower(applySkills(bodyStats(P), getSkills(P.id))); }
+function bodyFor(P) { return withPower(applySkills(bodyStats(P), getSkills(P.id, P.side))); }
 window.bodyFor = bodyFor;
 let BODY = [];
 const SS = [SplitStep.makeState(), SplitStep.makeState()];   // SPLIT-STEP BONUS (src/skills/split-step.js, GP.2): one state per seat, made once
@@ -456,7 +461,7 @@ function choosePlayers(youId, surface = "hard", oppId = null) {   // oppId: any 
   PLAYERS.splice(0, 2, { ...dress(you), side: "near" }, { ...dress(opp), side: "far" });
   if (window.SigColors) [PLAYERS[0].sig, PLAYERS[1].sig] = SigColors.sigPair(PLAYERS[0], PLAYERS[1], surface);   // HUD colour per pro and court (src/players/colors.js)
   BODY = PLAYERS.map(bodyFor);
-  for (let i = 0; i < 2; i++) SplitStep.bind(SS[i], BODY[i].accel, getSkills(PLAYERS[i].id).agility);   // +5 Agility = 5 steps of this body's accel
+  for (let i = 0; i < 2; i++) SplitStep.bind(SS[i], BODY[i].accel, getSkills(PLAYERS[i].id, PLAYERS[i].side).agility);   // +5 Agility = 5 steps of this body's accel
 }
 choosePlayers("sinner");
 window.ROSTER = ROSTER;
@@ -2568,7 +2573,7 @@ function slide(i) {
   let [dx, dy] = i === 0 ? userInput() : [0, 0];
   if (!dx && !dy) { dx = p.vx; dy = p.vy; }           // no key held: slide the way you're running
   const m = Math.hypot(dx, dy); if (m < 0.1) return;
-  const dist = MOVE_PACE * (SLIDE.dist[cfg.surface] || 1.6) * (1 + 0.03 * ((getSkills(PLAYERS[i].id).agility || 10) - 10));
+  const dist = MOVE_PACE * (SLIDE.dist[cfg.surface] || 1.6) * (1 + 0.03 * ((getSkills(PLAYERS[i].id, PLAYERS[i].side).agility || 10) - 10));
   const v0 = 2 * dist / SLIDE.dur;                    // linear slow-down: distance = v0 × dur / 2
   p.slideV = { x: dx / m * v0, y: dy / m * v0 };
   p.slide = SLIDE.dur; p.slideCD = SLIDE.cooldown;
@@ -2625,6 +2630,7 @@ function userInput() {
   let x = (k.has("d") ? 1 : 0) - (k.has("a") ? 1 : 0);
   let y = (k.has("w") ? 1 : 0) - (k.has("s") ? 1 : 0);
   if (!x && !y) { x = input.stick.x; y = input.stick.y; }
+  if (rally && (x || y)) rally.mine = true;              // you played this point: it earns XP (a point you sat out does not)
   return [x, y];
 }
 /* AIMING your serve is separate: arrow keys (← → sideways, ↑ ↓ deeper / shorter), or click / tap the box. */
@@ -3504,7 +3510,7 @@ function planServe(server, no) {
   const edge = Math.min(Math.abs(land.x - bx.wide), Math.abs(land.x - bx.t), Math.abs(land.y - bx.back));
   const perfect = !fault && edge < 0.45;
   const wrongSide = Math.sign(land.x - bx.mid) !== Math.sign(r.x - bx.mid) && Math.abs(land.x - r.x) > 1.4;
-  const skill = (getSkills(PLAYERS[server].id).serve || 10) - 10;
+  const skill = (getSkills(PLAYERS[server].id, PLAYERS[server].side).serve || 10) - 10;
   let chance = perfect ? (wrongSide ? 0.22 + 0.012 * skill : 0.04 + 0.004 * skill) : 0;   // never extreme: the receiver still gets a racket on most
   if (second) chance *= 0.3;
   chance = clamp(chance, 0, 0.4);
@@ -3844,7 +3850,7 @@ function routeCtx(i, sh) {
   const side = (e.x - p.x) * Rs >= 0 ? "fh" : "bh";
   const pc = predictContact(i, sh), short = Math.max(0, pc.shortfall);   // time left = the racket's own ttc estimate (~1297)
   const n = Math.hypot(e.x - sh.bounce.x, e.y - sh.bounce.y) || 1;
-  const sk = window.getSkills ? getSkills(P.id) : null;
+  const sk = window.getSkills ? getSkills(P.id, P.side) : null;
   return { hitter: i, side, contactH: pc.ball.z, contactOffset: R.O0[side] - short, contactLat: R.LAT0[side], balance: short > 0 ? 0 : 1,
            handed: handed(P) ? "L" : "R", skill: sk && sk.control != null ? sk.control : 10, from: { x: pc.ball.x, y: pc.ball.y },
            inDir: { x: (e.x - sh.bounce.x) / n, y: (e.y - sh.bounce.y) / n }, slice: i === 0 && !!(input.keys.has("e") || input.slice) };
@@ -4027,7 +4033,7 @@ function hitBall(i, isServe, volley = false, smash = false) {
 
 function startRally(no = 1, kind = null) {              // no = 1st or 2nd serve; kind = flat / slice / kick (online: the server's pick)
   if (S.over || rally || VAR.on) return;
-  routePick.close(); VAR.rec = null; VAR.signal = null;
+  routePick.close(); VAR.rec = null; VAR.signal = null; Profile.settle();
   const sp = pos[S.server];
   Object.assign(sp, { vx: 0, vy: 0, slide: 0 });
   ball = { x: sp.x + 0.35, y: sp.y, z: 1.0 };
@@ -4215,8 +4221,8 @@ function startReview(i, rec, res) {
 }
 function endReview(no) {
   const { res } = VAR.on; VAR.on = null; VarReview.close();
-  if (res.undo && history.length) S = JSON.parse(history.pop());
-  if (res.award != null) awardPoint(res.award);
+  if (res.undo && history.length) { S = JSON.parse(history.pop()); Profile.undo(); }
+  if (res.award != null) { const g = gamesPlayed(), s = S.sets.length; awardPoint(res.award); Profile.point({ won: res.award === 0, game: gamesPlayed() !== g, set: S.sets.length !== s, active: true }); }
   Venue.react(res.ok ? "roar" : "clap", gameT);
   document.getElementById("result").hidden = true; bug.classList.remove("live");
   renderScore();
@@ -4257,12 +4263,15 @@ function gamesPlayed() {
   return S.sets.reduce((n, st) => n + st.g[0] + st.g[1], 0) + S.games[0] + S.games[1];
 }
 
+let pressedAt = -1e9;                                    // your last key or touch
+for (const t of ["keydown", "pointerdown"]) addEventListener(t, () => (pressedAt = performance.now()), true);
 function endPoint(winner, call) {
   routePick.close(); resetSplitBonus(); dropBall(rally);
   pos[0].precise = 1;                                    // between points you walk at full speed again
   const before = rally;
   rally = null;
   awardPoint(winner);
+  Profile.point({ won: winner === 0, game: gamesPlayed() !== before.games, set: S.sets.length !== before.sets, active: before.mine || performance.now() - pressedAt < 20000 });   // POINTS (src/profile/profile.js)
   noteCall(before, true);
   Venue.react(/^DOUBLE/.test(call) ? null : /^(ACE|WINNER)/.test(call) || clock > 14 || gamesPlayed() !== before.games ? "roar" : "clap", gameT);   // the crowd
   toast(call);
@@ -4887,6 +4896,7 @@ function showResult() {
     const a = st.g[w], c = st.g[1 - w];
     return st.tb ? `${a}–${c}(${Math.min(st.tb[0], st.tb[1])})` : `${a}–${c}`;
   }).join("  ");
+  ProfileUI.result(document.getElementById("resultXp"), Profile.finish(w === 0));
   document.getElementById("result").hidden = false;
 }
 function openSetup(step = 0) {                           // exit to the start flow (welcome → match → court → locker room)
@@ -4919,6 +4929,7 @@ function startMatch({ bestOf, tbTo, surface, venue, playerId, firstServer, oppon
   netLeave();
   cfg.opp = mode === "net" && net ? "net" : mode === "pro" ? "pro" : "bot";
   getSkills.official = cfg.opp === "net";                 // online: nobody brings edited skill points
+  Profile.start(playerId, cfg.opp);
   choosePlayers(playerId, surface, cfg.opp === "pro" ? "sinner" : opponentId); labelPlayers();
   if (cfg.opp === "net") netJoinMatch(net.conn);
   cfg.firstServer = firstServer === "r" ? (Math.random() < 0.5 ? 0 : 1) : +firstServer;
@@ -5115,6 +5126,7 @@ const toggleSlice = () => { setSliceArmed(!input.slice); if (input.slice) buzz(1
 const sliceBtn = document.getElementById("sliceBtn");
 if (sliceBtn) sliceBtn.onclick = toggleSlice;
 document.getElementById("againBtn").onclick = () => openSetup(1);
+document.getElementById("resultPts").onclick = () => ProfileUI.open(PLAYERS[0].id);
 /* No play-bar buttons (Ryan, Nov 18, HQ-20261118-002): Pause, Slide, Split step, Slice, Point ×2, Undo and New match are gone
    from the DOM. Their actions stay on the keys below (Esc, Space, Shift, E, 1, 2, Z) and pause on touch is a two-finger tap
    (src/hud/pause-tap.js). Only the pause overlay, game-over screen and start flow have buttons. */
@@ -5249,7 +5261,7 @@ resize(); resetPositions(); renderScore(); requestAnimationFrame(frame);
 <script src="src/lockerroom/venues.js?v=0.1.0"></script>
 <script src="src/lockerroom/gallery-data.js?v=0.1.0"></script>
 <script src="src/players/profiles.js?v=0.1.0"></script>   <!-- real player profiles for the locker-room card (Body Scout; generated by datasets/players/tools/build_profiles.py) -->
-<script src="src/lockerroom/gallery.js?v=0.21.0"></script>
+<script src="src/lockerroom/gallery.js?v=0.22.0"></script>
 <script src="src/start/hero3d.js?v=1.2.0"></script>
 <script src="src/start/lineup-data.js?v=1.0.3"></script>
 <!-- Captured serves. Roster, then the stabilized motions (every pro, including Alcaraz). -->
@@ -5266,4 +5278,4 @@ resize(); resetPositions(); renderScore(); requestAnimationFrame(frame);
 <script src="src/serve/motion/bounce-routine.js?v=0.1.0"></script>
 <!-- Two-finger tap = pause on touch (Front-end Menus Builder, HQ-20261118-002.WF); capture-phase listeners on the court -->
 <script src="src/hud/pause-tap.js?v=0.14.0"></script>
-<script>StartFlow.ready();</script>
+<script>ProfileUI.autosave(); StartFlow.ready();</script>
