@@ -303,6 +303,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
     <div class="pause-actions">
       <button class="btn primary" type="button" id="resumeBtn">Resume <kbd>ESC</kbd></button>
       <button class="btn" type="button" id="pauseHow">How to play</button>
+      <button class="btn" type="button" id="pauseFx" aria-pressed="true">Effects: on</button>
       <button class="btn" type="button" id="pauseNew">New match</button>
     </div>
   </div>
@@ -368,7 +369,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/walkon/walkon-data.js?v=1.0.0"></script>
 <script src="src/walkon/walkon.js?v=1.2.0"></script>
 <script src="src/walkon/walk-build.js?v=1.0.0"></script>
-<script src="src/walkon/walkon-scene.js?v=1.3.1"></script>
+<script src="src/walkon/walkon-scene.js?v=1.3.2"></script>
 <script src="src/net/guard.js?v=1.0.0"></script>
 <script src="src/net/net.js?v=3.1.0"></script>
 <script src="src/serve/control/receiver-hold.js?v=0.1.0"></script>
@@ -381,6 +382,9 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/court/officials.js?v=0.3.0"></script>
 <script src="src/court/ball-kids.js?v=1.0.0"></script>   <!-- the dead ball, and who picks it up -->
 <script src="src/court/venue.js?v=0.4.0"></script>   <!-- crowd, sponsor walls, fence, benches, ball kids -->
+<script src="src/court/court3d.js?v=1.0.0"></script>   <!-- the floor and the net as real geometry with physically based materials (WebGL2) -->
+<script src="src/court/particles.js?v=1.0.0"></script>   <!-- dust, grass, chalk and felt, worked out by the graphics chip -->
+<script src="src/court/post.js?v=1.0.0"></script>   <!-- the last step of a frame: camera motion blur and colour grading -->
 <script src="src/hud/var-review.js?v=0.3.0"></script>
 <script src="src/camera/lob-view.js?v=0.3.0"></script>   <!-- POV Camera: lob landing ring, ball trail, lob flights, smash timing and smash cam -->
 <script>
@@ -804,6 +808,12 @@ const SURFACES = {
   grass: { runoff: "#586e39", court: "#60753d", stripe: "#4e6734", worn: "#877443", pace: 1.12, bounce: 0.78 },
 };
 const SURF = () => SURFACES[cfg.surface] || SURFACES.hard;
+/* 3D COURT (Ryan, Dec 26: "procedural geometry where you build the actual courts ... PBR textures"; src/court/court3d.js). Both pictures are kept
+   until the camera moves or the court gets a new mark; without WebGL2 the flat court and net below are drawn. */
+const floorLayer = { c: document.createElement("canvas"), key: "" }, netLayer = { c: document.createElement("canvas"), key: "" };
+const COURT_TRIM = { hard: { kerb: "#1c3358", post: "#1b2c4c" }, clay: { kerb: "#6b3524", post: "#24452f" }, grass: { kerb: "#2c4a30", post: "#1f4a2c" } };   // GAME-DESIGN
+const courtEnv = () => ({ BW, BH, AS, px, F, HZ, x: CAM_X, back: CAM_BACK, h: CAM_H, surface: cfg.surface, su: SURF(), sun: LIGHT().shadows[0], night: SCENE().lights, sky: SCENE().sky[2], now: gameT, stadium: STADIUM, ...(COURT_TRIM[cfg.surface] || COURT_TRIM.hard) });
+const court3d = () => Court3D.on() && !!SURFACES[cfg.surface];
 function drawCourt() {
   const sc = SCENE(), su = SURF();
   // sky in flat pixel bands down to the horizon; ground below it; then the stadium bowl over both
@@ -811,6 +821,10 @@ function drawCourt() {
   sc.sky.forEach((c, k) => { b.fillStyle = c; b.fillRect(0, Math.floor(skyEnd * k / sc.sky.length), BW, Math.ceil(skyEnd / sc.sky.length) + 1); });
   b.fillStyle = su.runoff; b.fillRect(0, skyEnd, BW, BH - skyEnd);
   drawStadium();
+  if (court3d()) {
+    let ok = true; paintLayer(floorLayer, 1, camKey() + Court3D.version(), () => { ok = Court3D.floor(b, courtEnv()); });
+    if (ok) { drawStandShade(); return; }
+  }
   poly([proj(-COURT.DBL, COURT.L), proj(COURT.DBL, COURT.L), proj(COURT.DBL, -COURT.L), proj(-COURT.DBL, -COURT.L)], su.court); // playing surface
   if (su.stripe) {                                        // grass: mowing stripes across the court, worn patches behind the baselines
     for (let y0 = -19.5, k = 0; y0 < 19.5; y0 += 1.5, k++) if (k % 2) {     // stays inside the bowl's back wall
@@ -832,6 +846,44 @@ function drawStandShade(lim) {                           // lim: clamp to a cour
       poly([proj(e.x0, e.y0), proj(e.x1, e.y0), proj(e.x1, e.y1), proj(e.x0, e.y1)], `rgba(10,14,30,${(st.a / 3).toFixed(3)})`);
     }
   }
+}
+
+/* THE LAST STEP OF A FRAME (Ryan, Dec 26: GPU particles, motion blur, colour grading): the court picture (buf) and the players' picture (abuf) go
+   through src/court/post.js on the graphics chip. No WebGL2, effects switched off (pause screen), or a device that can't hold 60 pictures a second
+   (adaptFps gives the effects up before it gives up speed): the two pictures are simply copied. */
+const FX = { want: (() => { try { return localStorage.getItem("tennis101.fx") !== "off"; } catch (e) { return true; } })(), slow: false, mood: 0, punchT: -9, punchK: 0, sets: 0 };
+const fxOn = () => FX.want && !FX.slow && court3d();
+function presentScene(cut = false) {
+  const d = gameT - FX.punchT, pb = ball && d >= 0 && d < 0.22 ? proj(ball.x, ball.y, ball.z) : null;
+  const done = fxOn() ? Post.frame(courtEnv(), { back: buf, front: abuf, at: lastDraw || performance.now(), cut, calm: ballCalm.matches, mood: cut ? 0 : FX.mood, punch: pb && { x: clamp(pb.x / BW, 0.1, 0.9), y: clamp(pb.y / BH, 0.1, 0.9), k: FX.punchK * (1 - d / 0.22) ** 2 } }) : null;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  if (done) { ctx.drawImage(done, 0, 0, canvas.width, canvas.height); return; }
+  // buf→canvas is ~3:1 (desktop) or 2:1 (narrow), never the 1.5× blit that shimmered in r1
+  ctx.drawImage(buf, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(abuf, 0, 0, canvas.width, canvas.height);
+}
+/* How much hangs on this point: 1 = match point, 0.7 = set point, 0.45 = break point, 0 = any other. Reads the score, never changes it. */
+function pointStake() {
+  if (S.over) return 0;
+  let k = 0;
+  for (const p of [0, 1]) {
+    const o = 1 - p, a = S.points[p] + 1, game = S.tb ? a >= cfg.tbTo && a - S.points[o] >= 2 : a >= 4 && a - S.points[o] >= 2;
+    if (!game) continue;
+    const set = S.tb || (S.games[p] + 1 >= 6 && S.games[p] + 1 - S.games[o] >= 2);
+    k = Math.max(k, set ? (S.setsWon[p] + 1 === setsToWin() ? 1 : 0.7) : p !== S.server ? 0.45 : 0);
+  }
+  return k;
+}
+/* Once per physics step: the effects look at the match (they never write to it). */
+let fxShot = null;
+function stepEffects(dt) {
+  if (!court3d()) return;
+  const sh = rally && rally.shot;
+  if (sh && sh !== fxShot && !sh.isServe && (sh.type === "smash" || sh.power)) { FX.punchT = gameT; FX.punchK = (sh.type === "smash" ? 1 : 0.5) * (sh.hitter === 0 ? 1 : 0.6); }   // a smash or a power drive pulls the edges of the picture toward the ball
+  fxShot = sh;
+  FX.mood += (pointStake() - FX.mood) * (1 - Math.exp(-dt * 1.5));
+  if (S.sets.length !== FX.sets) { if (S.sets.length > FX.sets) Court3D.sweep(0.3); FX.sets = S.sets.length; }   // the court is swept after every set, as on tour
+  Particles.watch({ t: gameT, dt, surface: cfg.surface, su: SURF(), shot: sh, pos, kg: [PLAYERS[0].weightKg || 80, PLAYERS[1].weightKg || 80], calm: ballCalm.matches || !fxOn() });
 }
 
 /* CAST SHADOWS on the ground, from the light(s): a body-shaped silhouette from the feet away from each light,
@@ -884,6 +936,7 @@ function drawSunlight() {
 }
 
 function drawNet() {
+  if (court3d() && Court3D.ready()) { paintLayer(netLayer, AS, camKey() + (Court3D.rippling(gameT) ? gameT : ""), () => Court3D.net(b, courtEnv())); return; }
   const post = 6.4, hp = 1.07, hc = 0.914;
   const lb = proj(-post, 0, 0), rb = proj(post, 0, 0), lt = proj(-post, 0, hp), rt = proj(post, 0, hp), ct = proj(0, 0, hc), cb = proj(0, 0, 0);
   b.fillStyle = "rgba(20,26,36,0.62)";
@@ -1630,7 +1683,34 @@ const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t);
    face-on = a full oval with strings, edge-on = a thin line. (ox, oy) shifts it with the body's bob/crouch. */
 const HOLD = { hit: 0.035, two: 0.125, throat: 0.25 };      // where a hand closes round the racket, metres from the grip point (the butt is 0.03 behind it): the racket hand, the second hand of a backhand, the throat
 const RACKET = { len: 0.685, handle: 0.2, headL: 0.33, headW: 0.26 };
+/* RACKET BLUR (Ryan, Dec 26): the head smears along the arc it swept while a shutter of RACKET_SHUTTER s was open, in its own frame's colour, and
+   only when the tip is really fast. Drawn just before the racket, so the racket itself stays sharp on top of it. */
+const RACKET_SHUTTER = 1 / 42, swept = [[], []];
+let swingBy = -1;                                        // whose racket is being drawn in the match (-1: nobody's, e.g. a figure in a menu)
+function drawMover(i) { swingBy = i; try { drawPlayer(i, pos[i], swing[i]); } finally { swingBy = -1; } }
+function racketStreak(g, u, look) {
+  const h = swept[swingBy], at = (o, k) => ({ x: o.g.x + o.u.x * k, y: o.g.y + o.u.y * k, z: o.g.z + o.u.z * k }), me = { t: gameT, g: { x: g.x, y: g.y, z: g.z }, u: { x: u.x, y: u.y, z: u.z } };
+  if (h.length && h[0].t === gameT) h[0] = me; else h.unshift(me);
+  while (h.length > 2 && gameT - h[h.length - 1].t > 0.12) h.pop();
+  if (h.length < 2 || ballCalm.matches || !fxOn()) return;
+  const p0 = at(h[0], 0.62), p1 = at(h[1], 0.62), v = Math.hypot(p0.x - p1.x, p0.y - p1.y, p0.z - p1.z) / Math.max(1e-3, h[0].t - h[1].t);
+  if (v > 75 || h[0].t < h[1].t) { h.length = 1; return; }   // a cut, not a swing
+  const a = clamp((v - 11) / 22, 0, 1) * 0.34; if (a <= 0.01) return;
+  const pts = [];                                        // back along the arc, turning the racket evenly between two pictures
+  for (let k = 0; k + 1 < h.length && gameT - h[k].t < RACKET_SHUTTER; k++) for (let j = 0; j < 5; j++) {
+    const w = j / 5, t = h[k].t + (h[k + 1].t - h[k].t) * w; if (gameT - t > RACKET_SHUTTER) break;
+    const m = s => ["x", "y", "z"].reduce((o, c) => (o[c] = h[k][s][c] * (1 - w) + h[k + 1][s][c] * w, o), {}), U = m("u"), l = Math.hypot(U.x, U.y, U.z) || 1;
+    pts.push({ g: m("g"), u: { x: U.x / l, y: U.y / l, z: U.z / l } });
+  }
+  if (pts.length < 2) return;
+  const A = pts.map(o => { const w = at(o, 0.68); return proj(w.x, w.y, w.z); }), B = pts.map(o => { const w = at(o, 0.36); return proj(w.x, w.y, w.z); }), e = pts.length - 1;
+  const c = shade(look.frame || "#c9ced8", 0.45), n = parseInt(c.slice(1), 16), rgb = `${n >> 16 & 255},${n >> 8 & 255},${n & 255}`;
+  const G = b.createLinearGradient((A[0].x + B[0].x) / 2, (A[0].y + B[0].y) / 2, (A[e].x + B[e].x) / 2, (A[e].y + B[e].y) / 2 + 1e-3);
+  G.addColorStop(0, `rgba(${rgb},${a.toFixed(3)})`); G.addColorStop(1, `rgba(${rgb},0)`);
+  b.fillStyle = G; b.beginPath(); A.forEach((p, k) => (k ? b.lineTo(p.x, p.y) : b.moveTo(p.x, p.y))); for (let k = e; k >= 0; k--) b.lineTo(B[k].x, B[k].y); b.closePath(); b.fill();
+}
 function drawRacket(grip, u, n, look, ox = 0, oy = 0) {       // the object itself: src/racket/paint.js
+  if (swingBy >= 0 && !ox && !oy) racketStreak(grip, u, look);
   RacketPaint.draw(b, ox || oy ? (x, y, z) => { const r = proj(x, y, z); r.x += ox; r.y += oy; return r; } : proj, { x: CAM_X, y: -CAM_BACK, z: CAM_H }, grip, u, n, look, 1 / AS);
 }
 
@@ -2471,14 +2551,29 @@ function crowdBehind(ball) {
 const ballCalm = matchMedia("(prefers-reduced-motion: reduce)");
 /* No outline, rim or halo round it (Ryan, Dec 18: "why is there a outline of black shiny stuff?"). Drawn at its exact place and size, not on the
    pixel grid: rounding made the size step in mid-air. Over the crowd only its light trail gets stronger. */
+/* BALL BLUR (Ryan, Dec 26: motion blur; it takes the place of the three fading dots): one soft streak along the way the ball really came in the last
+   BALL_SHUTTER s, so it is as long as the ball is fast, at any frame rate. The ball itself stays round, sharp and the same size: no halo, no outline. */
+const BALL_SHUTTER = 1 / 24;
+function ballStreak(tr, p, r, over) {
+  const pts = [{ x: p.x, y: p.y, r }]; let end = 0;
+  for (let k = 0; k < tr.length; k++) {
+    const o = tr[k], age = gameT - o.t; if (age <= 0) continue;
+    const q0 = k ? tr[k - 1] : null, cut = age > BALL_SHUTTER && q0 ? (BALL_SHUTTER - (gameT - q0.t)) / Math.max(1e-4, q0.t - o.t) : 1, w = q0 ? { x: q0.x + (o.x - q0.x) * cut, y: q0.y + (o.y - q0.y) * cut, z: q0.z + (o.z - q0.z) * cut } : o;
+    const s = proj(w.x, w.y, w.z); pts.push({ x: s.x, y: s.y, r: ballRadiusPx(s) }); end = Math.min(age, BALL_SHUTTER); if (age >= BALL_SHUTTER) break;
+  }
+  const T = pts[pts.length - 1], len = Math.hypot(T.x - p.x, T.y - p.y); if (pts.length < 2 || len < r * 0.6) return;
+  const L = [], R = [], n = pts.length - 1;
+  pts.forEach((c, k) => { const a = pts[Math.max(0, k - 1)], d = pts[Math.min(n, k + 1)], m = Math.hypot(d.x - a.x, d.y - a.y) || 1, w = c.r * (0.92 - 0.72 * k / n), nx = -(d.y - a.y) / m * w, ny = (d.x - a.x) / m * w; L.push([c.x + nx, c.y + ny]); R.push([c.x - nx, c.y - ny]); });
+  const g = b.createLinearGradient(p.x, p.y, T.x, T.y), k = 0.34 * (1 + 0.9 * over); g.addColorStop(0, `rgba(216,238,76,${k.toFixed(3)})`); g.addColorStop(1, "rgba(216,238,76,0)");
+  b.fillStyle = g; b.beginPath(); L.forEach((q, i) => (i ? b.lineTo(q[0], q[1]) : b.moveTo(q[0], q[1]))); for (let i = n; i >= 0; i--) b.lineTo(R[i][0], R[i][1]); b.closePath(); b.fill();
+}
 function drawBall(ball, inset = false) {
   const p = proj(ball.x, ball.y, ball.z), r = ballRadiusPx(p), cx = p.x, cy = p.y, over = inset ? 0 : crowdBehind(ball);
-  const tr = ball._trail || (ball._trail = []), sp = tr.length ? Math.hypot(ball.x - tr[0].x, ball.y - tr[0].y, ball.z - tr[0].z) : 0;
+  const tr = ball._trail || (ball._trail = []);
   const lobMk = !inset && LobView.drawBallMarks({ b, ball, proj, radius: ballRadiusPx, now: clock || gameT, sh: rally && rally.shot, reduced: ballCalm.matches });   // LOB: a longer light trail
-  if (!lobMk && sp > 0.12 && !ballCalm.matches)          // moving fast: a short fading trail
-    tr.slice(0, 3).forEach((o, k) => { const t = proj(o.x, o.y, o.z);
-      b.fillStyle = `rgba(216,238,76,${(0.22 - k * 0.06) * (1 + 1.4 * over)})`; b.beginPath(); b.arc(t.x, t.y, ballRadiusPx(t) * (0.9 - k * 0.15), 0, Math.PI * 2); b.fill(); });
-  if (!inset) { tr.unshift({ x: ball.x, y: ball.y, z: ball.z }); tr.length = Math.min(tr.length, 4); }
+  if (!lobMk && !ballCalm.matches) ballStreak(tr, p, r, over);
+  if (!inset) { if (tr.length && (gameT < tr[0].t || Math.hypot(ball.x - tr[0].x, ball.y - tr[0].y, ball.z - tr[0].z) > 4)) tr.length = 0;   // a jump, not a flight
+    if (!tr.length || gameT > tr[0].t) tr.unshift({ x: ball.x, y: ball.y, z: ball.z, t: gameT }); while (tr.length > 2 && gameT - tr[tr.length - 1].t > 0.1) tr.pop(); }
   const lx = litLeft() ? -1 : 1, g = b.createRadialGradient(cx + lx * r * 0.35, cy - r * 0.42, 0, cx, cy, r);   // GAME-DESIGN: matt felt, light side to shaded side
   g.addColorStop(0, "#e8ea58"); g.addColorStop(0.55, "#d8e244"); g.addColorStop(1, "#a9bc32");
   b.fillStyle = g; b.beginPath(); b.arc(cx, cy, r, 0, Math.PI * 2); b.fill();
@@ -4335,6 +4430,7 @@ function adaptFps(workMs, paintMs) {
   if (fpsTier > 30 && (workHeavy || deliveredLow)) {
     fpsClimb = 0;
     if (++fpsDrop >= 2) {
+      if (fpsTier === 60 && fxOn()) { FX.slow = true; fpsDrop = 0; fxLabel(); console.info("[fx] off: this device needs the time", "p90_work_ms", qWork.toFixed(1), "p90_paint_ms", qPaint.toFixed(1)); return; }   // the effects go before the speed does
       const from = fpsTier; fpsTier = fpsTier === 120 ? 60 : 30;
       fpsDrop = 0;
       const rec = { t: +gameT.toFixed(3), from, to: fpsTier, p90_work_ms: +qWork.toFixed(2), p90_paint_ms: +qPaint.toFixed(2), avg_paint_fps: +avgPaintFps.toFixed(2), avg_raf_fps: +avgRafFps.toFixed(2) };
@@ -4380,6 +4476,7 @@ function frame(now) {
     if (!walking()) ballKids().step(dt);
     if (NETPLAY.on) netTick(dt);                         // ONLINE: your body out, his body in
     updateCamera(dt);
+    if (!walking()) stepEffects(dt);
   }
   if (now - lastDraw < 1000 / fpsTier * 0.9) return;     // adaptive cap: skip the paint only, physics already stepped
   const paintMs = lastDraw ? now - lastDraw : 0;
@@ -4388,7 +4485,7 @@ function frame(now) {
   drawCourt();
   const firstPerson = camMode === "pov" || (camMode === "smash" && firstPersonServe);   // in first person you don't see yourself (the smash cam is over the shoulder unless V)
   const items = [
-    { y: pos[1].y, draw: () => drawPlayer(1, pos[1], swing[1]) },
+    { y: pos[1].y, draw: () => drawMover(1) },
     { y: 0, draw: drawNet },
     { y: -99, draw: drawAim },
     { y: 0.3, draw: drawRoutes },                         // SHOT ROUTES: paths just past the net, under the net and both players
@@ -4397,7 +4494,7 @@ function frame(now) {
     { y: -99, draw: drawSmashAim },                       // SMASH: your target while a lob comes down
     { y: -101, draw: drawOwnArm }                         // SMASH CAM: your own arm and racket, in front of everything
   ];
-  if (!firstPerson) items.push({ y: pos[0].y + 0.001, draw: drawReach }, { y: pos[0].y, draw: () => drawPlayer(0, pos[0], swing[0]) });
+  if (!firstPerson) items.push({ y: pos[0].y + 0.001, draw: drawReach }, { y: pos[0].y, draw: () => drawMover(0) });
   if (ball) items.push({ y: ball.y - 0.01, draw: () => drawBall(ball) });
   items.push(...officialsItems());                      // REFS: the chair umpire and the line judges
   actx.setTransform(1, 0, 0, 1, 0, 0); actx.clearRect(0, 0, abuf.width, abuf.height);
@@ -4410,13 +4507,7 @@ function frame(now) {
   if (rally && rally.shot) LobView.drawGround({ b, proj, sh: rally.shot, ball, col: PLAYERS[rally.shot.recv].sig || "#d8ee4c", PX, ballR: ballRadiusPx });   // LOB: landing ring + the spot under the ball
   items.sort((a, c) => c.y - a.y).forEach(it => it.draw());
   b = bMain;
-  // Main's two-blit path onto the DPR backing store. With a backing-matched canvas, buf→canvas is ~3:1
-  // (desktop) or 2:1 (narrow) — never the 1.5× blit that shimmered in r1 — so the r2 dest-over composite
-  // of buf onto abuf is unnecessary fill (it was the extra ~3 ms at DPR 1).
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(buf, 0, 0, canvas.width, canvas.height);
-  ctx.drawImage(abuf, 0, 0, canvas.width, canvas.height);
+  presentScene();                                        // particles, camera blur and grade, or the plain copy
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);                // sunlight + inset are authored in CSS pixels
   ctx.imageSmoothingEnabled = false;
   drawSunlight();
@@ -4934,6 +5025,7 @@ function startMatch({ bestOf, tbTo, surface, venue, playerId, firstServer, oppon
   if (cfg.opp === "net") netJoinMatch(net.conn);
   cfg.firstServer = firstServer === "r" ? (Math.random() < 0.5 ? 0 : 1) : +firstServer;
   S = freshState(); history = []; matchOn = true;
+  Court3D.sweep(0); Particles.clear(); FX.slow = false; FX.mood = FX.sets = 0; fxShot = null;   // a fresh court
   VAR.set = -1; varSets();
   rally = null; cancelServe(); setPaused(false);
   resetBodies(); resetPositions(); renderScore();
@@ -5114,6 +5206,10 @@ function toast(msg) {
 
 document.getElementById("resumeBtn").onclick = () => setPaused(false);
 document.getElementById("pauseNew").onclick = () => openSetup(1);
+const fxBtn = document.getElementById("pauseFx");
+function fxLabel() { const on = FX.want && !FX.slow; fxBtn.textContent = "Effects: " + (on ? "on" : "off"); fxBtn.setAttribute("aria-pressed", on); fxBtn.hidden = !Court3D.on(); }
+fxBtn.onclick = () => { FX.want = !(FX.want && !FX.slow); FX.slow = false; try { localStorage.setItem("tennis101.fx", FX.want ? "on" : "off"); } catch (e) { /* private window: this visit only */ } fxLabel(); };
+fxLabel();
 document.getElementById("pauseHow").onclick = () => HowTo.open(() => document.getElementById("resumeBtn").focus());
 /* SLICE ARMED: the one switch for "your next shot is a slice" (Slice button, sideways flick). It disarms after one shot
    (hitBall). E held as you hit is separate and unchanged. The button may be gone (HUD cleanup); then only the state changes. */
