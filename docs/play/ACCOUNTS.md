@@ -1,6 +1,8 @@
 # Accounts: switching sign-in on
 
-The website is a set of plain files, so someone else has to keep the accounts. The code is written for Google Firebase, whose free plan needs no card (checked 26 December 2026: 50,000 players a month, 20,000 saves a day, 150 password-reset e-mails a day). It has been tested against a stand-in server only, not yet against the real one.
+The website is a set of plain files, so someone else has to keep the accounts. The code is written for Google Firebase, whose free plan needs no card (checked 26 December 2026: 50,000 players a month, 20,000 saves a day, 150 password-reset e-mails a day).
+
+**State, 26 December 2026:** the project `tennis101` exists on the free plan. Done: e-mail sign-in, 8-character passwords, e-mail enumeration protection, the database (United States) with these rules, the web app, and `CONFIG`. Checked on the real server without an account: a stranger can neither read nor write. **Still open:** a real sign-in from start to end, and step 5 below (limiting the key to our address). Google Analytics was switched on when the project was made; the game does not load it, so it collects nothing here.
 
 ## Ryan's part (about 10 minutes, needs a Google account)
 1. Open https://console.firebase.google.com and create a project. Leave Google Analytics off.
