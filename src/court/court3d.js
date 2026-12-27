@@ -116,9 +116,11 @@
       w = q; vu = u; gl_Position = view(q); }`;
   const NET_F = `#version 300 es
     precision highp float; precision highp int; in vec3 w; in vec3 vn0; in vec3 vu; out vec4 o; uniform vec3 EYE, POST; ${NOISE} ${LIGHT}
-    float cord(float c, float f, float t){ float d = abs(fract(c) - 0.5); return mix(clamp((t * 0.5 + f * 0.5 - d) / max(f, 1e-4), 0.0, 1.0), t, smoothstep(0.45, 0.8, f)); }
+    float cord(float c, float f, float t){ f *= 1.4; float d = abs(fract(c) - 0.5), w = max(t, f); return mix(clamp((w * 0.5 + f * 0.5 - d) / max(f, 1e-4), 0.0, 1.0) * t / w, t, smoothstep(0.4, 0.75, f)); }
+    float cords(vec2 c, vec2 f, float k){ c /= k; f /= k; return 1.0 - (1.0 - cord(c.x, f.x, 0.24)) * (1.0 - cord(c.y, f.y, 0.24)); }
     void main(){ vec3 n = normalize(vn0), v = normalize(EYE - w); if (dot(n, v) < 0.0) n = -n; vec3 alb; float a = 1.0, r = 0.6, ao = 1.0;
-      if (vu.z < 0.5) { vec2 c = vu.xy / 0.0445, f = fwidth(c); a = 1.0 - (1.0 - cord(c.x, f.x, 0.24)) * (1.0 - cord(c.y, f.y, 0.24)); a = max(a, 0.92 * (1.0 - smoothstep(0.015, 0.03, vu.y))); alb = vec3(0.012, 0.016, 0.022); r = 0.8; }     // 4.5 cm squares of black cord
+      if (vu.z < 0.5) { vec2 c = vu.xy / 0.0445, f = fwidth(c); a = mix(cords(c, f, 1.0), cords(c, f, 2.0), smoothstep(0.15, 0.2, max(f.x, f.y)));      // far away: every second cord, twice as wide, or the squares beat against the pixels
+        a = max(a, 0.92 * (1.0 - smoothstep(0.015, 0.03, vu.y))); alb = vec3(0.012, 0.016, 0.022); r = 0.8; }     // 4.5 cm squares of black cord
       else if (vu.z < 1.5) { alb = vec3(0.86, 0.88, 0.90) * (0.94 + 0.06 * vn(vec2(vu.x * 60.0 + 900.0, vu.y * 200.0), ivec2(8192), 2)); ao = 1.0; alb *= 1.0 - 0.18 * smoothstep(0.8, 1.0, abs(vu.y)); n = normalize(n + vec3(0.0, 0.0, 2.2)); }                                              // the white band
       else if (vu.z < 2.5) { alb = vec3(0.84, 0.86, 0.88); n = normalize(n + vec3(0.0, 0.0, 1.6)); }
       else if (vu.z < 3.5) { alb = POST; r = 0.35; } else { alb = vec3(0.45, 0.47, 0.5); r = 0.3; }
