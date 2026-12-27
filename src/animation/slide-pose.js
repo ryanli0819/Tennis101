@@ -20,7 +20,7 @@
   function frame(p, k, wd, R, RH) {
     const d = p.slideDir, a = leadSide(d, RH), feet = [null, null], knees = [{ dx: 0, dy: 0 }, { dx: 0, dy: 0 }], e = Math.abs(d.y);
     for (const j of [0, 1]) { const lead = j === a, f = lead ? S.lead : -S.trail, w = (j ? 1 : -1) * (0.085 * (1 - k) + (0.03 + 0.07 * e) * k);
-      feet[j] = { dx: (d.x * f * k + w) / wd, dy: d.y * f * k - (lead ? 0 : 0.045 * R * k * (1 - e)), lift: lead ? 0 : 0.05 * k, sole: lead ? 0 : 0.62 * k }; }
+      feet[j] = { dx: (d.x * f * k + w) / wd, dy: d.y * f * k - (lead ? 0 : 0.13 * R * k * (1 - e)), lift: lead ? 0 : 0.05 * k, sole: lead ? 0 : 0.62 * k }; }
     knees[a] = { dx: 2.2 * d.x * k, dy: 1.1 * d.y * k };
     return { kind: "slide", dir: d.x > 0 ? "right" : "left", frame: 0, bob: 0, lean: d.x * S.lean * k, crouch: S.drop * k, bend: S.bend * k, feet, knees, arms: [0.6, -0.6],
              turn: d.x * S.turn * Math.min(1, k * 1.4), headTurn: d.x * 0.3 };

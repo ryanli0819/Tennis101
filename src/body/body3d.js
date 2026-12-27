@@ -565,6 +565,7 @@
 
   /* ---------- draw ---------- */
   function render(m, J, cam, H, opt) {
+    last = null;                                                                               // nobody drawn yet: off the picture, fist() must not draw the hand of the body before
     pose(m.rest, J, H, opt.look, memory(opt.key, opt.t), opt.calm || 0, opt.rk);
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const pr = p => { const d = Math.max(0.4, p.y + cam.back), s = cam.F / d, x = cam.BW / 2 + (p.x - cam.x) * s, y = cam.HZ + (cam.h - p.z) * s, r = 0.1 * H * s; x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); };
     for (const n in J) if (J[n] && J[n].x != null && !/^(aim|palm|grip|curl)/.test(n)) pr(J[n]);

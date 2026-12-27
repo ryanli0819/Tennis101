@@ -388,8 +388,8 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/court/ball-kids.js?v=1.2.1"></script>   <!-- the dead ball, and who picks it up -->
 <script src="src/court/towel.js?v=1.1.0"></script>   <!-- towel breaks between points: who asks, the hands, the cloth -->
 <script src="src/court/venue.js?v=0.5.0"></script>   <!-- crowd, sponsor walls, fence, benches, ball kids -->
-<script src="src/court/court3d.js?v=1.0.1"></script>   <!-- the floor and the net as real geometry with physically based materials (WebGL2) -->
-<script src="src/court/particles.js?v=1.0.0"></script>   <!-- dust, grass, chalk and felt, worked out by the graphics chip -->
+<script src="src/court/court3d.js?v=1.1.0"></script>   <!-- the floor and the net as real geometry with physically based materials (WebGL2) -->
+<script src="src/court/particles.js?v=1.1.0"></script>   <!-- dust, grass, chalk and felt, worked out by the graphics chip -->
 <script src="src/court/post.js?v=1.1.0"></script>   <!-- the last step of a frame: camera motion blur and colour grading -->
 <script src="src/hud/var-review.js?v=0.3.0"></script>
 <script src="src/camera/lob-view.js?v=0.3.0"></script>   <!-- POV Camera: lob landing ring, ball trail, lob flights, smash timing and smash cam -->
@@ -890,7 +890,8 @@ function stepEffects(dt) {
   fxShot = sh;
   FX.mood += (pointStake() - FX.mood) * (1 - Math.exp(-dt * 1.5));
   if (S.sets.length !== FX.sets) { if (S.sets.length > FX.sets) Court3D.sweep(0.3); FX.sets = S.sets.length; }   // the court is swept after every set, as on tour
-  Particles.watch({ t: gameT, dt, surface: cfg.surface, su: SURF(), shot: sh, pos, kg: [PLAYERS[0].weightKg || 80, PLAYERS[1].weightKg || 80], calm: ballCalm.matches || !fxOn() });
+  Particles.watch({ t: gameT, dt, surface: cfg.surface, su: SURF(), shot: sh, pos, kg: [PLAYERS[0].weightKg || 80, PLAYERS[1].weightKg || 80], calm: ballCalm.matches || !fxOn(),
+    feet: [0, 1].map(i => { const r = pos[i].shoes; return r && gameT - r.at < 0.1 && gameT >= r.at ? r : null; }) });
 }
 
 /* CAST SHADOWS on the ground, from the light(s): a body-shaped silhouette from the feet away from each light,
@@ -2351,6 +2352,7 @@ function drawPlayer(i, pos, swing) {
     if (!pos.carry) { J["grip" + rs] = 1; if (rp.twoHands || (rp.throat && easeQ < 0.3)) J["grip" + fs] = 1; }
     if (pos.gait && window.WalkStyle) return drawWalker(i, pos, P, Hv, J, { g: rG, u: rp.u, n: rp.n }, rs, fs, R, look);
     const rk = { g: rG, u: rp.u, n: rp.n }; if (!pos.carry) handsOut(J, Hv, rk, rs); if (!P.extra && !pos.gait) joinPose(i, pos, J, rally ? "rig" : "idle", rk, rs);
+    if (!P.extra) pos.shoes = { at: gameT, ankle: [J.ankleL, J.ankleR], toe: [J.toeL, J.toeR] };   // where his two shoes really are: they leave the marks (stepEffects)
     if (behind && !pos.carry) drawRacket(rk.g, rk.u, rk.n, look);
     Body3D.draw(b, body3dCam(), P3D(P), J, { H: Hv, calm: pos.gait ? 0 : 1 - fw, look: lookAtBall(pos, SR.headTop, R, hTurn), key: P.extra ? null : i, t: gameT + walkOn.time(), light: body3dLight(), sweat: pos.sweat, wet: pos.wet, bags: bags3D(pos.carry, look), rk: pos.carry ? null : { ...rk, hand: rs, at: HOLD.hit, hand2: J["grip" + fs] ? fs : null, at2: rp.twoHands ? HOLD.two : HOLD.throat } });
     if (!behind && !pos.carry) { drawRacket(rk.g, rk.u, rk.n, look); Body3D.fist(b, body3dCam(), [rs, fs]); }
