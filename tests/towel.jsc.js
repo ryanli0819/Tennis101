@@ -26,5 +26,8 @@ for (const end of [-1, 1]) for (const x of [-3.6, -0.9, 0.9, 3.6]) { const K = B
   K.drop({ x: 0, y: end * 13, z: 0.3 }, { x: 0.5, y: end * 4, z: 1 }); let fetched = 0;
   for (let t = 0; t < 9; t += 1 / 60) { K.step(1 / 60); deep = Math.min(deep, Math.abs(k.y)); if (k.state === "wait" && !came) came = t; if (t > 3.4) K.release(k, true); if (!K.ball && !fetched) fetched = t; }
   ok(came > 0 && came < 0.9 + T.take + 0.25, "the kid arrives after " + came.toFixed(2) + " s"); ok(deep > 11.9, "the kid stood on the court"); ok(k.state === "home" && !k.towel, "the kid did not go home"); ok(fetched > 0, "nobody fetched the ball"); }
+/* he steps back while the player wipes his arm, and is there again to take the towel */
+for (const end of [-1, 1]) for (const face of [0.9, 2.25, -2.0]) { const K = BallKids.make("hard"), k = K.towel(end, 2, end * 12.3, face); let out = 0; for (let t = 0; t < 1.7 + T.give + 0.9; t += 1 / 60) { const b = t - 1.7; k.aside = b > T.take + 0.12 && b < T.give - 0.24; K.step(1 / 60); if (b > T.arm - 0.18 && b < T.give - 0.26) out = out ? Math.min(out, Math.hypot(k.x - k.tx, k.y - k.ty)) : Math.hypot(k.x - k.tx, k.y - k.ty); if (b > T.give + 0.08) { ok(Math.hypot(k.x - k.tx, k.y - k.ty) < 0.02, "the kid is not there to take the towel"); break; } ok(Math.abs(k.y) >= 11.95 - 1e-9 || k.state === "bring", "the kid stepped onto the court"); }
+  ok(out > 0.25, "the kid stands in the way of the racket: " + out.toFixed(2)); }
 { const K = BallKids.make("clay"); K.towel(1, 1, 12.5, 0); K.towel(1, -1, 12.5, 0); ok(K.towel(1, 0, 12.5, 0) === null, "a third kid out of nowhere"); }
 print(bad ? bad + " FAILED of " + n : "ALL PASS (" + n + ")");

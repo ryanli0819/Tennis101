@@ -47,6 +47,16 @@
       "camera": "high TV camera behind the near baseline; a few low replays",
       "watchedOn": "2026-12-19",
       "coverage": "near-side rallies swept at about 0.5 s, the moments listed here at 0.05-0.1 s; not every second of the video"
+    },
+    {
+      "id": "volley1",
+      "url": "https://www.youtube.com/watch?v=gOPED7N656M",
+      "title": "Roger Federer Volley footwork - slow motion",
+      "event": "practice, a crowd at the fence",
+      "surface": "hard",
+      "camera": "from the stands behind his left shoulder, wide",
+      "watchedOn": "2026-12-27",
+      "coverage": "58.4-69.4 s and 98-102.75 s at 0.15-0.25 s steps, the rest of 2-116 s only skimmed"
     }
   ],
   "serve": {
@@ -112,6 +122,33 @@
       "v1 525.3-526.6"
     ],
     "confidence": "clear"
+  },
+  "volley": {
+    "role": "practice volleys at the net",
+    "fpsNotes": "from 57 s the same shots as at the start, about 2 times slower (same poses at 3.0 / 60.0 and 7.0 / 67.9)",
+    "backhand": {
+      "hands": "one: the free hand holds the throat in the turn",
+      "takeback": "racket up beside the head (59.2-59.6 and 66.2-66.8), no swing back",
+      "contact": "about 59.7, waist high; about 67.0, shin high, arm long",
+      "finish": "the racket head drops and stays low beside the front shin (59.8-60.4, 67.2-67.6), arms apart: the free arm goes straight back; racket up in front again by 61.0 and 68.4",
+      "legs": "low ball: the right foot steps across and forward (66.8-67.0), trunk over the front leg, the left leg trails with the heel up (67.2-68.2). Waist-high ball: hardly a step, then the left foot comes up beside the right one (61.0-62.0)",
+      "seen": [
+        "volley1 58.4-62.2",
+        "volley1 65.6-69.4"
+      ],
+      "confidence": "clear"
+    },
+    "forehand": {
+      "takeback": "small turn, racket up on his right, free arm long out to his left (63.0-63.4, 100.4-100.7)",
+      "finish": "short: the racket is in front of him by 63.8 and upright by 64.2",
+      "legs": "the base stays wide (62.6-64.4); after the wider ball the feet come together (101.2-101.5)",
+      "seen": [
+        "volley1 62.2-64.4",
+        "volley1 100.2-102.0"
+      ],
+      "confidence": "partial"
+    },
+    "againstSharedMotion": "same as FH_VOLLEY / BH_VOLLEY: one hand, hand on the throat, no backswing, right foot across, left leg trailing, arms apart, upright forehand finish. Different: no leg crosses behind in these four volleys, and his backhand racket head ends low, not toward the net"
   },
   "returns": {
     "ready": "feet far apart, knees bent, trunk forward, at or just behind the baseline",
@@ -204,6 +241,51 @@
         "contact 12.60",
         "push off 13.49"
       ]
+    },
+    {
+      "stroke": "volley-backhand-low",
+      "video": "volley1",
+      "start": 65.6,
+      "end": 69.4,
+      "step": 0.2,
+      "camera": "from the stands behind his left shoulder, wide",
+      "notes": "about 2 times slowed, whole body in view",
+      "keyFrames": [
+        "racket up 66.4",
+        "step across 66.9",
+        "contact 67.0",
+        "arms apart 67.3",
+        "racket up in front 68.4"
+      ]
+    },
+    {
+      "stroke": "volley-backhand",
+      "video": "volley1",
+      "start": 58.4,
+      "end": 62.2,
+      "step": 0.2,
+      "camera": "from the stands behind his left shoulder, wide",
+      "notes": "about 2 times slowed, whole body in view",
+      "keyFrames": [
+        "racket up 59.4",
+        "contact 59.7",
+        "arms apart 60.2",
+        "feet together 61.2"
+      ]
+    },
+    {
+      "stroke": "volley-forehand",
+      "video": "volley1",
+      "start": 62.2,
+      "end": 64.4,
+      "step": 0.2,
+      "camera": "from the stands behind his left shoulder, wide",
+      "notes": "about 2 times slowed; his body hides the racket at contact",
+      "keyFrames": [
+        "turn 63.0",
+        "racket in front 63.8",
+        "upright 64.2"
+      ]
     }
   ],
   "gameHints": {
@@ -214,7 +296,9 @@
   "notSeen": [
     "the racket face angle at contact (the camera is too high)",
     "a forehand slice",
-    "whether the shot at the net in the replay at 178.9-180.1 was hit before the bounce"
+    "whether the shot at the net in the replay at 178.9-180.1 was hit before the bounce",
+    "the racket at contact on a forehand volley (his body hides it)",
+    "a volley hit while running in"
   ],
   "serveFeet": {
     "kind": "platform",

@@ -352,7 +352,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/body/sprite-rig.js?v=0.2.0"></script>
 <script src="src/body/body3d-data.js?v=1.0.1"></script>
 <!-- Skin, sweat and wet shirts (Ryan, Dec 26): what the body shader paints on top of his pictures. -->
-<script src="src/body/skin-fx.js?v=1.1.0"></script>
+<script src="src/body/skin-fx.js?v=1.2.1"></script>
 <script src="src/body/body3d.js?v=2.2.2"></script>   <!-- 3D bodies: every pro, the officials and the ball kids -->
 <script src="src/players/shoe.js?v=0.1.0"></script>   <!-- the one 3D shoe of every player on court -->
 <!-- Racket targets in the pro's own reach (racket-coach, HQ-20261207-001.PM.10 r1): racketPose's guard, RacketReach.fit (translation only) on the rig's lean- and turn-aware shoulders (spriteShoulders), bodyOf(id) x H; racketPose throws without it -->
@@ -384,12 +384,12 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/profile/profile-ui.js?v=1.0.1"></script>
 <script src="src/court/line-calls.js?v=0.6.0"></script>   <!-- line calls: touches the paint = in; judges, challenges -->
 <script src="src/court/officials.js?v=0.3.0"></script>
-<script src="src/court/ball-kids.js?v=1.1.0"></script>   <!-- the dead ball, and who picks it up -->
-<script src="src/court/towel.js?v=1.0.2"></script>   <!-- towel breaks between points: who asks, the hands, the cloth -->
+<script src="src/court/ball-kids.js?v=1.2.1"></script>   <!-- the dead ball, and who picks it up -->
+<script src="src/court/towel.js?v=1.1.0"></script>   <!-- towel breaks between points: who asks, the hands, the cloth -->
 <script src="src/court/venue.js?v=0.5.0"></script>   <!-- crowd, sponsor walls, fence, benches, ball kids -->
 <script src="src/court/court3d.js?v=1.0.1"></script>   <!-- the floor and the net as real geometry with physically based materials (WebGL2) -->
 <script src="src/court/particles.js?v=1.0.0"></script>   <!-- dust, grass, chalk and felt, worked out by the graphics chip -->
-<script src="src/court/post.js?v=1.0.0"></script>   <!-- the last step of a frame: camera motion blur and colour grading -->
+<script src="src/court/post.js?v=1.1.0"></script>   <!-- the last step of a frame: camera motion blur and colour grading -->
 <script src="src/hud/var-review.js?v=0.3.0"></script>
 <script src="src/camera/lob-view.js?v=0.3.0"></script>   <!-- POV Camera: lob landing ring, ball trail, lob flights, smash timing and smash cam -->
 <script>
@@ -640,12 +640,13 @@ let CAM_BACK = 19, CAM_H = 5, CAM_X = 0, camMode = "broadcast";
 const horizonFor = t => t.hz != null ? t.hz : t.anchor === null ? BH * 0.45 : BH * 0.76 - F * t.h / (t.anchor + t.back) * 0.97;   // eye level in first person
 function setHorizon() { HZ = horizonFor(CAMS[camMode]()); }
 function updateCamera(dt) {
-  const y = pos[0].y;
+  const y = pos[0].y, was = camMode;
   if (serveCamWanted()) camMode = firstPersonServe ? "pov" : "serve";
   else if (smashWindow() || (rally && pos[0].hitSmash && clock - pos[0].hitT < 0.45)) camMode = "smash";   // a lob coming to you: first person, look up, aim, and watch your own smash go down
   else if (camMode === "pov" || camMode === "serve" || camMode === "smash") camMode = "broadcast";
   else if (camMode === "broadcast" && rally && y > NET_LINE) camMode = "net";
   else if (camMode === "net" && (!rally || y < NET_EXIT)) camMode = "broadcast";
+  if (camMode !== was && rally && rally.shot && !rally.shot.isServe) FX.camAt = gameT;   // the view changes while a ball is coming: no blur, you have to see it
   // (no camera caption: the top text line is gone for good, Ryan Dec 6; the sticky notes explain V and the smash aim)
   const t = CAMS[camMode](), k = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 1 - Math.exp(-dt * 5);
   CAM_BACK += (t.back - CAM_BACK) * k; CAM_H += (t.h - CAM_H) * k; CAM_X += (t.x - CAM_X) * k;
@@ -856,11 +857,11 @@ function drawStandShade(lim) {                           // lim: clamp to a cour
 /* THE LAST STEP OF A FRAME (Ryan, Dec 26: GPU particles, motion blur, colour grading): the court picture (buf) and the players' picture (abuf) go
    through src/court/post.js on the graphics chip. No WebGL2, effects switched off (pause screen), or a device that can't hold 60 pictures a second
    (adaptFps gives the effects up before it gives up speed): the two pictures are simply copied. */
-const FX = { want: (() => { try { return localStorage.getItem("tennis101.fx") !== "off"; } catch (e) { return true; } })(), slow: false, mood: 0, punchT: -9, punchK: 0, sets: 0 };
+const FX = { camAt: -9, want: (() => { try { return localStorage.getItem("tennis101.fx") !== "off"; } catch (e) { return true; } })(), slow: false, mood: 0, punchT: -9, punchK: 0, sets: 0 };
 const fxOn = () => FX.want && !FX.slow && court3d();
 function presentScene(cut = false) {
   const d = gameT - FX.punchT, pb = ball && d >= 0 && d < 0.22 ? proj(ball.x, ball.y, ball.z) : null;
-  const done = fxOn() ? Post.frame(courtEnv(), { back: buf, front: abuf, at: lastDraw || performance.now(), cut, calm: ballCalm.matches, mood: cut ? 0 : FX.mood, punch: pb && { x: clamp(pb.x / BW, 0.1, 0.9), y: clamp(pb.y / BH, 0.1, 0.9), k: FX.punchK * (1 - d / 0.22) ** 2 } }) : null;
+  const done = fxOn() ? Post.frame(courtEnv(), { back: buf, front: abuf, at: lastDraw || performance.now(), cut, sharp: 1 - clamp((gameT - FX.camAt - 0.3) / 0.35, 0, 1), calm: ballCalm.matches, mood: cut ? 0 : FX.mood, punch: pb && { x: clamp(pb.x / BW, 0.1, 0.9), y: clamp(pb.y / BH, 0.1, 0.9), k: FX.punchK * (1 - d / 0.22) ** 2 } }) : null;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
   if (done) { ctx.drawImage(done, 0, 0, canvas.width, canvas.height); return; }
   // buf→canvas is ~3:1 (desktop) or 2:1 (narrow), never the 1.5× blit that shimmered in r1
@@ -1692,7 +1693,7 @@ const RACKET = { len: 0.685, handle: 0.2, headL: 0.33, headW: 0.26 };
    only when the tip is really fast. Drawn just before the racket, so the racket itself stays sharp on top of it. */
 const RACKET_SHUTTER = 1 / 42, swept = [[], []];
 let swingBy = -1;                                        // whose racket is being drawn in the match (-1: nobody's, e.g. a figure in a menu)
-function drawMover(i) { swingBy = i; try { drawPlayer(i, pos[i], swing[i]); } finally { swingBy = -1; } }
+function drawMover(i) { swingBy = i; try { drawPlayer(i, pos[i], swing[i]); } finally { swingBy = -1; } towelToss.forEach(q => { if (q.p === pos[i]) kidTowel(q.kid, q.from, clamp((gameT - q.t0) / 0.32, 0, 1)); }); }
 function racketStreak(g, u, look) {
   const h = swept[swingBy], at = (o, k) => ({ x: o.g.x + o.u.x * k, y: o.g.y + o.u.y * k, z: o.g.z + o.u.z * k }), me = { t: gameT, g: { x: g.x, y: g.y, z: g.z }, u: { x: u.x, y: u.y, z: u.z } };
   if (h.length && h[0].t === gameT) h[0] = me; else h.unshift(me);
@@ -2232,9 +2233,10 @@ function drawTowel(i, p, P) {
   if (h.has && front) { sheet(); if (h.face > 0.3) Body3D.fist(b, body3dCam(), [fs], true); }     // the hand that holds it lies over the cloth
 }
 /* the towel over a ball kid's hands */
-function kidTowel(k) {
-  const H = 1.78 * 0.84, a = k.dir == null ? 0 : k.dir, f = { x: -Math.sin(a), y: Math.cos(a), z: 0 }, r = { x: Math.cos(a), y: Math.sin(a), z: 0 };
-  Towel.cloth({ b, proj, shade, surface: cfg.surface }, { at: { x: k.x + f.x * 0.21 * H, y: k.y + f.y * 0.21 * H, z: 0.62 * H }, r, f, top: 0.30, wide: 0.32, up: 0.02, len: 0.34, both: true });
+function kidTowel(k, from = null, u = 1) {                // from, u: on its way through the air to him
+  const H = 1.78 * 0.84, a = k.dir == null ? 0 : k.dir, f = { x: -Math.sin(a), y: Math.cos(a), z: 0 }, r = { x: Math.cos(a), y: Math.sin(a), z: 0 }, at = { x: k.x + f.x * 0.21 * H, y: k.y + f.y * 0.21 * H, z: 0.62 * H };
+  if (from) for (const q of ["x", "y", "z"]) at[q] = from[q] + (at[q] - from[q]) * u + (q === "z" ? 0.5 * u * (1 - u) : 0);
+  Towel.cloth({ b, proj, shade, surface: cfg.surface }, { at, r, f, top: 0.30, wide: 0.32, up: 0.02, len: 0.34, both: true });
 }
 /* THE WALK-ON BODY (Ryan, Dec 19): src/animation/walk-style.js makes the pose, his racket is in his hand, his bag on his shoulder. J0 and rk0 are the
    match's own pose: over the last moments of the walk-on (pos.walkIn 1 -> 0) the walk turns into it, so the point starts without a jump. */
@@ -3524,7 +3526,7 @@ function runTimers() {
 }
 let nextServe = null;                                    // { at, no, ready } — the serve that's coming up
 function queueServe(delay, no = 1) { nextServe = { at: gameT + delay, no, ready: false }; }
-function cancelServe() { nextServe = null; timers.length = 0; pos.forEach(p => endTowel(p)); VAR.rec = VAR.on = null; if (VarReview.isOpen()) VarReview.close(); }
+function cancelServe() { nextServe = null; timers.length = 0; dropTowels(); VAR.rec = VAR.on = null; if (VarReview.isOpen()) VarReview.close(); }
 const clamp = (v, a, c) => Math.max(Math.min(a, c), Math.min(Math.max(a, c), v));
 const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.41;   // ≈ normal, sd 1
 
@@ -4211,7 +4213,7 @@ function startRally(no = 1, kind = null) {              // no = 1st or 2nd serve
   if (no === 1) pos.forEach(p => (p.stamAtStart = p.stam));
   clock = 0;
   ReceiverHold.clear(recvHold); resetSplitBonus();
-  pos.forEach(p => { endTowel(p); p.hitT = -9; p.hitServe = p.hitSmash = p.hitLob = false; });   // his last hit belongs to the point before: kept, it became a swing at nothing (and a flash of the smash camera) when this point's clock passed that time
+  dropTowels(); pos.forEach(p => { p.hitT = -9; p.hitServe = p.hitSmash = p.hitLob = false; });   // his last hit belongs to the point before: kept, it became a swing at nothing (and a flash of the smash camera) when this point's clock passed that time
   pos.forEach(p => { p.landT = -9; p.gradedFor = -1; p.strokeStyle = null; p.stretchReach = 0; p.styleAt = -9; p.leap = 0; p.leapPlan = false; p.leapT = -9; });   // the rally clock restarts at 0 every point: a landing from an earlier point must not be graded against this point's contact (stale landT = a free PERFECT SPLIT + the ×1.8/×1.45 boost + the +5 push-off)
   rally = { shot: null, games: gamesPlayed(), sets: S.sets.length, serveNo: no, serve: { t: 0 },   // every serve: routine → windup → contact
             serveKind: SERVE_KIND[kind] ? kind : pickServeKind(S.server, no) };                     // SERVE TYPES: his own mix
@@ -4457,16 +4459,23 @@ function planTowels(long, games) {
     p.towel = { t0: gameT + 0.9, face: a, kid, got: false, free: false }; p.sinceTowel = 0; any = true; });
   return any ? Towel.TIME : 0;
 }
-function endTowel(p, has = true) { if (p.towel) { ballKids().release(p.towel.kid, has); p.towel = null; } }
+const towelToss = [];                                      // a break cut short: he throws the towel to the kid
+function endTowel(p) {
+  const tw = p.towel; if (!tw) return; p.towel = null; tw.kid.aside = false;
+  if (tw.got && tw.m && tw.m.p) towelToss.push({ p, kid: tw.kid, from: { ...tw.m.p }, t0: gameT }); else ballKids().release(tw.kid, true);
+}
+function dropTowels() { pos.forEach(endTowel); towelToss.splice(0).forEach(q => ballKids().release(q.kid, true)); }
 function stepTowels(dt) {
   const u = userInput(), on = pos.some(p => p.towel);
+  while (towelToss.length && gameT - towelToss[0].t0 > 0.32) ballKids().release(towelToss.shift().kid, true);
   pos.forEach((p, i) => { const tw = p.towel; if (!tw) return; const t = gameT - tw.t0, T = Towel.T;
     if (t >= T.take && !tw.got && t < T.give) { tw.got = true; tw.kid.towel = false; }
+    tw.kid.aside = t > T.take + 0.12 && t < T.give - 0.24;
     if (t >= T.give && tw.got) { tw.got = false; ballKids().release(tw.kid, true); }
     if (t >= T.face && t < T.give) Sweat.towel(p, dt / (T.give - T.face));
     if (t > T.end || (t > 0 && Math.hypot(p.vx, p.vy) > 0.35)) endTowel(p);
-    if (i === 0 && !(u[0] || u[1])) tw.free = true; });
-  if (on && (u[0] || u[1]) && (!pos[0].towel || pos[0].towel.free) && nextServe && !nextServe.ready && pos.some(p => p.towel && gameT > p.towel.t0)) { pos.forEach(p => endTowel(p)); nextServe.at = Math.min(nextServe.at, gameT + positionTime()); }   // you want to play: on we go
+    if (!(u[0] || u[1])) tw.free = true; });
+  if (on && (u[0] || u[1]) && pos.every(p => !p.towel || p.towel.free) && nextServe && !nextServe.ready && pos.some(p => p.towel && gameT > p.towel.t0)) { pos.forEach(endTowel); nextServe.at = Math.min(nextServe.at, gameT + positionTime()); }   // you want to play: on we go
 }
 function endPoint(winner, call) {
   routePick.close(); resetSplitBonus(); dropBall(rally);

@@ -47,9 +47,9 @@
       f = max(f, smoothstep(0.78, 0.84, z) * 0.86);                                                                                // over the shoulders
       if (m.b > m.g) f = 0.42 * smoothstep(0.475, 0.535, z) + 0.05;                                                                // the shorts: from the waistband down, late
       vec4 A = n3(vec3(vp.xy * 40.0, z * 26.0) + SK * 57.0); f += (A.r - 0.5) * 0.24 + (n3(vp * 95.0).r - 0.5) * 0.09 - (1.02 - T.y * 1.08);
-      float w = (0.45 * smoothstep(0.0, 0.03, f) + 0.55 * smoothstep(0.07, 0.10, f)) * cl, lum = clamp(dot(k, vec3(0.34)), 0.0, 1.0);        // damp round the edge, then wet: two flat steps, like the light. Every pro's edge runs his own way (SK)
-      vec3 wetc = mix(vec3(lum), k, 1.0 + 0.15 * (1.0 - lum)) * mix(0.50, 0.73, smoothstep(0.04, 0.80, lum)) * mix(vec3(1.0), vec3(0.945, 0.980, 1.0), lum);      // dark when wet, and never brown
-      wetc = mix(wetc, wetc * SK / max(dot(SK, vec3(0.34)), 0.1), 0.07 * smoothstep(0.60, 0.95, lum) * up);                        // thin white cloth lets a little skin through where it clings
+      float lum = clamp(dot(k, vec3(0.34)), 0.0, 1.0), pale = smoothstep(0.60, 0.92, lum), w = mix(0.45 * smoothstep(0.0, 0.03, f) + 0.55 * smoothstep(0.07, 0.10, f), smoothstep(-0.03, 0.26, f), pale) * cl;        // damp round the edge, then wet: two flat steps, like the light. Every pro's edge runs his own way (SK)
+      vec3 wetc = mix(vec3(lum), k, 1.0 + 0.15 * (1.0 - lum)) * mix(0.50, 0.73 + 0.10 * pale, smoothstep(0.04, 0.80, lum)) * mix(vec3(1.0), vec3(0.945, 0.980, 1.0), lum);      // dark when wet, and never brown
+      wetc = mix(wetc, wetc * SK / max(dot(SK, vec3(0.34)), 0.1), 0.11 * pale * up);                        // thin white cloth lets a little skin through where it clings
       k = mix(k, max(wetc, 0.0), w); float dark = w * (1.0 - smoothstep(0.10, 0.34, lum));
       if (dark > 0.0) { float fold = 1.0 - abs(n3(vec3(vp.xy * 46.0, z * 13.0) + SK * 31.0).b * 2.0 - 1.0); add += dark * floor(pow(nh, 7.0) * smoothstep(0.72, 0.94, fold) * 2.0 + 0.5) * 0.045 * vec3(0.86, 0.94, 1.0); }      // black and navy can't get much darker: the wet folds catch the light
     }

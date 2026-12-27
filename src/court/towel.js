@@ -37,7 +37,7 @@
   const KIT = { hard: ["#dbe2ec", "#2d4f86"], grass: ["#e4e5d8", "#3f6b4a"], clay: ["#e8dbc3", "#b5532e"] };
   function cloth(E, o) {
     const { b, proj, shade } = E, [base, band] = KIT[E.surface] || KIT.hard, N = 5, M = 4, lag = o.lag || { x: 0, y: 0, z: 0 };
-    const P = (u, v, sd) => { const w = o.top + (o.wide - o.top) * Math.pow(v, 0.7), fold = Math.sin(u * 13 + (sd < 0 ? 2 : 0)) * 0.012 * (0.4 + v); return proj(o.at.x + o.r.x * u * w + o.f.x * (sd * 0.022 * (0.4 + v) + fold) - lag.x * v * v, o.at.y + o.r.y * u * w + o.f.y * (sd * 0.022 * (0.4 + v) + fold) - lag.y * v * v, Math.max(0.03, o.at.z + o.up * (1 - v) + (o.r.z || 0) * u * w - o.len * v * (sd < 0 ? 0.62 : 1) - 0.012 * Math.abs(Math.sin(u * 9)) * v)); };
+    const wrap = (o.wrap || 0) * 0.34, P = (u, v, sd) => { const w = o.top + (o.wide - o.top) * Math.pow(v, 0.7), fold = Math.sin(u * 13 + (sd < 0 ? 2 : 0)) * 0.012 * (0.4 + v) - wrap * u * u; return proj(o.at.x + o.r.x * u * w + o.f.x * (sd * 0.022 * (0.4 + v) + fold) - lag.x * v * v, o.at.y + o.r.y * u * w + o.f.y * (sd * 0.022 * (0.4 + v) + fold) - lag.y * v * v, Math.max(0.03, o.at.z + o.up * (1 - v) + (o.r.z || 0) * u * w - o.len * v * (sd < 0 ? 0.62 : 1) - 0.012 * Math.abs(Math.sin(u * 9)) * v)); };
     for (const sd of o.both ? [-1, 1] : [1]) for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
       const u0 = i / N - 0.5, u1 = (i + 1) / N - 0.5, v0 = j / M, v1 = (j + 1) / M, a = P(u0, v0, sd), c = P(u1, v0, sd), d = P(u1, v1, sd), e = P(u0, v1, sd), k = -0.05 - 0.15 * (0.5 + 0.5 * Math.sin((u0 + 0.1) * 13 + v0)) - (sd < 0 ? 0.16 : 0);
       b.fillStyle = shade(j === M - 1 ? band : base, k); b.beginPath(); b.moveTo(a.x, a.y); b.lineTo(c.x, c.y); b.lineTo(d.x, d.y); b.lineTo(e.x, e.y); b.closePath(); b.fill(); b.strokeStyle = b.fillStyle; b.lineWidth = 0.34; b.stroke(); }
@@ -48,7 +48,7 @@
     m.p = { ...p }; m.t = t; const a = h.face, c = h.arm, fore = h.at ? h.fore : p, l = Math.hypot(1, 0);
     const along = c > 0.01 ? (d => { const n = Math.hypot(d.x, d.y, d.z) || l; return { x: d.x / n, y: d.y / n, z: d.z / n }; })({ x: h.at[fs === "R" ? "L" : "R"].x - fore.x, y: h.at[fs === "R" ? "L" : "R"].y - fore.y, z: h.at[fs === "R" ? "L" : "R"].z - fore.z }) : F.r, r = mix(F.r, along, c);
     const spot = mix(add(p, F.f, 0.035), add(mix(p, h.skull, 0.55), F.f, 0.02), a);                      // on the face the cloth lies between the hand and the skin
-    cloth(E, { at: spot, r, f: F.f, top: 0.09 + 0.15 * a + 0.05 * c, wide: 0.24 + 0.05 * a - 0.06 * c, up: 0.02 + 0.115 * a + 0.02 * c, len: 0.50 - 0.27 * a - 0.24 * c, both: c > 0.5, lag: { x: m.v.x * (1 - 0.7 * a), y: m.v.y * (1 - 0.7 * a), z: 0 } });
+    cloth(E, { at: spot, r, f: F.f, top: 0.09 + 0.15 * a + 0.05 * c, wide: 0.24 + 0.05 * a - 0.06 * c, up: 0.02 + 0.115 * a + 0.02 * c, len: 0.50 - 0.27 * a - 0.24 * c, wrap: a, both: c > 0.5, lag: { x: m.v.x * (1 - 0.7 * a), y: m.v.y * (1 - 0.7 * a), z: 0 } });
   }
   root.Towel = { T, TIME, GAP, KIT, want, hands, frame, cloth, held };
   if (typeof module === "object" && module.exports) module.exports = root.Towel;

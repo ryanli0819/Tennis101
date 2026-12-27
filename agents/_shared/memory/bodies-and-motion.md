@@ -14,3 +14,4 @@
 - One camera sees shape but not depth, so clip depth is always weak. To follow a real serve use the `triangulate-serve` skill. Proof: `src/serve/motion/MOTION_NOTES.md`, `.claude/skills/triangulate-serve/SKILL.md`.
 - Two drawers exist: the 3D body and the flat figure for devices without WebGL. A new pose must work in both, and any drawer that shows a racket passes `rk` and calls `Body3D.fist`. Proof: `body3dOn` in `index.html`, "Hands" in `CLAUDE.md`.
 - The computer between points walks (`aiWalk`), it does not sprint: full input over half a metre made its ankles jump 11-16 m/s in one picture (`TowelCheck.run(ids, false)`).
+- Two people close together: measure racket to body, not only looks. The racket went through the ball kid for 14 of 22 pros and nobody saw it (`TowelCheck.run`, last number). A facing that changes in one picture throws whatever is held half a metre, so turn at a rate.

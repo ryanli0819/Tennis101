@@ -8,7 +8,7 @@
    Pure state, no drawing, no Math.random: BallKids.make() -> { drop(ball, v), step(dt), ball, kids, clear(), busy }.
    Places: GAME-DESIGN from the film notes (datasets/walkon/walkon.grok.json ball_kids). Speeds: GAME-DESIGN, a jogging teenager. */
 (function (root) {
-  const G = 9.81, R = 0.033, WALL = 17.3, SIDE = 9.0, NET_ZONE = 3.0, RUN = 6.2, WALK = 2.2, ACC = 9, PICK = 0.45;
+  const G = 9.81, R = 0.033, WALL = 17.3, SIDE = 9.0, NET_ZONE = 3.0, RUN = 6.2, WALK = 2.2, ACC = 9, PICK = 0.45, ASIDE = 0.42;
   const netH = x => 0.914 + 0.156 * Math.min(1, Math.abs(x) / 6.4);                          // SOURCED ITF: 0.914 m at the strap, 1.07 m at the posts
   const HOMES = [
     { id: "netL", x: -7.6, y: 0.5, job: "net" }, { id: "netR", x: 7.5, y: 0.5, job: "net" },
@@ -19,7 +19,7 @@
     S.drop = (b, v) => { S.ball = { x: b.x, y: b.y, z: Math.max(R, b.z), vx: v.x, vy: v.y, vz: v.z, still: 0, t: 0, side: Math.sign(b.y) || 1, held: false }; S.kids.forEach(k => { if (k.state === "go" || k.state === "pick") k.state = "back"; }); };
     S.clear = () => { S.ball = null; };
     /* the towel: the nearest free kid of that end (+1 far, -1 near) runs to (x, y) and faces `face`; release() sends him home, with the towel or without it */
-    S.towel = (end, x, y, face) => { const k = S.kids.filter(k => k.job === "back" && Math.sign(k.hy) === end && k.state === "home").sort((p, q) => Math.abs(p.x - x) - Math.abs(q.x - x))[0]; if (!k) return null; Object.assign(k, { state: "bring", tx: x, ty: end * Math.max(11.95, end * y), face, towel: true, ran: true, t: 0 }); return k; };
+    S.towel = (end, x, y, face) => { const k = S.kids.filter(k => k.job === "back" && Math.sign(k.hy) === end && k.state === "home").sort((p, q) => Math.abs(p.x - x) - Math.abs(q.x - x))[0]; if (!k) return null; Object.assign(k, { state: "bring", off: 0, aside: false, tx: x, ty: end * Math.max(11.95, end * y), face, towel: true, ran: true, t: 0 }); return k; };
     S.release = (k, has) => { if (k && (k.state === "bring" || k.state === "wait")) { k.state = "back"; k.towel = !!has; } };
     Object.defineProperty(S, "busy", { get: () => S.kids.some(k => k.job === "net" && k.state !== "home") });
     function fly(b, dt) {
@@ -35,10 +35,11 @@
       }
       b.t += dt; b.still = Math.hypot(b.vx, b.vy) < 0.25 && b.z <= R + 0.01 ? b.still + dt : 0;
     }
+    const turn = (a, to, dt) => { if (a == null) return to; let d = (to - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return a + Math.max(-14 * dt, Math.min(14 * dt, d)); };   // nobody turns round in one picture
     const go = (k, x, y, vmax, dt) => {                                                       // run to a spot: speeds up, brakes, faces where he is going
       const dx = x - k.x, dy = y - k.y, d = Math.hypot(dx, dy); if (d < 0.03) { k.v = 0; return true; }
       const want = Math.min(vmax, Math.sqrt(2 * ACC * 0.7 * d)); k.v += Math.max(-ACC * 1.6 * dt, Math.min(ACC * dt, want - k.v)); const s = Math.min(d, Math.max(0.25, k.v) * dt);
-      k.x += dx / d * s; k.y += dy / d * s; k.run += s / 0.42 ; k.dir = Math.atan2(-dx / d, dy / d); return false; };
+      k.x += dx / d * s; k.y += dy / d * s; k.run += s / 0.42 ; k.dir = turn(k.dir, Math.atan2(-dx / d, dy / d), dt); return false; };
     const ease = (a, b, r, dt) => a + (b - a) * Math.min(1, dt * r);
     S.step = dt => {
       const b = S.ball; if (b && !b.held) fly(b, dt);
@@ -47,9 +48,12 @@
         if (net || back) { const c = S.kids.filter(k => k.job === (net ? "net" : "back") && k.state !== "bring" && k.state !== "wait" && (net || Math.sign(k.hy) === Math.sign(b.y))).sort((p, q) => Math.abs(p.x - b.x) - Math.abs(q.x - b.x))[0]; if (c) { c.state = "go"; c.t = 0; } }
       }
       for (const k of S.kids) {
-        const moving = k.state === "go" || k.state === "back" || k.state === "bring";
-        if (k.state === "bring") { if (go(k, k.tx, k.ty, RUN * 1.1, dt)) { k.state = "wait"; k.t = 0; k.dir = k.face; } }                     // with the towel, to his side
-        else if (k.state === "wait") { k.t += dt; k.v = 0; if (k.t > 5) k.state = "back"; }
+        const moving = k.state === "go" || k.state === "back" || k.state === "bring" || (k.state === "wait" && k.v > 0.05);
+        if (k.state === "bring") { if (go(k, k.tx, k.ty, RUN * 1.1, dt)) { k.state = "wait"; k.t = 0; } }                     // with the towel, to his side
+        else if (k.state === "wait") { k.t += dt; k.dir = turn(k.dir, k.face, dt); if (k.t > 5) k.state = "back";
+          /* aside: a step back while he wipes his arm (his racket swings past there), and up to him again for the towel */
+          const to = k.aside ? ASIDE : 0, was = k.off || 0; k.off = was + Math.max(-1.5 * dt, Math.min(1.5 * dt, to - was)); k.v = Math.abs(k.off - was) / dt; k.run += Math.abs(k.off - was) / 0.42;
+          k.x = k.tx + Math.sin(k.face) * k.off; k.y = k.ty - Math.cos(k.face) * k.off; if (Math.abs(k.y) < 11.95) k.y = Math.sign(k.hy) * 11.95; }
         if (k.state === "go") { if (!b || b.held) k.state = "back"; else { const s = Math.sign(k.x - b.x) || 1, by = k.job === "net" ? (Math.abs(b.y) < 0.45 ? Math.sign(b.y) * 0.45 || 0.45 : b.y) : b.y;
           /* round the post first: nobody runs through the net */
           const cross = k.job === "net" && Math.sign(k.y || 1) !== Math.sign(b.y || 1) && Math.abs(k.x) < 6.9, tx = cross ? Math.sign(k.hx) * 7.1 : b.x + s * 0.38, ty = k.job === "net" && Math.abs(k.x) > 6.9 ? (Math.abs(k.y - by) > 0.15 ? by : by) : by;

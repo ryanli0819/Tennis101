@@ -59,7 +59,7 @@
       const u = G.grade.u, g = GRADE[E.surface] || GRADE.hard, now = o.at, b = prev; let shut = 0;
       if (b && !o.cut && !o.calm && b.BW === E.BW && b.BH === E.BH && Math.abs(b.F / E.F - 1) < 0.02) {
         const dt = Math.min(0.1, Math.max(0.004, (now - b.at) / 1000)), far = Math.abs(b.back - E.back) + Math.abs(b.x - E.x) + Math.abs(b.h - E.h) + Math.abs(b.HZ - E.HZ) / E.BH;
-        if (far > 0.0015 && far < 4) shut = SHUTTER / dt;
+        if (far > 0.0015 && far < 4) shut = SHUTTER / dt * (1 - (o.sharp || 0));
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(G.grade.p); gl.uniform1i(u.S, 0); gl.bindTexture(gl.TEXTURE_2D, G.pic);
       const q = b || E; gl.uniform4f(u.C0, E.x, E.back, E.h, E.F); gl.uniform4f(u.C1, E.BW, E.BH, E.HZ, 0); gl.uniform4f(u.B0, q.x, q.back, q.h, q.F); gl.uniform4f(u.B1, q.BW, q.BH, q.HZ, 0); gl.uniform1f(u.SHUT, shut);
