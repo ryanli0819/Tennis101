@@ -468,6 +468,31 @@
      rx: how much of the extra reach (ctx.reach = the game's p.stretchReach, m) a key takes; sample() moves the hand, the
      pelvis, both feet, the lean and the knee load by it (see applyReach), so a longer stretch is a longer lunge, never
      just a longer arm. +1 = toward the forehand side, −1 = backhand. */
+  /* THE TWEENER (Ryan, Dec 27; src/ball/tweener.js): he has his back to the net, so here "forward" (y) is AWAY from the net, toward the baseline.
+     SEEN on film (Federer v Dabul, US Open 2010, youtube 51ZeCjns6rI, slow motion): he runs with the racket in front of the chest (330.4-331.0), it
+     comes up tall beside the head (331.1-331.4), weight on the right leg, the left knee lifted, eyes down (331.5-331.7), then down in front of
+     him between legs that are wide apart, ball at shin height (331.84-331.96), and on out behind him, the trunk well forward (332.1-332.4).
+     Angles and distances ESTIMATED from those frames. */
+  const TWEENER = [
+    [-1.10, K({ hand: { x: 0.16, y: 0.32, z: 1.10 }, u: v(0.15, 0.25, 0.95), thr: 0, free: { x: -0.30, y: 0.22, z: 1.10 } })],
+    [-0.62, K({ pY: 6, tY: 20, lean: 10, drop: 0.04, hand: { x: 0.34, y: 0.14, z: 1.36 }, u: v(0.12, -0.05, 0.99), n: v(0.98, 0.1, -0.1), free: { x: -0.28, y: 0.32, z: 1.20 }, thr: 0, pR: v(0.8, -0.3, -0.5) })],
+    [-0.34, K({ pY: 8, tY: 26, lean: 18, drop: 0.055, sx: 0.06, fL: { x: -0.20, y: 0.22, yaw: -8, heel: 0.5, lift: 0.20 }, fR: { x: 0.20, y: -0.06, yaw: 12 },
+                hand: { x: 0.34, y: 0.16, z: 1.52 }, u: v(0.08, -0.22, 0.97), n: v(0.98, 0.1, -0.05), free: { x: -0.42, y: 0.26, z: 1.18 }, thr: 0, pR: v(0.8, -0.3, -0.5), pF: v(-0.7, -0.4, -0.5) })],
+    [-0.17, K({ pY: 4, tY: 16, lean: 30, drop: 0.09, sx: 0.03, sy: 0.02, fL: { x: -0.34, y: 0.24, yaw: -14 }, fR: { x: 0.30, y: -0.14, yaw: 16, heel: 0.3 },
+                hand: { x: 0.24, y: 0.52, z: 1.18 }, u: v(0.02, 0.74, 0.67), n: v(0.35, -0.62, 0.70), free: { x: -0.50, y: 0.14, z: 1.10 }, thr: 0, pR: v(0.8, 0.1, -0.5), pF: v(-0.7, -0.5, -0.4) })],
+    [-0.07, K({ pY: 0, tY: 6, lean: 38, drop: 0.085, sy: 0.02, fL: { x: -0.33, y: 0.22, yaw: -16 }, fR: { x: 0.32, y: -0.16, yaw: 18, heel: 0.5 },
+                hand: { x: 0.10, y: 0.50, z: 0.60 }, zf: 0.5, u: v(0, 0.60, -0.80), n: v(0.05, -0.80, -0.60), free: { x: -0.54, y: 0.06, z: 1.04 }, thr: 0, pR: v(0.8, 0.1, -0.5), pF: v(-0.7, -0.6, -0.3) })],
+    // CONTACT between the feet: the racket hangs from the hand and already points back through the legs
+    [0, K({ pY: 0, tY: 2, lean: 42, drop: 0.09, sy: 0.02, fL: { x: -0.34, y: 0.20, yaw: -16 }, fR: { x: 0.33, y: -0.16, yaw: 18, heel: 0.5 },
+            hand: { x: 0.02, y: 0.34, z: 0.44 }, zf: 1, u: v(0, -0.42, -0.91), n: v(0, -0.91, 0.42), free: { x: -0.54, y: 0.0, z: 1.02 }, thr: 0, pR: v(0.8, 0.0, -0.5), pF: v(-0.7, -0.6, -0.2) })],
+    [0.09, K({ pY: -2, tY: -4, lean: 45, drop: 0.09, sy: 0.02, fL: { x: -0.34, y: 0.20, yaw: -16 }, fR: { x: 0.33, y: -0.16, yaw: 18, heel: 0.5 },
+               hand: { x: 0.0, y: 0.22, z: 0.74 }, zf: 0, u: v(0, -0.93, -0.36), n: v(0, -0.36, 0.93), free: { x: -0.52, y: 0.0, z: 1.02 }, thr: 0, pR: v(0.8, 0.0, -0.5), pF: v(-0.7, -0.6, -0.2) })],
+    [0.26, K({ pY: -2, tY: -4, lean: 42, drop: 0.08, sy: 0.02, fL: { x: -0.33, y: 0.20, yaw: -14 }, fR: { x: 0.32, y: -0.14, yaw: 16, heel: 0.3 },
+               hand: { x: 0.02, y: 0.24, z: 0.76 }, u: v(0.02, -0.88, -0.47), n: v(0, -0.47, 0.88), free: { x: -0.48, y: 0.06, z: 1.04 }, thr: 0, pR: v(0.8, 0.0, -0.5), pF: v(-0.7, -0.6, -0.3) })],
+    [0.46, K({ pY: 0, tY: 8, lean: 28, drop: 0.075, fL: { x: -0.30, y: 0.12, yaw: -10 }, fR: { x: 0.30, y: -0.06, yaw: 12, heel: 0.2 },
+               hand: { x: 0.22, y: 0.44, z: 0.90 }, u: v(0.25, 0.62, -0.30), n: v(0.5, -0.5, 0.6), free: { x: -0.33, y: 0.20, z: 1.08 }, thr: 0, pR: v(0.8, -0.1, -0.5) })],
+    [0.90, K({})],
+  ];
   const FH_STRETCH = [
     [-1.10, K({})],
     // running at the ball: short takeback
@@ -594,7 +619,7 @@
   const KINDS = {
     fh: FH, fhLasso: FH_LASSO, bh2: BH2, bh1: BH1, smash: SMASH, smashJump: leapKeys("smashJump"), smashJumpF: leapKeys("smashJumpF"), smashJump2: leapKeys("smashJump2"),
     fhLob: lobOf(FH, 1), bhLob: lobOf(BH2, -1),
-    fhPower: FH_POWER, bhPower: BH_POWER, bhPower1: BH1_POWER, fhStretch: FH_STRETCH, bhStretch: BH_STRETCH, fhVolley: FH_VOLLEY, bhVolley: BH_VOLLEY,
+    fhPower: FH_POWER, bhPower: BH_POWER, bhPower1: BH1_POWER, fhStretch: FH_STRETCH, bhStretch: BH_STRETCH, fhVolley: FH_VOLLEY, bhVolley: BH_VOLLEY, tweener: TWEENER,
   };
   const sliceCache = {};
   /* opt.form: the pro's id; his own habits (stroke-forms.js) are laid over the shared keys, built once per pro and kind */

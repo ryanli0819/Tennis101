@@ -20,7 +20,7 @@
   const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
   const rows = [], fails = [];
   let checks = 0;
-  const KINDS = ["fh", "fhLasso", "bh2", "bh1", "slice", "fhSlice", "smash", "smashJump", "smashJumpF", "smashJump2", "fhLob", "bhLob", "fhPower", "bhPower", "bhPower1", "fhStretch", "bhStretch", "fhVolley", "bhVolley"];
+  const KINDS = ["fh", "fhLasso", "bh2", "bh1", "slice", "fhSlice", "smash", "smashJump", "smashJumpF", "smashJump2", "fhLob", "bhLob", "fhPower", "bhPower", "bhPower1", "fhStretch", "bhStretch", "fhVolley", "bhVolley", "tweener"];
   // the stretch is also swept over its extra reach (the game's p.stretchReach, m; StrokeChain clamps it to REACH_MAX)
   const reachesOf = kind => /Stretch/.test(kind) ? [0, 0.25, 0.5, 0.8] : [0];
   // r2 (HQ-20261207-001.PM.3): every pose is a real pro's body (StrokeChain.bodyOf, from the runtime skeleton). Full grid on the
@@ -83,7 +83,7 @@
     if (armIn > 0.3) bad.push("arm through the chest " + armIn.toFixed(2) + " @" + armInAt);
     if (bad.length) fails.push(label + ": " + bad.join("; "));
   }
-  for (const kind of KINDS) for (const [id, H] of bodies) for (const hand of hands) for (const zc of (/^smash/.test(kind) ? [2.3, 2.5] : zcs)) for (const reach of reachesOf(kind)) {
+  for (const kind of KINDS) for (const [id, H] of bodies) for (const hand of hands) for (const zc of (/^smash/.test(kind) ? [2.3, 2.5] : kind === "tweener" ? [0.4, 0.55] /* only ever met at shin height */ : zcs)) for (const reach of reachesOf(kind)) {
     const keys = SC.keysFor(kind, { sliceEnd: 4.5 }), ctx = { id, zc, s: H / 1.85, reach };
     check(kind, id, H, hand, zc, t => SC.pose(SC.sample(keys, t, ctx), { id, H, zc, hand }), `${kind} ${id} H${H} ${hand > 0 ? "R" : "L"} zc${zc}${reach ? " reach" + reach : ""}`);
   }

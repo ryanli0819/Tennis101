@@ -16,12 +16,14 @@ window.Duel = (() => {
     D.start = (me, opp, first, surface, conn) => { const v = WalkOnData.venueFor(surface)[0]; startMatch({ bestOf: 5, tbTo: 7, surface, venue: v, playerId: me, opponentId: opp, firstServer: String(first), mode: "net", net: { conn } }); };
     D.step = dt => { t += dt * 1000; try {
       const sh = rally && rally.shot, p = pos[0];
-      if (sh && sh !== D.was) { D.seen = clock; if (sh.hitter === 0) { D.shots++; const k = sh.isServe ? "serve" : sh.volley ? "volley" : sh.type + (sh.power ? " power" : ""); D.kinds[k] = (D.kinds[k] || 0) + 1; if (sh.netZ != null) D.net++; } } D.was = sh; D.stick = [0, 0];
+      if (sh && sh !== D.was) { D.seen = clock; if (sh.hitter === 0) { D.shots++; const k = sh.isServe ? "serve" : sh.tween ? "tweener" : sh.volley ? "volley" : sh.type + (sh.power ? " power" : ""); D.kinds[k] = (D.kinds[k] || 0) + 1; if (sh.netZ != null) D.net++; } } D.was = sh; D.stick = [0, 0];
       const go = (x, y, near) => { const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy); if (d > near) D.stick = [dx / d, dy / d]; };
-      if (sh && sh.recv === 0 && clock - D.seen > 0.2) { const early = D.rush && !sh.isServe && p.y > -7; const at = early ? { x: sh.from.x + (sh.bounce.x - sh.from.x) * 0.8, y: p.y } : sh.end; go(at.x - handSign(PLAYERS[0]) * 0.6, at.y, 0.15); }
+      const tw = sh && sh.recv === 0 && tweenSpot(0, sh, true);   // a lob that goes over it: the robot takes it as a tweener, sometimes badly timed
+      if (tw && clock - D.seen > 0.25 && (p.twOn || (Tweener.open(sh, p, -1, tw) && (sh.twTry = sh.twTry ?? Math.random()) < 0.8))) { const left = tw.t - sh.t; if (!p.twOn) tweenPress(); else if (left < 0.2 + sh.twTry * 0.5 && !sh.twAgain) { sh.twAgain = true; tweenPress(); } go(tw.x, tw.y + Tweener.T.stand, 0.1); }
+      else if (sh && sh.recv === 0 && clock - D.seen > 0.2) { const early = D.rush && !sh.isServe && p.y > -7; const at = early ? { x: sh.from.x + (sh.bounce.x - sh.from.x) * 0.8, y: p.y } : sh.end; go(at.x - handSign(PLAYERS[0]) * 0.6, at.y, 0.15); }
       else if (sh && sh.recv === 1) go(0, D.rush ? -3 : -12.6, 0.3);
       const coming = (nextServe && nextServe.ready && !rally) || (rally && (rally.serve || (rally.shot && rally.shot.isServe)));
-      pos.forEach((q, i) => { q.receiving = !!coming && i !== S.server && !S.over; restStep(q, i); });
+      pos.forEach((q, i) => { q.receiving = !!coming && i !== S.server && !S.over; restStep(q, i); faceStep(q, i); });
       if (!paused) { gameT += dt; runTimers(); if (rally) { clock += dt; stepRally(dt); trackBall(dt); } else { pos.forEach(q => { q.moving = false; }); stepTowels(dt); readyStep(dt); } ballKids().step(dt); if (NETPLAY.on) netTick(dt); updateCamera(dt); stepSweat(dt); }
     } catch (e) { if (D.errors.length < 5) D.errors.push(String(e.stack).slice(0, 300)); } };
     D.score = turn => { const f = a => turn ? [a[1], a[0]] : [...a]; return JSON.stringify([S.sets.map(s => f(s.g)), f(S.games), f(S.points), S.tb, turn ? 1 - S.server : S.server]); };

@@ -12,6 +12,7 @@
     { title: "Slide", keys: [["SPACE"]], say: "Running for a wide ball? Slide to reach it.", how: "Running wide? Flick down to reach the ball.", g: "down" },
     { title: "Hop", keys: [["SHIFT"]], say: "Press just as your rival hits. Your next step is faster.", how: "Tap with your other thumb just as your rival hits. Your next step is faster.", g: "tap" },
     { title: "Dash", keys: [["Q"]], say: "A short burst of speed. It costs energy.", how: "Throw your moving thumb far and hold it there. It costs energy.", g: "fling" },
+    { title: "Tweener", keys: [["T"]], say: "A lob goes over you? Press T, run back, and press T again as the ring closes.", how: "A lob goes over you? Flick down, run back, and flick down again as the ring closes.", g: "down" },
     { title: "Serve", keys: [["F", "E", "R"]], say: "F is fast, E curves, R jumps high. Arrow keys aim.", how: "Touch the racket and slide to flat, slice or kick. Tap the box to aim.", g: "serve" },
     { title: "Pause", keys: [["ESC"]], say: "Stops the match. How to play is there too.", how: "Tap with two fingers. How to play is there too.", g: "two" },
   ];
