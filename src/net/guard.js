@@ -28,8 +28,10 @@
     if (m.serve) { if (g.server !== 1 || (was && was.hitter === 0)) return "a serve out of turn"; if (!sh.isServe || !sh.serve) return "a serve without a serve"; }
     else if (!was || was.recv !== 1 || was.hitter !== 0) return "a ball that was not his to hit";
     if (sh.from.y < -0.6 || sh.from.z > 4.2) return "a shot from the wrong side";
-    if (sh.t1 < 0.05 || sh.t2 < 0.05 || sh.t1 > 6 || sh.t2 > 6 || Math.abs(sh.curve) > 4 || Math.abs(sh.arc) > 60 || Math.abs(sh.kick.side) > 6 || Math.abs(sh.kick.up) > 6) return "an impossible flight";
-    if (Math.hypot(sh.bounce.x - sh.from.x, sh.bounce.y - sh.from.y) / sh.t1 > LIM.speed || Math.hypot(sh.end.x - sh.bounce.x, sh.end.y - sh.bounce.y) / sh.t2 > LIM.speed) return "an impossible speed";
+    /* a ball into the net (netMiss, planServe) drops at the net early: its first part is short, and the rest of its plan (end, t2) is never flown */
+    const inNet = sh.netZ != null; if (inNet && (!num(sh.netZ) || !(m.serve ? sh.serve.net && sh.serve.fault : sh.out) || Math.abs(sh.bounce.y) > 0.5)) return "a ball in the net that was called in";
+    if (sh.t1 < (inNet ? 0.001 : 0.05) || sh.t2 < 0.05 || sh.t1 > 6 || sh.t2 > 6 || Math.abs(sh.curve) > 4 || Math.abs(sh.arc) > 60 || Math.abs(sh.kick.side) > 6 || Math.abs(sh.kick.up) > 6) return "an impossible flight";
+    if (Math.hypot(sh.bounce.x - sh.from.x, sh.bounce.y - sh.from.y) / sh.t1 > LIM.speed || (!inNet && Math.hypot(sh.end.x - sh.bounce.x, sh.end.y - sh.bounce.y) / sh.t2 > LIM.speed)) return "an impossible speed";
     if (g.body && Math.hypot(sh.from.x - g.body.x, sh.from.y - g.body.y) > LIM.reach) return "a ball out of his reach";
     const miss = g.inM(sh), calledIn = m.serve ? !sh.serve.fault : !sh.out;                     // a line judge may be wrong within 0.25 m, never more
     if (calledIn && miss < -LIM.close) return "a ball called in that was out";

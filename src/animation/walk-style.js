@@ -71,7 +71,12 @@
       let p = V(left ? st.lx : st.rx, left ? st.ly : st.ry, (left ? st.lz : st.rz) * 0.45), up, fw; if (q < 0) { up = AZ * ca + BALL * sa; fw = BALL - BALL * ca + AZ * sa; } else { up = AZ * ca + HEEL * sa; fw = HEEL * ca - HEEL - AZ * sa; }
       let an = at(p, G, 0, fw, up), dir = norm(add(V(G.f.x * ca, G.f.y * ca, 0), UP, q < 0 ? -sa : sa));
       if (M.s > 0.001) { const F2 = frame(M.yaw - sd * (S.toe + 5) * PI / 180), e = ease(M.s), still = at(O, B, sd * 0.066, sd * 0.012, AZ), step = Math.sin(PI * clamp(M.s * 1.02, 0, 1)) * (going ? 0 : 1) * clamp(Math.hypot(still.x - an.x, still.y - an.y) / (0.1 * H), 0, 1); an = add(mix(an, still, e), UP, 0.02 * H * step); dir = norm(mix(dir, F2.f, e)); }
-      const K = ik(hip, an, L1 * H, L2 * H, add(mix(G.f, Pf.f, 0.5), UP, 0.0001)); J["knee" + n] = K.mid; J["ankle" + n] = K.end; J["toe" + n] = add(K.end, dir, 0.1 * H); M["gap" + n] = len(sub(K.end, an)); M["fl" + n] = len(sub(K.mid, hip)); }
+      if (o.steps) {                                                    // turning on the spot: the feet follow in small steps, one at a time
+        const Q = M.ft && !cut ? M.ft : (M.ft = { R: { a: M.yaw, k: 1 }, L: { a: M.yaw, k: 1 } }), q0 = Q[n], left1 = wrap(aim - M.yaw), off = Math.abs(wrap(M.yaw - q0.a));
+        if (q0.k >= 1 && Q[left ? "R" : "L"].k >= 1 && dt > 0 && off > (Math.abs(left1) < 0.05 ? 0.10 : 0.32)) { q0.from = q0.a; q0.to = M.yaw + clamp(left1, -0.45, 0.45); q0.k = 0; }
+        if (q0.k < 1) { q0.k = Math.min(1, q0.k + dt / 0.19); q0.a = q0.from + wrap(q0.to - q0.from) * ease(q0.k); }
+        an = add(at(O, frame(q0.a), sd * 0.066, sd * 0.012, AZ), UP, 0.034 * H * Math.sin(PI * q0.k)); dir = frame(q0.a - sd * (S.toe + 5) * PI / 180).f; }
+      const K = ik(hip, an, L1 * H, L2 * H, add(mix(o.steps ? dir : G.f, Pf.f, 0.5), UP, 0.0001)); J["knee" + n] = K.mid; J["ankle" + n] = K.end; J["toe" + n] = add(K.end, dir, 0.1 * H); M["gap" + n] = len(sub(K.end, an)); M["fl" + n] = len(sub(K.mid, hip)); }
     /* trunk: shoulders against the hips, leaning a touch over the standing leg; the head stays level */
     const ro = S.roll * PI / 180 * k * Math.cos(TAU * (f - 0.04)), Cf = frame(M.yaw + ro), side = shift * 0.35, l = S.lean * (0.5 + 0.5 * k), upv = norm(add(add(UP, B.f, Math.sin(l)), B.r, side * 1.2)), ch = add(pel, upv, 0.29 * H); J.chest = ch;
     J.headTop = add(add(ch, norm(add(UP, B.f, l * 1.4 + 0.02)), 0.18 * H), UP, 0);

@@ -8,7 +8,7 @@
 // Test: jsc tests/account.jsc.js (against a stand-in server).
 // =====================================================================
 (function (root) {
-  const CONFIG = { key: "", project: "" };                 // Firebase web API key (public by design, locked to our address) and project id
+  const CONFIG = { key: "AIzaSyA5o3Er225Ljzy1yrEsEcEIOiHtVT_mVKw", project: "tennis101" };                 // Firebase web API key (public by design, locked to our address) and project id
   const KEY = "tennis101.account", on = () => !!(CONFIG.key && CONFIG.project);
   const AUTH = "https://identitytoolkit.googleapis.com/v1/accounts:", TOKEN = "https://securetoken.googleapis.com/v1/token";
   const doc = () => `https://firestore.googleapis.com/v1/projects/${CONFIG.project}/databases/(default)/documents/profiles/${encodeURIComponent(A.uid)}`;

@@ -12,6 +12,7 @@ How to land work:
 - Check it before pushing: `node --check` every JS file you touched, run your tests, and if a headless browser is available, load the page and confirm no console errors at desktop and ~400 px width. Do not break the scoring rules.
 - Open a PR to `main`, or update your open one. Description: what changed, how to try it, what is still placeholder, what is next.
 - Update your log: decisions, what is done, open problems, the exact next step for tomorrow.
+- Fill in `agents/_shared/memory/CROSS-CHECK.md` in your PR, add new facts to their lane, and run `python3 -I tools/memory/check.py`.
 - If blocked, say so in the PR and log instead of guessing.
 
 Data: `data/tennis101.sqlite` is a queryable copy of the project's data (players, agents, serve joints, cleaning fixes, versions), built by `python3 -I data/build_db.py` from the files. If you change any of those files, rebuild it and re-run `python3 -I data/run_queries.py` in the same PR. The live team view is `agents/dashboard.html`; keep `agents/agents.json` in sync with `agents/README.md`.
@@ -37,3 +38,4 @@ Treats (Ryan's rewards; ledger `agents/treats.json`, board `python3 -I tools/tre
 - **Effort.** The team with the most treat points in the last 7 days runs one effort level higher the next night (low → medium → high, capped at high). `tools/pipeline/stages.py` applies it and prints the bump when the pipeline starts.
 - **Credits.** A golden racket puts the agent's name in the game's credits (`agents/credits.json`, shown by the Guide Writer on the how-it-was-built page).
 - Never edit `agents/treats.json` or `agents/credits.json` by hand, and never give yourself a treat: only Ryan's words start one.
+- A treat is also an approval: run the `approved-feature` skill.

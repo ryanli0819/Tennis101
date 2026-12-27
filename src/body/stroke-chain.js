@@ -488,11 +488,76 @@
     [0.85, K({})],
   ]);
 
+  /* LONG VOLLEYS (Ryan, Dec 26: "a little crossover with the legs", "the body moves through the ball", "the ball is kind of half slapped";
+     "all the volleys look the same": ONE motion for all 22). Watched frame by frame: Djokovic, youtube tdSNnrjsDAQ (slow motion, Queen's
+     practice), forehand 51.0-61.0 s, backhand 184.5-194.5 s; crossed feet also on Alcaraz, yEIldRG8kQ8 40-42 s. The order of the poses and
+     which leg crosses are SEEN; real seconds assume the film is about 5.5 times slowed (ESTIMATED), metres and degrees ESTIMATED.
+       forehand  wide base; racket up on his right with the turn, no big backswing; the left foot goes forward; the racket head falls back
+                 and slaps through at waist to chest height; the right leg crosses BEHIND the left as the ball goes; short finish, racket
+                 upright in front of the far shoulder; the right foot comes round to a wide base again
+       backhand  ONE hand for everyone: the free hand holds the throat until the racket goes, then flies straight back (arms apart); the right
+                 foot steps across in front before contact, the left leg trails and crosses behind after it
+     The elbows hang down in the turn (pF, pR): a ball that turns out to be a smash then lifts them the same way round, with no snap.
+     The extra steps of a moving player come from walkThrough (index.html). */
+  const FH_VOLLEY = [
+    [-1.10, K({})],
+    [-0.52, K({ pY: 4, tY: 6, lean: 14, drop: 0.055, fL: { x: -0.32, y: 0.02, yaw: -10 }, fR: { x: 0.32, y: 0, yaw: 12 }, hand: { x: 0.14, y: 0.38, z: 1.14 }, u: v(0.1, 0.35, 0.93), n: v(0.9, 0.4, 0), free: { x: 0.03, y: 0.44, z: 1.22 }, thr: 1 })],
+    // the turn: racket up beside him, free arm out in front
+    [-0.30, K({ pY: 22, tY: 42, lean: 12, tilt: 2, drop: 0.06, sx: 0.05, sy: 0.02, fL: { x: -0.24, y: 0.10, yaw: 10, heel: 0.5, lift: 0.03 }, fR: { x: 0.34, y: -0.04, yaw: 34 },
+                hand: { x: 0.50, y: 0.14, z: 1.26 }, zf: 0.2, u: v(0.35, -0.10, 0.93), n: v(-0.4, 0.9, 0), free: { x: -0.10, y: 0.56, z: 1.24 }, thr: 0, pR: v(0.6, -0.5, -0.6), pF: v(-0.2, -0.1, -0.97) })],
+    // the left foot goes forward, the racket head lies back
+    [-0.12, K({ pY: 24, tY: 36, lean: 13, tilt: 4, drop: 0.075, sx: 0.04, sy: 0.12, fL: { x: -0.02, y: 0.40, yaw: 22 }, fR: { x: 0.30, y: -0.06, yaw: 40, heel: 0.5 },
+                hand: { x: 0.60, y: 0.14, z: 0.10 }, zf: 0.8, u: v(0.62, -0.42, 0.66), n: v(-0.3, 0.9, 0.3), free: { x: -0.44, y: 0.54, z: 1.18 }, thr: 0, pR: v(0.6, -0.5, -0.6), pF: v(-0.2, -0.1, -0.97) })],
+    // CONTACT out in front, the face a little open; the right foot has left the ground
+    [0, K({ pY: 16, tY: 18, lean: 14, tilt: 5, drop: 0.08, sx: 0.02, sy: 0.20, fL: { x: -0.02, y: 0.40, yaw: 20 }, fR: { x: 0.20, y: 0.0, yaw: 36, heel: 1, lift: 0.04 },
+            hand: { x: 0.52, y: 0.62, z: 0 }, zf: 1, u: v(0.85, 0.30, 0.25), n: v(-0.15, 0.96, 0.22), free: { x: -0.62, y: 0.46, z: 1.14 }, thr: 0, pR: v(0.6, -0.4, -0.7), pF: v(-0.45, -0.3, -0.84) })],
+    // the slap: the head comes through, the right leg swings behind the left
+    [0.08, K({ pY: 12, tY: 4, lean: 14, tilt: 4, drop: 0.08, sx: -0.02, sy: 0.25, fL: { x: -0.02, y: 0.40, yaw: 18 }, fR: { x: -0.06, y: 0.02, yaw: 30, heel: 1, lift: 0.05 },
+               hand: { x: 0.26, y: 0.78, z: -0.03 }, zf: 1, u: v(0.10, 0.96, 0.05), n: v(-0.85, 0.35, 0.25), free: { x: -0.66, y: 0.42, z: 1.12 }, thr: 0, pR: v(0.6, -0.3, -0.75), pF: v(-0.45, -0.3, -0.84) })],
+    [0.20, K({ pY: 10, tY: -6, lean: 12, tilt: 2, drop: 0.075, sx: -0.05, sy: 0.27, fL: { x: -0.02, y: 0.40, yaw: 14 }, fR: { x: -0.32, y: 0.0, yaw: 24, heel: 0.9 },
+               hand: { x: 0.06, y: 0.66, z: 1.06 }, zf: 0.2, u: v(-0.40, 0.72, 0.55), n: v(-0.75, -0.2, 0.5), free: { x: -0.68, y: 0.38, z: 1.08 }, thr: 0, pR: v(0.6, -0.3, -0.75), pF: v(-0.45, -0.3, -0.84) })],
+    // short finish: racket upright in front of the far shoulder, still on the front leg
+    [0.38, K({ pY: 6, tY: -8, lean: 11, tilt: 1, drop: 0.07, sx: -0.05, sy: 0.27, fL: { x: -0.02, y: 0.40, yaw: 10 }, fR: { x: -0.32, y: 0.02, yaw: 20, heel: 1 },
+               hand: { x: -0.06, y: 0.60, z: 1.20 }, u: v(-0.10, 0.25, 0.96), n: v(-0.95, 0.1, 0), free: { x: -0.64, y: 0.40, z: 1.04 }, thr: 0, pR: v(0.6, -0.3, -0.75), pF: v(-0.45, -0.3, -0.84) })],
+    // the right foot comes round, then the left steps out: a wide base again
+    [0.58, K({ pY: 4, tY: -2, lean: 12, drop: 0.06, sx: 0.0, sy: 0.22, fL: { x: -0.06, y: 0.38, yaw: 4 }, fR: { x: 0.08, y: 0.10, yaw: 12, heel: 0.7, lift: 0.06 },
+               hand: { x: 0.02, y: 0.50, z: 1.14 }, u: v(0.0, 0.45, 0.89), n: v(1, 0, 0), free: { x: -0.40, y: 0.44, z: 1.08 }, thr: 0.2, pR: v(0.65, -0.35, -0.68) })],
+    [0.76, K({ pY: 2, tY: 0, lean: 13, drop: 0.055, sx: 0.02, sy: 0.12, fL: { x: -0.16, y: 0.22, yaw: -4, heel: 0.6, lift: 0.04 }, fR: { x: 0.29, y: 0.10, yaw: 10 },
+               hand: { x: 0.08, y: 0.42, z: 1.05 }, u: v(0.1, 0.52, 0.85), n: v(0.98, 0, 0), free: { x: -0.06, y: 0.44, z: 1.14 }, thr: 0.8 })],
+    [0.95, K({})],
+  ];
+  const BH_VOLLEY = [
+    [-1.10, K({})],
+    [-0.52, K({ pY: -4, tY: -8, lean: 14, drop: 0.055, fL: { x: -0.32, y: 0, yaw: -12 }, fR: { x: 0.32, y: 0.02, yaw: 8 }, hand: { x: 0.04, y: 0.40, z: 1.15 }, u: v(-0.08, 0.35, 0.93), free: { x: 0, y: 0.42, z: 1.24 }, thr: 1 })],
+    // the turn: racket head up by the left shoulder, free hand on the throat, knees bent
+    [-0.30, K({ pY: -30, tY: -52, lean: 12, tilt: -2, drop: 0.075, sx: -0.04, sy: 0.02, fL: { x: -0.32, y: -0.06, yaw: -42 }, fR: { x: 0.18, y: 0.18, yaw: -18, heel: 0.6, lift: 0.04 },
+                hand: { x: -0.20, y: 0.36, z: 1.32 }, zf: 0.2, u: v(-0.30, -0.05, 0.95), n: v(0.2, 0.9, 0.3), free: { x: -0.20, y: 0.30, z: 1.36 }, thr: 1, pR: v(0.2, 0, -0.98), pF: v(-0.8, -0.2, -0.55) })],
+    // the right foot steps across in front; the racket head lies back over the left shoulder
+    [-0.13, K({ pY: -38, tY: -62, lean: 13, tilt: -1, drop: 0.085, sx: -0.06, sy: 0.12, fL: { x: -0.30, y: -0.06, yaw: -46, heel: 0.5 }, fR: { x: -0.06, y: 0.42, yaw: -34 },
+                hand: { x: -0.40, y: 0.34, z: 0.16 }, zf: 0.8, u: v(-0.55, -0.30, 0.78), n: v(0.1, 0.9, 0.4), free: { x: -0.36, y: 0.16, z: 1.30 }, thr: 0.6, pR: v(0.2, 0, -0.98), pF: v(-0.8, -0.3, -0.5) })],
+    // CONTACT in front of the lead shoulder, arm nearly straight, still side-on; the free hand has let go
+    [0, K({ pY: -40, tY: -66, lean: 14, tilt: 2, drop: 0.085, sx: -0.05, sy: 0.20, fL: { x: -0.24, y: -0.04, yaw: -46, heel: 1 }, fR: { x: -0.06, y: 0.42, yaw: -34 },
+            hand: { x: -0.50, y: 0.64, z: 0 }, zf: 1, u: v(-0.84, 0.32, 0.38), n: v(0.25, 0.92, 0.25), free: { x: -0.36, y: -0.26, z: 1.24 }, thr: 0, pR: v(-0.3, 0, -0.95), pF: v(-0.8, -0.5, -0.35) })],
+    // ARMS APART: the head slaps through to the net, the free arm goes straight back; the left leg starts to cross behind
+    [0.08, K({ pY: -40, tY: -64, lean: 13, tilt: 2, drop: 0.085, sx: -0.03, sy: 0.25, fL: { x: -0.10, y: -0.08, yaw: -44, heel: 1, lift: 0.04 }, fR: { x: -0.06, y: 0.42, yaw: -34 },
+               hand: { x: -0.36, y: 0.82, z: -0.02 }, zf: 1, u: v(-0.22, 0.93, 0.28), n: v(0.92, 0.25, 0.3), free: { x: -0.10, y: -0.46, z: 1.30 }, thr: 0, pR: v(-0.2, 0, -0.95), pF: v(-0.6, -0.7, -0.4) })],
+    [0.24, K({ pY: -36, tY: -58, lean: 12, tilt: 1, drop: 0.08, sx: -0.01, sy: 0.27, fL: { x: 0.18, y: -0.14, yaw: -42, heel: 0.9 }, fR: { x: -0.06, y: 0.42, yaw: -32 },
+               hand: { x: -0.22, y: 0.86, z: 1.14 }, zf: 0.2, u: v(0.02, 0.88, 0.47), n: v(0.97, -0.1, 0.1), free: { x: 0.02, y: -0.44, z: 1.34 }, thr: 0, pR: v(0, 0, -1), pF: v(-0.6, -0.7, -0.4) })],
+    [0.44, K({ pY: -28, tY: -42, lean: 12, tilt: 0, drop: 0.075, sx: 0.0, sy: 0.26, fL: { x: 0.18, y: -0.12, yaw: -38, heel: 1 }, fR: { x: -0.06, y: 0.42, yaw: -26 },
+               hand: { x: -0.06, y: 0.78, z: 1.12 }, u: v(0.10, 0.74, 0.66), n: v(0.98, -0.1, 0), free: { x: -0.32, y: -0.34, z: 1.18 }, thr: 0, pR: v(0.2, -0.1, -0.95), pF: v(-0.8, -0.5, -0.4) })],
+    // the left foot comes back round, the right follows: a wide base again
+    [0.64, K({ pY: -12, tY: -14, lean: 13, drop: 0.065, sx: -0.01, sy: 0.18, fL: { x: -0.14, y: 0.04, yaw: -24, heel: 0.6, lift: 0.07 }, fR: { x: 0.0, y: 0.38, yaw: -12 },
+               hand: { x: 0.12, y: 0.56, z: 1.08 }, u: v(0.15, 0.6, 0.78), n: v(0.98, 0, 0), free: { x: -0.40, y: 0.16, z: 1.12 }, thr: 0, pR: v(0.45, -0.2, -0.85), pF: v(-0.85, -0.3, -0.45) })],
+    [0.80, K({ pY: -4, tY: -4, lean: 13, drop: 0.055, sy: 0.09, fL: { x: -0.27, y: 0.06, yaw: -12 }, fR: { x: 0.14, y: 0.18, yaw: 0, heel: 0.6, lift: 0.04 },
+               hand: { x: 0.11, y: 0.44, z: 1.03 }, u: v(0.13, 0.58, 0.8), n: v(0.98, 0, 0), free: { x: -0.18, y: 0.36, z: 1.12 }, thr: 0.4, pR: v(0.6, -0.3, -0.7) })],
+    [0.95, K({})],
+  ];
+
   /* ---------- the kinds ---------- */
   const KINDS = {
     fh: FH, fhLasso: FH_LASSO, bh2: BH2, bh1: BH1, smash: SMASH, smashJump: SMASH_JUMP,
     fhLob: lobOf(FH, 1), bhLob: lobOf(BH2, -1),
-    fhPower: FH_POWER, bhPower: BH_POWER, bhPower1: BH1_POWER, fhStretch: FH_STRETCH, bhStretch: BH_STRETCH,
+    fhPower: FH_POWER, bhPower: BH_POWER, bhPower1: BH1_POWER, fhStretch: FH_STRETCH, bhStretch: BH_STRETCH, fhVolley: FH_VOLLEY, bhVolley: BH_VOLLEY,
   };
   const sliceCache = {};
   /* opt.form: the pro's id; his own habits (stroke-forms.js) are laid over the shared keys, built once per pro and kind */

@@ -6,6 +6,7 @@ Eighteen agents build the game in parallel, one run each per night. Every agent:
 - edits only the folders it owns below, plus the smallest possible hooks in `index.html`;
 - keeps the page a static file with no build step (libraries from cdn.jsdelivr.net/npm, exact pinned versions);
 - ends each run by updating its log: what is done, open problems, the exact next step.
+- reads the lanes it touches in `agents/_shared/memory/` first, and puts the filled-in `CROSS-CHECK.md` in its PR.
 
 Each agent has its own folder: `agents/<name>/PROMPT.md` (instructions) and `agents/<name>/LOG.md` (its running log). Shared rules: `agents/_shared/RULES.md`.
 

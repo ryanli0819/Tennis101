@@ -395,8 +395,8 @@
     b = bMain;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
     if (!portrait && shot === "P") ctx.filter = "blur(8px)";
-    if (!portrait) ctx.drawImage(buf, 0, 0, canvas.width, canvas.height);
-    if (shot !== "P") ctx.drawImage(abuf, 0, 0, canvas.width, canvas.height);   // the close-up hides the walker; the portrait covers the frame
+    if (!portrait && shot !== "P" && shot !== "A") presentScene(true);       // the match's own last step (grade, dust in the light): no jump at the hand-off
+    else { if (!portrait) ctx.drawImage(buf, 0, 0, canvas.width, canvas.height); if (shot !== "P") ctx.drawImage(abuf, 0, 0, canvas.width, canvas.height); }   // the close-up hides the walker; the portrait covers the frame
     if (!portrait && shot === "P") ctx.filter = "none";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (shot !== "A" && shot !== "P") drawSunlight();

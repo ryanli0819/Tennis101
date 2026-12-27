@@ -38,6 +38,16 @@
       "camera": "high TV camera behind the near baseline; a few low replays",
       "watchedOn": "2026-12-19",
       "coverage": "near-side rallies swept at about 0.5 s, the moments listed here at 0.05-0.1 s; not every second of the video"
+    },
+    {
+      "id": "volley1",
+      "url": "https://www.youtube.com/watch?v=tdSNnrjsDAQ",
+      "title": "Novak Djokovic Volley Slow Motion - ATP Tennis Volley + Smash Technique",
+      "event": "practice",
+      "surface": "grass",
+      "camera": "across the net, facing him",
+      "watchedOn": "2026-12-27",
+      "coverage": "51-61 s, 184.5-194.5 s, 201-209 s and 215-224 s at steps of 0.75 s or less; not the rest"
     }
   ],
   "serve": {
@@ -86,6 +96,44 @@
       "v1 104.7-105.8 (stretch)"
     ],
     "confidence": "clear"
+  },
+  "volley": {
+    "role": "practice volleys at the net",
+    "fpsNotes": "slow motion, about 5.5 times (ESTIMATED: the factor is not given)",
+    "forehand": {
+      "ready": "wide base, racket in front (51.0)",
+      "takeback": "racket up on his right with the turn (52.4), then laid back a little (53.3-53.7): no big backswing; free arm long out to his left",
+      "contact": "about 54.3-54.7; feet nearly together, the right foot coming up",
+      "finish": "the racket head slaps through and down in front (55.1-55.6), then stands upright in front of the far shoulder (57-58)",
+      "legs": "the right leg crosses behind the left (55.1-55.6) and stays crossed far behind (57-58); back foot lifted at 59",
+      "recovery": "wide ready stance at 61",
+      "seen": [
+        "volley1 51.0-61.0"
+      ],
+      "confidence": "clear"
+    },
+    "backhand": {
+      "hands": "one: the free hand holds the throat in the turn and lets go before contact",
+      "takeback": "racket up in front (186.0), full turn (187.2)",
+      "contact": "about 188.2-188.6, at arm's length",
+      "finish": "arms apart, the free arm straight back (189-190.6)",
+      "legs": "the right foot steps across in front (187.2); the left leg trails long behind (189-190.6)",
+      "recovery": "feet back under him at 192-193, ready at 194.5",
+      "seen": [
+        "volley1 184.5-194.5"
+      ],
+      "confidence": "clear"
+    },
+    "lowBackhand": {
+      "what": "the right foot steps across (202.5), trunk folds over the front leg, racket ends low beside the front shin, free arm straight back (204-205.5); up again by 207",
+      "also": "the backhand at 215-224: turn 216.5, racket head low in front after the ball (218.8-221)",
+      "seen": [
+        "volley1 201-209",
+        "volley1 215-223"
+      ],
+      "confidence": "partial"
+    },
+    "amounts": "angles, distances and real seconds are ESTIMATED; FH_VOLLEY and BH_VOLLEY in src/body/stroke-chain.js, one motion for all 22"
   },
   "returns": {
     "ready": "feet very far apart, knees bent, trunk upright, just behind the baseline",
@@ -156,6 +204,55 @@
         "split 105.00",
         "fold 105.30"
       ]
+    },
+    {
+      "stroke": "volley-forehand",
+      "video": "volley1",
+      "start": 51.0,
+      "end": 61.0,
+      "step": 0.5,
+      "camera": "across the net, facing him",
+      "notes": "slow motion (about 5.5 times, ESTIMATED), one shot; the net hides his feet now and then",
+      "keyFrames": [
+        "racket up 52.4",
+        "racket laid back 53.5",
+        "contact 54.5",
+        "slap through 55.3",
+        "upright, legs crossed 57.5",
+        "back foot lifted 59.0",
+        "ready 61.0"
+      ]
+    },
+    {
+      "stroke": "volley-backhand",
+      "video": "volley1",
+      "start": 184.5,
+      "end": 194.5,
+      "step": 0.5,
+      "camera": "across the net, facing him",
+      "notes": "slow motion (about 5.5 times, ESTIMATED), one shot",
+      "keyFrames": [
+        "racket up 186.0",
+        "turn and step across 187.2",
+        "contact 188.4",
+        "arms apart 189.5",
+        "feet under him 192.5",
+        "ready 194.5"
+      ]
+    },
+    {
+      "stroke": "volley-backhand-low",
+      "video": "volley1",
+      "start": 201.0,
+      "end": 209.0,
+      "step": 0.75,
+      "camera": "across the net, facing him",
+      "notes": "slow motion; the contact itself was outside the picture looked at",
+      "keyFrames": [
+        "step across 202.5",
+        "fold, arms apart 204.0",
+        "up again 207.0"
+      ]
     }
   ],
   "gameHints": {
@@ -166,8 +263,9 @@
   "notSeen": [
     "the racket face angle at contact (the camera is too high)",
     "a forehand slice",
-    "a volley up close",
-    "whether the racket touched the ball at 350.9-351.1"
+    "a volley up close in v1 (seen since in volley1)",
+    "whether the racket touched the ball at 350.9-351.1",
+    "the exact frame of any volley's contact, and how much the film is slowed"
   ],
   "serveFeet": {
     "kind": "pinpoint",

@@ -20,7 +20,7 @@
   const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
   const rows = [], fails = [];
   let checks = 0;
-  const KINDS = ["fh", "fhLasso", "bh2", "bh1", "slice", "fhSlice", "smash", "smashJump", "fhLob", "bhLob", "fhPower", "bhPower", "bhPower1", "fhStretch", "bhStretch"];
+  const KINDS = ["fh", "fhLasso", "bh2", "bh1", "slice", "fhSlice", "smash", "smashJump", "fhLob", "bhLob", "fhPower", "bhPower", "bhPower1", "fhStretch", "bhStretch", "fhVolley", "bhVolley"];
   // the stretch is also swept over its extra reach (the game's p.stretchReach, m; StrokeChain clamps it to REACH_MAX)
   const reachesOf = kind => /Stretch/.test(kind) ? [0, 0.25, 0.5, 0.8] : [0];
   // r2 (HQ-20261207-001.PM.3): every pose is a real pro's body (StrokeChain.bodyOf, from the runtime skeleton). Full grid on the
@@ -109,10 +109,11 @@
   }
   // blends: a stroke that changes its mind (forehand ↔ backhand, drive ↔ slice ↔ lob) over 0.25 s. The game locks the stroke kind
   // from 0.25 s before contact (a pro has committed by then), so blends start no later than that.
-  const pairs = [["fhLasso", "bh2"], ["bh2", "fhLasso"], ["fhLasso", "fhLob"], ["fhLasso", "smash"], ["fh", "bh2"], ["bh2", "fh"], ["fh", "fhLob"], ["bh2", "slice"], ["fh", "smash"], ["fh", "smashJump"], ["smash", "smashJump"], ["smashJump", "smash"], ["bh1", "bh2"], ["fhPower", "bhPower"], ["bhPower", "fhPower"], ["fh", "bhStretch"], ["bh2", "fhStretch"], ["bh2", "fhPower"]];
+  const pairs = [["fhLasso", "bh2"], ["bh2", "fhLasso"], ["fhLasso", "fhLob"], ["fhLasso", "smash"], ["fh", "bh2"], ["bh2", "fh"], ["fh", "fhLob"], ["bh2", "slice"], ["fh", "smash"], ["fh", "smashJump"], ["smash", "smashJump"], ["smashJump", "smash"], ["bh1", "bh2"], ["fhPower", "bhPower"], ["bhPower", "fhPower"], ["fh", "bhStretch"], ["bh2", "fhStretch"], ["bh2", "fhPower"],
+    ["fh", "fhVolley"], ["bh2", "bhVolley"], ["bh1", "bhVolley"], ["slice", "bhVolley"], ["fhVolley", "bhVolley"], ["bhVolley", "fhVolley"], ["fhVolley", "fh"], ["bhVolley", "bh2"], ["fhVolley", "smash"], ["bhVolley", "smash"]];   // he runs in and takes it out of the air, or lets it bounce after all
   // the fade is the game's own (StrokeChain.fadeFor, used by strokeFK): 0.25 s, longer when a power drive or a stretch changes side
   for (const [a, b] of pairs) for (const t0 of [-0.6, -0.45, -0.3]) {
-    const H = 1.88, zc = b === "smashJump" ? 2.3 : 0.95 /* a jump smash only ever meets a ball overhead (planHigh smashZ) */, ctx = { id: "djokovic", zc, s: H / 1.85 }, A = SC.keysFor(a), B = SC.keysFor(b), fade = SC.fadeFor(a, b);
+    const H = 1.88, zc = b === "smashJump" ? 2.3 : /Volley/.test(a) && b === "smash" ? 2.0 : 0.95 /* a jump smash only ever meets a ball overhead (planHigh smashZ) */, ctx = { id: "djokovic", zc, s: H / 1.85 }, A = SC.keysFor(a), B = SC.keysFor(b), fade = SC.fadeFor(a, b);
     check(a + "→" + b, "djokovic", H, 1, zc, t => { const w = Math.max(0, Math.min(1, (t - t0) / fade)), ws = w * w * (3 - 2 * w);
       return SC.pose(SC.mix(SC.sample(A, t, ctx), SC.sample(B, t, ctx), ws), { id: "djokovic", H, zc, hand: 1 }); }, `blend ${a}→${b} at ${t0} (djokovic)`);
   }

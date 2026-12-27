@@ -3,8 +3,8 @@
 Checked 26 December 2026.
 
 ## What the game collects
-Nothing leaves your device: no tracking and no server of ours. The browser keeps which hints you have seen and your profile (nickname, best pro, XP, upgrades, matches played), on your device only.
-Sign-in is built but switched off (`CONFIG` in `src/profile/account.js` is empty), so there is no account yet. Once it is on, a signed-in player's e-mail, password check and that same profile are kept by Google Firebase: [ACCOUNTS.md](ACCOUNTS.md).
+If you don't sign in, nothing leaves your device: no tracking and no server of ours. The browser keeps which hints you have seen and your profile (nickname, best pro, XP, upgrades, matches played), on your device only.
+Signing in is a choice. A signed-in player's e-mail, password check and that same profile are kept by Google Firebase, in the United States; "Delete my account" removes them: [ACCOUNTS.md](ACCOUNTS.md).
 Two outside services see an ordinary connection: Google Fonts when the page loads, and the relays when you play online.
 
 ## Closed
@@ -17,7 +17,7 @@ Two outside services see an ordinary connection: Google Fonts when the page load
 | Floods and oversized messages | Limits on size, number per second and waiting messages |
 | Edited skill points online | Online matches use the official skills |
 | A changed or broken saved profile | Everything read from storage or from the account passes `Profile.clean`: only known pros and skills, whole numbers in range, never more spent than earned |
-| Someone else reading or changing your saved profile (once sign-in is on) | The server's own rules (`firestore.rules`): a player can reach only their own document. The page never keeps the password, and the reset link never tells whether an e-mail has an account |
+| Someone else reading or changing your saved profile | The server's own rules (`firestore.rules`): a player can reach only their own document. The page never keeps the password, and the reset link never tells whether an e-mail has an account |
 | Planted code in the side pages (project story, SQL explorer, Control Room, serve viewer, versions) | Each has the same kind of security policy as the game |
 | Outside code changed by someone else (SQL explorer's `sql.js`) | The browser checks a fingerprint of both files and refuses a changed one |
 | A stranger's fork posing as one of the agents in the Control Room | Only pull requests from this repository count |

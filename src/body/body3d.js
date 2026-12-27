@@ -274,18 +274,19 @@
   const shadeHex = (h, k) => "#" + rgb(h).slice(0, 3).map(v => Math.round(clamp(k < 0 ? v * (1 + k) : v + (1 - v) * k, 0, 1) * 255).toString(16).padStart(2, "0")).join("");
 
   /* ---------- WebGL ---------- */
-  let gl = null, cv = null, prog = null, loc = null, dead = false, CW = 0, CH = 0;
+  let gl = null, cv = null, prog = null, loc = null, dead = false, CW = 0, CH = 0; const FX = root.SkinFX;                 // skin, sweat and wet cloth (skin-fx.js); without it, plain colours
   const VS = `#version 300 es
   precision highp float; layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 t; layout(location=3) in vec3 w; layout(location=4) in vec4 c; layout(location=5) in vec3 m;
-  uniform mat4 B[19]; uniform float A[22]; uniform vec3 W; uniform vec4 C0, C1, C2; out vec3 vn; out vec2 vt; out vec4 vc; out vec3 vw;
-  void main(){ mat4 M = B[int(w.x)] * (1.0 - w.z) + B[int(w.y)] * w.z; vec3 q = (M * vec4(p + n * m.y * A[int(m.x)], 1.0)).xyz + W * m.z; q.z = max(q.z, C2.w); vn = mat3(M) * n; vt = t; vc = c; vw = q;
+  uniform mat4 B[19]; uniform float A[22]; uniform vec3 W; uniform vec4 C0, C1, C2; out vec3 vn; out vec2 vt; out vec4 vc; out vec3 vw; ${FX ? FX.VERT_OUT : ""}
+  void main(){ ${FX ? FX.VERT : ""} mat4 M = B[int(w.x)] * (1.0 - w.z) + B[int(w.y)] * w.z; vec3 q = (M * vec4(p + n * m.y * A[int(m.x)], 1.0)).xyz + W * m.z; q.z = max(q.z, C2.w); vn = mat3(M) * n; vt = t; vc = c; vw = q;
     float d = q.y + C0.y; float sx = C0.w * 0.5 * d + (q.x - C0.x) * C1.x, sy = C1.y * d + (C0.z - q.z) * C1.x;            // proj() in index.html, times d
     gl_Position = vec4((sx - C1.z * d) * 2.0 / C2.x - d, -((sy - C1.w * d) * 2.0 / C2.y - d), clamp((d - C2.z) / 1.6, -1.0, 1.0) * d, d); }`;
   const FS = `#version 300 es
-  precision highp float; in vec3 vn; in vec2 vt; in vec4 vc; in vec3 vw; uniform sampler2D S; uniform vec4 L; uniform vec3 E; uniform vec4 G; out vec4 o;
+  precision highp float; in vec3 vn; in vec2 vt; in vec4 vc; in vec3 vw; uniform sampler2D S; uniform vec4 L; uniform vec3 E; uniform vec4 G; out vec4 o; ${FX ? FX.FRAG_IN + FX.FRAG : ""}
   void main(){ vec3 n = normalize(vn), v = normalize(E - vw); if (vc.a > 0.5 && dot(n, v) < 0.0) n = -n; vec3 k = vc.a > 0.5 ? vc.rgb : texture(S, vt).rgb;
-    float d = dot(n, normalize(L.xyz)) * 0.5 + 0.5; d = floor(d * 5.0 + 0.5) / 5.0;                                             // light in pixel-art steps
-    k *= mix(G.x, G.y, d); if (dot(n, v) < 0.17 && !(vc.a > 0.1 && vc.a < 0.9)) k *= 0.42; o = vec4(k, 1.0); }`;                                              // a dark rim, like the drawn figures
+    float d = dot(n, normalize(L.xyz)) * 0.5 + 0.5; ${FX ? "if (T.z > 0.5) k = dress(k, d, n, v, normalize(L.xyz), vc.a, G.xy); else" : ""} {
+    d = floor(d * 5.0 + 0.5) / 5.0; k *= mix(G.x, G.y, d); }                                                                    // light in pixel-art steps
+    if (dot(n, v) < 0.17 && !(vc.a > 0.1 && vc.a < 0.9)) k *= 0.42; o = vec4(k, 1.0); }`;                                              // a dark rim, like the drawn figures
   function init() {
     if (gl || dead) return !!gl;
     try {
@@ -295,8 +296,8 @@
       const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
       prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-      loc = {}; for (const u of ["B", "C0", "C1", "C2", "S", "L", "E", "G", "A", "W"]) loc[u] = gl.getUniformLocation(prog, u);
-      gl.useProgram(prog); gl.enable(gl.DEPTH_TEST); gl.enable(gl.SCISSOR_TEST); size(512, 512);
+      loc = {}; for (const u of ["B", "C0", "C1", "C2", "S", "L", "E", "G", "A", "W", "K", "NT", "T", "SK"]) loc[u] = gl.getUniformLocation(prog, u);
+      gl.useProgram(prog); if (FX) { gl.uniform1i(loc.S, 0); gl.uniform1i(loc.K, 1); gl.uniform1i(loc.NT, 2); gl.activeTexture(gl.TEXTURE2); FX.noise(gl); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.activeTexture(gl.TEXTURE0); } gl.enable(gl.DEPTH_TEST); gl.enable(gl.SCISSOR_TEST); size(512, 512);
     } catch (e) { dead = true; gl = null; console.warn("[body3d] 2D figures instead:", e.message); }
     return !!gl;
   }
@@ -305,7 +306,11 @@
     const va = gl.createVertexArray(); gl.bindVertexArray(va);
     [[mesh.pos, 3], [mesh.nr, 3], [mesh.uv, 2], [mesh.bw, 3], [mesh.col, 4], [mesh.mu || new Float32Array(mesh.pos.length), 3]].forEach(([a, n], i) => { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 0, 0); });
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.idx, gl.STATIC_DRAW);
-    return { va, tex: texture(image), n: mesh.idx.length, rest: mesh.rest, range: mesh.range };
+    return { va, tex: texture(image), n: mesh.idx.length, rest: mesh.rest, range: mesh.range, ...(image.fx && FX ? { mask: maskTex(image.fx), sk: image.fx.sk } : {}) };
+  }
+  function maskTex(m) {                                     // where he is skin, shirt and shorts (skin-fx.js)
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, m.w, m.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, m.data);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.activeTexture(gl.TEXTURE0); return t;
   }
   function texture(image) {
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); gl.generateMipmap(gl.TEXTURE_2D);
@@ -388,7 +393,9 @@
       L.sort((p, q) => p[0] + p[1] + p[2] - q[0] - q[1] - q[2]); const m = L.slice(L.length >> 2, (L.length * 3) >> 2); if (m.length) D.col.hand = "#" + [0, 1, 2].map(q => Math.round(m.reduce((v, p) => v + p[q], 0) / m.length).toString(16).padStart(2, "0")).join(""); }   // his hand
     { const m = [0, 0, 0]; let n = 0; const y0 = Math.round((D.face[1] * 2 + D.face[2]) / 3), y1 = D.face[2]; for (let y = y0; y <= y1; y++) for (const k of [-30, -27, -24, 24, 27, 30]) { const i = 4 * (y * c.width + Math.round(D.f[1]) + k); for (let q = 0; q < 3; q++) m[q] += a[i + q]; n++; }
       D.col.face = "#" + m.map(v => Math.round(v / n).toString(16).padStart(2, "0")).join(""); }                                // his cheek: the ears take it
-    g.putImageData(I, 0, 0); { const A = new root.ImageData(aa, c.width, 800); g.putImageData(A, armX(D), 0, 0, 0, PW, 800); } return c;
+    g.putImageData(I, 0, 0); { const A = new root.ImageData(aa, c.width, 800); g.putImageData(A, armX(D), 0, 0, 0, PW, 800); }
+    if (FX) { const to = h => rgb(h).slice(0, 3).map(v => v * 255), fc = to(D.col.face); c.fx = FX.mask({ a, aa, W: c.width, ax: armX(D), pw: PW, hem: D.hem, hx: PW + 4, headW: HEADW, lab: D.hair && D.hair.lab, skin: sk, face: fc, shirt: cs[0], shorts: cs[1], arms: y => [[D.f[1], 1], [D.f[0] + 4 + D.b[1], 3]].flatMap(([cx, v]) => [D.armR, D.armL].map(A => { const r = pick(A, y); return [Math.round(cx + r[v]), Math.round(cx + r[v + 1])]; })) }); c.fx.sk = to(D.col.hand || D.col.skin).map(v => v / 255); }
+    return c;
   }
   /* COSTUME: the same mesh (one pro's outline) with a painted skin: shirt, shorts or trousers, cap or hair, a plain face. */
   const BASE = "paul";
@@ -534,15 +541,19 @@
     size(w, h); gl.viewport(0, CH - h, w, h); gl.scissor(0, CH - h, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniformMatrix4fv(loc.B, false, mats); gl.uniform1fv(loc.A, act); gl.uniform3f(loc.W, sway.x, sway.y, sway.z); gl.uniform4f(loc.C0, cam.x, cam.back, cam.h, cam.BW); gl.uniform4f(loc.C1, cam.F, cam.HZ, x0, y0); gl.uniform4f(loc.C2, w / A, h / A, J.pelvis.y + cam.back, opt.floor == null ? 0 : opt.floor);
     const L = opt.light || { x: -0.6, lo: 0.68, hi: 1.14 }; gl.uniform4f(loc.L, L.x, -0.45, 0.8, 0); gl.uniform3f(loc.E, cam.x, -cam.back, cam.h); gl.uniform4f(loc.G, L.lo, L.hi, 0, 0);
+    const T = FX ? [opt.sweat || 0, opt.wet || 0, m.mask ? 1 : 0, (opt.t || 0) % 960] : null;                                  // how sweaty, how wet his shirt
+    if (T) { gl.uniform4fv(loc.T, T); if (m.mask) { gl.uniform3fv(loc.SK, m.sk); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, m.mask); gl.activeTexture(gl.TEXTURE0); } }
     gl.bindVertexArray(m.va); gl.bindTexture(gl.TEXTURE_2D, m.tex); { const r = m.range, n0 = r.hands[0], end = r.hands[1], part = ([a, n]) => gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, a * 2); part([0, n0]); if (m.n > end) part([end, m.n - end]); for (const s of ["R", "L"]) part(r[shut[s] + s]); last = { m, w, h, x0, y0 }; }
+    if (T && T[2] && (opt.bags || []).length) gl.uniform4f(loc.T, 0, 0, 0, 0);
     for (const g of opt.bags || []) { const B = bagOf(g.side, g.frame, g.trim); gl.bindVertexArray(B.va); gl.bindTexture(gl.TEXTURE_2D, B.tex); gl.drawElements(gl.TRIANGLES, B.n, gl.UNSIGNED_SHORT, 0); }
+    if (T && T[2] && (opt.bags || []).length) gl.uniform4fv(loc.T, T);
     return { x: x0, y: y0, w, h };
   }
   /* the hand on the handle again, over a racket drawn in front of the body (the racket is a flat picture: its handle would lie on top of the fingers). Call it right after draw(). */
   let last = null;
-  function fist(ctx, cam, sides) {
-    if (!last) return; const { m, w, h, x0, y0 } = last, on = sides.filter(s => shut[s] === "g"); if (!on.length) return; gl.viewport(0, CH - h, w, h); gl.scissor(0, CH - h, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.bindVertexArray(m.va); gl.bindTexture(gl.TEXTURE_2D, m.tex);
-    for (const s of on) gl.drawElements(gl.TRIANGLES, m.range["g" + s][1], gl.UNSIGNED_SHORT, m.range["g" + s][0] * 2); ctx.drawImage(cv, 0, 0, w, h, x0, y0, w / cam.AS, h / cam.AS);
+  function fist(ctx, cam, sides, any) {                                                        // any: also an open or half-closed hand (over a towel)
+    if (!last) return; const { m, w, h, x0, y0 } = last, on = sides.filter(s => any || shut[s] === "g"); if (!on.length) return; gl.viewport(0, CH - h, w, h); gl.scissor(0, CH - h, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.bindVertexArray(m.va); gl.bindTexture(gl.TEXTURE_2D, m.tex);
+    for (const s of on) gl.drawElements(gl.TRIANGLES, m.range[shut[s] + s][1], gl.UNSIGNED_SHORT, m.range[shut[s] + s][0] * 2); ctx.drawImage(cv, 0, 0, w, h, x0, y0, w / cam.AS, h / cam.AS);
   }
   function draw(ctx, cam, P, J, opt) {
     const m = P.costume ? costume(P.costume) : models.get(keyOf(P)); if (!m || !m.va) return false;
