@@ -1,0 +1,45 @@
+{
+  "_about": "Features the user approved in his own words, each with the skill that builds the same kind of thing again. Written by the approved-feature skill (.claude/skills/approved-feature/SKILL.md), checked by: python3 -I tools/memory/check.py. Rewards for agents stay in agents/treats.json; 'treat' links to one.",
+  "_schema": {
+    "approved": "{ id, feature, date (YYYY-MM-DD), quote (his exact words), source (where he said it), skill (folder in .claude/skills), files [..], lanes [..], treat (id in agents/treats.json, or null) }",
+    "waiting": "{ id, feature, asked (his request, exact words), asked_in (where the request is written down), note }"
+  },
+  "approved": [],
+  "waiting": [
+    {
+      "id": "deep-volley",
+      "feature": "Long volleys, deep and behind the opponent",
+      "asked": "volleys that go long, behind the opponent so they can't get in place in time",
+      "asked_in": "src/ball/volley.js",
+      "note": "waiting for approval"
+    },
+    {
+      "id": "real-skin",
+      "feature": "Skin texture on the 3D bodies",
+      "asked": "real human skin texture",
+      "asked_in": "src/body/skin-fx.js",
+      "note": "waiting for approval"
+    },
+    {
+      "id": "sweat-and-wet-shirts",
+      "feature": "Players sweat and their shirts get wet",
+      "asked": "players get sweaty quickly",
+      "asked_in": "src/body/skin-fx.js",
+      "note": "waiting for approval"
+    },
+    {
+      "id": "towel-breaks",
+      "feature": "Towel breaks between points",
+      "asked": "towel rubs",
+      "asked_in": "src/court/towel.js",
+      "note": "waiting for approval"
+    },
+    {
+      "id": "court-3d",
+      "feature": "3D court with materials, particles, motion blur and a colour grade",
+      "asked": "a procedural geometry where you build the actual courts. And then have the PBR textures",
+      "asked_in": "src/court/court3d.js",
+      "note": "waiting for approval"
+    }
+  ]
+}
