@@ -352,8 +352,8 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/body/sprite-rig.js?v=0.2.0"></script>
 <script src="src/body/body3d-data.js?v=1.0.1"></script>
 <!-- Skin, sweat and wet shirts (Ryan, Dec 26): what the body shader paints on top of his pictures. -->
-<script src="src/body/skin-fx.js?v=1.0.0"></script>
-<script src="src/body/body3d.js?v=2.2.1"></script>   <!-- 3D bodies: every pro, the officials and the ball kids -->
+<script src="src/body/skin-fx.js?v=1.1.0"></script>
+<script src="src/body/body3d.js?v=2.2.2"></script>   <!-- 3D bodies: every pro, the officials and the ball kids -->
 <script src="src/players/shoe.js?v=0.1.0"></script>   <!-- the one 3D shoe of every player on court -->
 <!-- Racket targets in the pro's own reach (racket-coach, HQ-20261207-001.PM.10 r1): racketPose's guard, RacketReach.fit (translation only) on the rig's lean- and turn-aware shoulders (spriteShoulders), bodyOf(id) x H; racketPose throws without it -->
 <script src="src/racket/reach.js?v=0.4.0"></script>
@@ -2771,6 +2771,10 @@ function aiInput() {
   if (d < 0.15 || d <= v * v / (2 * BODY[1].brake) + 0.1) return [0, 0];
   return [dx / d, dy / d];
 }
+/* Between points the computer walks to his spot (Dec 27). At full input he sprinted the last half metre from a standstill and his feet jumped 0.2 m in one picture. */
+function aiWalk() {
+  const [x, y] = aiInput(), t = ai.target, k = t ? clamp(0.16 + 0.22 * Math.hypot(t.x - pos[1].x, t.y - pos[1].y), 0.2, 0.42) : 0; return [x * k, y * k];
+}
 /* MOVEMENT is always WASD: W = forward (toward the net), S = back, A = left, D = right (or drag on touch).
    How fast you then move comes from moveBody(): body + Speed skill, not from the key. */
 function userInput() {
@@ -3681,10 +3685,10 @@ function readyStep(dt) {
   }
   if (nextServe.ready) {
     const u = userInput(); moveBody(0, u[0], u[1], dt);  // WASD: you walk to your spot (serving or receiving)
-    if (S.server === 0) { keepServeStance(0); steerAim(dt); if (!NETPLAY.on) { const a = pos[1].towel ? [0, 0] : aiInput(); moveBody(1, a[0], a[1], dt); } }   // he gives the towel back before he walks
+    if (S.server === 0) { keepServeStance(0); steerAim(dt); if (!NETPLAY.on) { const a = pos[1].towel ? [0, 0] : aiWalk(); moveBody(1, a[0], a[1], dt); } }   // he gives the towel back before he walks
     else if (!NETPLAY.on && nextServe.kind) {            // SERVE_SPOT: the computer steps to his type's spot on the baseline
       ai.target = { x: serveSpotX(1, nextServe.kind), y: pos[1].y };
-      const a = pos[1].towel ? [0, 0] : aiInput(); moveBody(1, a[0], a[1], dt); keepServeStance(1);
+      const a = pos[1].towel ? [0, 0] : aiWalk(); moveBody(1, a[0], a[1], dt); keepServeStance(1);
     }
   }
   if (nextServe.ready && ball) { ball.x = pos[S.server].x + 0.35; ball.y = pos[S.server].y; ball.z = 1.0; }   // the ball is in his hand: it walks with him (Ryan, Dec 11)

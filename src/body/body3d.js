@@ -394,7 +394,7 @@
     { const m = [0, 0, 0]; let n = 0; const y0 = Math.round((D.face[1] * 2 + D.face[2]) / 3), y1 = D.face[2]; for (let y = y0; y <= y1; y++) for (const k of [-30, -27, -24, 24, 27, 30]) { const i = 4 * (y * c.width + Math.round(D.f[1]) + k); for (let q = 0; q < 3; q++) m[q] += a[i + q]; n++; }
       D.col.face = "#" + m.map(v => Math.round(v / n).toString(16).padStart(2, "0")).join(""); }                                // his cheek: the ears take it
     g.putImageData(I, 0, 0); { const A = new root.ImageData(aa, c.width, 800); g.putImageData(A, armX(D), 0, 0, 0, PW, 800); }
-    if (FX) { const to = h => rgb(h).slice(0, 3).map(v => v * 255), fc = to(D.col.face); c.fx = FX.mask({ a, aa, W: c.width, ax: armX(D), pw: PW, hem: D.hem, hx: PW + 4, headW: HEADW, lab: D.hair && D.hair.lab, skin: sk, face: fc, shirt: cs[0], shorts: cs[1] }); c.fx.sk = to(D.col.hand || D.col.skin).map(v => v / 255); }
+    if (FX) { const to = h => rgb(h).slice(0, 3).map(v => v * 255), fc = to(D.col.face); c.fx = FX.mask({ a, aa, W: c.width, ax: armX(D), pw: PW, hem: D.hem, hx: PW + 4, headW: HEADW, lab: D.hair && D.hair.lab, skin: sk, face: fc, shirt: cs[0], shorts: cs[1], arms: y => [[D.f[1], 1], [D.f[0] + 4 + D.b[1], 3]].flatMap(([cx, v]) => [D.armR, D.armL].map(A => { const r = pick(A, y); return [Math.round(cx + r[v]), Math.round(cx + r[v + 1])]; })) }); c.fx.sk = to(D.col.hand || D.col.skin).map(v => v / 255); }
     return c;
   }
   /* COSTUME: the same mesh (one pro's outline) with a painted skin: shirt, shorts or trousers, cap or hair, a plain face. */
