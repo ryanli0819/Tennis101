@@ -224,6 +224,8 @@ Nightly cloud agents build parts of the game in parallel. Each agent has a folde
 
 **Treats:** when Ryan says he loves a feature, find who built it (`git log` on the files, ownership in `agents/README.md`) and run `python3 -I tools/treats/give.py "<agent or team>" "<his words>" [--size big|golden] [--commit SHA]`; perks are in `agents/_shared/RULES.md`.
 
+**Shared memory:** read `agents/_shared/memory/INDEX.md` before building, and fill in its `CROSS-CHECK.md` before calling a feature done. When Ryan approves a feature in his own words, run the `approved-feature` skill: the feature becomes a skill of its own (Ryan, Dec 27).
+
 In the Claude app the demo is also an artifact (Tennis101 Demo, https://claude.ai/artifact/7mjj7wfUN25EXyJAWnGEVb): after each release run `python3 -I tools/build_demo_artifact.py`, publish the files it lists from `build/demo/` (`publish_files`, patch mode; delete what it names under "to remove"), then run it again with `--published`. It carries the pictures and `joints.json` too; a new kind of file the game loads must be added to that script. The app's frame blocks other servers, so the demo links to the website for online play. The command center is Tennis101 HQ (https://claude.ai/artifact/T2eXNa7ibx52NiDNAo9GoF, source `agents/command-center/hq.html`; player photos from Wikimedia Commons, credited on the page).
 
 Local install: `install.sh` (Mac, Linux) and `install.ps1` (Windows) read the script list from the live `index.html`, so a new `<script src="src/…">` needs no change there. A file loaded any other way (`fetch`, like `datasets/anatomy/joints.json`) must be added to both. `.github/workflows/install.yml` tests all three systems.

@@ -13,7 +13,7 @@ import datetime, glob, json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MEM = os.path.join(ROOT, "agents", "_shared", "memory")
 SKILLS = os.path.join(ROOT, ".claude", "skills")
-LOCAL = ("build/", "datasets/video/", "datasets/inbox/")          # git-ignored: on one computer only, so never checked
+LOCAL = ("build/", "datasets/video/", "datasets/inbox/", ".claude/launch.json")   # git-ignored: on one computer only, so never checked
 APPROVED = ("id", "feature", "date", "quote", "source", "skill", "files", "lanes", "treat")
 WAITING = ("id", "feature", "asked", "asked_in", "note")
 bad = []
