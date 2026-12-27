@@ -326,7 +326,8 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/skills/skills.js?v=1.0.0"></script>
 <script src="src/skills/power-shots.js?v=0.3.0"></script>
 <script src="src/skills/split-step.js?v=0.11.0"></script>
-<script src="src/animation/run-cycle.js?v=1.4.1"></script>
+<script src="src/animation/slide-pose.js?v=1.0.0"></script>   <!-- a slide is nearly a split, racket out low for the dig (film: Djokovic) -->
+<script src="src/animation/run-cycle.js?v=1.5.0"></script>
 <script src="src/animation/walk-gait.js?v=1.1.0"></script>
 <script src="src/animation/walk-style.js?v=1.1.0"></script>   <!-- the whole walking body, each pro's own -->
 <script src="src/walkon/sprite-walk.js?v=1.2.1"></script>
@@ -347,13 +348,13 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <script src="src/body/capture-court.js?v=0.1.0"></script>
 <script src="src/body/skeleton.js?v=0.16.0"></script>
 <script src="src/body/stroke-forms.js?v=1.2.0"></script>
-<script src="src/body/stroke-chain.js?v=0.10.0"></script>
+<script src="src/body/stroke-chain.js?v=0.11.0"></script>
 <!-- Match sprite on true-scale bones (body-motion-engineer, HQ-20261207-001.PM.6): drawPlayer's hip, knee, ankle, toe, shoulder, elbow, wrist, hand and head from StrokeChain.bodyOf(id) x H, IK, no fallback body -->
-<script src="src/body/sprite-rig.js?v=0.2.0"></script>
+<script src="src/body/sprite-rig.js?v=0.3.0"></script>
 <script src="src/body/body3d-data.js?v=1.0.1"></script>
 <!-- Skin, sweat and wet shirts (Ryan, Dec 26): what the body shader paints on top of his pictures. -->
 <script src="src/body/skin-fx.js?v=1.2.1"></script>
-<script src="src/body/body3d.js?v=2.2.2"></script>   <!-- 3D bodies: every pro, the officials and the ball kids -->
+<script src="src/body/body3d.js?v=2.3.0"></script>   <!-- 3D bodies: every pro, the officials and the ball kids -->
 <script src="src/players/shoe.js?v=0.1.0"></script>   <!-- the one 3D shoe of every player on court -->
 <!-- Racket targets in the pro's own reach (racket-coach, HQ-20261207-001.PM.10 r1): racketPose's guard, RacketReach.fit (translation only) on the rig's lean- and turn-aware shoulders (spriteShoulders), bodyOf(id) x H; racketPose throws without it -->
 <script src="src/racket/reach.js?v=0.4.0"></script>
@@ -1920,7 +1921,7 @@ const ONE_HANDED_BH = new Set(["federer", "tsitsipas"]);   // the roster's one-h
    GAME-DESIGN). Looks only: the ball is not changed. Picked once per ball when the kind locks, like the power and stretch styles. */
 const LASSO_FH = { nadal: 0.9, shelton: 0.7 };
 function strokeKind(i, p, fh, slice, lob, smash, style, volley) {
-  if (smash) return leaping(p) ? "smashJump" : "smash";
+  if (smash) return leaping(p) ? "smashJump" + (p.leapStyle || "") : "smash";
   if (volley) return fh ? "fhVolley" : "bhVolley";         // out of the air: the half-slap volley (one motion for everyone; a drop volley too)
   if (slice) return fh ? "fhSlice" : "slice";
   if (style === "stretch") return fh ? "fhStretch" : "bhStretch";
@@ -2266,6 +2267,7 @@ function drawPlayer(i, pos, swing) {
   const g = proj(pos.x, pos.y), s = g.s;
   const h = Math.max(6, visHeight(P) * s), w = h * 0.30 * buildWidth(P), skin = P.skin || "#e1b48b", skinD = shade(skin, -0.18), skinL = shade(skin, 0.12);
   if (!window.Anim) throw new Error("drawPlayer: src/animation/run-cycle.js (Anim) must load first; no fallback pose");
+  pos.wd = 0.30 * buildWidth(P); pos.rh = RH; const slK = pos.slideK = window.SlidePose ? SlidePose.depth(pos, SLIDE.dur, SLIDE.recover) : 0;   // how deep he is in a slide (slide-pose.js)
   const A = Anim.frame(pos, BODY[i], near, P.id, animGoal(i), gameT);
   const turn = A.turn || 0, hTurn = A.headTurn ?? turn;   // body side-on on a long run, the head stays turned back to the ball (Animator)
   const look = RACKET_LOOK[P.id] || RACKET_LOOK.sinner;
@@ -2273,13 +2275,15 @@ function drawPlayer(i, pos, swing) {
   const rp = racketPose(i, pos);
   if (pos.carry) carryPose(i, pos, rp);                     // WALK-ON: only for the flat fallback figure; the 3D bodies walk in drawWalker (walk-style.js), racket in hand
   // STROKE CHAIN: the jointed body takes over the sprite through a stroke (weight fw), see strokeFK
-  const fk = strokeFK(i, pos), fw = fk ? fk.w : 0, mixN = (a, c, t) => a + (c - a) * t;
+  const fk = strokeFK(i, pos), fw = fk ? fk.w * (slK > 0 ? 1 - slK * SlidePose.free(fk.tau) : 1) : 0, mixN = (a, c, t) => a + (c - a) * t;
   const mix3 = (a, c, t) => ({ x: mixN(a.x, c.x, t), y: mixN(a.y, c.y, t), z: mixN(a.z, c.z, t) });
   if (fw > 0) {
     rp.g = mix3(rp.g, fk.racket.g, fw); rp.u = V3.norm(mix3(rp.u, fk.racket.u, fw)); rp.n = V3.norm(mix3(rp.n, fk.racket.n, fw));
     if (fw > 0.5) { rp.twoHands = fk.two > 0.5; rp.throat = fk.thr > 0.5 && fk.two <= 0.5; }
     rp.tilt = (rp.tilt || 0) * (1 - fw); rp.crouch = (rp.crouch || 0) * (1 - fw);
   }
+  const slA = slK > 0 && A.kind === "slide" ? SlidePose.arms(pos, visHeight(P), R, RH) : null, slW = slA ? slK * (1 - fw) : 0;   // THE DIG: the racket goes out low along the slide until a stroke takes it
+  if (slA) { rp.g = mix3(rp.g, slA.g, slW); rp.u = V3.norm(mix3(rp.u, slA.u, slW)); rp.n = V3.norm(mix3(rp.n, slA.n, slW)); if (fw < 0.5) { rp.throat = false; rp.twoHands = false; } }
   /* YAW: how far the body is turned (−1…1, screen sense: + = toward screen right). Running sideways turns the whole
      body (turn); taking the racket back turns the shoulders (the unit turn), so a swing reads as a rotation too.
      Turned sideways = narrower, and the seams, logo and shading slide round the body (see cyl below). */
@@ -2300,7 +2304,7 @@ function drawPlayer(i, pos, swing) {
   } else {
     yaw0 = Math.max(-1, Math.min(1, turn + twistS * (1 - Math.abs(turn))));
     yaw = fw > 0 ? mixN(yaw0, clamp1(R * fk.thoraxYaw / 95), fw) : yaw0;
-    yawHip = fw > 0 ? mixN(yaw0, clamp1(R * fk.pelvisYaw / 95), fw) : yaw;
+    yawHip = fw > 0 ? mixN(yaw0, clamp1(R * fk.pelvisYaw / 95), fw * (1 - slK)) : yaw;
   }
   const tw = 1 - 0.36 * Math.abs(yaw);
   if (pos.gait) WalkGait.apply(A, pos.gait, visHeight(P), buildWidth(P), R);   // foot-locked walk: overwrites the run-cycle feet in place
@@ -2323,18 +2327,18 @@ function drawPlayer(i, pos, swing) {
      and racketPose only give targets; the chain is blended in 3D (end points + poles, then IK), so no bone stretches. */
   // legs follow the chain only while the feet are (nearly) planted; running, the stride cycle keeps them
   const vol = fk && /Volley$/.test(fk.kind);                                     // a volley is hit on the move: its own steps carry it up to a jog (walkThrough)
-  const legW = vol ? fw * Math.max(0, Math.min(1, 1 - (Math.hypot(pos.vx || 0, pos.vy || 0) - 2.6) / 1.4)) : fk && fk.kind === "smashJump" && pos.leapT != null && clock - pos.leapT >= 0 && clock - pos.leapT < 0.9 ? fw   // JUMP SMASH: the legs are in the air with him
+  const legW = vol ? fw * Math.max(0, Math.min(1, 1 - (Math.hypot(pos.vx || 0, pos.vy || 0) - 2.6) / 1.4)) : fk && /^smashJump/.test(fk.kind) && pos.leapT != null && clock - pos.leapT >= 0 && clock - pos.leapT < 0.9 ? fw   // JUMP SMASH: the legs are in the air with him
     : fw * Math.max(0, Math.min(1, 1 - (Math.hypot(pos.vx || 0, pos.vy || 0) - 0.8) / 1.5));
   const Hv = visHeight(P), dropF = A.crouch + (rp.crouch || 0) - A.bob;
   const off3 = wp => ({ x: wp.x + 0.5 * A.lean * Hv * (1 - fw), y: wp.y, z: wp.z - dropF * Hv * (1 - fw) });   // the sprite's lean / crouch carries the racket hand (as before, faded out by the chain)
   const gripT = off3(rp.g), swingDir0 = A.dir === "right" ? 1 : A.dir === "left" ? -1 : 0, swingUp0 = A.dir === "away" ? 1 : A.dir === "toward" ? -1 : 0;
   const easeQ = pos.rest > 0 ? pos.rest * pos.rest * (3 - 2 * pos.rest) : 0, atEase = wp => { const a = off3(wp); return easeQ > 0 ? V3.lerp(a, { x: pos.x - RH * 0.138 * Hv, y: pos.y + R * 0.03 * Hv, z: 0.462 * Hv }, easeQ) : a; };   // at ease the free hand leaves the throat and hangs
-  const freeSpec = pos.carry ? { mode: "throat", point: pos.carry.freePoint }
+  const freeSpec = slA && !rp.twoHands ? { mode: "throat", point: slA.free } : pos.carry ? { mode: "throat", point: pos.carry.freePoint }
     : rp.twoHands ? { mode: "two", point: { x: gripT.x, y: gripT.y, z: gripT.z - 0.02 * Hv } }
     : (rp.throat || easeQ >= 0.02) && A.kind !== "run" && A.kind !== "backpedal" ? { mode: "throat", point: atEase({ x: rp.g.x + rp.u.x * (RACKET.handle + 0.06), y: rp.g.y + rp.u.y * (RACKET.handle + 0.06), z: rp.g.z + rp.u.z * (RACKET.handle + 0.06) }) }
     : { mode: "swing", dir: swingDir0, up: swingUp0, arm: A.arms[0] };
   const SR = SpriteRig.solve({ id: P.id, H: Hv, build: buildWidth(P), x: pos.x, y: pos.y, R, RH, A, crouchX: rp.crouch || 0, tilt: rp.tilt || 0, yawT: yaw, yawH: yawHip,
-                               hop: (pos.air > 0 ? 0.07 * Hv : 0) + (pos.gait ? pos.gait.hop : 0), grip: gripT, free: freeSpec, fk, fw: pos.gait ? 0 : fw, legW: pos.gait ? 0 : legW, tag: i });
+                               hop: (pos.air > 0 ? 0.07 * Hv : 0) + (pos.gait ? pos.gait.hop : 0), grip: gripT, free: freeSpec, fk, fw: pos.gait ? 0 : fw, legW: pos.gait ? 0 : legW * (1 - slK), low: slA ? slK : 0, tag: i });
   const P2 = wp => proj(wp.x, wp.y, wp.z);
   const pelS = P2(SR.pelvis), smS = P2(SR.shoulderMid);
   const hipY = pelS.y, hipX = pelS.x, shXc = smS.x;
@@ -2684,7 +2688,7 @@ function moveBody(i, ix, iy, dt) {
     if (p.slide === 0) p.slideRec = SLIDE.recover;    // you have to plant and recover after a slide
   } else if (p.leap > 0) {                            // JUMP SMASH: in the air, momentum carries you; landing costs a moment
     p.leap = Math.max(0, p.leap - dt); p.vx *= Math.exp(-1.2 * dt); p.vy *= Math.exp(-1.2 * dt);
-    if (p.leap === 0) { p.slideRec = LEAP.recover; p.leapPlan = false; }
+    if (p.leap === 0) { p.slideDir = null; p.slideRec = LEAP.recover; p.leapPlan = false; }
   } else if (p.air > 0) {                             // airborne: no push-off, momentum carries you
     p.air -= dt;
     if (p.air <= 0) { p.landT = clock; gradeSplit(i); }
@@ -2726,6 +2730,7 @@ function slide(i) {
   const dist = MOVE_PACE * (SLIDE.dist[cfg.surface] || 1.6) * (1 + 0.03 * ((getSkills(PLAYERS[i].id, PLAYERS[i].side).agility || 10) - 10));
   const v0 = 2 * dist / SLIDE.dur;                    // linear slow-down: distance = v0 × dur / 2
   p.slideV = { x: dx / m * v0, y: dy / m * v0 };
+  p.slideDir = { x: dx / m, y: dy / m };
   p.slide = SLIDE.dur; p.slideCD = SLIDE.cooldown;
   p.stam = Math.max(0, p.stam - SLIDE.stamina * B.drain);
   say(i, "SLIDE");
@@ -3820,9 +3825,14 @@ function planLeap(sh) {
   const was = p.leapPlan; p.leapPlan = true; const sp = smashSpot(sh, i), ttc = sp ? sp.u * sh.t1 - sh.t : 9;
   p.leapPlan = was;
   if (ttc > 0.9 || !sp) { p.leapPlan = false; return; }
+  if (!sh.leapSeen) { sh.leapSeen = true; p.leapStyle = leapStyleOf(i); }
   if (ttc > LEAP.decide) p.leapPlan = (p.stam ?? 100) > LEAP.minStam && !(p.slide > 0) && Math.hypot(sp.x - p.x - p.vx * ttc * 0.5, sp.y - p.y - p.vy * ttc * 0.5) < LEAP.near;
   else if (ttc <= LEAP.before) { sh.leapt = true; if (p.leapPlan) { p.leap = LEAP.air; p.leapT = clock; p.stam = Math.max(0, p.stam - LEAP.stamina); if (i === 0) buzz(12); } }
 }
+/* HOW he jumps (looks only, picked once per ball; stroke-chain.js LEAP_LEGS): running forward he goes off one leg like a lay-up; some like a show and jump
+   off both feet (the shares are GAME-DESIGN, Ryan Dec 27); everyone else swaps the legs in the air and lands on one. */
+const LEAP_SHOW = { kyrgios: 0.5, shelton: 0.4, tiafoe: 0.4, fils: 0.35, alcaraz: 0.3, "davidovich-fokina": 0.3 };
+const leapStyleOf = i => (-sideSign(i) * pos[i].vy > 1.6 ? "F" : Math.random() < (LEAP_SHOW[PLAYERS[i].id] ?? 0.06) ? "2" : "");
 const leaping = p => !!p.leapPlan || (p.leapT != null && clock - p.leapT >= 0 && clock - p.leapT < 1.5);
 /* Height of the feet, m: up to LEAP.lift and down again (the same arc as the kind's `jump` keys); used by the shadow. */
 const leapZ = p => { const u = p.leap > 0 ? 1 - p.leap / LEAP.air : 0; return u > 0 ? LEAP.lift * 4 * u * (1 - u) : 0; };

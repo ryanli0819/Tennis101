@@ -181,11 +181,7 @@
     const fwd = near ? p.vy : -p.vy;                       // + = toward the net, whichever side you're on
     const side = p.vx;                                     // + = screen right (court x)
     const up = p.vy > 0;                                   // moving up the screen (away from the camera)
-    if (p.slide > 0) {                                     // slide: low, the lead leg out long toward the slide
-      const dir = Math.sign(p.slideV.x || 1);
-      return still({ kind: "slide", dir: dir > 0 ? "right" : "left", frame: 0, bob: -0.08, lean: dir * 0.05, crouch: 0.08,
-               feet: [{ dx: dir < 0 ? -0.6 : 0.05, lift: 0 }, { dx: dir > 0 ? 0.6 : -0.05, lift: 0 }], arms: [0.6, -0.6] });
-    }
+    if (p.slideK > 0 && window.SlidePose && (p.slide > 0 || sp < 1.6)) return still(SlidePose.frame(p, p.slideK, p.wd || 0.3, near ? 1 : -1, p.rh || 1));   // SLIDE: nearly a split (slide-pose.js)
     if (p.air > 0) return still({ kind: "split", dir: null, frame: 0, bob: -0.035, lean: 0, crouch: 0.025,
                             feet: [{ dx: -0.3, lift: 0.04 }, { dx: 0.3, lift: 0.04 }], arms: [0.3, 0.3] });
     if (p.plant > 0) {                                     // changing direction: plant wide and low, lean against the old way

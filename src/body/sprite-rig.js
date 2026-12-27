@@ -106,7 +106,7 @@
     const B = SC.bodyOf(o.id), H = o.H, A = o.A, R = o.R, RH = o.RH;
     if (!(B.headNeck > 0)) throw new SpriteRigError("MISSING_KEY", "SpriteRig: " + o.id + " has no headNeck fraction");
     const S = slotFor(o.tag != null ? o.tag : o.id), O = S.out;
-    const Wd = SPRITE_W * o.build * H, fw = clamp(o.fw || 0, 0, 1), legW = clamp(o.legW || 0, 0, 1), fk = fw > 0 || legW > 0 ? o.fk : null;
+    const Wd = SPRITE_W * o.build * H, fw = clamp(o.fw || 0, 0, 1), legW = clamp(o.legW || 0, 0, 1), fk = fw > 0 || legW > 0 ? o.fk : null, fb = fw * (1 - clamp(o.low || 0, 0, 1));   // low (0..1): deep in a slide the body keeps its own height and lean, only the arms follow the stroke
     const thigh = B.thigh * H, shank = B.shank * H, trunk = B.trunk * H, upper = B.upperArm * H, fore = B.forearm * H, footL = B.foot * H;
     const grip = SC.EST.gripFromWrist * H, ankZ = B.ankleZ * H, lean = A.lean || 0;
     const aT = yawAngle(o.yawT || 0), aH = yawAngle(o.yawH || 0);
@@ -135,8 +135,8 @@
       freeS = addI(S.freeS, shFS, set(S.tmp1, (-RH * 0.25 * (1 - 0.36 * Math.abs(o.yawT || 0)) + sd * a * 0.55) * Wd, su * a * 0.12 * H, -(0.28 + 0.05 * a - 0.04 * Math.abs(sd * a)) * H)); }
     // ---- blend with the stroke chain in 3D (end points, offsets and poles), then re-solve ----
     const J = fk ? fk.J : null, rA = fk ? fk.racketArm : null, fA = fk ? fk.freeArm : null;
-    const pel = J ? mixI(S.pel, pelS, J.pelvis, fw) : cp(S.pel, pelS);
-    const spine = normI(S.spine, subI(S.tmp1, J ? mixI(S.tmp2, smS, J.shoulderMid, fw) : smS, pel), UP), sm = addI(S.sm, pel, mulI(S.tmp1, spine, trunk));
+    const pel = J ? mixI(S.pel, pelS, J.pelvis, fb) : cp(S.pel, pelS);
+    const spine = normI(S.spine, subI(S.tmp1, J ? mixI(S.tmp2, smS, J.shoulderMid, fb) : smS, pel), UP), sm = addI(S.sm, pel, mulI(S.tmp1, spine, trunk));
     const shR = J ? addI(S.shR, sm, mixI(S.tmp3, subI(S.tmp1, shRS, smS), subI(S.tmp2, J["shoulder" + rA], J.shoulderMid), fw)) : addI(S.shR, sm, subI(S.tmp1, shRS, smS));
     const shF = J ? addI(S.shF, sm, mixI(S.tmp3, subI(S.tmp1, shFS, smS), subI(S.tmp2, J["shoulder" + fA], J.shoulderMid), fw)) : addI(S.shF, sm, subI(S.tmp1, shFS, smS));
     let legShort = 0;
@@ -146,7 +146,7 @@
       const n = (k ? 1 : -1) * R > 0 ? "R" : "L";           // screen side k -> his anatomical side
       const tgt = J && legW > 0 ? mixI(S.tgt, S.ankS[k], J["ankle" + n], legW) : cp(S.tgt, S.ankS[k]);
       const poleC = J && legW > 0 ? normI(S.poleC, subI(S.tmp1, J["knee" + n], mulI(S.tmp2, addI(S.tmp3, J["hip" + n], J["ankle" + n]), 0.5)), fH) : poleS;
-      const hipP = addI(S.tmp1, pel, J ? mixI(S.tmp3, S.hipOffS[k], subI(S.tmp2, J["hip" + n], J.pelvis), fw) : S.hipOffS[k]);
+      const hipP = addI(S.tmp1, pel, J ? mixI(S.tmp3, S.hipOffS[k], subI(S.tmp2, J["hip" + n], J.pelvis), fb) : S.hipOffS[k]);
       if (A.obliquity) hipP.z += (k ? -1 : 1) * A.obliquity * HIP_HALF * Wd;   // walk gait only: pelvic drop, ±4° (Perry). 0 / absent on every match frame, so the hip is unchanged.
       const K = ikInto(S, S.K, hipP, tgt, thigh, shank,
         normI(S.pole, mixI(S.tmp3, poleS, poleC, legW), fH), SC.LIM.kneeMax, fH, fH);

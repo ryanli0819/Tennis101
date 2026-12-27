@@ -305,6 +305,43 @@
     [0.80, K({})],
   ];
 
+  /* THE LEGS OF A JUMP SMASH (Ryan, Dec 27: "no one jumps and squats mid air, most of them hit and land in one leg"). The arms and trunk above
+     stay; only hips and feet change. SEEN on film (Federer, Wimbledon, youtube I9A2xc0YQd8, slow motion): he pushes off ONE leg (3.9-4.8) with
+     the other knee driven up, both legs hang long under him in the air (5.4-6.6), and he comes down on ONE leg while the other still trails
+     (7.2-8.4). Going back under a lob a right-hander pushes off the right leg and the legs swap in the air (a scissor), so he lands on the left:
+     tennis.com "How to hit a scissor-kick overhead". Amounts ESTIMATED. Three ways:
+       smashJump  = back under the ball: off the right leg, scissor, down on the left
+       smashJumpF = running forward: off the left leg, right knee up, down on the left (the film)
+       smashJump2 = for show: off both feet, both legs long, down on both (GAME-DESIGN, Ryan)
+     A left-hander is the mirror. Rows: time, [drop, sx, sy], left foot [x, y, lift, heel], right foot [x, y, lift, heel]; drop < 0 lets the hips rise
+     until the lower leg is straight. */
+  const LEAP_LEGS = {
+    smashJump:  [[-0.40, [0.10, 0.05, -0.09], [-0.08, 0.24, 0.02, 1], [0.12, -0.24, 0, 0.1]], [-0.28, [-0.02, 0.05, -0.10], [-0.07, 0.22, 0.20, 1], [0.11, -0.20, 0, 1]],
+                 [-0.13, [-0.05, 0.03, -0.05], [-0.09, 0.24, 0.27, 1], [0.11, -0.26, 0.01, 1]], [-0.045, [-0.05, 0.02, 0], [-0.10, 0.13, 0.15, 1], [0.12, -0.20, 0.06, 1]],
+                 [0, [-0.05, 0, 0.03], [-0.10, 0.02, 0.05, 1], [0.12, -0.08, 0.13, 1]], [0.08, [-0.05, 0, 0.06], [-0.10, -0.08, 0, 1], [0.12, 0.22, 0.25, 1]],
+                 [0.155, [0, -0.02, 0.07], [-0.10, 0.02, 0, 1], [0.12, 0.34, 0.25, 0.8]], [0.215, [0.06, -0.03, 0.12], [-0.10, 0.02, 0, 0.2], [0.13, 0.42, 0.12, 0.3]],
+                 [0.29, [0.07, 0, 0.22], [-0.10, 0.02, 0, 0.7], [0.14, 0.44, 0, 0]], [0.42, [0.05, 0.02, 0.24], [-0.16, 0.14, 0.08, 0.8], [0.18, 0.40, 0, 0]]],
+    smashJumpF: [[-0.40, [0.09, 0, 0.02], [-0.08, 0.10, 0, 0.1], [0.12, -0.26, 0.05, 1]], [-0.28, [-0.02, 0, 0.08], [-0.07, 0.08, 0, 1], [0.12, 0.16, 0.30, 0.8]],
+                 [-0.13, [-0.05, 0.01, 0.07], [-0.09, -0.10, 0.01, 1], [0.12, 0.12, 0.28, 1]], [-0.045, [-0.05, 0.01, 0.06], [-0.10, -0.08, 0.02, 1], [0.12, 0.02, 0.14, 1]],
+                 [0, [-0.05, 0, 0.05], [-0.10, 0, 0.02, 1], [0.12, -0.08, 0.10, 1]], [0.08, [-0.05, 0, 0.06], [-0.10, 0.06, 0, 1], [0.13, -0.22, 0.20, 1]],
+                 [0.155, [0, -0.02, 0.10], [-0.10, 0.12, 0, 0.9], [0.13, -0.20, 0.30, 1]], [0.215, [0.06, -0.03, 0.17], [-0.10, 0.12, 0, 0], [0.13, 0.02, 0.24, 1]],
+                 [0.29, [0.06, 0, 0.27], [-0.10, 0.12, 0, 0.5], [0.14, 0.38, 0.09, 0.4]], [0.42, [0.05, 0.02, 0.30], [-0.15, 0.20, 0.05, 1], [0.18, 0.46, 0, 0]]],
+    smashJump2: [[-0.40, [0.13, 0.03, -0.02], [-0.10, 0.18, 0, 0.1], [0.12, -0.18, 0, 0.1]], [-0.28, [-0.02, 0.03, -0.02], [-0.09, 0.16, 0, 1], [0.12, -0.16, 0, 1]],
+                 [-0.13, [-0.05, 0.02, 0], [-0.10, 0.06, 0.05, 1], [0.12, -0.20, 0.05, 1]], [-0.045, [-0.05, 0.02, 0.02], [-0.11, -0.04, 0.08, 1], [0.12, -0.22, 0.08, 1]],
+                 [0, [-0.05, 0, 0.04], [-0.12, -0.06, 0.06, 1], [0.13, -0.18, 0.07, 1]], [0.08, [-0.05, 0, 0.05], [-0.15, 0.02, 0, 1], [0.15, 0.04, 0, 1]],
+                 [0.155, [0, -0.01, 0.06], [-0.19, 0.02, 0, 0.9], [0.17, 0.14, 0, 0.9]], [0.215, [0.08, -0.01, 0.08], [-0.20, 0.02, 0, 0], [0.18, 0.15, 0, 0]],
+                 [0.29, [0.09, 0, 0.09], [-0.20, 0.02, 0, 0], [0.18, 0.15, 0, 0]], [0.42, [0.05, 0, 0.08], [-0.21, 0.02, 0, 0], [0.20, 0.12, 0, 0]]],
+  };
+  const lerpKey = (a, b, w) => { const m = (p, q) => p + (q - p) * w, vv = f => v(m(a[f].x, b[f].x), m(a[f].y, b[f].y), m(a[f].z, b[f].z)), o = Object.assign({}, a);
+    for (const f of ["pY", "tY", "lean", "tilt", "thr", "zf"]) o[f] = m(a[f] || 0, b[f] || 0); for (const f of ["hand", "free", "u", "n", "pR", "pF"]) if (a[f] && b[f]) o[f] = vv(f);
+    for (const f of ["fL", "fR"]) o[f] = Object.assign({}, a[f], { yaw: m(a[f].yaw, b[f].yaw) }); return o; };
+  function leapKeys(kind) {                                     // the smash's own keys, with a key added wherever the legs need one
+    const base = SMASH_JUMP, at = t => { const e = base.find(k => Math.abs(k[0] - t) < 1e-6); if (e) return e[1]; let j = 0; while (base[j + 1][0] < t) j++; return lerpKey(base[j][1], base[j + 1][1], (t - base[j][0]) / (base[j + 1][0] - base[j][0])); };
+    const legs = LEAP_LEGS[kind].map(([t, h, l, r]) => { const k = at(t); return [t, Object.assign({}, k, { drop: h[0], sx: h[1], sy: h[2], jump: t < -0.3 || t > 0.15 ? 0 : k.jump,
+      fL: { x: l[0], y: l[1], yaw: k.fL.yaw, lift: l[2], heel: l[3] }, fR: { x: r[0], y: r[1], yaw: k.fR.yaw, lift: r[2], heel: r[3] } })]; });
+    return base.filter(([t]) => t < -0.41 || t > 0.5).concat(legs).sort((a, b) => a[0] - b[0]);
+  }
+
   /* LOB: the same chain as the drive up to contact, but the racket swings low to high with an OPEN face and finishes high
      in front (a lifting swing, no pronation over the ball). GAME-DESIGN. */
   function lobOf(keys, side) {
@@ -555,7 +592,7 @@
 
   /* ---------- the kinds ---------- */
   const KINDS = {
-    fh: FH, fhLasso: FH_LASSO, bh2: BH2, bh1: BH1, smash: SMASH, smashJump: SMASH_JUMP,
+    fh: FH, fhLasso: FH_LASSO, bh2: BH2, bh1: BH1, smash: SMASH, smashJump: leapKeys("smashJump"), smashJumpF: leapKeys("smashJumpF"), smashJump2: leapKeys("smashJump2"),
     fhLob: lobOf(FH, 1), bhLob: lobOf(BH2, -1),
     fhPower: FH_POWER, bhPower: BH_POWER, bhPower1: BH1_POWER, fhStretch: FH_STRETCH, bhStretch: BH_STRETCH, fhVolley: FH_VOLLEY, bhVolley: BH_VOLLEY,
   };
