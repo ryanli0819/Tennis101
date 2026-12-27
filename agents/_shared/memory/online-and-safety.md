@@ -12,3 +12,4 @@
 - The database rules in the console equal `docs/play/firestore.rules`; a sign-in that does not work is never shown. Proof: `docs/play/ACCOUNTS.md`, `tests/account.jsc.js`.
 - Local servers answer only this computer: `--bind 127.0.0.1`. Proof: `docs/play/SAFETY.md`.
 - The online referee must accept every shot the game itself can make. It refused honest balls into the net (their planned end and `t2` are never flown, so the speed after the bounce looked impossible) and stopped the match. When a shot gets a new field or a new short cut, run the game's own functions through `NetGuard.check` by the thousand. Proof: `tests/net-guard.jsc.js` (Dec 27: old guard refused 1399 of 4000).
+- Check online changes by playing, not by reading: `tools/court/net-duel.js` lets two copies of the game play each other on one page, with a delay you choose, and reports refused shots, scores that drift apart and errors on either side.
