@@ -13,3 +13,4 @@ Each line: what went wrong → how it showed → what to do now.
 - **A copy nobody rebuilds.** The demo was three weeks behind and left out the players' pictures and joint data → nothing warned anyone → see the shipping lane. Proof: 170341a.
 - **A patch on top of a patch.** A push added to keep hands out of the body switched on at the edge → a hand jumped 0.4 m in one frame → fix the step that makes the pose. Proof: dff28e9, f8e5a7f.
 - **Saying more than was checked.** Emulated touch, a hidden pane or one pro is not "works everywhere" → name what you did not check. Proof: "Open problems" in `agents/controls-designer/LOG.md`.
+- A pose with an on/off switch (hand on the racket or not) jumps half a metre in one picture, and it hides because it is rare: once a minute of play. Give every switch a weight that takes about 0.15 s, and measure long. Proof: `holdFree` in `index.html`, `tests/free-hand.jsc.js`.

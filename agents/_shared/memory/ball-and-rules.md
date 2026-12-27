@@ -11,3 +11,4 @@
 - Serves must bounce; other balls may be taken out of the air on your own side. Proof: "Volleys" in `CLAUDE.md`.
 - A change to speed, reach, bounce or misses can move the balance: compare `Sim.run` on hard, clay and grass before and after. Proof: `tools/body3d/sim.js`, "One bounce rule" in `CLAUDE.md`.
 - Scoring is plain state with no drawing in it. After any change there run `jsc tests/scoring.jsc.js`: it reads the real functions out of `index.html`.
+- The computer's shot is picked in one place, `ShotMix.pick`, once per ball. Two extra chances of a slice left elsewhere made it slice in most rallies. Proof: `tests/shot-mix.jsc.js`, `his` in `Sim.run`.

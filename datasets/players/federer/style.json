@@ -57,6 +57,22 @@
       "camera": "from the stands behind his left shoulder, wide",
       "watchedOn": "2026-12-27",
       "coverage": "58.4-69.4 s and 98-102.75 s at 0.15-0.25 s steps, the rest of 2-116 s only skimmed"
+    },
+    {
+      "id": "smash1",
+      "url": "https://www.youtube.com/watch?v=I9A2xc0YQd8",
+      "title": "jump smash, slow motion",
+      "camera": "side",
+      "watchedOn": "2026-12-27"
+    },
+    {
+      "id": "tween1",
+      "url": "https://www.youtube.com/watch?v=51ZeCjns6rI",
+      "title": "tweener v Dabul",
+      "event": "US Open 2010",
+      "surface": "hard",
+      "camera": "court-level, he runs toward the camera",
+      "watchedOn": "2026-12-27"
     }
   ],
   "serve": {
@@ -334,5 +350,28 @@
     ],
     "notSeen": "how firmly the fingers hold the ball",
     "amounts": "ESTIMATED in src/serve/toss-arm.js"
+  },
+  "smash": {
+    "legs": {
+      "push": "off one leg, the other knee drives up (3.9-4.8)",
+      "air": "legs hang long and apart, no squat (5.4-6.6)",
+      "landing": "on one leg, trunk upright, the other leg trails (7.2-8.4)"
+    },
+    "seen": [
+      "smash1 3.9-8.4"
+    ],
+    "confidence": "clear",
+    "note": "slow motion: the times are video times, not game times"
+  },
+  "tweener": {
+    "run": "runs back facing the camera, racket in front of the chest (330.4-331.0)",
+    "takeback": "racket beside the head (331.1-331.4)",
+    "plant": "weight on the right leg, left knee lifted, eyes down on the ball (331.5-331.7)",
+    "contact": "between wide legs, at shin height (331.84-331.96)",
+    "finish": "racket goes out behind him, trunk forward (332.1-332.4)",
+    "seen": [
+      "tween1 330.4-332.4"
+    ],
+    "confidence": "clear"
   }
 }

@@ -8,10 +8,11 @@
      A 0.0-2.5   tunnel      a camera walks backwards in front of you down the corridor (s18), venue walls and deco, escort
      P 2.5-4.6   portrait    the pro's photo fills the frame (its own dark field, not cut out) and his name
      B 4.6-6.3   emerge      you come out of the mouth into the bowl, close enough to read the build
-     W 6.3-6.95  wave        the free hand (CARRY.wave; Nadal's right hand is sourced) comes up
-     M 6.95-7.6  mid         a short waist-up cut while the wave is up
-     V 7.6-8.4   wide        the bowl, then the chair
-     C 8.4-11.6  bench       to your chair beside the umpire's chair (s1 02:31, s4 03:50); the bag comes off the shoulder
+     W 6.3-6.75  wave        the free hand (CARRY.wave; Nadal's right hand is sourced) comes up
+     M 6.75-7.75 mid         waist-up: the open palm waves at the crowd (Ryan, Dec 27: "emphasize their hands")
+     V 7.75-8.4  wide        the bowl, then the chair
+     H 10.15-11.6 hands      close on his hands at the bench: he straightens the strings (GAME-DESIGN)
+     C 8.4-10.15 bench       to your chair beside the umpire's chair (s1 02:31, s4 03:50); the bag comes off the shoulder
      D 11.6-14.6 coin toss   both players and the umpire at the net (guest and coin-toss child where the film has them)
      E 14.6-16.4 photo       the line-up at the net, seen from the photographer
      F 16.4-21.0 first ball  you walk to your baseline with the racket, the ball kid raises one ball in an open palm (s14)
@@ -34,9 +35,10 @@
     { id: "P", t0: 2.5 },   // head-and-shoulders close-up, name caption (still inside the tunnel beat)
     { id: "B", t0: 4.6 },   // emerge onto the court
     { id: "W", t0: 6.3 },   // wave, full body
-    { id: "M", t0: 6.95 },  // short mid-shot during the wave
-    { id: "V", t0: 7.6 },   // wide
-    { id: "C", t0: 8.4 }, { id: "D", t0: 11.6 }, { id: "E", t0: 14.6 }, { id: "F", t0: 16.4 },
+    { id: "M", t0: 6.75 },  // waist-up: the open hand waving
+    { id: "V", t0: 7.75 },  // wide
+    { id: "C", t0: 8.4 }, { id: "H", t0: 10.15 },   // H: close on his hands at the bench, straightening the strings
+    { id: "D", t0: 11.6 }, { id: "E", t0: 14.6 }, { id: "F", t0: 16.4 },
   ];
   const T_END = D.T_END;
   const shotAt = t => { let s = SHOTS[0]; for (const x of SHOTS) if (t >= x.t0) s = x; return s; };
@@ -83,7 +85,7 @@
     bars[key] = c;
     return c;
   }
-  const DIPS = [2.5, 6.65, 6.95, 7.6, 8.25];
+  const DIPS = [2.5, 6.75, 7.75, 8.4, 10.15, 11.6];
   function cutDip(t) {
     let a = 0;
     for (let i = 0; i < DIPS.length; i++) {
@@ -307,12 +309,18 @@
       cam(cx, cy, ch, zoom, hz);
       drawCourt(); mouth(-4.4, -2.75); startActors();
       pro(items, "you", "front", you);
-      if (v.ballKids.walkOn === "behind") { ext(items, "kid", "front", place("kid", u => { const p = path(u - 1.4); return { x: p.x + 0.5, y: p.y + 0.6 }; }, t, dt, {}));
+      if (v.ballKids.walkOn === "behind") { ext(items, "kid", "front", place("kid", u => { const p = path(u - 1.4); return { x: p.x + 0.5, y: p.y + 0.6 }; }, t, dt, {}));   // behind him: never in front of the hands
                                             ext(items, "kid2", "front", place("kid2", u => { const p = path(u - 1.9); return { x: p.x - 0.2, y: p.y + 0.9 }; }, t, dt, {})); }
-      if (v.ballKids.walkOn === "ahead") ext(items, "kid", "front", place("kid", u => { const p = path(u + 1.2); return { x: p.x + 0.6, y: p.y }; }, t, dt, {}));
+      const off = k.wave === "right" ? 1 : -1;                                           // screen side away from the waving hand: the kid covered it (Ryan, Dec 27)
+      if (v.ballKids.walkOn === "ahead") ext(items, "kid", "front", place("kid", u => { const p = path(u + 0.5); return { x: p.x + off * 1.25, y: p.y }; }, t, dt, {}));
+    } else if (shot === "H") {                                                             // HANDS: he straightens his strings (the bag is on the chair behind him)
+      const hx = -6.2, hy = 1.9, sg = clamp01((t - 10.15) / 0.12), rightRacket = !HANDEDNESS.lefty(PLAYERS[0].id);
+      const push = ease((t - 10.2) / 1.2), k1 = PLAYERS[0].heightM / 1.88; cam(hx + (rightRacket ? 1 : -1) * lerp(0.08, 0.13, push), hy - 1.62, lerp(1.36, 1.29, push) * k1, lerp(1.7, 2.9, push), BH * 0.5);   // it pushes in on the hands
+      drawCourt(); startActors(); playerChair(items, -6.75, 2.45, true);
+      pro(items, "you", "front", stand("you", hx, hy, dt, { bag: null, waveHand: k.wave, wave: 0, strings: 0.75 + 0.25 * sg }));
     } else if (shot === "C") {                                                             // BENCH: to your chair beside the umpire's
-      const chair = { x: -6.75, y: 1.45 }, path = u => walk([[8.4, -5.3, 6.4], [10.0, chair.x + 0.55, chair.y + 0.45]], u);
-      const bagDown = clamp01((t - 10.3) / 0.45);
+      const chair = { x: -6.75, y: 1.45 }, path = u => walk([[8.4, -5.35, 5.6], [9.65, chair.x + 0.55, chair.y + 0.45]], u);
+      const bagDown = clamp01((t - 9.65) / 0.4);
       cam(-5.75, -5.6, 1.75, 1.6, BH * 0.62);
       drawCourt(); startActors();
       umpChair(items, -7.2, 0, t, dt);

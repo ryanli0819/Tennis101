@@ -48,6 +48,15 @@
       "camera": "across the net, facing him",
       "watchedOn": "2026-12-27",
       "coverage": "51-61 s, 184.5-194.5 s, 201-209 s and 215-224 s at steps of 0.75 s or less; not the rest"
+    },
+    {
+      "id": "slide1",
+      "url": "https://www.youtube.com/watch?v=cWxHJMhiEVo",
+      "title": "slides v Berdych",
+      "event": "Australian Open 2013",
+      "surface": "hard",
+      "camera": "broadcast and replay",
+      "watchedOn": "2026-12-27"
     }
   ],
   "serve": {
@@ -276,5 +285,14 @@
     "serve": "unknown",
     "watchedOn": "2026-12-21",
     "note": "kind and timing SEEN; amounts read off the picture, ESTIMATED; used by FILM in src/serve/serve-form.js"
+  },
+  "slide": {
+    "forehandSide": "nearly a split: front leg long, heel first, hips low, back leg dragging behind on the inside of the shoe, racket reaching out (33.0-36.6)",
+    "backhandSide": "the same on the other side (38.6-43.6)",
+    "seen": [
+      "slide1 33.0-36.6",
+      "slide1 38.6-43.6"
+    ],
+    "confidence": "clear"
   }
 }

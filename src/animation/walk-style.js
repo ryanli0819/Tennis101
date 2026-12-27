@@ -100,14 +100,22 @@
         if (!fixed) hand = add(hand, Cf.r, sd * 0.012 * H);
         rk = { u, n: nn, throat: S.carry === "throat" };
       }
+      /* STRAIGHTENING THE STRINGS (Ryan, Dec 27: "emphasize their hands"): the racket comes up across the chest, the other hand picks at the strings */
+      const sg = o.strings ? ease(o.strings) : 0; if (mine && sg > 0) { hand = mix(hand, at(ch, Cf, sd * 0.070, 0.150, -0.225), sg); const u1 = norm(add(add(V(0, 0, 0.66), Cf.r, -sd * 0.70), Cf.f, 0.24)); rk.u = norm(mix(rk.u, u1, sg)); const n1 = add(V(Cf.f.x, Cf.f.y, 0), UP, 0.25); rk.n = norm(add(mix(rk.n, n1, sg), rk.u, -(mix(rk.n, n1, sg).x * rk.u.x + mix(rk.n, n1, sg).y * rk.u.y + mix(rk.n, n1, sg).z * rk.u.z)), n1); rk.throat = false; fixed = true; g.str = sg; }
       if (o.hands && o.hands[n]) { hand = o.hands[n]; fixed = true; pole = add(add(V(0, 0, -0.5), B.f, -0.6), Cf.r, sd); }
-      const wv = n === (o.waveHand || free) ? ease(o.wave || 0) : 0; if (wv > 0) { hand = mix(hand, at(ch, Cf, sd * (0.165 + 0.022 * Math.sin(t * 8.4)), 0.06, 0.20), wv); fixed = true; pole = add(add(V(0, 0, -1), Cf.r, sd * 0.9), Cf.f, -0.2 * (1 - wv)); }
+      const wv = n === (o.waveHand || free) ? ease(o.wave || 0) : 0; if (wv > 0) { const w1 = Math.sin(t * 8.4), w2 = Math.sin(t * 8.4 - 0.75); hand = mix(hand, at(ch, Cf, sd * (0.205 + 0.050 * w1), 0.055, 0.205 - 0.010 * w1 * w1), wv); fixed = true; pole = add(add(V(0, 0, -1), Cf.r, sd * 0.9), Cf.f, -0.2 * (1 - wv));      // from the elbow, clear of his head
+        g.wave = { n, w: wv, aim: norm(add(add(UP, Cf.r, sd * (0.10 + 0.42 * w2)), Cf.f, 0.10)), palm: norm(add(V(Cf.f.x, Cf.f.y, 0), UP, 0.05)) }; }                              // open palm to the crowd, the hand a little behind the arm
+      if (!mine && !(o.hands && o.hands[n])) { const v = sd > 0 ? -Math.sin(TAU * (f - 0.03)) : Math.sin(TAU * (f - 0.03)); (g.loose = g.loose || {})[n] = { v, c, sd }; }
       if (fixed) { const E = ik(sh, hand, A1 * H, A2 * H, pole); el = E.mid; hand = E.end; }
       J["elbow" + n] = el; J["hand" + n] = hand; J["wrist" + n] = mix(el, hand, 0.82);
+      if (g.loose && g.loose[n]) { const L = g.loose[n], fo = norm(sub(hand, el)), ww = g.wave && g.wave.n === n ? g.wave.w : 0;       // a loose wrist: the hand trails the arm, the fingers open on the way back and close a little coming forward
+        const a0 = norm(add(add(add(fo, B.f, -0.55 * S.arm * L.v * k + 0.06), Cf.r, -L.sd * 0.05), UP, -0.10)); J["aim" + n] = ww ? norm(mix(a0, g.wave.aim, ww)) : a0; J["curl" + n] = (0.30 + 0.13 * L.c * k + 0.02 * br) * (1 - ww) + 0.03 * ww; if (ww) J["palm" + n] = { ...g.wave.palm, w: ww }; }
       if (mine) { rk.g = rk.throat ? add(hand, rk.u, -0.25) : hand; J["grip" + n] = 1; } }
     if (g.hold && !(o.wave > 0.02) && !(o.hands && o.hands[free])) { const sd = free === "R" ? 1 : -1, d = sub(rk.g, J["hand" + o.hand]), E = ik(J["shoulder" + free], add(g.hold, d), A1 * H, A2 * H, add(add(V(0, 0, -1), Cf.f, -0.2), Cf.r, sd * 0.6)); J["elbow" + free] = E.mid; J["hand" + free] = E.end; J["wrist" + free] = mix(E.mid, E.end, 0.82); J["grip" + free] = 1; }
-    const gz = S.scan * Math.sin(t * 0.55 + seed) * (0.6 + 0.4 * k) + (o.wave || 0) * 0.35 * (o.waveHand === "R" ? -1 : 1), E = frame(M.yaw + gz);
-    return { J, rk, k, look: V(E.f.x, E.f.y, S.chin + 0.18 * (o.wave || 0) + 0.03 * Math.sin(t * 0.8)), yaw: M.yaw, gap: Math.max(M.gapR, M.gapL), turnBy };
+    if (g.str) { const sd = free === "R" ? 1 : -1, e = g.str, pk = Math.sin(t * 5.2), at1 = add(add(add(rk.g, rk.u, 0.43 + 0.055 * Math.sin(t * 1.7)), rk.n, 0.045), UP, -0.02), h0 = J["hand" + free], E = ik(J["shoulder" + free], mix(h0, add(at1, Cf.r, sd * 0.05), e), A1 * H, A2 * H, add(add(V(0, 0, -1), Cf.f, -0.1), Cf.r, sd * 0.8));      // one string at a time
+      J["elbow" + free] = E.mid; J["hand" + free] = E.end; J["wrist" + free] = mix(E.mid, E.end, 0.82); const fo = norm(sub(E.end, E.mid)); J["aim" + free] = norm(mix(J["aim" + free] || fo, norm(add(add(V(Cf.r.x * -sd, Cf.r.y * -sd, 0), UP, 0.35), rk.n, -0.25)), e)); J["palm" + free] = { x: -rk.n.x, y: -rk.n.y, z: -rk.n.z, w: e }; J["curl" + free] = 0.30 + 0.22 * e * (0.5 + 0.5 * pk); }
+    const gz = (1 - 0.8 * (g.str || 0)) * S.scan * Math.sin(t * 0.55 + seed) * (0.6 + 0.4 * k) + (o.wave || 0) * 0.35 * (o.waveHand === "R" ? -1 : 1), E = frame(M.yaw + gz);
+    return { J, rk, k, look: V(E.f.x, E.f.y, S.chin + 0.18 * (o.wave || 0) - 0.62 * (g.str || 0) + 0.03 * Math.sin(t * 0.8)), yaw: M.yaw, gap: Math.max(M.gapR, M.gapL), turnBy };
   }
   root.WalkStyle = { pose, of, STYLE, pitch };
   if (typeof module === "object" && module.exports) module.exports = root.WalkStyle;

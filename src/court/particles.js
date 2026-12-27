@@ -123,7 +123,7 @@
       const o = was.p[i], sp = Math.hypot(p.vx || 0, p.vy || 0), kg = w.kg[i] / 80, u = sp > 0.05 ? [p.vx / sp, p.vy / sp] : [0, 0], back = [-u[0], -u[1]], n = [-u[1], u[0]], f = shoes(w.feet && w.feet[i], p, u, n);
       if (o.x != null && Math.hypot(p.x - o.x, p.y - o.y) < 1.5) {
         if (p.slide > 0 && sp > 0.4) {                        // A SLIDE: each shoe drags its own line (the front one flat, the back one on its toe) and the front one ploughs dust ahead of it
-          if (!(o.slide > 0)) { o.f = null; o.run = 0; o.down = [null, null]; o.wide = 0.07; }
+          if (!(o.slide > 0) || !o.down) { o.f = null; o.run = 0; o.down = [null, null]; o.wide = 0.07; }
           const a = f[0].lead > f[1].lead ? 0 : 1, F = f[a], k = Math.min(1.5, sp / 7) * kg; if (o.run > 0.6) { if (o.down[0] == null && F.lead > 0.45) o.down[0] = o.run; if (o.down[1] == null && f[1 - a].lead < -0.4) o.down[1] = o.run; } if (!w.calm) kick(L, F.x + u[0] * 0.12, F.y + u[1] * 0.12, u, k * w.dt * 26, t);
           o.run += Math.hypot(p.x - o.x, p.y - o.y); const bite = j => Math.min(1, (o.down[j === a ? 0 : 1] == null ? 0 : o.run - o.down[j === a ? 0 : 1] + 0.04) / 0.4), full = L.keep * Math.min(1.1, 0.8 + 0.25 * kg);     // the shoe bites in: each line starts thin and shallow, where that shoe has come down in the split
           if (o.f) for (const j of [0, 1]) { const B = bite(j); if (B <= 0) continue; const A = o.f[j], b = f[j], toe = j !== a, x0 = toe ? A.tx : A.x, y0 = toe ? A.ty : A.y, x1 = toe ? b.tx : b.x, y1 = toe ? b.ty : b.y, dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy); if (!toe && d > 0.004) o.wide += (across(b, dx / d, dy / d) - o.wide) * 0.2;                        // the shoe turns across the slide bit by bit

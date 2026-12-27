@@ -130,9 +130,10 @@
     // free hand (sprite): two hands on the handle, a hand on the throat, or the arm swinging with the legs (GAME-DESIGN offsets, H / width units)
     const fr = o.free || S.freeDefault;
     let freeS;
-    if (fr.mode === "two" || fr.mode === "throat") freeS = fr.point;
+    const held = fr.mode === "two" || fr.mode === "throat", hw = fr.w == null ? (held ? 1 : 0) : fr.w;      // w: how far the hand is on the racket (0 = swinging, 1 = holding), so it never leaves it in one frame
+    if (hw >= 1 && fr.point) freeS = fr.point;
     else { const a = fr.arm || 0, sd = fr.dir || 0, su = fr.up || 0;
-      freeS = addI(S.freeS, shFS, set(S.tmp1, (-RH * 0.25 * (1 - 0.36 * Math.abs(o.yawT || 0)) + sd * a * 0.55) * Wd, su * a * 0.12 * H, -(0.28 + 0.05 * a - 0.04 * Math.abs(sd * a)) * H)); }
+      freeS = addI(S.freeS, shFS, set(S.tmp1, (-RH * 0.25 * (1 - 0.36 * Math.abs(o.yawT || 0)) + sd * a * 0.55) * Wd, su * a * 0.12 * H, -(0.28 + 0.05 * a - 0.04 * Math.abs(sd * a)) * H)); if (hw > 0 && fr.point) freeS = mixI(S.freeS, freeS, fr.point, hw); }
     // ---- blend with the stroke chain in 3D (end points, offsets and poles), then re-solve ----
     const J = fk ? fk.J : null, rA = fk ? fk.racketArm : null, fA = fk ? fk.freeArm : null;
     const pel = J ? mixI(S.pel, pelS, J.pelvis, fb) : cp(S.pel, pelS);
