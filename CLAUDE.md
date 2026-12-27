@@ -178,6 +178,10 @@ Ryan's decision (Nov 30, replaces the Nov 18 top strip): a **compact board in th
   - `src/court/post.js` (`Post.frame`, called by `presentScene`): camera motion blur by a real shutter, a pull at the edges on a smash or power drive, a grade per surface, and a tighter picture on break, set and match points (`pointStake`). Optic yellow is left out of the desaturation. Ball and racket blur are `ballStreak` and `racketStreak` in index.html; the ball itself stays sharp and one size.
   - Fallbacks: no WebGL2 or a lost chip = the old flat court and net; a device that can't hold 60 pictures a second loses the effects before it loses speed (`FX.slow`); reduced motion = no particles, no blur; the pause screen has `Effects: on / off`.
   - Review: load `tools/court/bench.js` in a match on localhost (`CourtBench.go / slide / bounce / play / speed / contrast`). Dec 26, on Ryan's Mac: about 1 ms a picture more than without effects; ball contrast within 0.1 of the old court on clay, 3.5 or more on grass and 4.4 or more on hard at the middle of the court. Not measured on a real phone. Test: `jsc tests/court-fx.jsc.js`.
+- **Skin, sweat and wet shirts** (Ryan, Dec 26: "real human skin texture", "players get sweaty quickly"; `src/body/skin-fx.js`, `SkinFX` and `Sweat`; looks only, GAME-DESIGN numbers in `R`):
+  - `SkinFX.mask` finds skin, shirt and shorts in each pro's pictures once (about 14 ms); the shader's `dress` adds grain, warmth, a wet sheen and small beads, and wets cloth from the collar, spine and armpits outward. Hair, caps, bands, socks and shoes are left alone; officials and bags are untouched.
+  - `stepSweat` feeds `Sweat.step` with real effort, weight, stamina and surface. A towel dries the skin, never the shirt; a new set brings a dry shirt. On hard at 77 kg: sweat 0.55 after three games, shirt 0.71 after nine (simulated).
+  - Costs 0.01–0.02 ms a body on Ryan's Mac (Dec 27); not measured on a phone. Check: `jsc tests/sweat.jsc.js`, `SkinBench.sheet(ids, dirs, levels, view)` (`tools/body3d/skin.js`). After a change to skin, bake the start page's line-up again.
 - **Towel breaks** (Ryan, Dec 26: "towel rubs"; `src/court/towel.js`, `Towel`; GAME-DESIGN): after some points a ball kid runs up with a towel; the player turns, wipes his face and racket arm, gives it back. A sweaty player asks about every 7 points and at each change of ends.
   - `planTowels` decides when the point ends and makes the pause 2.7 s longer (`Towel.TIME`); any fresh move of yours ends the break and brings the serve. Never online (the other device would not know), and only with the 3D bodies.
   - It uses the walk-on's standing pose (`WalkStyle.pose` with `steps`: the feet follow a turn in small steps). While the server has the towel, no ball is drawn.
@@ -217,7 +221,7 @@ Ryan's decision (Nov 30, replaces the Nov 18 top strip): a **compact board in th
 - Colors are CSS tokens in `:root`; the page is a deliberate single dark look (night match).
 - Keep it working at phone width (~320–400 px) and landscape phones as well as desktop; nothing in the HUD may cover the players or the ball.
 - Respect `prefers-reduced-motion`.
-- When this grows past one file, split into `scoring.js`, `render.js`, `players.js`, `rally.js` without changing the scoring behavior. Keep a quick test of the scoring rules (deuce, AD in/out, 7–5, tiebreak to 7 and 10, serve after tiebreak, best-of-3 and best-of-5 finish).
+- When this grows past one file, split into `scoring.js`, `render.js`, `players.js`, `rally.js` without changing the scoring behavior. The scoring rules are tested against the real page: `jsc tests/scoring.jsc.js`.
 
 ## Agent team
 Nightly cloud agents build parts of the game in parallel. Each agent has a folder in `agents/` (instructions in `PROMPT.md`, running log in `LOG.md`). Ownership, branches, and shared contracts are in `agents/README.md`; read it before editing.
