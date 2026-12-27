@@ -44,5 +44,5 @@ Sim.volleys = async (n = 40, me = "djokovic", opp = "alcaraz", surface = "grass"
     if (S.over) await Bench.start(me, opp, 1, surface); } }
   finally { window.userInput = ui0; window.hitBall = hb0; }
   const m = a => a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : null, q = (a, p) => a.length ? +[...a].sort((x, y) => x - y)[Math.floor((a.length - 1) * p)].toFixed(3) : null;
-  return { errors, err, ...Object.fromEntries(out.map((o, i) => [i ? "computer" : "you", { n: o.n, in: o.inn, back: o.back, clean: Math.round(100 * (1 - o.back / (o.inn || 1))) + "%", kind: o.kind, tau: [q(o.tau, 0.05), q(o.tau, 0.5), q(o.tau, 0.95)], depth: [q(o.depth, 0.05), m(o.depth), q(o.depth, 0.95)], ms: m(o.ms), t: m(o.t), overNet: q(o.netClear, 0), moving: m(o.step) }])) };
+  return { errors, err, ...Object.fromEntries(out.map((o, i) => [i ? "computer" : "you", { n: o.n, in: o.inn, back: o.back, clean: o.inn ? Math.round(100 * (1 - o.back / o.inn)) + "%" : "-", kind: o.kind, tau: [q(o.tau, 0.05), q(o.tau, 0.5), q(o.tau, 0.95)], depth: [q(o.depth, 0.05), m(o.depth), q(o.depth, 0.95)], ms: m(o.ms), t: m(o.t), overNet: q(o.netClear, 0), moving: m(o.step) }])) };
 };

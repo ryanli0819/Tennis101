@@ -10,4 +10,4 @@
 - A smash never comes back as a smash or a flat drive. Proof: `tests/smash-return.jsc.js`.
 - Serves must bounce; other balls may be taken out of the air on your own side. Proof: "Volleys" in `CLAUDE.md`.
 - A change to speed, reach, bounce or misses can move the balance: compare `Sim.run` on hard, clay and grass before and after. Proof: `tools/body3d/sim.js`, "One bounce rule" in `CLAUDE.md`.
-- Scoring is plain state with no drawing in it. Gap: no test covers deuce, tiebreak or serve order, so walk through "Scoring rules" in `CLAUDE.md` by hand after any change there. Proof: `awardPoint` in `index.html`; a search of `tests/` on 27 December 2026 found none.
+- Scoring is plain state with no drawing in it. After any change there run `jsc tests/scoring.jsc.js`: it reads the real functions out of `index.html`.
