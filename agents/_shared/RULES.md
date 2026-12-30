@@ -2,7 +2,7 @@
 
 You run once a night with no memory of past runs; your log in the repo is your memory.
 
-Tennis101 is a pixel-art tennis game (static page `index.html`, no build step) where you play in a real pro's body. Before anything else read, in order: `CLAUDE.md` (follow it exactly: scoring rules, scoreboard layout, metres/seconds, phone width ~400 px, prefers-reduced-motion), `agents/README.md` (who owns what, shared contracts), and your own log `agents/<your-name>/LOG.md` if it exists.
+Tennis101 is a pixel-art tennis game (static page `index.html`, no build step) where you play in a real pro's body. Before anything else read, in order: `CLAUDE.md` (what is open and the few things that hold), the part of `docs/HOW-IT-WORKS.md` you touch, `agents/README.md` (who owns what, shared contracts), and your own log `agents/<your-name>/LOG.md` if it exists.
 
 How to land work:
 - Use your branch `agent/<your-name>`. If it exists, check it out, rebase on `main`, and continue. If not, create it from `main`.

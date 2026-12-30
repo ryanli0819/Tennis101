@@ -305,6 +305,43 @@
     [0.80, K({})],
   ];
 
+  /* THE LEGS OF A JUMP SMASH (Ryan, Dec 27: "no one jumps and squats mid air, most of them hit and land in one leg"). The arms and trunk above
+     stay; only hips and feet change. SEEN on film (Federer, Wimbledon, youtube I9A2xc0YQd8, slow motion): he pushes off ONE leg (3.9-4.8) with
+     the other knee driven up, both legs hang long under him in the air (5.4-6.6), and he comes down on ONE leg while the other still trails
+     (7.2-8.4). Going back under a lob a right-hander pushes off the right leg and the legs swap in the air (a scissor), so he lands on the left:
+     tennis.com "How to hit a scissor-kick overhead". Amounts ESTIMATED. Three ways:
+       smashJump  = back under the ball: off the right leg, scissor, down on the left
+       smashJumpF = running forward: off the left leg, right knee up, down on the left (the film)
+       smashJump2 = for show: off both feet, both legs long, down on both (GAME-DESIGN, Ryan)
+     A left-hander is the mirror. Rows: time, [drop, sx, sy], left foot [x, y, lift, heel], right foot [x, y, lift, heel]; drop < 0 lets the hips rise
+     until the lower leg is straight. */
+  const LEAP_LEGS = {
+    smashJump:  [[-0.40, [0.10, 0.05, -0.09], [-0.08, 0.24, 0.02, 1], [0.12, -0.24, 0, 0.1]], [-0.28, [-0.02, 0.05, -0.10], [-0.07, 0.22, 0.20, 1], [0.11, -0.20, 0, 1]],
+                 [-0.13, [-0.05, 0.03, -0.05], [-0.09, 0.24, 0.27, 1], [0.11, -0.26, 0.01, 1]], [-0.045, [-0.05, 0.02, 0], [-0.10, 0.13, 0.15, 1], [0.12, -0.20, 0.06, 1]],
+                 [0, [-0.05, 0, 0.03], [-0.10, 0.02, 0.05, 1], [0.12, -0.08, 0.13, 1]], [0.08, [-0.05, 0, 0.06], [-0.10, -0.08, 0, 1], [0.12, 0.22, 0.25, 1]],
+                 [0.155, [0, -0.02, 0.07], [-0.10, 0.02, 0, 1], [0.12, 0.34, 0.25, 0.8]], [0.215, [0.06, -0.03, 0.12], [-0.10, 0.02, 0, 0.2], [0.13, 0.42, 0.12, 0.3]],
+                 [0.29, [0.07, 0, 0.22], [-0.10, 0.02, 0, 0.7], [0.14, 0.44, 0, 0]], [0.42, [0.05, 0.02, 0.24], [-0.16, 0.14, 0.08, 0.8], [0.18, 0.40, 0, 0]]],
+    smashJumpF: [[-0.40, [0.09, 0, 0.02], [-0.08, 0.10, 0, 0.1], [0.12, -0.26, 0.05, 1]], [-0.28, [-0.02, 0, 0.08], [-0.07, 0.08, 0, 1], [0.12, 0.16, 0.30, 0.8]],
+                 [-0.13, [-0.05, 0.01, 0.07], [-0.09, -0.10, 0.01, 1], [0.12, 0.12, 0.28, 1]], [-0.045, [-0.05, 0.01, 0.06], [-0.10, -0.08, 0.02, 1], [0.12, 0.02, 0.14, 1]],
+                 [0, [-0.05, 0, 0.05], [-0.10, 0, 0.02, 1], [0.12, -0.08, 0.10, 1]], [0.08, [-0.05, 0, 0.06], [-0.10, 0.06, 0, 1], [0.13, -0.22, 0.20, 1]],
+                 [0.155, [0, -0.02, 0.10], [-0.10, 0.12, 0, 0.9], [0.13, -0.20, 0.30, 1]], [0.215, [0.06, -0.03, 0.17], [-0.10, 0.12, 0, 0], [0.13, 0.02, 0.24, 1]],
+                 [0.29, [0.06, 0, 0.27], [-0.10, 0.12, 0, 0.5], [0.14, 0.38, 0.09, 0.4]], [0.42, [0.05, 0.02, 0.30], [-0.15, 0.20, 0.05, 1], [0.18, 0.46, 0, 0]]],
+    smashJump2: [[-0.40, [0.13, 0.03, -0.02], [-0.10, 0.18, 0, 0.1], [0.12, -0.18, 0, 0.1]], [-0.28, [-0.02, 0.03, -0.02], [-0.09, 0.16, 0, 1], [0.12, -0.16, 0, 1]],
+                 [-0.13, [-0.05, 0.02, 0], [-0.10, 0.06, 0.05, 1], [0.12, -0.20, 0.05, 1]], [-0.045, [-0.05, 0.02, 0.02], [-0.11, -0.04, 0.08, 1], [0.12, -0.22, 0.08, 1]],
+                 [0, [-0.05, 0, 0.04], [-0.12, -0.06, 0.06, 1], [0.13, -0.18, 0.07, 1]], [0.08, [-0.05, 0, 0.05], [-0.15, 0.02, 0, 1], [0.15, 0.04, 0, 1]],
+                 [0.155, [0, -0.01, 0.06], [-0.19, 0.02, 0, 0.9], [0.17, 0.14, 0, 0.9]], [0.215, [0.08, -0.01, 0.08], [-0.20, 0.02, 0, 0], [0.18, 0.15, 0, 0]],
+                 [0.29, [0.09, 0, 0.09], [-0.20, 0.02, 0, 0], [0.18, 0.15, 0, 0]], [0.42, [0.05, 0, 0.08], [-0.21, 0.02, 0, 0], [0.20, 0.12, 0, 0]]],
+  };
+  const lerpKey = (a, b, w) => { const m = (p, q) => p + (q - p) * w, vv = f => v(m(a[f].x, b[f].x), m(a[f].y, b[f].y), m(a[f].z, b[f].z)), o = Object.assign({}, a);
+    for (const f of ["pY", "tY", "lean", "tilt", "thr", "zf"]) o[f] = m(a[f] || 0, b[f] || 0); for (const f of ["hand", "free", "u", "n", "pR", "pF"]) if (a[f] && b[f]) o[f] = vv(f);
+    for (const f of ["fL", "fR"]) o[f] = Object.assign({}, a[f], { yaw: m(a[f].yaw, b[f].yaw) }); return o; };
+  function leapKeys(kind) {                                     // the smash's own keys, with a key added wherever the legs need one
+    const base = SMASH_JUMP, at = t => { const e = base.find(k => Math.abs(k[0] - t) < 1e-6); if (e) return e[1]; let j = 0; while (base[j + 1][0] < t) j++; return lerpKey(base[j][1], base[j + 1][1], (t - base[j][0]) / (base[j + 1][0] - base[j][0])); };
+    const legs = LEAP_LEGS[kind].map(([t, h, l, r]) => { const k = at(t); return [t, Object.assign({}, k, { drop: h[0], sx: h[1], sy: h[2], jump: t < -0.3 || t > 0.15 ? 0 : k.jump,
+      fL: { x: l[0], y: l[1], yaw: k.fL.yaw, lift: l[2], heel: l[3] }, fR: { x: r[0], y: r[1], yaw: k.fR.yaw, lift: r[2], heel: r[3] } })]; });
+    return base.filter(([t]) => t < -0.41 || t > 0.5).concat(legs).sort((a, b) => a[0] - b[0]);
+  }
+
   /* LOB: the same chain as the drive up to contact, but the racket swings low to high with an OPEN face and finishes high
      in front (a lifting swing, no pronation over the ball). GAME-DESIGN. */
   function lobOf(keys, side) {
@@ -431,6 +468,39 @@
      rx: how much of the extra reach (ctx.reach = the game's p.stretchReach, m) a key takes; sample() moves the hand, the
      pelvis, both feet, the lean and the knee load by it (see applyReach), so a longer stretch is a longer lunge, never
      just a longer arm. +1 = toward the forehand side, −1 = backhand. */
+  /* THE TWEENER (Ryan, Dec 27; src/ball/tweener.js): he has his back to the net, so here "forward" (y) is AWAY from the net, toward the baseline.
+     SEEN on film (Federer v Dabul, US Open 2010, youtube 51ZeCjns6rI, slow motion): he runs with the racket in front of the chest (330.4-331.0), it
+     comes up tall beside the head (331.1-331.4), weight on the right leg, the left knee lifted, eyes down (331.5-331.7), then down in front of
+     him between legs that are wide apart, ball at shin height (331.84-331.96), and on out behind him, the trunk well forward (332.1-332.4).
+     Angles and distances ESTIMATED from those frames. */
+  const TWEENER = [
+    [-1.10, K({ hand: { x: 0.16, y: 0.32, z: 1.10 }, u: v(0.15, 0.25, 0.95), thr: 0, free: { x: -0.30, y: 0.22, z: 1.10 } })],
+    [-0.62, K({ pY: 6, tY: 20, lean: 10, drop: 0.04, hand: { x: 0.34, y: 0.14, z: 1.36 }, u: v(0.12, -0.05, 0.99), n: v(0.98, 0.1, -0.1), free: { x: -0.28, y: 0.32, z: 1.20 }, thr: 0, pR: v(0.8, -0.3, -0.5) })],
+    [-0.34, K({ pY: 8, tY: 26, lean: 18, drop: 0.055, sx: 0.06, fL: { x: -0.20, y: 0.22, yaw: -8, heel: 0.5, lift: 0.20 }, fR: { x: 0.20, y: -0.06, yaw: 12 },
+                hand: { x: 0.34, y: 0.16, z: 1.52 }, u: v(0.08, -0.22, 0.97), n: v(0.98, 0.1, -0.05), free: { x: -0.42, y: 0.26, z: 1.18 }, thr: 0, pR: v(0.8, -0.3, -0.5), pF: v(-0.7, -0.4, -0.5) })],
+    [-0.17, K({ pY: 4, tY: 16, lean: 30, drop: 0.09, sx: 0.03, sy: 0.02, fL: { x: -0.34, y: 0.24, yaw: -14 }, fR: { x: 0.30, y: -0.14, yaw: 16, heel: 0.3 },
+                hand: { x: 0.24, y: 0.52, z: 1.18 }, u: v(0.02, 0.74, 0.67), n: v(0.35, -0.62, 0.70), free: { x: -0.50, y: 0.14, z: 1.10 }, thr: 0, pR: v(0.8, 0.1, -0.5), pF: v(-0.7, -0.5, -0.4) })],
+    [-0.07, K({ pY: 0, tY: 6, lean: 38, drop: 0.085, sy: 0.02, fL: { x: -0.33, y: 0.22, yaw: -16 }, fR: { x: 0.32, y: -0.16, yaw: 18, heel: 0.5 },
+                hand: { x: 0.10, y: 0.50, z: 0.60 }, zf: 0.5, u: v(0, 0.60, -0.80), n: v(0.05, -0.80, -0.60), free: { x: -0.54, y: 0.06, z: 1.04 }, thr: 0, pR: v(0.8, 0.1, -0.5), pF: v(-0.7, -0.6, -0.3) })],
+    // CONTACT between the feet: the racket hangs from the hand and already points back through the legs
+    [0, K({ pY: 0, tY: 2, lean: 42, drop: 0.09, sy: 0.02, fL: { x: -0.34, y: 0.20, yaw: -16 }, fR: { x: 0.33, y: -0.16, yaw: 18, heel: 0.5 },
+            hand: { x: 0.02, y: 0.34, z: 0.44 }, zf: 1, u: v(0, -0.42, -0.91), n: v(0, -0.91, 0.42), free: { x: -0.54, y: 0.0, z: 1.02 }, thr: 0, pR: v(0.8, 0.0, -0.5), pF: v(-0.7, -0.6, -0.2) })],
+    [0.09, K({ pY: -2, tY: -4, lean: 45, drop: 0.09, sy: 0.02, fL: { x: -0.34, y: 0.20, yaw: -16 }, fR: { x: 0.33, y: -0.16, yaw: 18, heel: 0.5 },
+               hand: { x: 0.0, y: 0.22, z: 0.74 }, zf: 0, u: v(0, -0.93, -0.36), n: v(0, -0.36, 0.93), free: { x: -0.52, y: 0.0, z: 1.02 }, thr: 0, pR: v(0.8, 0.0, -0.5), pF: v(-0.7, -0.6, -0.2) })],
+    [0.26, K({ pY: -2, tY: -4, lean: 42, drop: 0.08, sy: 0.02, fL: { x: -0.33, y: 0.20, yaw: -14 }, fR: { x: 0.32, y: -0.14, yaw: 16, heel: 0.3 },
+               hand: { x: 0.02, y: 0.24, z: 0.76 }, u: v(0.02, -0.88, -0.47), n: v(0, -0.47, 0.88), free: { x: -0.48, y: 0.06, z: 1.04 }, thr: 0, pR: v(0.8, 0.0, -0.5), pF: v(-0.7, -0.6, -0.3) })],
+    [0.46, K({ pY: 0, tY: 8, lean: 28, drop: 0.075, fL: { x: -0.30, y: 0.12, yaw: -10 }, fR: { x: 0.30, y: -0.06, yaw: 12, heel: 0.2 },
+               hand: { x: 0.22, y: 0.44, z: 0.90 }, u: v(0.25, 0.62, -0.30), n: v(0.5, -0.5, 0.6), free: { x: -0.33, y: 0.20, z: 1.08 }, thr: 0, pR: v(0.8, -0.1, -0.5) })],
+    [0.90, K({})],
+  ];
+  /* The lunge as first written had the thighs up to 130 deg apart and the hips turned past what a hip allows (57 % of its poses;
+     tools/body3d/limits.js). HUMAN_LUNGE closes both feet in, lifts the pelvis and carries it out over the front leg: every pose is
+     inside datasets/anatomy/joints.json and the hand gets 5 cm FARTHER out than before. Found by search over balls 0.45-1.2 m high
+     and extra reach 0-0.5 m. GAME-DESIGN. w: how much of it a key takes. */
+  const HUMAN_LUNGE = { pY: 8, up: 0.10, sx: 0.12, lean: 5, front: 0.14, frontFwd: 0.21, back: 0.12, free: { x: 0.20, y: 0.12, z: -0.06 } };
+  const humanLunge = ([t, k]) => { const w = t <= -0.5 || t >= 0.8 ? 0 : t < -0.3 ? 0.4 : t > 0.4 ? 0.5 : 1, L = HUMAN_LUNGE; if (!w) return [t, k];
+    return [t, Object.assign({}, k, { pY: k.pY + L.pY * w, drop: Math.max(0.03, k.drop - L.up * w), sx: k.sx + L.sx * w, lean: k.lean + L.lean * w, free: Object.assign({}, k.free, { x: k.free.x + L.free.x * w, y: k.free.y + L.free.y * w, z: k.free.z + L.free.z * w }),      // the free arm goes with the body, clear of the shoulder (closer in, its elbow flipped over)
+      fR: Object.assign({}, k.fR, { x: k.fR.x - L.front * w, y: k.fR.y + L.frontFwd * w }), fL: Object.assign({}, k.fL, { x: k.fL.x + L.back * w }) })]; };
   const FH_STRETCH = [
     [-1.10, K({})],
     // running at the ball: short takeback
@@ -453,7 +523,7 @@
     [0.50, K({ pY: 26, tY: 34, lean: 16, tilt: 4, drop: 0.11, sx: 0.18, sy: 0.02, fL: { x: -0.30, y: -0.02, yaw: 10, heel: 0.2 }, fR: { x: 0.56, y: 0.12, yaw: 40, heel: 0.3 },
                hand: { x: 0.45, y: 0.36, z: 1.05 }, u: v(0.35, 0.5, 0.79), n: v(-0.8, 0.5, 0.2), free: { x: -0.20, y: 0.34, z: 1.18 }, thr: 0.4, pR: v(0.6, -0.4, -0.6), rx: 0.4 })],
     [0.95, K({})],
-  ];
+  ].map(humanLunge);
   /* The backhand stretch: the same lunge to the LEFT on the left leg (open stance; mirrorKey), the racket arm reaching across
      at full length with ONE hand (a two-hander lets go at full stretch: GAME-DESIGN), the chest turned a little further so the
      right shoulder comes forward and the arm stays clear of the chest. The free (left) arm is thrown back and out behind, the
@@ -555,9 +625,9 @@
 
   /* ---------- the kinds ---------- */
   const KINDS = {
-    fh: FH, fhLasso: FH_LASSO, bh2: BH2, bh1: BH1, smash: SMASH, smashJump: SMASH_JUMP,
+    fh: FH, fhLasso: FH_LASSO, bh2: BH2, bh1: BH1, smash: SMASH, smashJump: leapKeys("smashJump"), smashJumpF: leapKeys("smashJumpF"), smashJump2: leapKeys("smashJump2"),
     fhLob: lobOf(FH, 1), bhLob: lobOf(BH2, -1),
-    fhPower: FH_POWER, bhPower: BH_POWER, bhPower1: BH1_POWER, fhStretch: FH_STRETCH, bhStretch: BH_STRETCH, fhVolley: FH_VOLLEY, bhVolley: BH_VOLLEY,
+    fhPower: FH_POWER, bhPower: BH_POWER, bhPower1: BH1_POWER, fhStretch: FH_STRETCH, bhStretch: BH_STRETCH, fhVolley: FH_VOLLEY, bhVolley: BH_VOLLEY, tweener: TWEENER,
   };
   const sliceCache = {};
   /* opt.form: the pro's id; his own habits (stroke-forms.js) are laid over the shared keys, built once per pro and kind */

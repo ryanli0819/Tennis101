@@ -19,3 +19,4 @@
 | `src/players/looks.research.js` | `tools/grokbot/import_appearance.py` |
 | `src/body/body3d-data.js` | `tools/body3d/bake.py` |
 | `src/start/lineup-data.js` | `tools/body3d/lineup.py` |
+- Ryan's guess about a move is a request to look: he said most land a jump smash on the right leg, film shows right-handers on the left. Copy the film and tell him. Proof: `smash` in `datasets/players/federer/style.json`.

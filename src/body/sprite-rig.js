@@ -27,6 +27,7 @@
   if (!SC || !SC.bodyOf) throw new Error("sprite-rig.js: src/body/stroke-chain.js (StrokeChain.bodyOf) must load first");
   class SpriteRigError extends Error { constructor(code, msg) { super(msg); this.name = "SpriteRigError"; this.code = code; } }
   const SPRITE_W = 0.30, SHOULDER_HALF = 0.5, HIP_HALF = 0.2;          // GAME-DESIGN (index.html drawPlayer's w = h x 0.30 x build)
+  const HEEL_UP = 24 * Math.PI / 180;                                   // ESTIMATED: how far the shin leans over a flat foot before the heel lifts
   const FOOT_PITCH_MAX = 60 * Math.PI / 180;                            // GAME-DESIGN: a heel kick seen from behind tips the foot up to 60 deg
 
   /* ---- POOLED STORAGE (r2 fix 3): every vector, array and result object solve() uses is made ONCE per slot and written in place.
@@ -50,7 +51,7 @@
     const S = { out: null, K: { mid: V(), end: V(), short: 0, pushed: 0 } };
     const names = ["d", "dn", "m1", "m2", "p", "fp", "fn", "fT", "eT", "fH", "eH", "ankS0", "ankS1", "hipOff0", "hipOff1", "pelS", "spineS", "smS", "eS",
       "shRS", "shFS", "freeS", "pel", "spine", "sm", "tmp1", "tmp2", "tmp3", "shR", "shF", "poleS", "tgt", "poleC", "pole", "dS", "dC", "tR", "tF", "elMid", "elHand", "dN",
-      "ikd", "ikdn", "ikp", "ikfp", "ikfn"];
+      "hipK", "poleL", "shin", "dA", "ikd", "ikdn", "ikp", "ikfp", "ikfn"];
     for (const n of names) S[n] = V();
     S.ankS = [S.ankS0, S.ankS1]; S.hipOffS = [S.hipOff0, S.hipOff1];
     const arm = () => ({ shoulder: V(), elbow: V(), wrist: V(), hand: V() });
@@ -106,10 +107,11 @@
     const B = SC.bodyOf(o.id), H = o.H, A = o.A, R = o.R, RH = o.RH;
     if (!(B.headNeck > 0)) throw new SpriteRigError("MISSING_KEY", "SpriteRig: " + o.id + " has no headNeck fraction");
     const S = slotFor(o.tag != null ? o.tag : o.id), O = S.out;
-    const Wd = SPRITE_W * o.build * H, fw = clamp(o.fw || 0, 0, 1), legW = clamp(o.legW || 0, 0, 1), fk = fw > 0 || legW > 0 ? o.fk : null;
+    const Wd = SPRITE_W * o.build * H, fw = clamp(o.fw || 0, 0, 1), legW = clamp(o.legW || 0, 0, 1), fk = fw > 0 || legW > 0 ? o.fk : null, fb = fw * (1 - clamp(o.low || 0, 0, 1));   // low (0..1): deep in a slide the body keeps its own height and lean, only the arms follow the stroke
+    const hb = o.hipW != null ? o.hipW : fb;                // hipW: the stroke's share of the hips' turn; on the run the hips stay with the legs
     const thigh = B.thigh * H, shank = B.shank * H, trunk = B.trunk * H, upper = B.upperArm * H, fore = B.forearm * H, footL = B.foot * H;
     const grip = SC.EST.gripFromWrist * H, ankZ = B.ankleZ * H, lean = A.lean || 0;
-    const aT = yawAngle(o.yawT || 0), aH = yawAngle(o.yawH || 0);
+    const aT = yawAngle(o.yawT || 0), aH = o.hipA != null ? o.hipA : yawAngle(o.yawH || 0);   // hipA: the hips' own turn in radians (a side run turns them further than the shoulders)
     const fT = fwdOfI(S.fT, aT, R), eT = rightOfI(S.eT, aT, R), fH = fwdOfI(S.fH, aH, R), eH = rightOfI(S.eH, aH, R);
     const drop = (A.crouch || 0) + (o.crouchX || 0) - (A.bob || 0);
     // ---- the sprite's own targets ----
@@ -130,29 +132,40 @@
     // free hand (sprite): two hands on the handle, a hand on the throat, or the arm swinging with the legs (GAME-DESIGN offsets, H / width units)
     const fr = o.free || S.freeDefault;
     let freeS;
-    if (fr.mode === "two" || fr.mode === "throat") freeS = fr.point;
+    const held = fr.mode === "two" || fr.mode === "throat", hw = fr.w == null ? (held ? 1 : 0) : fr.w;      // w: how far the hand is on the racket (0 = swinging, 1 = holding), so it never leaves it in one frame
+    if (hw >= 1 && fr.point) freeS = fr.point;
     else { const a = fr.arm || 0, sd = fr.dir || 0, su = fr.up || 0;
-      freeS = addI(S.freeS, shFS, set(S.tmp1, (-RH * 0.25 * (1 - 0.36 * Math.abs(o.yawT || 0)) + sd * a * 0.55) * Wd, su * a * 0.12 * H, -(0.28 + 0.05 * a - 0.04 * Math.abs(sd * a)) * H)); }
+      freeS = addI(S.freeS, shFS, set(S.tmp1, (-RH * 0.25 * (1 - 0.36 * Math.abs(o.yawT || 0)) + sd * a * 0.55) * Wd, su * a * 0.12 * H, -(0.28 + 0.05 * a - 0.04 * Math.abs(sd * a)) * H)); if (hw > 0 && fr.point) freeS = mixI(S.freeS, freeS, fr.point, hw); }
     // ---- blend with the stroke chain in 3D (end points, offsets and poles), then re-solve ----
     const J = fk ? fk.J : null, rA = fk ? fk.racketArm : null, fA = fk ? fk.freeArm : null;
-    const pel = J ? mixI(S.pel, pelS, J.pelvis, fw) : cp(S.pel, pelS);
-    const spine = normI(S.spine, subI(S.tmp1, J ? mixI(S.tmp2, smS, J.shoulderMid, fw) : smS, pel), UP), sm = addI(S.sm, pel, mulI(S.tmp1, spine, trunk));
+    const pel = J ? mixI(S.pel, pelS, J.pelvis, fb) : cp(S.pel, pelS);
+    const spine = normI(S.spine, subI(S.tmp1, J ? mixI(S.tmp2, smS, J.shoulderMid, fb) : smS, pel), UP), sm = addI(S.sm, pel, mulI(S.tmp1, spine, trunk));
     const shR = J ? addI(S.shR, sm, mixI(S.tmp3, subI(S.tmp1, shRS, smS), subI(S.tmp2, J["shoulder" + rA], J.shoulderMid), fw)) : addI(S.shR, sm, subI(S.tmp1, shRS, smS));
     const shF = J ? addI(S.shF, sm, mixI(S.tmp3, subI(S.tmp1, shFS, smS), subI(S.tmp2, J["shoulder" + fA], J.shoulderMid), fw)) : addI(S.shF, sm, subI(S.tmp1, shFS, smS));
     let legShort = 0;
     for (let k = 0; k < 2; k++) {
       const kn = A.knees && A.knees[k], knx = kn ? kn.dx : 0, kny = kn ? (kn.dy || 0) : 0;
-      const poleS = normI(S.poleS, addI(S.tmp1, fH, set(S.tmp2, knx * 0.5, kny, 0)), fH);   // extra knee drive (run cycle: widths, + screen right / heights, + farther = +y)
       const n = (k ? 1 : -1) * R > 0 ? "R" : "L";           // screen side k -> his anatomical side
       const tgt = J && legW > 0 ? mixI(S.tgt, S.ankS[k], J["ankle" + n], legW) : cp(S.tgt, S.ankS[k]);
-      const poleC = J && legW > 0 ? normI(S.poleC, subI(S.tmp1, J["knee" + n], mulI(S.tmp2, addI(S.tmp3, J["hip" + n], J["ankle" + n]), 0.5)), fH) : poleS;
-      const hipP = addI(S.tmp1, pel, J ? mixI(S.tmp3, S.hipOffS[k], subI(S.tmp2, J["hip" + n], J.pelvis), fw) : S.hipOffS[k]);
+      const hipP = addI(S.tmp1, pel, J ? mixI(S.tmp3, S.hipOffS[k], subI(S.tmp2, J["hip" + n], J.pelvis), hb) : S.hipOffS[k]);
       if (A.obliquity) hipP.z += (k ? -1 : 1) * A.obliquity * HIP_HALF * Wd;   // walk gait only: pelvic drop, ±4° (Perry). 0 / absent on every match frame, so the hip is unchanged.
-      const K = ikInto(S, S.K, hipP, tgt, thigh, shank,
-        normI(S.pole, mixI(S.tmp3, poleS, poleC, legW), fH), SC.LIM.kneeMax, fH, fH);
-      cp(O.hip[k], S.tmp1); cp(O.knee[k], K.mid); cp(O.ankle[k], K.end); legShort = Math.max(legShort, K.short);
-      const f = A.feet[k], ph = (f.sole || 0) * FOOT_PITCH_MAX;
+      cp(S.hipK, hipP);
+      /* THE KNEE'S WAY FORWARD goes round with the leg: forward under a hanging leg, down under a leg straight behind him (a slide), up over one straight
+         ahead. With "forward" alone a leg far behind has no direction left and its knee flipped over in one frame. + extra knee drive (run cycle: widths, + screen right / heights, + farther = +y) */
+      const lg = normI(S.shin, subI(S.shin, tgt, S.hipK), DOWN), poleS = normI(S.poleS, set(S.tmp3, fH.x * (0.35 - lg.z) + knx * 0.5, fH.y * (0.35 - lg.z) + kny, lg.x * fH.x + lg.y * fH.y), fH);
+      const poleC = J && legW > 0 ? normI(S.poleC, subI(S.tmp1, J["knee" + n], mulI(S.tmp2, addI(S.tmp3, J["hip" + n], J["ankle" + n]), 0.5)), fH) : poleS;
+      normI(S.poleL, mixI(S.tmp3, poleS, poleC, legW), fH);
+      let K = ikInto(S, S.K, S.hipK, tgt, thigh, shank, S.poleL, SC.LIM.kneeMax, fH, fH);
+      /* THE FOOT FOLLOWS ITS SHIN (Dec 29; it stayed level in the air and folded up to the shin, up to 87 deg). Planted: flat, and once the shin leans more
+         than HEEL_UP over it the heel comes up while the ball stays down. In the air: square to the shin, toes a little down. */
+      const f = A.feet[k], air = clamp((f.lift || 0) / 0.05, 0, 1), airW = air * air * (3 - 2 * air), gaitFoot = A.obliquity != null;
+      let ph = (f.sole || 0) * FOOT_PITCH_MAX;
+      if (!gaitFoot && airW < 1) { const sh = normI(S.tmp2, subI(S.tmp1, K.end, K.mid), DOWN), up = Math.asin(clamp(-dot(fH, sh), -1, 1)), ov = up - ph - HEEL_UP;
+        if (ov > -0.12) { const e = ov > 0.12 ? ov : (ov + 0.12) * (ov + 0.12) / 0.48, was = ph; ph = Math.min(1.1, ph + e * 1.25); tgt.z += (Math.sin(ph) - Math.sin(was)) * 0.72 * footL * (1 - airW) * (1 - legW); K = ikInto(S, S.K, S.hipK, tgt, thigh, shank, S.poleL, SC.LIM.kneeMax, fH, fH); } }
+      cp(O.hip[k], S.hipK); cp(O.knee[k], K.mid); cp(O.ankle[k], K.end); legShort = Math.max(legShort, K.short);
       const dS = normI(S.dS, addI(S.tmp2, mulI(S.tmp3, fH, Math.cos(ph)), set(S.tmp1, 0, 0, -Math.sin(ph))), fH);   // a heel kicked up behind: toes down, the sole faces back
+      if (!gaitFoot && airW > 0) { const sh = normI(S.shin, subI(S.tmp1, K.end, K.mid), DOWN), fk0 = offI(S.tmp3, fH, sh), fl = len(fk0);
+        if (fl > 0.05) { const down = 0.22 + 0.5 * (f.sole || 0); normI(S.dA, addI(S.tmp1, mulI(S.tmp2, fk0, Math.cos(down) / fl), mulI(S.dN, sh, Math.sin(down))), fH); normI(dS, mixI(S.tmp1, dS, S.dA, airW), fH); } }
       const dC = J && legW > 0 && J["toe" + n] ? normI(S.dC, subI(S.tmp1, J["toe" + n], J["ankle" + n]), fH) : dS;
       addI(O.toe[k], K.end, mulI(S.tmp1, normI(S.tmp2, mixI(S.tmp3, dS, dC, legW), fH), footL));
       set(O.sole[k], K.end.x, K.end.y, Math.max(0, K.end.z - ankZ));

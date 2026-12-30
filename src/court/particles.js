@@ -87,6 +87,14 @@
   }
   const foot = [0, 0], side = [1, 1];
 
+  /* where his two shoes are, left and right: the drawn body's own ankles and toes (w.feet), or, if they are not known, a step apart under him. lead = how far ahead of
+     him along his way, tx / ty = the toe. across: half the width a shoe drags, which depends on how far it is turned across the slide. */
+  function shoes(r, p, u, n) {
+    if (r && r.ankle && r.toe) return [0, 1].map(k => { const a = r.ankle[k], b = r.toe[k], dx = b.x - a.x, dy = b.y - a.y, m = Math.hypot(dx, dy) || 1e-6; return { x: a.x + dx * 0.35, y: a.y + dy * 0.35, dx: dx / m, dy: dy / m, tx: b.x, ty: b.y, lead: (a.x - p.x) * u[0] + (a.y - p.y) * u[1] }; });
+    return [-1, 1].map(s => { const x = p.x + n[0] * 0.13 * s + u[0] * 0.3 * s, y = p.y + n[1] * 0.13 * s + u[1] * 0.3 * s; return { x, y, dx: u[0] || 0, dy: u[1] || (u[0] ? 0 : 1), tx: x + u[0] * 0.12, ty: y + u[1] * 0.12, lead: 0.3 * s }; });
+  }
+  const across = (F, x, y) => { const c = Math.abs(F.dx * x + F.dy * y), s = Math.sqrt(Math.max(0, 1 - c * c)); return 0.055 * c + 0.125 * s + 0.006; };
+
   function watch(w) {
     const C = root.Court3D, { t, pos, shot } = w, L = look(w.surface, w.su);
     if (!C || !C.on()) return;
@@ -112,23 +120,31 @@
       }
     }
     pos.forEach((p, i) => {                                   // the feet
-      const o = was.p[i], sp = Math.hypot(p.vx || 0, p.vy || 0), kg = w.kg[i] / 80, u = sp > 0.05 ? [p.vx / sp, p.vy / sp] : [0, 0], back = [-u[0], -u[1]], n = [-u[1], u[0]];
+      const o = was.p[i], sp = Math.hypot(p.vx || 0, p.vy || 0), kg = w.kg[i] / 80, u = sp > 0.05 ? [p.vx / sp, p.vy / sp] : [0, 0], back = [-u[0], -u[1]], n = [-u[1], u[0]], f = shoes(w.feet && w.feet[i], p, u, n);
       if (o.x != null && Math.hypot(p.x - o.x, p.y - o.y) < 1.5) {
-        if (p.slide > 0 && sp > 0.4) {                        // a slide ploughs: dust in front of the shoe, two grooves behind it
-          const k = Math.min(1.5, sp / 7) * kg; if (!w.calm) kick(L, p.x + u[0] * 0.3, p.y + u[1] * 0.3, u, k * w.dt * 26, t);
-          const dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy); if (d > 0.01) for (const s of [-1, 1]) C.stamp("skid", { x: (p.x + o.x) / 2 + n[0] * 0.13 * s, y: (p.y + o.y) / 2 + n[1] * 0.13 * s, dx: u[0], dy: u[1], len: d * 0.75 + 0.05, wid: 0.055, a: L.keep * 0.8 * Math.min(1, sp / 4) });
+        if (p.slide > 0 && sp > 0.4) {                        // A SLIDE: each shoe drags its own line (the front one flat, the back one on its toe) and the front one ploughs dust ahead of it
+          if (!(o.slide > 0) || !o.down) { o.f = null; o.run = 0; o.down = [null, null]; o.wide = 0.07; }
+          const a = f[0].lead > f[1].lead ? 0 : 1, F = f[a], k = Math.min(1.5, sp / 7) * kg; if (o.run > 0.6) { if (o.down[0] == null && F.lead > 0.45) o.down[0] = o.run; if (o.down[1] == null && f[1 - a].lead < -0.4) o.down[1] = o.run; } if (!w.calm) kick(L, F.x + u[0] * 0.12, F.y + u[1] * 0.12, u, k * w.dt * 26, t);
+          o.run += Math.hypot(p.x - o.x, p.y - o.y); const bite = j => Math.min(1, (o.down[j === a ? 0 : 1] == null ? 0 : o.run - o.down[j === a ? 0 : 1] + 0.04) / 0.4), full = L.keep * Math.min(1.1, 0.8 + 0.25 * kg);     // the shoe bites in: each line starts thin and shallow, where that shoe has come down in the split
+          if (o.f) for (const j of [0, 1]) { const B = bite(j); if (B <= 0) continue; const A = o.f[j], b = f[j], toe = j !== a, x0 = toe ? A.tx : A.x, y0 = toe ? A.ty : A.y, x1 = toe ? b.tx : b.x, y1 = toe ? b.ty : b.y, dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy); if (!toe && d > 0.004) o.wide += (across(b, dx / d, dy / d) - o.wide) * 0.2;                        // the shoe turns across the slide bit by bit
+            if (d > 0.004 && d < 1) C.stamp("skid", { x: (x0 + x1) / 2, y: (y0 + y1) / 2, dx: dx / d, dy: dy / d, len: d / 2 + 0.012, wid: (toe ? 0.036 : o.wide) * (0.45 + 0.55 * B), a: full * B * (toe ? 0.72 : 1) }); }
+          o.u = u; o.lead = a;
         }
-        if ((p.plant || 0) > 0 && !(o.plant > 0)) { if (!w.calm) kick(L, p.x + u[0] * 0.25, p.y + u[1] * 0.25, u, kg * 1.1, t); C.stamp("skid", { x: p.x + u[0] * 0.2, y: p.y + u[1] * 0.2, dx: u[0], dy: u[1], len: 0.2, wid: 0.06, a: L.keep * 0.6 }); }   // a hard change of direction
-        if (o.air > 0 && !(p.air > 0)) { if (!w.calm) for (const s of [-1, 1]) kick(L, p.x + s * 0.2, p.y, [s, 0], kg * 0.45, t, true); }                                              // the split step lands
-        if (o.leap > 0 && !(p.leap > 0) && !w.calm) for (const s of [-1, 1]) kick(L, p.x + s * 0.2, p.y, [s, 0], kg * 1.2, t);
+        if (o.slide > 0 && !(p.slide > 0) && o.u && o.run > 0.4) { const F = f[o.lead], v = o.u, c = Math.abs(F.dx * v[0] + F.dy * v[1]), T = f[1 - o.lead];     // he stops: the clay it pushed lies in front of the shoe
+          C.stamp("pile", { x: F.x + v[0] * (0.05 + 0.10 * c), y: F.y + v[1] * (0.05 + 0.10 * c), dx: v[0], dy: v[1], len: 0.085, wid: across(F, v[0], v[1]) * 1.12, a: L.keep }); C.stamp("pile", { x: T.tx + v[0] * 0.03, y: T.ty + v[1] * 0.03, dx: v[0], dy: v[1], len: 0.045, wid: 0.045, a: L.keep * 0.7 }); }
+        if ((p.plant || 0) > 0 && !(o.plant > 0)) {           // a hard change of direction: the outside shoe skids a hand's width
+          const F = f[f[0].lead > f[1].lead ? 0 : 1]; if (!w.calm) kick(L, F.x, F.y, u, kg * 1.1, t);
+          C.stamp("skid", { x: F.x - u[0] * 0.06, y: F.y - u[1] * 0.06, dx: u[0], dy: u[1], len: 0.17, wid: across(F, u[0], u[1]), a: L.keep * 0.75 }); C.stamp("pile", { x: F.x + u[0] * 0.13, y: F.y + u[1] * 0.13, dx: u[0], dy: u[1], len: 0.06, wid: across(F, u[0], u[1]), a: L.keep * 0.6 }); }
+        const land = (o.air > 0 && !(p.air > 0)) || (o.leap > 0 && !(p.leap > 0)), print = (F, j, a) => { if (w.surface !== "hard") C.stamp("foot", { x: F.x, y: F.y, dx: F.dx, dy: F.dy, len: 0.152, wid: j ? 0.056 : -0.056, a: L.keep * a * Math.min(1.2, kg) }); };
+        if (land) for (const j of [0, 1]) { if (!w.calm) kick(L, f[j].x, f[j].y, [j ? 1 : -1, 0], kg * (o.leap > 0 ? 1.2 : 0.45), t, !(o.leap > 0)); print(f[j], j, o.leap > 0 ? 0.6 : 0.42); }      // a split step or a jump lands
         foot[i] += Math.hypot(p.x - o.x, p.y - o.y);
         if (foot[i] > 1.05 && sp > 1.4 && !(p.slide > 0) && !(p.air > 0)) {                                                                                                              // every step leaves a print; a sprint throws some up
-          foot[i] = 0; side[i] = -side[i]; const fx = p.x + n[0] * 0.12 * side[i], fy = p.y + n[1] * 0.12 * side[i];
-          if (w.surface !== "hard") C.stamp("foot", { x: fx, y: fy, dx: u[0], dy: u[1], len: 0.15, wid: 0.055, a: L.keep * (0.16 + 0.05 * Math.min(6, sp)) * Math.min(1.2, kg) });
-          if (sp > 3.4 && !w.calm) kick(L, fx, fy, back, kg * (sp - 2.6) * 0.16, t, true);
+          foot[i] = 0; side[i] = -side[i]; const j = side[i] > 0 ? 1 : 0, tw = (j ? -1 : 1) * 0.12, F = { x: p.x + n[0] * 0.1 * (j ? -1 : 1), y: p.y + n[1] * 0.1 * (j ? -1 : 1), dx: u[0] - u[1] * tw, dy: u[1] + u[0] * tw };    // the print lies along the run, toes a little out
+          print(F, j, 0.24 + 0.06 * Math.min(6, sp)); if (sp > 3.4 && w.surface !== "hard") C.stamp("pile", { x: F.x - u[0] * 0.15, y: F.y - u[1] * 0.15, dx: -u[0], dy: -u[1], len: 0.04, wid: 0.05, a: L.keep * 0.35 });      // a sprinter pushes a little clay back
+          if (sp > 3.4 && !w.calm) kick(L, F.x, F.y, back, kg * (sp - 2.6) * 0.16, t, true);
         }
       }
-      o.x = p.x; o.y = p.y; o.plant = p.plant || 0; o.air = p.air || 0; o.leap = p.leap || 0;
+      o.x = p.x; o.y = p.y; o.plant = p.plant || 0; o.air = p.air || 0; o.leap = p.leap || 0; o.slide = p.slide || 0; o.f = f;
     });
     was.t = t;
   }

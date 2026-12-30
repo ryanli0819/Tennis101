@@ -16,7 +16,7 @@
    casts one shadow, Ryan). Everything is scaled so that flat ground has exactly the colour in SURFACES: the ball keeps its contrast.
    Looks only: z = 0 stays flat, so nothing here changes a bounce, a call or a step. Numbers are GAME-DESIGN unless a line says SOURCED. */
 (function (root) {
-  const TILE = 4, TEX = 1024, MARK_W = 1024, MARK_H = 2048, MX = 8.5, MY = 17;      // the marks picture covers +-8.5 x +-17 m (1.7 cm a pixel)
+  const TILE = 4, TEX = 1024, FINE = !(typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches), MARK_W = FINE ? 2048 : 1024, MARK_H = 2 * MARK_W, MX = 8.5, MY = 17;      // the marks picture covers +-8.5 x +-17 m (0.8 cm a pixel, 1.7 cm on a phone)
   const NET = { post: 6.4, hp: 1.07, hc: 0.914 };                                    // m: 0.914 m outside the doubles line, 1.07 m at the posts, 0.914 m at the strap (SOURCED: ITF Rules of Tennis, rule 1)
   const KIND = { hard: 0, clay: 1, grass: 2 };
   let cv = null, gl = null, dead = false, P = {}, tiles = {}, marks = null, floorVA = null, netVA = null, quadVA = null, W = 0, H = 0, ver = 0, rip = null;
@@ -82,15 +82,16 @@
         float m1 = big(q, 0.35, 21) - 0.5, m2 = big(q, 1.3, 22) - 0.5, m3 = big(q, 5.0, 23) - 0.5;
         float base = exp(-pow((abs(q.y) - 12.35) / 0.95, 2.0)) * exp(-pow(q.x / 2.7, 2.0)), tee = 0.45 * exp(-pow((abs(q.y) - 6.6) / 1.1, 2.0)) * exp(-pow(q.x / 1.3, 2.0));   // where people stand and run
         float wear = clamp(base + tee, 0.0, 1.0); vec4 mk = abs(q.x) < ${MX} && abs(q.y) < ${MY}.0 ? texture(TM, vec2(q.x / ${2 * MX}.0 + 0.5, q.y / ${2 * MY}.0 + 0.5)) : vec4(0.0);
-        if (K == 0) { mod_ *= 1.0 + m1 * 0.10 + m2 * 0.06 + m3 * 0.03; mod_ *= 1.0 + 0.10 * wear * (0.5 + m3 + m2); r = mix(r, 0.82, wear * 0.7); alb = mix(alb, alb * vec3(0.72, 0.74, 0.78), mk.r * 0.30); alb = mix(alb, vec3(0.5, 0.55, 0.6), mk.g * 0.05); }
+        if (K == 0) { mod_ *= 1.0 + m1 * 0.10 + m2 * 0.06 + m3 * 0.03; mod_ *= 1.0 + 0.10 * wear * (0.5 + m3 + m2); r = mix(r, 0.82, wear * 0.7); alb = mix(alb, alb * vec3(0.72, 0.74, 0.78), mk.r * 0.62); alb = mix(alb, vec3(0.5, 0.55, 0.6), mk.g * 0.05); }
         else if (K == 1) { float churn = wear * (0.55 + 0.9 * m3 + 0.5 * m2); mod_ *= 1.0 + m1 * 0.12 + m2 * 0.07; mod_ *= 1.0 - 0.13 * clamp(churn, 0.0, 1.0);
-          vec2 t = vec2(1.0 / ${MARK_W}.0, 1.0 / ${MARK_H}.0), mu = vec2(q.x / ${2 * MX}.0 + 0.5, q.y / ${2 * MY}.0 + 0.5);
-          float hx = texture(TM, mu + vec2(t.x, 0.0)).r - texture(TM, mu - vec2(t.x, 0.0)).r, hy = texture(TM, mu + vec2(0.0, t.y)).r - texture(TM, mu - vec2(0.0, t.y)).r; n.xy += vec2(hx, hy) * 0.9;   // a slide pushes a groove
-          alb *= mix(vec3(1.0), vec3(0.70, 0.63, 0.60), mk.r * 0.85); alb = mix(alb, CRT * 1.55 + 0.05, mk.g * 0.38); n.xy *= 1.0 + 0.5 * wear; }
+          vec2 t = vec2(1.0 / 1024.0, 1.0 / 2048.0), mu = vec2(q.x / ${2 * MX}.0 + 0.5, q.y / ${2 * MY}.0 + 0.5);
+          vec2 E1 = texture(TM, mu + vec2(t.x, 0.0)).rg, W1 = texture(TM, mu - vec2(t.x, 0.0)).rg, N1 = texture(TM, mu + vec2(0.0, t.y)).rg, S1 = texture(TM, mu - vec2(0.0, t.y)).rg, G = vec2(1.0, -1.5);
+          n.xy += vec2(dot(E1 - W1, G), dot(N1 - S1, G)) * 0.42;   // a slide pushes a groove (r) and piles clay up at its edges and its end (g)
+          alb *= mix(vec3(1.0), vec3(0.62, 0.55, 0.52), mk.r * 0.95); alb = mix(alb, CRT * 1.55 + 0.05, mk.g * 0.38); n.xy *= 1.0 + 0.5 * wear; }
         else { float band = mod(floor((q.y + 19.5) / 1.5), 2.0), f0 = fract((q.y + 19.5) / 1.5), eb = fwidth(q.y) / 1.5 * 0.6 + 0.02; band = mix(band, 1.0 - band, 0.5 * (smoothstep(1.0 - eb, 1.0, f0) + 1.0 - smoothstep(0.0, eb, f0)));
           float mow = step(abs(q.x), 11.0) * step(abs(q.y), 19.5) * band; alb = mix(alb, STR, mow); n.y += mix(-0.10, 0.10, band);                                      // mown up, mown down: the blades lean
-          float bare = smoothstep(0.42, 0.72, wear * (0.98 + 0.9 * m3 + 0.7 * m2) + (a.w - 0.5) * 0.35 + mk.r * 0.18); mod_ = mix(mod_ * (1.0 + m1 * 0.10 + m2 * 0.08), vec3(1.0) + (mod_ - 1.0) * 0.45, bare);
-          alb = mix(alb, WRN, bare * 0.85); r = mix(r, 0.93, bare); alb *= 1.0 - 0.18 * mk.r; alb = mix(alb, vec3(0.62), mk.g * 0.18); }
+          float bare = smoothstep(0.42, 0.72, wear * (0.98 + 0.9 * m3 + 0.7 * m2) + (a.w - 0.5) * 0.35 + mk.r * 0.26); mod_ = mix(mod_ * (1.0 + m1 * 0.10 + m2 * 0.08), vec3(1.0) + (mod_ - 1.0) * 0.45, bare);
+          alb = mix(alb, WRN, bare * 0.85); r = mix(r, 0.93, bare); alb *= mix(vec3(1.0), vec3(0.70, 0.74, 0.66), mk.r); alb = mix(alb, vec3(0.62), mk.g * 0.18); }
         float calm = clamp(1.0 - dist / 60.0, 0.35, 1.0); alb *= mix(vec3(1.0), mod_, calm); n.xy *= calm; n = normalize(n);
         float tape, d = net(q, tape); sh = 1.0 - d * 0.62;
         ao *= 1.0 - 0.34 * exp(-pow(length(vec2(abs(q.x) - ${NET.post}, q.y)) / 0.16, 2.0));                                                                                  // the posts stand on the ground
@@ -101,11 +102,17 @@
   const MARK_V = `#version 300 es
     layout(location=0) in vec2 a; uniform vec4 M, D; out vec2 q; out vec2 w; void main(){ q = a; vec2 d = D.xy, s = vec2(-d.y, d.x); w = M.xy + d * a.x * M.z + s * a.y * M.w; gl_Position = vec4(w / vec2(${MX}, ${MY}.0), 0.0, 1.0); }`;
   const MARK_F = `#version 300 es
-    precision highp float; precision highp int; in vec2 q; in vec2 w; out vec4 o; uniform vec4 D; ${NOISE}
-    void main(){ float g = vn((w + 64.0) * 34.0, ivec2(8192), 31), l; int k = int(D.w + 0.5);
+    precision highp float; precision highp int; in vec2 q; in vec2 w; out vec4 o; uniform vec4 M, D; ${NOISE}
+    void main(){ float g = vn((w + 64.0) * 34.0, ivec2(8192), 31), l; int k = int(D.w + 0.5); float al = dot(w + 64.0, D.xy);
       if (k == 0) { l = 1.0 - smoothstep(0.72, 1.0, length(q)); float rim = smoothstep(0.55, 0.8, length(q)) * l; o = vec4(l * (0.75 + 0.25 * g), rim * 0.8, 0.0, 1.0) * D.z; }                              // the ball's print, dust pushed to its edge
-      else if (k == 1) { l = (1.0 - smoothstep(0.7, 1.0, abs(q.y))) * (1.0 - smoothstep(0.75, 1.0, abs(q.x))); float side = smoothstep(0.5, 0.9, abs(q.y)); o = vec4(l * (0.45 + 0.6 * g) * (1.0 - 0.7 * side), l * side * (0.4 + 0.6 * g), 0.0, 1.0) * D.z; }
-      else { l = 1.0 - smoothstep(0.6, 1.0, length(vec2(q.x, q.y * (1.0 + 0.25 * q.x)))); o = vec4(l * (0.35 + 0.65 * g), 0.0, 0.0, 1.0) * D.z; } }`;
+      else if (k == 1) { float c = q.y * abs(M.w) + 64.0, sd = q.y > 0.0 ? 3.0 : 7.0, ay = abs(q.y) + 0.20 * (vn(vec2(al * 5.0, sd), ivec2(8192), 36) - 0.35) + 0.10 * (g - 0.5); l = 1.0 - smoothstep(0.62, 0.90, ay);                         // ONE SHOE'S DRAG: a flat groove as wide as the shoe, combed by the sole, clay thrown up along both edges
+        float st = vn(vec2(c * 95.0, al * 2.2), ivec2(8192), 33), fi = vn(vec2(c * 210.0, al * 7.0), ivec2(8192), 34), rim = exp(-pow((ay - 0.94) / 0.10, 2.0)) * smoothstep(0.35, 0.95, vn(vec2(al * 9.0, sd), ivec2(8192), 35) * 0.7 + g * 0.5) * (1.0 - smoothstep(0.94, 1.0, abs(q.y)));
+        o = vec4(l * clamp(0.52 + 0.50 * st + 0.30 * (fi - 0.4), 0.0, 1.0), clamp(rim, 0.0, 1.0), 0.0, 1.0) * D.z; }
+      else if (k == 2) { vec2 a = vec2((q.x - 0.40) / 0.58, (q.y + 0.10 * (q.x - 0.4)) / 0.98), b = vec2((q.x + 0.68) / 0.31, q.y / 0.74);     // A SHOE PRINT: the ball of the foot, the heel, a faint arch between them on the outside, and the zigzag of the sole
+        float s = max(1.0 - smoothstep(0.80, 1.0, length(a)), 1.0 - smoothstep(0.76, 1.0, length(b))), arch = 0.45 * (1.0 - smoothstep(0.22, 0.42, abs(q.y - 0.30))) * (1.0 - smoothstep(0.45, 0.62, abs(q.x + 0.18)));
+        l = max(s, arch); float zig = abs(fract(q.y * abs(M.w) / 0.026) - 0.5) * 0.016, tr = smoothstep(0.25, 0.6, abs(fract((q.x * M.z + zig) / 0.019) - 0.5) * 2.0);
+        o = vec4(l * (0.45 + 0.40 * tr + 0.25 * g), (1.0 - l) * smoothstep(1.25, 0.95, length(a)) * 0.30 * g, 0.0, 1.0) * D.z; }
+      else { float c = 0.35 - 0.75 * q.y * q.y; l = (1.0 - smoothstep(0.78, 1.0, abs(q.y))) * exp(-pow((q.x - c) / 0.26, 2.0)); o = vec4(0.0, clamp(l * (0.55 + 0.75 * g), 0.0, 1.0), 0.0, 1.0) * D.z; } }`;                                // THE PILE in front of the shoe where it stopped
 
   /* ---------- the net ---------- */
   const NET_V = `#version 300 es
@@ -139,8 +146,8 @@
     if (index) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(index), gl.STATIC_DRAW); }
     gl.bindVertexArray(null); return { v, n: index ? index.length : data.length / st };
   }
-  function texture(w, h, data = null) {
-    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+  function texture(w, h, data = null, two = false) {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, two ? gl.RG8 : gl.RGBA8, w, h, 0, two ? gl.RG : gl.RGBA, gl.UNSIGNED_BYTE, data);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return t;
   }
 
@@ -185,7 +192,7 @@
       cv.addEventListener("webglcontextlost", e => { e.preventDefault(); gl = null; dead = true; ver++; });
       P = { gen: program(QUAD, GEN), floor: program(FLOOR_V, FLOOR_F), mark: program(MARK_V, MARK_F), net: program(NET_V, NET_F) };
       quadVA = vao([-1, -1, 1, -1, -1, 1, 1, 1], [2]); floorVA = buildFloor(S); netVA = buildNet();
-      const t = texture(MARK_W, MARK_H), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, null); marks = { t, f };
+      const t = texture(MARK_W, MARK_H, null, true), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, null); marks = { t, f };
       W = H = 0;
     } catch (e) { dead = true; gl = null; console.warn("[court3d] flat court instead:", e.message); }
     return !!gl;
@@ -231,8 +238,9 @@
   }
 
   function onMarks(fn) { if (!gl || !marks) return; gl.bindFramebuffer(gl.FRAMEBUFFER, marks.f); gl.viewport(0, 0, MARK_W, MARK_H); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.bindVertexArray(quadVA.v); fn(); gl.disable(gl.BLEND); gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); ver++; }
-  function stamp(kind, o) {                                  // o: { x, y, dx, dy (unit), len, wid (half sizes, m), a (0..1) }
-    onMarks(() => { const u = P.mark.u; gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.mark.p); gl.uniform4f(u.M, o.x, o.y, o.len, o.wid); gl.uniform4f(u.D, o.dx, o.dy, o.a, kind === "ball" ? 0 : kind === "skid" ? 1 : 2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
+  const KINDS = { ball: 0, skid: 1, foot: 2, pile: 3 };
+  function stamp(kind, o) {                                  // o: { x, y, dx, dy (unit), len, wid (half sizes, m; wid < 0 = a left shoe), a (0..1) }. Shoes take the deeper of two marks, so a drag made of many short pieces stays even
+    onMarks(() => { const u = P.mark.u, k = KINDS[kind] || 0; gl.blendFunc(gl.ONE, gl.ONE); gl.blendEquation(k ? gl.MAX : gl.FUNC_ADD); gl.useProgram(P.mark.p); gl.uniform4f(u.M, o.x, o.y, o.len, o.wid); gl.uniform4f(u.D, o.dx, o.dy, o.a, k); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.blendEquation(gl.FUNC_ADD); });
   }
   function sweep(k = 0) {
     if (!gl || !marks) return; gl.bindFramebuffer(gl.FRAMEBUFFER, marks.f);
