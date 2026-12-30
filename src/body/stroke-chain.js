@@ -493,6 +493,14 @@
                hand: { x: 0.22, y: 0.44, z: 0.90 }, u: v(0.25, 0.62, -0.30), n: v(0.5, -0.5, 0.6), free: { x: -0.33, y: 0.20, z: 1.08 }, thr: 0, pR: v(0.8, -0.1, -0.5) })],
     [0.90, K({})],
   ];
+  /* The lunge as first written had the thighs up to 130 deg apart and the hips turned past what a hip allows (57 % of its poses;
+     tools/body3d/limits.js). HUMAN_LUNGE closes both feet in, lifts the pelvis and carries it out over the front leg: every pose is
+     inside datasets/anatomy/joints.json and the hand gets 5 cm FARTHER out than before. Found by search over balls 0.45-1.2 m high
+     and extra reach 0-0.5 m. GAME-DESIGN. w: how much of it a key takes. */
+  const HUMAN_LUNGE = { pY: 8, up: 0.10, sx: 0.12, lean: 5, front: 0.14, frontFwd: 0.21, back: 0.12, free: { x: 0.20, y: 0.12, z: -0.06 } };
+  const humanLunge = ([t, k]) => { const w = t <= -0.5 || t >= 0.8 ? 0 : t < -0.3 ? 0.4 : t > 0.4 ? 0.5 : 1, L = HUMAN_LUNGE; if (!w) return [t, k];
+    return [t, Object.assign({}, k, { pY: k.pY + L.pY * w, drop: Math.max(0.03, k.drop - L.up * w), sx: k.sx + L.sx * w, lean: k.lean + L.lean * w, free: Object.assign({}, k.free, { x: k.free.x + L.free.x * w, y: k.free.y + L.free.y * w, z: k.free.z + L.free.z * w }),      // the free arm goes with the body, clear of the shoulder (closer in, its elbow flipped over)
+      fR: Object.assign({}, k.fR, { x: k.fR.x - L.front * w, y: k.fR.y + L.frontFwd * w }), fL: Object.assign({}, k.fL, { x: k.fL.x + L.back * w }) })]; };
   const FH_STRETCH = [
     [-1.10, K({})],
     // running at the ball: short takeback
@@ -515,7 +523,7 @@
     [0.50, K({ pY: 26, tY: 34, lean: 16, tilt: 4, drop: 0.11, sx: 0.18, sy: 0.02, fL: { x: -0.30, y: -0.02, yaw: 10, heel: 0.2 }, fR: { x: 0.56, y: 0.12, yaw: 40, heel: 0.3 },
                hand: { x: 0.45, y: 0.36, z: 1.05 }, u: v(0.35, 0.5, 0.79), n: v(-0.8, 0.5, 0.2), free: { x: -0.20, y: 0.34, z: 1.18 }, thr: 0.4, pR: v(0.6, -0.4, -0.6), rx: 0.4 })],
     [0.95, K({})],
-  ];
+  ].map(humanLunge);
   /* The backhand stretch: the same lunge to the LEFT on the left leg (open stance; mirrorKey), the racket arm reaching across
      at full length with ONE hand (a two-hander lets go at full stretch: GAME-DESIGN), the chest turned a little further so the
      right shoulder comes forward and the arm stays clear of the chest. The free (left) arm is thrown back and out behind, the

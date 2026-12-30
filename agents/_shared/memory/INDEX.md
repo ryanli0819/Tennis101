@@ -1,6 +1,6 @@
 # Shared memory: the lanes
 
-What every agent learned the hard way, one file per lane. `CLAUDE.md` holds the rules and the numbers and wins when a lane disagrees.
+What every agent learned the hard way, one file per lane. `docs/HOW-IT-WORKS.md` holds the numbers and the reasons. Lanes are lessons, not bans: Ryan lifted the old restrictions on Dec 29, 2026 (`CLAUDE.md`), so change what makes the game better and update the line.
 Your own `LOG.md` says what you did; a lane says what is now true for everyone.
 
 **Before you build:** read the lanes your work touches, and always `mistakes.md`.
@@ -23,5 +23,5 @@ again; the `approved-feature` skill (`.claude/skills/approved-feature/SKILL.md`)
 
 ## Adding a line
 One line: the fact or check, then `Proof:` a file, test, log or commit you opened. No proof yet: keep it in your own log.
-Numbers stay in the code or `CLAUDE.md`; name the constant. A fact lives in one lane. When the code changes, change or delete the line.
+Numbers stay in the code or `docs/HOW-IT-WORKS.md`; name the constant. A fact lives in one lane. When the code changes, change or delete the line.
 At 15 lines in a lane, merge two before you add one. Then run `python3 -I tools/memory/check.py`.

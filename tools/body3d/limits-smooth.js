@@ -1,0 +1,25 @@
+/* Does HumanLimits.fit jerk? Load after bench.js and sim.js in a match, then await LimitsSmooth.run(ids, pts): plays rallies and compares every leg joint
+   before and after the fit, in the same pictures. For each move: [pictures, 99.9 % speed before, after, fastest before, after] in m/s against the
+   pelvis; pop = the largest step the correction itself makes in one picture (m), with who and when; plant = planted feet moved more than 2 cm (share). */
+(() => {
+  "use strict";
+  const keys = ["kneeR", "kneeL", "ankleR", "ankleL", "toeR", "toeL"], rel = J => { const o = {}; for (const k of keys) o[k] = { x: J[k].x - J.pelvis.x, y: J[k].y - J.pelvis.y, z: J[k].z - J.pelvis.z }; return o; }, d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  const slideOften = () => { const s = rally && rally.shot, p = pos[0]; if (s && s.recv === 0 && !s.isServe && !s.slid && s.t1 - s.t < 0.35 && Math.hypot(p.vx, p.vy) > 3) { s.slid = 1; if (Math.random() < 0.6) slide(0); } };
+  const run = async (ids, pts = 2, surface = "clay") => { const f0 = HumanLimits.fit, st0 = Bench.step, by = {}, last = new Map(), pop = { m: 0, who: "", over3: 0 }; let legs = 0, moved = 0, n = 0, ms = 0;
+    HumanLimits.fit = (J, H, st, t, ...a) => { const A = rel(J), P = keys.map(k => J[k]), q = performance.now(); f0(J, H, st, t, ...a); ms += performance.now() - q; n++; const B = rel(J), i = LIMIT_ST.indexOf(st), p = last.get(i), kind = pos[i] && (pos[i].motion ? "serve" : pos[i].slideK > 0 ? "slide" : (RP_A[i] && RP_A[i].kind) || "?");
+      ["ankleR", "ankleL"].forEach((k, j) => { if (P[2 + j].z < 0.05 * H) { legs++; if (Math.hypot(J[k].x - P[2 + j].x, J[k].y - P[2 + j].y) > 0.02) moved++; } });
+      if (p && t > p.t && t - p.t < 0.05) { const h = t - p.t, o = by[kind] || (by[kind] = { a: [], b: [] }); let va = 0, vb = 0; for (const k of keys) { va = Math.max(va, d(A[k], p.A[k]) / h); vb = Math.max(vb, d(B[k], p.B[k]) / h); const c = V3.lerp(B[k], A[k], -1), e = Math.hypot(B[k].x - A[k].x - (p.B[k].x - p.A[k].x), B[k].y - A[k].y - (p.B[k].y - p.A[k].y), B[k].z - A[k].z - (p.B[k].z - p.A[k].z)); if (e > 0.03) pop.over3++; if (e > pop.m) { pop.m = +e.toFixed(3); pop.who = PLAYERS[i].id + " " + k + " " + kind + " " + (pos[i].sc && pos[i].sc.kind) + " dt " + h.toFixed(3); } } o.a.push(va); o.b.push(vb); }
+      last.set(i, { t, A, B }); return J; };
+    Bench.step = dt => { const s = rally && rally.shot, p = pos[0]; if (s && s.hitter === 0 && !s.lim) { s.lim = 1; pos[1].planLob = Math.random() < 0.2; } slideOften(); st0(dt); Bench.paint(); };
+    try { for (const id of ids) await Sim.run(pts, id, id === "sinner" ? "alcaraz" : "sinner", surface); } finally { HumanLimits.fit = f0; Bench.step = st0; }
+    const q = v => { v.sort((x, y) => x - y); return [v[Math.floor(v.length * 0.999)], v[v.length - 1]].map(x => +x.toFixed(1)); }, out = {}; for (const k in by) { const a = q(by[k].a), b = q(by[k].b); out[k] = [by[k].a.length, a[0], b[0], a[1], b[1]]; }
+    return { by: out, pop, plant: +(100 * moved / legs).toFixed(2) + " %", msEach: +(ms / n).toFixed(3) }; };
+  /* await LimitsSmooth.pops(id, opponent, pts): the pictures where the correction itself moved a leg joint more than 5 cm (m), with the joint's own move (raw), the angles
+     the move asked for before and now (was, now) and what was drawn (out0, out): twist side | flex abd rot knee ankle toe of R, then L | split */
+  const pops = async (id, opp = "sinner", pts = 2) => { const f0 = HumanLimits.fit, L = new Map(), found = [], ang = o => ["twist", "side", "flexR", "abdR", "rotR", "kneeR", "ankR", "toeR", "flexL", "abdL", "rotL", "kneeL", "ankL", "toeL", "split"].map(k => Math.round(o[k] || 0)).join(" "); let n = 0;
+    HumanLimits.fit = (J, H, st, t, ...a) => { delete J.arch; const A = rel(J), oa = HumanLimits.of(J, H); f0(J, H, st, t, ...a); const B = rel(J), i = LIMIT_ST.indexOf(st), p = L.get(i), oo = HumanLimits.of(J, H); n++; if (p && t > p.t && t - p.t < 0.05) { let m = 0, w = ""; for (const k of keys) { const e = Math.hypot(B[k].x - A[k].x - (p.B[k].x - p.A[k].x), B[k].y - A[k].y - (p.B[k].y - p.A[k].y), B[k].z - A[k].z - (p.B[k].z - p.A[k].z)); if (e > m) { m = e; w = k; } }
+        if (m > 0.05) found.push({ m: +m.toFixed(2), raw: +d(A[w], p.A[w]).toFixed(2), w, k: PLAYERS[i].id + " " + (pos[i].motion ? "serve" : pos[i].slideK > 0 ? "slide" : (RP_A[i] || {}).kind) + " " + (pos[i].sc && pos[i].sc.kind) + " " + (pos[i].slideK || 0).toFixed(2), dt: +(t - p.t).toFixed(3), was: ang(p.oa), now: ang(oa), out0: ang(p.oo), out: ang(oo) }); } L.set(i, { t, A, B, oa, oo }); return J; };
+    const st0 = Bench.step; Bench.step = dt => { slideOften(); st0(dt); Bench.paint(); };
+    try { await Sim.run(pts, id, opp, "clay"); } finally { Bench.step = st0; HumanLimits.fit = f0; } found.sort((x, y) => y.m - x.m); const by = {}; for (const q of found) { const k = q.k.split(" ").slice(1, 3).join(" "); by[k] = (by[k] || 0) + 1; } return { pictures: n, over5cm: found.length, by, top: found.slice(0, 12) }; };
+  window.LimitsSmooth = { run, pops };
+})();

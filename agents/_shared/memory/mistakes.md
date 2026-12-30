@@ -9,7 +9,7 @@ Each line: what went wrong → how it showed → what to do now.
 - **Fixing the number and losing the look.** A rim made the ball measure clearer → the user asked why it was there → read the look lane before you solve by measurement. Proof: `agents/pov-camera/LOG.md` (Dec 10), a5195e5.
 - **Taking a choice away to be realistic.** Low and late balls dropped one side → the user wanted both → make it riskier instead. Proof: ad86efe, `tests/both-sides.jsc.js`.
 - **A copied id brings its art along.** Ball kids made from a pro's record drew his picture → helpers walked about with his face → give extras their own flag. Proof: 72fb0ca.
-- **One formula in two places.** Replay, net and rules files each repeat something in the game → they drift apart silently → search for the constant before you change it. Proof: "change both together" in `CLAUDE.md`.
+- **One formula in two places.** Replay, net and rules files each repeat something in the game → they drift apart silently → search for the constant before you change it. Proof: "change both together" in `docs/HOW-IT-WORKS.md`.
 - **A copy nobody rebuilds.** The demo was three weeks behind and left out the players' pictures and joint data → nothing warned anyone → see the shipping lane. Proof: 170341a.
 - **A patch on top of a patch.** A push added to keep hands out of the body switched on at the edge → a hand jumped 0.4 m in one frame → fix the step that makes the pose. Proof: dff28e9, f8e5a7f.
 - **Saying more than was checked.** Emulated touch, a hidden pane or one pro is not "works everywhere" → name what you did not check. Proof: "Open problems" in `agents/controls-designer/LOG.md`.

@@ -11,6 +11,7 @@
 //              of the shoe's sole faces the camera (a heel kick seen from behind)
 //   knees[k] : { dx, dy } extra knee drive (body widths / heights) on top of the hip–foot midpoint
 //   arms[k]  : swing −1..1, + = hand forward in the direction of travel, opposite to the same-side leg
+//   hip   : how far the hips are turned, radians (+ = toward screen right, 0 = to the net); whole: the whole figure turned round on top (droprun)
 //   bob, lean (screen-x), crouch, bend (upper body tipped forward: shoulders drop toward the hips): heights
 // Units are fractions of the sprite's height/width, so the same frames fit every player's real size.
 //
@@ -64,11 +65,11 @@
           const l = legs[k], base = (k ? 0.17 : -0.17) * (drop ? 0.45 : 1);   // turn-and-run: hips side-on, the feet nearly in one line
           if (side) {                                       // profile: the stride runs along screen x, legs nearly overlap
             const s = dir === "right" ? 1 : -1;
-            feet.push({ dx: base * 0.35 + s * l.along / 0.3, dy: (k ? -0.012 : 0.012), lift: l.lift, sole: 0 });
+            feet.push({ dx: base * 0.35 + s * l.along / 0.3, dy: (k ? -0.012 : 0.012), lift: l.lift, sole: 0, al: l.along, kn: l.knee });
             knees.push({ dx: s * l.knee / 0.3 * 1.4, dy: 0 });
           } else {                                          // away / toward: the stride runs in depth
             const s = dir === "away" ? 1 : -1;
-            feet.push({ dx: base, dy: s * l.along, lift: l.lift, sole: dir === "away" && !back && !drop ? l.kick : 0 });
+            feet.push({ dx: base, dy: s * l.along, lift: l.lift, sole: dir === "away" && !back && !drop ? l.kick : 0, al: l.along, kn: l.knee });
             knees.push({ dx: 0, dy: s * l.knee });
           }
         }
@@ -89,7 +90,7 @@
 
   const lerp = (a, c, t) => a + (c - a) * t;
   function tween(A, C, t) {                               // blend two frames (and two different kinds when changing direction)
-    const mix = (a, c) => ({ dx: lerp(a.dx, c.dx, t), dy: lerp(a.dy || 0, c.dy || 0, t), lift: lerp(a.lift, c.lift, t), sole: lerp(a.sole || 0, c.sole || 0, t) });
+    const mix = (a, c) => ({ dx: lerp(a.dx, c.dx, t), dy: lerp(a.dy || 0, c.dy || 0, t), lift: lerp(a.lift, c.lift, t), sole: lerp(a.sole || 0, c.sole || 0, t), al: lerp(a.al || 0, c.al || 0, t), kn: lerp(a.kn || 0, c.kn || 0, t) });
     const km = (a, c) => ({ dx: lerp(a.dx, c.dx, t), dy: lerp(a.dy, c.dy, t) });
     return { bob: lerp(A.bob, C.bob, t), lean: lerp(A.lean, C.lean, t), crouch: lerp(A.crouch, C.crouch, t), turn: lerp(A.turn, C.turn, t), bend: lerp(A.bend || 0, C.bend || 0, t),
              feet: [mix(A.feet[0], C.feet[0]), mix(A.feet[1], C.feet[1])], knees: [km(A.knees[0], C.knees[0]), km(A.knees[1], C.knees[1])],
@@ -116,7 +117,7 @@
          don't backpedal, for deep balls and lobs).
      Hysteresis: enter > exit, and lateral vs depth needs 1.2× to enter and 0.85× to stay, so kinds never flicker.
      All thresholds GAME-DESIGN (the ~2 m line is the plan's; the rest tuned by the sim in agents/animator/LOG.md). */
-  const SIDE = { enter: 2.0, minLeft: 0.9, minSpeed: 0.6, exitLeft: 0.55, exitT: 0.32, lateLeft: 1.5, exitSpeed: 1.1, reenter: 1.8, turn: 0.9, dropTurn: 0.7, head: 0.35, noGoalSpeed: 0.62, noGoalCovered: 0.5 };
+  const SIDE = { enter: 2.0, minLeft: 0.9, minSpeed: 0.6, exitLeft: 0.55, exitT: 0.32, lateLeft: 1.5, exitSpeed: 1.1, reenter: 1.8, turn: 0.9, dropTurn: 0.9, dropWhole: 1.1, dropHip: 1.45, head: 0.35, noGoalSpeed: 0.62, noGoalCovered: 0.5 };
   function runPlan(p, B, near, goal, sp, side, fwd, top) {
     let r = p._rp;
     const latNow = r && !r.fresh && r.lat ? Math.abs(side) > Math.abs(fwd) * 0.85 : Math.abs(side) > Math.abs(fwd) * 1.2;
@@ -221,12 +222,22 @@
     if (kind === "siderun") fr.lean += Math.sign(side) * g.lean * stride;  // lean into the run
     if (kind === "siderun") fr.turn = Math.sign(side) * SIDE.turn;          // side-on: hips and shoulders to the run, chest still a little open to the ball
     if (kind === "droprun") fr.turn = plan.turnSign * SIDE.dropTurn;       // turn and run back: hips open toward the ball's side
+    if (kind === "run" || kind === "siderun" || kind === "droprun") {       // THE HIPS RUN WHERE HE RUNS (Dec 29): they faced the net while the legs crossed under them, up to 57 deg (a hip allows 20)
+      const R = near ? 1 : -1, sgn = kind === "droprun" ? plan.turnSign : Math.sign(side) || 1, v = Math.max(sp, 0.01), dx = side / v, df = fwd / v;
+      let way = Math.atan2(dx, df); if (kind === "droprun" && way * sgn < 0) way += 2 * Math.PI * sgn;      // round over the side he opened to
+      if (kind === "droprun") { fr.whole = sgn * SIDE.dropWhole; fr.hip = sgn * Math.min(SIDE.dropHip, Math.max(0.6, way * sgn - 0.35 - SIDE.dropWhole)); }
+      else fr.hip = Math.max(-1.36, Math.min(1.36, way * 0.87));
+      const h = (p._animSmooth ? p._animSmooth.hip || 0 : 0) + (p._animSmooth ? p._animSmooth.whole || 0 : 0), wide = kind === "run" ? 0.040 : 0.022, wd = p.wd || 0.3;
+      fr.feet = fr.feet.map((f, j) => { const w = (j ? 1 : -1) * wide, al = f.al * sc; return { ...f, dx: (dx * al + Math.cos(h) * w) / wd, dy: R * (df * al - Math.sin(h) * w) }; });
+      fr.knees = fr.feet.map(f => ({ dx: dx * f.kn * sc / wd * 1.4, dy: R * df * f.kn * sc }));
+    }
     return Object.assign(fr, { kind, dir, frame: k, headTurn: fr.turn * SIDE.head });
   }
 
   // FLUENT TRANSITIONS. Inside a cycle the 20 frames are already tweened. When the movement changes kind
   // (ready → shuffle → side run → plant → run …) the new pose is cross-faded from the last pose drawn over
   // BLEND seconds, so feet, knees and arms travel to their new place instead of jumping. Turn and lean ease too.
+  const HIP_RATE = 13;  // 1/s, ESTIMATED: a side run's hips are round in about 0.2 s (peak near 12 rad/s)
   const TURN_RATE = 8;  // 1/s: ~0.37 s to 95 % of the side-on turn (GAME-DESIGN; the feet's 12/s read as a snap on a 2 m run)
   const RUN_KINDS = /^(run|backpedal|droprun|siderun|shuffle)$/;
   const BLEND = 0.1;   // Nov 30: 0.2 s made a direction change look late (Ryan: "too lagged")
@@ -242,12 +253,14 @@
     const kt = 1 - Math.exp(-dt * TURN_RATE);             // the side-on turn eases slower than the feet: hips and shoulders swing round, never snap
     s.turn += (fr.turn - s.turn) * kt; s.lean += (fr.lean - s.lean) * k;
     s.head = (s.head || 0) + ((fr.headTurn || 0) - (s.head || 0)) * kt;
+    const kh = 1 - Math.exp(-dt * HIP_RATE), hipOf = fr.hip != null ? fr.hip : Math.sign(fr.turn) * Math.acos(1 - 0.36 * Math.min(1, Math.abs(fr.turn)));   // the hips lead: they are round before the shoulders
+    s.hip = (s.hip || 0) + (hipOf - (s.hip || 0)) * kh; s.whole = (s.whole || 0) + ((fr.whole || 0) - (s.whole || 0)) * kt;
     let out = fr;
     if (s.from && s.t < BLEND) {
       const w = 1 - s.t / BLEND, e = w * w * (3 - 2 * w); // smoothstep from the old pose to the new one
       out = Object.assign(tween(fr, s.from, e), { kind: fr.kind, dir: fr.dir, frame: fr.frame });
     }
-    out.turn = s.turn; out.lean = s.lean; out.headTurn = s.head;
+    out.turn = s.turn; out.lean = s.lean; out.headTurn = s.head; out.hip = s.hip; out.whole = s.whole;
     s.last = out;
     return out;
   }

@@ -1,6 +1,6 @@
 # Lane: online and safety
 
-- Each device draws its own pro near, so the other world is turned round (x, y become −x, −y). Check a new object from both ends. Proof: "Opponents" in `CLAUDE.md`, `docs/play/ONLINE-PLAN.md`.
+- Each device draws its own pro near, so the other world is turned round (x, y become −x, −y). Check a new object from both ends. Proof: "Opponents" in `docs/HOW-IT-WORKS.md`, `docs/play/ONLINE-PLAN.md`.
 - The hitter's device decides a shot and sends it. A random choice made again on the other device splits the match in two. Proof: `netHit` in `index.html`.
 - A new message type or shot field passes `NetGuard.clean`, or it is dropped. Proof: `src/net/guard.js`, `tests/net-guard.jsc.js`.
 - Messages get lost and are sent again; a lost serve once froze the match. A new one must survive arriving late or twice. Proof: `src/net/net.js`, 2c43e1f.
