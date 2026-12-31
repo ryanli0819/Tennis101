@@ -3576,8 +3576,8 @@ function stepMotion(i, dt) {
     fitCapture(i, W, mo, { H: visHeight(PLAYERS[i]) });   // HQ-20261207-001.PM.6: the drawn height, every pro; PM.17b: helper-space W only
     if (window.ServeForm && !m.measuredDepth && !window.SERVE_FORM_OFF) serveForm(i, W, m, mo.t, mo.kind, mo.form || (mo.form = {}));   // SERVE FORM: feet, hips, lean and follow-through in depth (src/serve/serve-form.js)
   }
-  if (sv) { const was = sv.stage != null ? { x: ball.x, y: ball.y, z: ball.z } : null, stage = mo.t < b0 ? 0 : mo.t < bouncesEnd ? 1 : 2, glide = () => {      // the ball passes from the racket hand to the bounce, and from the bounce into the toss hand, in GLIDE_S: it used to jump up to 0.5 m in one frame
-      if (sv.stage !== stage) { if (was && sv.stage != null) { sv.glide = { x: was.x - ball.x, y: was.y - ball.y, z: was.z - ball.z }; sv.glideT = mo.t; } sv.stage = stage; }
+  if (sv) { const had = { x: ball.x, y: ball.y, z: ball.z }, was = sv.stage != null ? had : null, stage = mo.t < b0 ? 0 : mo.t < bouncesEnd ? 1 : 2, glide = () => {      // the ball passes from the racket hand to the bounce, and from the bounce into the toss hand, in GLIDE_S: it used to jump up to 0.5 m in one frame
+      if (sv.stage !== stage) { sv.glide = { x: had.x - ball.x, y: had.y - ball.y, z: had.z - ball.z }; sv.glideT = mo.t; sv.stage = stage; }      // the first one starts from the hand that held it between points
       const u = sv.glide ? (mo.t - sv.glideT) / GLIDE_S : 1; if (u < 1) { const k = 1 - u * u * (3 - 2 * u); ball.x += sv.glide.x * k; ball.y += sv.glide.y * k; ball.z = Math.max(0, ball.z + sv.glide.z * k); } else sv.glide = null; };
     if (mo.t < b0) {                                     // during the ritual the ball waits in the racket hand
       const h = W[hit + "Hand"] || W[hit + "Wrist"]; Object.assign(ball, { x: h.x, y: h.y + 0.04, z: h.z }); glide();
