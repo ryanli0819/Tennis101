@@ -468,16 +468,33 @@
 
   const mk = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
 
+  /* PHOTOS NEAR THE CHOSEN PRO (Dec 30): about five pros are in view, so only he and NEAR on each side are fetched (all 44 photos were 2.6 MB).
+     The front view is for him and his neighbours, the rest have their backs turned. Stepping along fetches the next one ahead of time. */
+  const NEAR = 4;
+  function figures() {
+    const n = S.roster.length, sel = K[K_SEL]; if (!S.fp || sel < 0) return;
+    let missing = false;
+    for (let i = 0; i < n; i++) {
+      const d = Math.min((i - sel + n) % n, (sel - i + n) % n); if (d > NEAR) continue;
+      for (const view of d > 1 ? ["back"] : ["back", "front"]) {
+        if (!S.fig[i][view].blank) continue;
+        const c = S.fp.figure(S.roster[i], S.surface, view, SPR_W, SPR_H, FIG_M);
+        if (c.blank) missing = true; else { S.fig[i][view] = c; paintFigure(i); K[K_DIRTY] = 1; }
+      }
+    }
+    const W = root.SpriteWalk;
+    if (missing && !S.waiting && W && W.loading && W.loading()) { S.waiting = true; W.onIdle(() => { S.waiting = false; if (S.open) figures(); }); }
+  }
   function dress() {                       // paint every pro's card or figure for the current court (open, setSurface)
-    const n = S.roster.length;
+    const n = S.roster.length, none = S.fp && S.fp.figure({ id: "" }, S.surface, "back", SPR_W, SPR_H, FIG_M);
     for (let i = 0; i < n; i++) {
       const P = S.roster[i]; S.outfits[i] = outfitFor(P, S.surface); S.heads[i] = seam("HeadPaint").prepare(P, S.outfits[i]);
-      if (S.fp) S.fig[i] = { back: S.fp.figure(P, S.surface, "back", SPR_W, SPR_H, FIG_M), front: S.fp.figure(P, S.surface, "front", SPR_W, SPR_H, FIG_M) };
+      if (S.fp) S.fig[i] = { back: none, front: none };          // figures() fills them in
       const c = S.spr[i] || (S.spr[i] = mk("canvas")); c.width = S.fp ? S.fig[i].back.width : SPR_W; c.height = S.fp ? S.fig[i].back.height : SPR_H; S.sg[i] = c.getContext("2d");
       if (S.has[i] === 1) paintFigure(i); else paintCard(i);
     }
     K[K_DIRTY] = 1;
-    if (K[K_SEL] >= 0) paintPortrait();
+    if (K[K_SEL] >= 0) { paintPortrait(); figures(); }
   }
   function paintPortrait() {
     const P = S.roster[K[K_SEL]], g = S.el.portrait.getContext("2d");
@@ -525,7 +542,7 @@
     }
   }
   function onSelect(idx) {
-    K[K_SEL] = idx; resetTimeline(); hideRows();
+    K[K_SEL] = idx; resetTimeline(); hideRows(); figures();
     const P = S.roster[idx], el = S.el, src = S.src, rows = statRows(P, src);
     K[K_POSED] = S.has[idx];
     const acc = seam("GalleryData").get(P.id, S.surface), st = accentStyle(acc && acc.accent);
@@ -786,7 +803,6 @@
       venueStyle(venue);
       (opts.mount || document.body).appendChild(el.root);
       dress();                                                   // needs S.el for the portrait
-      if (root.SpriteWalk && SpriteWalk.onReady) SpriteWalk.onReady(() => { if (S.open) dress(); });
       onSelect(start);
       resize();
       listen(root, "keydown", onKey, true); listen(root, "resize", onResize); listen(root, "orientationchange", onResize);

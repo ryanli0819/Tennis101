@@ -119,7 +119,10 @@
              heightM: HEIGHT_FIX(h), weightKg: kg, shirt, shorts, ui: shirt, shoes: "#f2f2ef", skin: sk[skinK % sk.length], hair: hair || "#2a1c14",
              extra: true, hairTone: [hair || "#2a1c14", shade(hair || "#2a1c14", -0.35), shade(hair || "#2a1c14", 0.25)], hairStyle: { texture: "straight", top: "short" } };
   }
+  const photo = () => (root.SpriteWalk && SpriteWalk.portrait && SpriteWalk.portrait(PLAYERS[0].id)) || null;
   function begin(conf) {
+    photo();                                                       // asked for now, needed 2.5 s from now
+    if (root.SpriteWalk && SpriteWalk.start && !(root.Body3D && Body3D.on)) { SpriteWalk.start(PLAYERS[0].id); SpriteWalk.start(PLAYERS[1].id); }
     const v = conf.v, you = PLAYERS[0], opp = PLAYERS[1];
     const base = ROSTER.find(p => !HANDEDNESS.lefty(p.id));                        // proportions for the extras: a right-handed pro's segment table
     const side = (P, s) => ({ ...P, side: s });
@@ -394,7 +397,8 @@
     const dt = C.last < 0 ? 0 : Math.max(0, Math.min(0.1, t - C.last)); C.last = t;
     const shot = shotAt(t).id, items = [];
     C.shot = shot;
-    const portrait = shot === "P" && root.SpriteWalk && SpriteWalk.portrait && SpriteWalk.portrait(PLAYERS[0].id);
+    if (shot === "P" && C.portrait === undefined) C.portrait = photo();         // decided on the close-up's first picture, so a slow photo never pops in halfway
+    const portrait = shot === "P" && C.portrait;
     b = bMain; bMain.setTransform(1, 0, 0, 1, 0, 0); bMain.imageSmoothingEnabled = false;
     if (!portrait) {
       if (shot === "A" || shot === "P") corridor(items, t, dt); else bowl(items, t, dt, shot);
