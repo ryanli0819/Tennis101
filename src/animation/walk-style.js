@@ -52,7 +52,7 @@
   const mem = new Map();
 
   /* pose(slot, id, H, st, o) -> { J, rk: { g, u, n }, look, k }
-     st: his WalkGait state   o: { face (heading he turns to when he stops, rad, 0 = +y), hand: "R" | "L" (racket), racket, wave 0..1, waveHand, low 0..1 (the racket comes down off the shoulder), hands: { R, L } fixed points } */
+     st: his WalkGait state   o: { face (heading he turns to when he stops, rad, 0 = +y), hand: "R" | "L" (racket), racket, wave 0..1, waveHand, low 0..1 (the racket comes down off the shoulder), free 0..1 (the second hand lets go of the racket, which comes down to his side: he is about to wave), hands: { R, L } fixed points } */
   function pose(slot, id, H, st, o) {
     const S = of(id), hd = Math.atan2(-st.hx, st.hy); let M = mem.get(slot); if (!M) mem.set(slot, M = { t: 1e9 });
     const going = st.speedUsed > 0.12, cut = st.t < M.t || M.st !== st, dt = cut ? 0 : Math.min(0.1, st.t - M.t), aim = going ? hd : o.face;
@@ -84,14 +84,15 @@
     /* arms */
     const free = o.hand === "R" ? "L" : "R", g = {}, spinT = S.spin ? ease(((t + seed) % 3.4) / 0.55) * TAU : 0; let rk = null;
     for (const [n, sd] of [["R", 1], ["L", -1]]) {
-      const c = sd > 0 ? Math.cos(TAU * (f - 0.03)) : -Math.cos(TAU * (f - 0.03)), mine = o.racket && n === o.hand, sh = J["shoulder" + n] = add(at(ch, Cf, sd * 0.112, 0, 0), UP, -sd * dip * H);
+      const c = sd > 0 ? Math.cos(TAU * (f - 0.03)) : -Math.cos(TAU * (f - 0.03)), mine = o.racket && n === o.hand; let sh = J["shoulder" + n] = add(at(ch, Cf, sd * 0.112, 0, 0), UP, -sd * dip * H);
       const A = S.arm * (mine ? 0.62 : 1) * k, th = -0.03 + A * (c * 0.95 - 0.08), fa = th + 0.16 + 0.10 * k + A * 0.45 * (1 + c), out = S.out + 0.01 * br;
       const el0 = add(sh, norm(add(add(V(0, 0, -Math.cos(th)), B.f, Math.sin(th)), Cf.r, sd * out)), A1 * H), hd0 = add(el0, norm(add(add(V(0, 0, -Math.cos(fa)), B.f, Math.sin(fa)), Cf.r, sd * (out * 0.35 - 0.03))), A2 * H);
       let hand = hd0, pole = add(add(V(0, 0, -0.4), B.f, -1), Cf.r, sd * 0.35), el = el0, fixed = false;
       if (mine) {
         const n0 = V(Cf.r.x, Cf.r.y, 0); let u = null, nn = n0;
         if (S.carry === "shoulder") { const lo = ease(o.low || 0); hand = at(ch, Cf, sd * 0.128, 0.128 + 0.008 * c * k + 0.05 * lo, -0.118 - 0.06 * lo); u = norm(add(add(UP, Cf.f, -0.92 + 1.75 * lo), Cf.r, sd * 0.16 * (1 - lo))); fixed = true; pole = add(add(V(0, 0, -1), Cf.f, -0.25), Cf.r, sd * 0.45); nn = norm(cross(u, Cf.r)); }
-        else if (S.carry === "front") { hand = add(at(ch, Cf, sd * 0.085, 0.135, -0.262), UP, 0); u = norm(add(add(V(0, 0, 0.42), Cf.r, -sd), Cf.f, 0.30)); fixed = true; nn = norm(add(V(Cf.f.x, Cf.f.y, 0), UP, 0.5)); g.hold = add(hand, u, 0.27); }
+        else if (S.carry === "front") { const fr = ease(o.free || 0); hand = add(at(ch, Cf, sd * 0.085, 0.135, -0.262), UP, 0); u = norm(add(add(V(0, 0, 0.42), Cf.r, -sd), Cf.f, 0.30)); fixed = fr < 1; nn = norm(add(V(Cf.f.x, Cf.f.y, 0), UP, 0.5)); g.hold = add(hand, u, 0.27);
+          if (fr > 0) { const a = 0.62 - 0.7 * A * c, u1 = norm(add(add(V(0, 0, -Math.sin(a)), B.f, Math.cos(a)), Cf.r, sd * 0.10)); hand = fr < 1 ? add(mix(hand, add(hd0, Cf.r, sd * 0.012 * H), fr), Cf.f, 0.10 * Math.sin(PI * fr)) : hand; if (fr === 1) hand = hd0; u = norm(add(mix(u, u1, fr), Cf.f, 0.5 * Math.sin(PI * fr))); nn = norm(mix(nn, n0, fr)); } }
         else if (S.carry === "tuck") { hand = at(ch, Cf, sd * 0.152, 0.150 + 0.010 * c * k, -0.205); u = norm(add(add(V(0, 0, 0.10), Cf.f, -1), Cf.r, sd * 0.04)); fixed = true; pole = add(add(V(0, 0, -0.6), Cf.f, -1), Cf.r, sd * 0.2); }
         else if (S.carry === "throat") { const a = 0.10 - 0.35 * A * c; u = norm(add(add(V(0, 0, -Math.sin(a) - 0.06), B.f, Math.cos(a)), Cf.r, sd * 0.05)); }
         else if (S.carry === "trail") { const a = 0.72 + 0.4 * A * c; u = norm(add(add(V(0, 0, -Math.sin(a)), B.f, -Math.cos(a)), Cf.r, sd * 0.16)); }
@@ -104,20 +105,24 @@
          toward the free hand (Dec 30), so that hand reaches the front of the strings with a comfortable wrist; the head of the racket stays 25 cm in front of the chest */
       const sg = o.strings ? ease(o.strings) : 0; if (mine && sg > 0) { hand = mix(hand, at(ch, Cf, sd * 0.085, 0.162, -0.256), sg); rk.u = norm(mix(rk.u, norm(add(add(V(0, 0, 0.70), Cf.r, -sd * 0.71), Cf.f, -0.10)), sg)); const n1 = mix(rk.n, add(V(Cf.r.x * -sd * 0.45, Cf.r.y * -sd * 0.45, 0), Cf.f, 0.87), sg); rk.n = norm(add(n1, rk.u, -dot(n1, rk.u))); rk.throat = false; fixed = true; g.str = sg; }
       if (o.hands && o.hands[n]) { hand = o.hands[n]; fixed = true; pole = add(add(V(0, 0, -0.5), B.f, -0.6), Cf.r, sd); }
-      const wv = n === (o.waveHand || free) ? ease(o.wave || 0) : 0; if (wv > 0) { const w1 = Math.sin(t * 8.4), w2 = Math.sin(t * 8.4 - 0.75); hand = mix(hand, at(ch, Cf, sd * (0.205 + 0.050 * w1), 0.055, 0.205 - 0.010 * w1 * w1), wv); fixed = true; pole = add(add(V(0, 0, -1), Cf.r, sd * 0.9), Cf.f, -0.2 * (1 - wv));      // from the elbow, clear of his head
-        g.wave = { n, w: wv, aim: norm(add(add(UP, Cf.r, sd * (0.10 + 0.42 * w2)), Cf.f, 0.10)), palm: norm(add(V(Cf.f.x, Cf.f.y, 0), UP, 0.05)) }; }                              // open palm to the crowd, the hand a little behind the arm
+      /* THE WAVE: each bone turns at its own joint. The elbow leads out and up to the height of the shoulder, the forearm swings up in FRONT of him on the way (never past the hip),
+         then waves from the elbow, about 85 degrees bent, clear of his head (angles ESTIMATED from the walk-on films in walkon-data.js) */
+      const wv = n === (o.waveHand || free) ? clamp(o.wave || 0, 0, 1) : 0; if (wv > 0) { const w1 = Math.sin(t * 8.4), w2 = Math.sin(t * 8.4 - 0.75), wu = ease(wv / 0.9), wf = ease((wv - 0.06) / 0.94), arc = (a, m, c, w) => norm(add(add(V(a.x * (1 - w) * (1 - w), a.y * (1 - w) * (1 - w), a.z * (1 - w) * (1 - w)), m, 1.3 * w * (1 - w)), c, w * w)), dir = (r, f, z) => norm(add(add(V(0, 0, z), Cf.r, sd * r), Cf.f, f));
+        sh = J["shoulder" + n] = add(sh, UP, 0.010 * H * wu); const up = arc(norm(sub(el0, J["shoulder" + n])), dir(0.75, 0.45, -0.55), dir(0.86, 0.34, 0.04 + 0.03 * w1), wu), fo = arc(norm(sub(hd0, el0)), dir(0.25, 1, 0.05), dir(0.06 + 0.27 * w1, 0.10, 1), wf);
+        el = add(sh, up, A1 * H); hand = add(el, fo, A2 * H);
+        g.wave = { n, w: wf, aim: norm(add(add(UP, Cf.r, sd * (0.04 + 0.40 * w2)), Cf.f, 0.12)), palm: norm(add(V(Cf.f.x, Cf.f.y, 0), UP, 0.05)) }; }                              // open palm to the crowd, the hand a little behind the arm
       if (!mine && !(o.hands && o.hands[n])) { const v = sd > 0 ? -Math.sin(TAU * (f - 0.03)) : Math.sin(TAU * (f - 0.03)); (g.loose = g.loose || {})[n] = { v, c, sd }; }
       if (fixed) { const E = ik(sh, hand, A1 * H, A2 * H, pole); el = E.mid; hand = E.end; }
       J["elbow" + n] = el; J["hand" + n] = hand; J["wrist" + n] = mix(el, hand, 0.82);
       if (g.loose && g.loose[n]) { const L = g.loose[n], fo = norm(sub(hand, el)), ww = g.wave && g.wave.n === n ? g.wave.w : 0;       // a loose wrist: the hand trails the arm, the fingers open on the way back and close a little coming forward
-        const a0 = norm(add(add(add(fo, B.f, -0.55 * S.arm * L.v * k + 0.06), Cf.r, -L.sd * 0.05), UP, -0.10)); J["aim" + n] = ww ? norm(mix(a0, g.wave.aim, ww)) : a0; J["curl" + n] = (0.30 + 0.13 * L.c * k + 0.02 * br) * (1 - ww) + 0.03 * ww; if (ww) J["palm" + n] = { ...g.wave.palm, w: ww }; }
+        const a0 = norm(add(add(add(fo, B.f, -0.55 * S.arm * L.v * k + 0.06), Cf.r, -L.sd * 0.05), UP, -0.10)); J["aim" + n] = ww ? norm(mix(a0, g.wave.aim, ww)) : a0; J["curl" + n] = (0.30 + 0.13 * L.c * k + 0.02 * br) * (1 - ww) + 0.15 * ww; if (ww) J["palm" + n] = { ...g.wave.palm, w: ww }; }
       if (mine) { rk.g = rk.throat ? add(hand, rk.u, -0.25) : hand; J["grip" + n] = 1; } }
-    const hk = g.hold && !g.str && !(o.hands && o.hands[free]) ? 1 - ease((o.wave || 0) / 0.4) : 0;                  // the second hand on the throat; it lets go to wave
+    const hk = g.hold && !g.str && !(o.hands && o.hands[free]) ? 1 - ease((o.free || 0) / 0.45) : 0;                  // the second hand on the throat; it lets go before he waves
     if (hk > 0) { if (hk > 0.6) { rk.hand2 = free; rk.at2 = 0.27; } const sd = free === "R" ? 1 : -1, d = sub(rk.g, J["hand" + o.hand]), E = ik(J["shoulder" + free], mix(J["hand" + free], add(g.hold, d), hk), A1 * H, A2 * H, add(add(V(0, 0, -1), Cf.f, -0.2), Cf.r, sd * 0.6)); J["elbow" + free] = E.mid; J["hand" + free] = E.end; J["wrist" + free] = mix(E.mid, E.end, 0.82); if (hk > 0.6) J["grip" + free] = 1; }
     /* one string at a time: thumb and forefinger hold it, push it straight, let go and take the next one, 0.46 s each (ESTIMATED from pros between points). The palm stays 5 cm in front of the strings:
        body3d.js builds the hand from the point where the two tips meet (rk.pin) */
     if (g.str) { const sd = free === "R" ? 1 : -1, e = g.str, q = t / 0.46, i = Math.floor(q), r = q - i, go = ease((r - 0.60) / 0.40), spot = j => { const m = ((j % 8) + 8) % 8; return [(m < 5 ? m : 8 - m) * 0.017 - 0.030, 0.014 * Math.sin(j * 2.1) + 0.012]; }, a = spot(i), c = spot(i + 1), side = norm(cross(rk.u, rk.n)), sv = side.x * Cf.r.x * sd + side.y * Cf.r.y * sd > 0 ? 1 : -1;
-      const p = add(add(add(rk.g, rk.u, 0.5175 + a[0] + (c[0] - a[0]) * go), side, sv * (a[1] + (c[1] - a[1]) * go + 0.004 * Math.sin(PI * clamp(r / 0.6, 0, 1)))), rk.n, 0.014 * Math.sin(PI * go)), inw = norm(add(V(-sd * Cf.r.x, -sd * Cf.r.y, 0), rk.n, sd * (Cf.r.x * rk.n.x + Cf.r.y * rk.n.y))), dn = norm(add(V(inw.x * 0.84, inw.y * 0.84, inw.z * 0.84), UP, 0.46)), pm = norm(add(V(-rk.n.x, -rk.n.y, -rk.n.z), UP, 0.50));
+      const p = add(add(add(rk.g, rk.u, 0.5175 + a[0] + (c[0] - a[0]) * go), side, sv * (a[1] + (c[1] - a[1]) * go + 0.004 * Math.sin(PI * clamp(r / 0.6, 0, 1)))), rk.n, 0.0105 * H + 0.014 * Math.sin(PI * go)), inw = norm(add(V(-sd * Cf.r.x, -sd * Cf.r.y, 0), rk.n, sd * (Cf.r.x * rk.n.x + Cf.r.y * rk.n.y))), dn = norm(add(V(inw.x * 0.84, inw.y * 0.84, inw.z * 0.84), UP, 0.46)), pm = norm(add(V(-rk.n.x, -rk.n.y, -rk.n.z), UP, 0.50));
       const W = add(add(p, dn, -0.066 * H), pm, -0.036 * H), E = ik(J["shoulder" + free], mix(J["wrist" + free], W, e), A1 * H, A2 * 0.82 * H, add(add(V(0, 0, -1), Cf.f, -0.25), Cf.r, sd * 0.75)); J["elbow" + free] = E.mid; J["wrist" + free] = E.end; J["hand" + free] = add(E.end, dn, 0.036 * H); delete J["aim" + free]; J["curl" + free] = 0.5; rk.pin = { hand: free, p, dn, pm }; const ey = norm(sub(p, add(ch, UP, 0.11 * H))); g.eyes = norm(add(V(ey.x, ey.y, ey.z * 0.62), B.f, 0.35)); }
     const gz = S.scan * Math.sin(t * 0.55 + seed) * (0.6 + 0.4 * k) + (o.wave || 0) * 0.35 * (o.waveHand === "R" ? -1 : 1), E = frame(M.yaw + gz);
     return { J, rk, k, look: g.eyes || V(E.f.x, E.f.y, S.chin + 0.18 * (o.wave || 0) + 0.03 * Math.sin(t * 0.8)), yaw: M.yaw, gap: Math.max(M.gapR, M.gapL), turnBy };
