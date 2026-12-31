@@ -52,7 +52,7 @@
   const mem = new Map();
 
   /* pose(slot, id, H, st, o) -> { J, rk: { g, u, n }, look, k }
-     st: his WalkGait state   o: { face (heading he turns to when he stops, rad, 0 = +y), hand: "R" | "L" (racket), racket, wave 0..1, waveHand, hands: { R, L } fixed points } */
+     st: his WalkGait state   o: { face (heading he turns to when he stops, rad, 0 = +y), hand: "R" | "L" (racket), racket, wave 0..1, waveHand, low 0..1 (the racket comes down off the shoulder), hands: { R, L } fixed points } */
   function pose(slot, id, H, st, o) {
     const S = of(id), hd = Math.atan2(-st.hx, st.hy); let M = mem.get(slot); if (!M) mem.set(slot, M = { t: 1e9 });
     const going = st.speedUsed > 0.12, cut = st.t < M.t || M.st !== st, dt = cut ? 0 : Math.min(0.1, st.t - M.t), aim = going ? hd : o.face;
@@ -90,7 +90,7 @@
       let hand = hd0, pole = add(add(V(0, 0, -0.4), B.f, -1), Cf.r, sd * 0.35), el = el0, fixed = false;
       if (mine) {
         const n0 = V(Cf.r.x, Cf.r.y, 0); let u = null, nn = n0;
-        if (S.carry === "shoulder") { hand = add(at(ch, Cf, sd * 0.128, 0.128 + 0.008 * c * k, -0.118), UP, 0); u = norm(add(add(UP, Cf.f, -0.92), Cf.r, sd * 0.16)); fixed = true; pole = add(add(V(0, 0, -1), Cf.f, -0.25), Cf.r, sd * 0.45); nn = norm(cross(u, Cf.r)); }
+        if (S.carry === "shoulder") { const lo = ease(o.low || 0); hand = at(ch, Cf, sd * 0.128, 0.128 + 0.008 * c * k + 0.05 * lo, -0.118 - 0.06 * lo); u = norm(add(add(UP, Cf.f, -0.92 + 1.75 * lo), Cf.r, sd * 0.16 * (1 - lo))); fixed = true; pole = add(add(V(0, 0, -1), Cf.f, -0.25), Cf.r, sd * 0.45); nn = norm(cross(u, Cf.r)); }
         else if (S.carry === "front") { hand = add(at(ch, Cf, sd * 0.085, 0.135, -0.262), UP, 0); u = norm(add(add(V(0, 0, 0.42), Cf.r, -sd), Cf.f, 0.30)); fixed = true; nn = norm(add(V(Cf.f.x, Cf.f.y, 0), UP, 0.5)); g.hold = add(hand, u, 0.27); }
         else if (S.carry === "tuck") { hand = at(ch, Cf, sd * 0.152, 0.150 + 0.010 * c * k, -0.205); u = norm(add(add(V(0, 0, 0.10), Cf.f, -1), Cf.r, sd * 0.04)); fixed = true; pole = add(add(V(0, 0, -0.6), Cf.f, -1), Cf.r, sd * 0.2); }
         else if (S.carry === "throat") { const a = 0.10 - 0.35 * A * c; u = norm(add(add(V(0, 0, -Math.sin(a) - 0.06), B.f, Math.cos(a)), Cf.r, sd * 0.05)); }
@@ -112,7 +112,8 @@
       if (g.loose && g.loose[n]) { const L = g.loose[n], fo = norm(sub(hand, el)), ww = g.wave && g.wave.n === n ? g.wave.w : 0;       // a loose wrist: the hand trails the arm, the fingers open on the way back and close a little coming forward
         const a0 = norm(add(add(add(fo, B.f, -0.55 * S.arm * L.v * k + 0.06), Cf.r, -L.sd * 0.05), UP, -0.10)); J["aim" + n] = ww ? norm(mix(a0, g.wave.aim, ww)) : a0; J["curl" + n] = (0.30 + 0.13 * L.c * k + 0.02 * br) * (1 - ww) + 0.03 * ww; if (ww) J["palm" + n] = { ...g.wave.palm, w: ww }; }
       if (mine) { rk.g = rk.throat ? add(hand, rk.u, -0.25) : hand; J["grip" + n] = 1; } }
-    if (g.hold && !(o.wave > 0.02) && !(o.hands && o.hands[free])) { const sd = free === "R" ? 1 : -1, d = sub(rk.g, J["hand" + o.hand]), E = ik(J["shoulder" + free], add(g.hold, d), A1 * H, A2 * H, add(add(V(0, 0, -1), Cf.f, -0.2), Cf.r, sd * 0.6)); J["elbow" + free] = E.mid; J["hand" + free] = E.end; J["wrist" + free] = mix(E.mid, E.end, 0.82); J["grip" + free] = 1; }
+    const hk = g.hold && !g.str && !(o.hands && o.hands[free]) ? 1 - ease((o.wave || 0) / 0.4) : 0;                  // the second hand on the throat; it lets go to wave
+    if (hk > 0) { if (hk > 0.6) { rk.hand2 = free; rk.at2 = 0.27; } const sd = free === "R" ? 1 : -1, d = sub(rk.g, J["hand" + o.hand]), E = ik(J["shoulder" + free], mix(J["hand" + free], add(g.hold, d), hk), A1 * H, A2 * H, add(add(V(0, 0, -1), Cf.f, -0.2), Cf.r, sd * 0.6)); J["elbow" + free] = E.mid; J["hand" + free] = E.end; J["wrist" + free] = mix(E.mid, E.end, 0.82); if (hk > 0.6) J["grip" + free] = 1; }
     /* one string at a time: thumb and forefinger hold it, push it straight, let go and take the next one, 0.46 s each (ESTIMATED from pros between points). The palm stays 5 cm in front of the strings:
        body3d.js builds the hand from the point where the two tips meet (rk.pin) */
     if (g.str) { const sd = free === "R" ? 1 : -1, e = g.str, q = t / 0.46, i = Math.floor(q), r = q - i, go = ease((r - 0.60) / 0.40), spot = j => { const m = ((j % 8) + 8) % 8; return [(m < 5 ? m : 8 - m) * 0.017 - 0.030, 0.014 * Math.sin(j * 2.1) + 0.012]; }, a = spot(i), c = spot(i + 1), side = norm(cross(rk.u, rk.n)), sv = side.x * Cf.r.x * sd + side.y * Cf.r.y * sd > 0 ? 1 : -1;

@@ -15,7 +15,7 @@
     cam(lerp(start.x, B.x, crane), lerp(start.y, B.y, crane), lerp(start.h, B.h, crane), lerp(start.zoom, 1, crane), lerp(start.hz, B.hz, crane));
     drawCourt(); startActors();
     items.push(actor(0, drawNet));
-    const you = place("you", yp, t, dt, null, 2.8), opp = place("opp", op, t, dt, null, 3.2); you.walkIn = opp.walkIn = 1 - ease((t - 20.2) / 0.6);   // the walk hands over to the match's own ready pose
+    const you = place("you", yp, t, dt, null, 2.8), opp = place("opp", op, t, dt, null, 3.2); you.walkIn = opp.walkIn = 1 - ease((t - 20.2) / 0.6); you.low = opp.low = clamp01((t - 19.3) / 0.9);   // the walk hands over to the match's own ready pose
     pro(items, "you", t < 19.25 ? "front" : "back", you);      // racket in hand
     pro(items, "opp", t < 19.65 ? "back" : "front", opp);
     // THE BALL KID behind the server's baseline (s14: arm snapped up, ball in the open palm; s13: the other hand, WalkOnData feed)
