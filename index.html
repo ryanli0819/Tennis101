@@ -1034,8 +1034,8 @@ function P3D(P) {
 }
 function bags3D(c, look) {                                // the walk-on's racket bag(s), in his racket line's colours
   if (!c || !c.bag || (c.bagDown || 0) >= 1) return null;
-  const one = s => ({ side: s === "right" ? "R" : "L", frame: look.bag || look.frame || "#1b1b1f", trim: look.accent || "#e8e8e6" });
-  return c.bags === 2 ? [one(c.bag), one(c.bag === "right" ? "left" : "right")] : [one(c.bag)];
+  const at = c.bagAt || [], one = (s, k) => ({ at: at[k], side: s === "right" ? "R" : "L", frame: look.bag || look.frame || "#1b1b1f", trim: look.accent || "#e8e8e6" });
+  return c.bags === 2 ? [one(c.bag, 0), one(c.bag === "right" ? "left" : "right", 1)] : [one(c.bag, 0)];
 }
 function body3dOn(P) { return !!window.Body3D && (P.extra ? Body3D.on : Body3D.ready(P3D(P))); }
 /* WHERE HE LOOKS (film: Sinner, datasets/players/sinner/style.json). The eyes follow the ball; for 0.18 s after his own hit they stay on the
@@ -2316,8 +2316,8 @@ function kidTowel(k, from = null, u = 1) {                // from, u: on its way
 function faceTurn(u, a, c, k) { const flat = v => { const d = v.x * u.x + v.y * u.y + v.z * u.z; return V3.norm({ x: v.x - u.x * d, y: v.y - u.y * d, z: v.z - u.z * d }); }, A = flat(a), C = flat(c), S = { x: u.y * A.z - u.z * A.y, y: u.z * A.x - u.x * A.z, z: u.x * A.y - u.y * A.x }, w = k * Math.atan2(C.x * S.x + C.y * S.y + C.z * S.z, C.x * A.x + C.y * A.y + C.z * A.z), p = Math.cos(w), q = Math.sin(w); return { x: A.x * p + S.x * q, y: A.y * p + S.y * q, z: A.z * p + S.z * q }; }
 function drawWalker(i, pos, P, H, J0, rk0, rs, fs, R, look) {
   const c = pos.carry || {}, W = { right: "R", left: "L" }, w = pos.walkIn == null ? 1 : pos.walkIn, held = P.extra && (c.raise > 0 || c.other), wp = WalkStyle.pose(pos, P.extra ? "official" : P.id, H, pos.gait,
-    { face: R > 0 ? 0 : Math.PI, hand: rs, racket: !P.extra, wave: c.wave || 0, waveHand: W[c.waveHand] || fs, strings: c.strings || 0, low: pos.low || 0, free: c.free || 0, hands: held ? { [rs]: J0["hand" + rs], [fs]: J0["hand" + fs] } : null, walks: pos.moving });
-  let J = wp.J, rk = wp.rk || rk0;
+    { face: c.face != null ? c.face : R > 0 ? 0 : Math.PI, hand: rs, racket: !P.extra, wave: c.wave || 0, waveHand: W[c.waveHand] || fs, strings: c.strings || 0, low: pos.low || 0, free: c.free || 0, hands: c.hands || (held ? { [rs]: J0["hand" + rs], [fs]: J0["hand" + fs] } : null), bend: c.bend, rest: c.rest, look: c.look, carry: c.hold, bag: c.bagAt || (c.bagDown || 0) >= 1 ? null : W[c.bag] });
+  let J = wp.J, rk = wp.rk || rk0; pos.faceYaw = wp.yaw;      // the way his body really faces now (a scene's hands and bag follow it)
   if (w < 1) { const M = {}; for (const n in J) M[n] = J[n] && J[n].x != null && J0[n] ? V3.lerp(J0[n], J[n], w) : J[n]; if (w < 0.5) { M.gripR = J0.gripR; M.gripL = J0.gripL; } J = M; const u = V3.norm(V3.lerp(rk0.u, rk.u, w)); rk = { g: V3.lerp(rk0.g, rk.g, w), u, n: faceTurn(u, rk0.n, rk.n, w), ...(w < 0.5 ? { hand2: rk0.hand2, at2: rk0.at2 } : { hand2: rk.hand2, at2: rk.at2 }) }; }
   const show = !P.extra;
   Body3D.draw(b, body3dCam(), P3D(P), J, { H, calm: 0, look: wp.look, key: P.extra ? null : i, t: gameT + walkOn.time(), light: body3dLight(), sweat: pos.sweat, wet: pos.wet, bags: bags3D(pos.carry, look), racket: show ? look : null, rk: show ? { ...rk, hand: rs, at: rk.throat ? HOLD.throat : HOLD.hit } : null });

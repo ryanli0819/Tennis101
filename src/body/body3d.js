@@ -12,6 +12,7 @@
                                           opt.calm 0..1 = no stroke: elbows hang down by the ribs. opt.key + opt.t (seconds): whose body this is and the game clock. They give him his own momentum: the head
                                           turns on a damped spring and stays level while the trunk leans, each muscle swells and lets go at its own
                                           pace, shirt, shorts and hair trail behind a sudden move, the chest breathes. Without them he is drawn at rest.
+     Body3D.bag(ctx, cam, slot, { side, frame, trim }, { o, l, u, strap }, H, light)   a racket bag alone, off its owner's back
      Body3D.person(ctx, cam, x, y, k, pose, kit)   an official or a ball kid (stand, sit, kneel, pick, run, signals)
    MEASURED: outlines and colours. GAME-DESIGN: depths (DEPTH), light steps, the dark rim. Without WebGL2 (or opened as a plain file)
    ready() stays false and the old 2D figure is drawn. */
@@ -569,33 +570,61 @@
         prev = b0; }); for (let i = 1; i < M - 1; i++) idx.push(prev, prev + i, prev + i + 1); };
     const a = V(s * 0.17, -0.135, cz + 0.035), b = V(-s * 0.15, -0.15, cz - 0.36), R0 = [0.3, 0.75, 0.95, 1, 1, 1, 0.95, 0.75, 0.3];
     tubeP(R0.map((_, k) => lerp(a, b, k / 8)), k => [0.056 * R0[k], 0.04 * R0[k]], (k, i) => (k === 2 || k === 6 ? tr : fr));
+    const nBody = idx.length;                                                                   // then the strap round his chest, then the same strap hanging free (off his back: Body3D.bag, opt.bags[].at)
     tubeP([[0.10, -0.10, 0.0], [0.098, -0.05, 0.028], [0.092, 0.015, 0.018], [0.075, 0.062, -0.04], [0.03, 0.084, -0.12], [-0.03, 0.082, -0.2], [-0.085, 0.05, -0.27], [-0.115, -0.02, -0.31], [-0.11, -0.1, -0.33]].map(p => V(s * p[0], p[1], cz + p[2])), () => [0.006, 0.013], () => rgb(shadeHex(frame, 0.18)));
+    const nRing = idx.length, l0 = norm(sub(a, b)), u0 = norm(add(Y, l0, -dot(Y, l0))), o0 = lerp(a, b, 0.5);      // long axis, the side that lay on his back (up when it hangs), middle
+    tubeP(Array.from({ length: 11 }, (_, k) => { const t = k / 5 - 1; return add(add(o0, l0, 0.215 * t), u0, 0.036 + STRAP * (1 - Math.pow(Math.abs(t), 1.5))); }), () => [0.012, 0.005], () => rgb(shadeHex(frame, 0.18)));
     const n = pos.length / 3, nr = new Float32Array(pos.length); for (let t = 0; t < idx.length; t += 3) { const P = i => V(pos[3 * idx[t + i]], pos[3 * idx[t + i] + 1], pos[3 * idx[t + i] + 2]), N = cross(sub(P(1), P(0)), sub(P(2), P(0))); for (let k = 0; k < 3; k++) { nr[3 * idx[t + k]] += N.x; nr[3 * idx[t + k] + 1] += N.y; nr[3 * idx[t + k] + 2] += N.z; } }
     const bw = new Float32Array(n * 3).map((_, i) => (i % 3 === 2 ? 0 : BI.chest)), blank = root.document.createElement("canvas"); blank.width = blank.height = 1;
-    return upload({ pos: new Float32Array(pos), nr, uv: new Float32Array(n * 2), bw, col: new Float32Array(col), idx: new Uint16Array(idx), rest: null }, blank);
+    return Object.assign(upload({ pos: new Float32Array(pos), nr, uv: new Float32Array(n * 2), bw, col: new Float32Array(col), idx: new Uint16Array(idx), rest: null }, blank), { nBody, nRing, l0, u0, o0 });
+  }
+  /* A BAG OFF HIS BACK (Dec 30, the walk-in: he sets it down on the bench). T = { o: its middle, l: its long axis, u: the side the strap is on (all in the world), w: 0 on his back .. 1 at o,
+     strap: 1 = the strap pulled up straight (its top is STRAP x H above the bag) .. 0 = lying on it }. bagAt puts the mesh there; it rides on the chest's matrix, which nothing after it needs. */
+  const STRAP = 0.17, onM = (v, k) => { const i = BI.chest * 16; return V(mats[i] * v.x + mats[i + 4] * v.y + mats[i + 8] * v.z + k * mats[i + 12], mats[i + 1] * v.x + mats[i + 5] * v.y + mats[i + 9] * v.z + k * mats[i + 13], mats[i + 2] * v.x + mats[i + 6] * v.y + mats[i + 10] * v.z + k * mats[i + 14]); };
+  function bagFrame(B, T, H) { const w = T ? (T.w == null ? 1 : T.w) : 0; let o = T && T.o, l = T && T.l, u = T && T.u; if (w < 1) { const oc = onM(B.o0, 1), lc = norm(onM(B.l0, 0)), uc = norm(onM(B.u0, 0)); o = o ? lerp(oc, o, w) : oc; l = l ? lerp(lc, l, w) : lc; u = u ? lerp(uc, u, w) : uc; } l = norm(l); u = norm(add(u, l, -dot(u, l))); return { o, l, u, w, strap: T && T.strap != null ? T.strap : 1 }; }
+  function drawBag(B, f, H, loose = true) {
+    const f0 = cross(B.l0, B.u0), f1 = cross(f.l, f.u); gl.bindVertexArray(B.va); gl.bindTexture(gl.TEXTURE_2D, B.tex);
+    setM("chest", B.o0, B.l0, B.u0, f0, f.o, f.l, f.u, f1, H, H, H); gl.uniformMatrix4fv(loc.B, false, mats); gl.drawElements(gl.TRIANGLES, B.nBody, gl.UNSIGNED_SHORT, 0); if (!loose) return;
+    setM("chest", B.o0, B.l0, B.u0, f0, add(f.o, f.u, 0.036 * H * (1 - f.strap)), f.l, f.u, f1, H, H * f.strap, H); gl.uniformMatrix4fv(loc.B, false, mats); gl.drawElements(gl.TRIANGLES, B.n - B.nRing, gl.UNSIGNED_SHORT, B.nRing * 2);
+  }
+  /* the bag alone, standing somewhere: drawn once and kept until the camera or the bag moves */
+  function bag(ctx, cam, slot, g, T, H, light) {
+    if (!init()) return false; const q = v => Math.round(v * 200), key = [cam.x, cam.back, cam.h, cam.F, cam.HZ, cam.BW].map(v => v.toFixed(3)).join() + [T.o, T.l, T.u].map(v => [v.x, v.y, v.z].map(q)).join() + q(T.strap) + g.frame + g.trim; let S = sprites.get(slot);
+    if (!S || S.key !== key) { const B = bagOf(g.side, g.frame, g.trim), f = bagFrame(B, { ...T, w: 1 }, H), bb = [1e9, 1e9, -1e9, -1e9];
+      for (const p of [add(f.o, f.l, 0.26 * H), add(f.o, f.l, -0.26 * H), add(f.o, f.u, STRAP * H * f.strap)]) { const d = Math.max(0.4, p.y + cam.back), s = cam.F / d, x = cam.BW / 2 + (p.x - cam.x) * s, y = cam.HZ + (cam.h - p.z) * s, r = 0.08 * H * s; bb[0] = Math.min(bb[0], x - r); bb[1] = Math.min(bb[1], y - r); bb[2] = Math.max(bb[2], x + r); bb[3] = Math.max(bb[3], y + r); }
+      const A = cam.AS, x0 = Math.floor(Math.max(bb[0], -2) * A) / A, y0 = Math.floor(Math.max(bb[1], -2) * A) / A, w = Math.ceil((Math.min(bb[2], cam.BW + 2) - x0) * A), h = Math.ceil((Math.min(bb[3], cam.BH + 2) - y0) * A);
+      if (!S) { const c = root.document.createElement("canvas"); sprites.set(slot, S = { c, g: c.getContext("2d") }); } S.key = key; S.r = null; if (!(w > 1 && h > 1) || T.o.y + cam.back < 0.6) return true;
+      last = null; frameGL(cam, w, h, x0, y0, T.o.y + cam.back, -9, light); act.fill(0); gl.uniform1fv(loc.A, act); gl.uniform3f(loc.W, 0, 0, 0); if (FX) gl.uniform4f(loc.T, 0, 0, 0, 0); drawBag(B, f, H); S.r = { x: x0, y: y0, w, h };
+      if (S.c.width < w || S.c.height < h) { S.c.width = w + 8; S.c.height = h + 8; } else S.g.clearRect(0, 0, S.c.width, S.c.height); S.g.drawImage(cv, 0, 0, w, h, 0, 0, w, h); }
+    if (S.r) ctx.drawImage(S.c, 0, 0, S.r.w, S.r.h, S.r.x, S.r.y, S.r.w / cam.AS, S.r.h / cam.AS); return true;
   }
   const bags = new Map();
   function bagOf(side, frame, trim) { const k = side + frame + trim; let m = bags.get(k); if (!m) bags.set(k, m = bagMesh(side, frame, trim)); return m; }
 
   /* ---------- draw ---------- */
+  function frameGL(cam, w, h, x0, y0, mid, floor, light) {                                      // this camera, a w x h window of it at (x0, y0), depth measured from `mid` metres away
+    size(w, h); gl.viewport(0, CH - h, w, h); gl.scissor(0, CH - h, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const A = cam.AS, L = light || { x: -0.6, lo: 0.68, hi: 1.14 };
+    gl.uniform4f(loc.C0, cam.x, cam.back, cam.h, cam.BW); gl.uniform4f(loc.C1, cam.F, cam.HZ, x0, y0); gl.uniform4f(loc.C2, w / A, h / A, mid, floor); gl.uniform4f(loc.L, L.x, -0.45, 0.8, 0); gl.uniform3f(loc.E, cam.x, -cam.back, cam.h); gl.uniform4f(loc.G, L.lo, L.hi, 0, 0);
+  }
   function render(m, J, cam, H, opt) {
     last = null;                                                                               // nobody drawn yet: off the picture, fist() must not draw the hand of the body before
     pose(m.rest, J, H, opt.look, memory(opt.key, opt.t), opt.calm || 0, opt.rk);
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const pr = p => { const d = Math.max(0.4, p.y + cam.back), s = cam.F / d, x = cam.BW / 2 + (p.x - cam.x) * s, y = cam.HZ + (cam.h - p.z) * s, r = 0.1 * H * s; x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); };
     for (const n in J) if (J[n] && J[n].x != null && !/^(aim|palm|grip|curl)/.test(n)) pr(J[n]);
+    const own = (opt.bags || []).map(g => { const B = bagOf(g.side, g.frame, g.trim), f = bagFrame(B, g.at, H); pr(add(f.o, f.l, 0.22 * H)); pr(add(f.o, f.l, -0.22 * H)); return { B, f, off: !!g.at && (g.at.w == null || g.at.w > 0) }; });      // his bags belong to the picture too: they were cut off at its edge
     const A = cam.AS; x0 = Math.floor(Math.max(x0, -2) * A) / A; y0 = Math.floor(Math.max(y0, -2) * A) / A; x1 = Math.min(x1, cam.BW + 2); y1 = Math.min(y1, cam.BH + 2);
     const w = Math.ceil((x1 - x0) * A), h = Math.ceil((y1 - y0) * A); if (!(w > 1 && h > 1) || J.pelvis.y + cam.back < 0.5) return null;
-    size(w, h); gl.viewport(0, CH - h, w, h); gl.scissor(0, CH - h, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.uniformMatrix4fv(loc.B, false, mats); gl.uniform1fv(loc.A, act); gl.uniform3f(loc.W, sway.x, sway.y, sway.z); gl.uniform4f(loc.C0, cam.x, cam.back, cam.h, cam.BW); gl.uniform4f(loc.C1, cam.F, cam.HZ, x0, y0); gl.uniform4f(loc.C2, w / A, h / A, J.pelvis.y + cam.back, opt.floor == null ? 0 : opt.floor);
-    const L = opt.light || { x: -0.6, lo: 0.68, hi: 1.14 }; gl.uniform4f(loc.L, L.x, -0.45, 0.8, 0); gl.uniform3f(loc.E, cam.x, -cam.back, cam.h); gl.uniform4f(loc.G, L.lo, L.hi, 0, 0);
+    frameGL(cam, w, h, x0, y0, J.pelvis.y + cam.back, opt.floor == null ? 0 : opt.floor, opt.light); gl.uniformMatrix4fv(loc.B, false, mats); gl.uniform1fv(loc.A, act); gl.uniform3f(loc.W, sway.x, sway.y, sway.z);
     const T = FX ? [opt.sweat || 0, opt.wet || 0, m.mask ? 1 : 0, (opt.t || 0) % 960] : null;                                  // how sweaty, how wet his shirt
     if (T) { gl.uniform4fv(loc.T, T); if (m.mask) { gl.uniform3fv(loc.SK, m.sk); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, m.mask); gl.activeTexture(gl.TEXTURE0); } }
-    last = { m, w, h, x0, y0, T, d0: J.pelvis.y + cam.back }; body(opt); return { x: x0, y: y0, w, h };
+    last = { m, w, h, x0, y0, T, d0: J.pelvis.y + cam.back, own, H }; body(opt); return { x: x0, y: y0, w, h };
   }
   function body(opt) {                                                                         // his mesh and his bags, with the pose and the light that are set
-    const { m, T } = last; gl.bindVertexArray(m.va); gl.bindTexture(gl.TEXTURE_2D, m.tex); { const r = m.range, n0 = r.hands[0], end = r.hands[1], part = ([a, n]) => gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, a * 2); part([0, n0]); if (m.n > end) part([end, m.n - end]); for (const s of ["R", "L"]) part(r[shut[s] + s]); }
+    const { m, T, own, H } = last; gl.bindVertexArray(m.va); gl.bindTexture(gl.TEXTURE_2D, m.tex); { const r = m.range, n0 = r.hands[0], end = r.hands[1], part = ([a, n]) => gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, a * 2); part([0, n0]); if (m.n > end) part([end, m.n - end]); for (const s of ["R", "L"]) part(r[shut[s] + s]); }
     if (T && T[2] && (opt.bags || []).length) gl.uniform4f(loc.T, 0, 0, 0, 0);
-    for (const g of opt.bags || []) { const B = bagOf(g.side, g.frame, g.trim); gl.bindVertexArray(B.va); gl.bindTexture(gl.TEXTURE_2D, B.tex); gl.drawElements(gl.TRIANGLES, B.n, gl.UNSIGNED_SHORT, 0); }
+    const chest = own.some(q => q.off) ? mats.slice(16 * BI.chest, 16 * BI.chest + 16) : null;
+    for (const { B, f, off } of own) { if (off) { drawBag(B, f, H, f.w >= 0.9); mats.set(chest, 16 * BI.chest); gl.uniformMatrix4fv(loc.B, false, mats); if (f.w >= 0.9) continue; }      // the strap stays round his chest until his hand has it
+      gl.bindVertexArray(B.va); gl.bindTexture(gl.TEXTURE_2D, B.tex); const a = off ? B.nBody : 0; gl.drawElements(gl.TRIANGLES, B.nRing - a, gl.UNSIGNED_SHORT, a * 2); }
     if (T && T[2] && (opt.bags || []).length) gl.uniform4fv(loc.T, T);
   }
   /* HIS RACKET (Dec 30, Ryan: "the player's hand 3D model is penetrating through the racquet, correct the overlay"). The racket is a flat picture, the body a mesh with depth: laid wholly over or
@@ -654,6 +683,6 @@
       if (r) { if (S.c.width < r.w || S.c.height < r.h) { S.c.width = r.w + 8; S.c.height = r.h + 8; } else S.g.clearRect(0, 0, S.c.width, S.c.height); S.g.drawImage(cv, 0, 0, r.w, r.h, 0, 0, r.w, r.h); } }
     if (S.r) ctx.drawImage(S.c, 0, 0, S.r.w, S.r.h, S.r.x, S.r.y, S.r.w / cam.AS, S.r.h / cam.AS); return true;
   }
-  const api = { keep: false, mats, shut, bagOf, modelOf: P => (P.costume ? costume(P.costume) : models.get(keyOf(P))), ready, draw, fist, gripOf, person, joints, build, costume, get on() { return !dead && !!root.BODY3D_DATA && init(); }, models, live, shadeHex };
+  const api = { keep: false, mats, shut, bagOf, modelOf: P => (P.costume ? costume(P.costume) : models.get(keyOf(P))), ready, draw, fist, gripOf, person, bag, STRAP, joints, build, costume, get on() { return !dead && !!root.BODY3D_DATA && init(); }, models, live, shadeHex };
   root.Body3D = api; if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
