@@ -35,7 +35,7 @@
     const headOf = (p, P) => ({ x: p.x, y: p.y, z: 0.93 * visHeight(P) }), hu = headOf(U, C.ex.umpire), hs = headOf(to, PLAYERS[srv]), after = ramp(u, POINT + 0.05, 0.30);
     const eyes = (delay, w) => { const e = mixP(mixP(hu, coin, ramp(u, 0.12 + delay, 0.28)), hs, ramp(u, POINT + 0.05 + delay, 0.32)); return { ...e, w: w == null ? 1 : w }; };
     const nod = s => 0.30 * Math.sin(Math.PI * 2 * Math.min(1, Math.max(0, (u - s) / 0.42))) * (u > s && u < s + 0.42 ? 1 : 0);
-    const mine = k => (k === srv ? { ...mixP(eyes(0.04 * k), hu, ramp(u, POINT + 0.10, 0.22)) } : eyes(0.05)), look = k => { const e = mine(k); return { ...e, z: e.z - Math.max(0, nod(k === srv ? POINT + 0.30 : POINT + 0.42)), w: 1 }; };
+    const mine = k => (k === srv ? { ...mixP(eyes(0.04 * k), hu, ramp(u, POINT + 0.10, 0.22)) } : eyes(0.05)), look = k => { const e = mine(k); return { ...e, y: k ? Math.min(e.y, O.y + 0.25) : e.y, z: e.z - Math.max(0, nod(k === srv ? POINT + 0.30 : POINT + 0.42)), w: 1 }; };      // the near man: his head stays side-on to us, or we would see the back of it
     ext(items, "umpire", "front", stand("umpire", U.x, U.y, dt, { face: fu - 0.22 * coinS * pt * -1, hands: uh, look: { ...mixP(mixP({ x: 0.3 * coinS, y: -2, z: 1.5 }, coin, ramp(u, 0.35, 0.25)), hs, after), w: 1 }, rest: 0.4 }));
     /* the players walk the last step in, one after the other */
     pro(items, "you", "front", place("you", v => (v > 1e8 ? Y : { x: -1.75, y: 2.1 }), t, dt, { face: -2.42, look: look(0), rest: -0.7 }, 0.6));
@@ -55,7 +55,7 @@
   }
   S.shots.D = shotD;
   /* a racket for the camera: across the front in both hands, unless his own way shows it well too (over the shoulder; the other pro also with it hanging) */
-  const holdFor = (P, k) => { const own = WalkStyle.of(P.id).carry; return own === "shoulder" || (k && own === "hang") ? own : "front"; };
+  const holdFor = (P, k) => { const own = WalkStyle.of(P.id).carry; return own === "shoulder" || (k && own === "hang") ? own : k && HANDEDNESS.lefty(P.id) && !HANDEDNESS.lefty(PLAYERS[0].id) ? "hang" : "front"; };      // (two rackets that would cross between them: his hangs)
   /* THE PHOTO: side by side in front of the net (the real world, seen from your side), then each to his end */
   function shotE(items, t, dt, K, shot) {
     const { C, cam, stand, place, pro, ext, actor, ease, startActors, ramp, courtside } = K, u = t - TE, tall = BW < BH, LENS = { x: 0.25, y: -6.4, z: 1.5 }, GO = 1.22;

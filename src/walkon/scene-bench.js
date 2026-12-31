@@ -50,7 +50,7 @@
   function shotH(items, t, dt, K, shot) {
     const { C, cam, stand, pro, ease, lerp, playerChair, restingBag, courtside, startActors } = K, P = PLAYERS[0], k = visHeight(P) / 1.92, tall = BW < BH, free = HANDEDNESS.lefty(P.id) ? 1 : -1;
     const at = { x: 9.02, y: -2.35 }, push = ease((t - T1) / 1.2);
-    cam(at.x - free * 0.05, at.y - 2.0, 1.50 * k, (tall ? 1.75 : 2.0) / k * lerp(1, 1.12, push), BH * 0.5);      // one slow push; hat, hands and handle stay inside it
+    cam(at.x - free * 0.05, at.y - 2.0, 1.50 * k, (tall ? 1.75 : 2.0) / k * lerp(1, 1.09, push), BH * 0.51);      // one slow push; hat, hands and handle stay inside it
     drawCourt(); startActors(); items.push(K.actor(0, drawNet));
     playerChair(items, 0); restingBag(items, 0, -free, K.D.entrance(P.id).bags); { const far = []; courtside(far); items.push(...far.filter(o => o.y > 5.5)); }      // a clean picture: nothing close behind his elbow
     pro(items, "you", "front", stand("you", at.x, at.y, dt, { waveHand: C.bag.wave, wave: 0, strings: 1, face: Math.PI + 0.10 * free, rest: -0.5 * free, look: { x: at.x - free * 0.12, y: at.y - 1, z: 1.36 * k, w: 0.8 } }));

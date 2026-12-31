@@ -230,11 +230,23 @@
   /* ---------- props ---------- */
   function box(x0, x1, y, z0, z1, col) { poly([proj(x0, y, z0), proj(x1, y, z0), proj(x1, y, z1), proj(x0, y, z1)], col); }
   function pole(x, y, z0, z1, wM, col) { const a = proj(x, y, z0), c = proj(x, y, z1), w = Math.max(1 / AS, wM * a.s); b.fillStyle = col; b.fillRect(a.x - w / 2, c.y, w, a.y - c.y); }
+  /* A slow push of the camera must not redraw every small person in 3D every frame (that was two thirds of the frame at the bench). o is drawn with the camera
+     it was last drawn with, and that picture is moved and scaled to where today's camera sees its depth (exact there, under a pixel off in front of it and behind
+     it); only when the camera has really moved is it drawn afresh, each one at its own moment. key: one name per thing. */
+  function keep(o, key, n = 0) {
+    return actor(o.y, () => {
+      const d = o.y + CAM_BACK, all = C.kept || (C.kept = {}), lim = 0.012 * (0.6 + 0.4 * ((n * 0.618) % 1)); let k = all[key];
+      const r = k && d > 2.5 && k.shot === C.shot && k.y === o.y && k.w === BW && k.bh === BH ? F / d / (k.F / (o.y + k.back)) : 0;
+      if (!r || Math.abs(r - 1) > lim || Math.abs(CAM_X - k.x) > lim * 0.7 * d || Math.abs(CAM_H - k.h) > lim * 0.7 * d) { all[key] = { shot: C.shot, y: o.y, w: BW, bh: BH, x: CAM_X, back: CAM_BACK, h: CAM_H, F, HZ }; return o.draw(); }
+      const s = F / d, x = CAM_X, back = CAM_BACK, h = CAM_H, f = F, hz = HZ; b.save(); b.transform(r, 0, 0, r, BW / 2 * (1 - r) + (k.x - x) * s, hz - r * k.HZ + (h - k.h) * s);
+      CAM_X = k.x; CAM_BACK = k.back; CAM_H = k.h; F = k.F; HZ = k.HZ; try { o.draw(); } finally { CAM_X = x; CAM_BACK = back; CAM_H = h; F = f; HZ = hz; b.restore(); }
+    });
+  }
   /* THE BENCH SIDE, in the real world (the match's own places and furniture, so the bench he sets his bag down on is the bench of the match):
      the umpire in his chair, looking at `look`; a player's bench (k: 0 yours, 1 the other's), empty: the bag is put there by the scene. */
   function umpChair(items, look) {
     const U = Officials.CHAIR, v = C.v.umpire, man = []; if (Body3D.on) sit(man, "umpire", U.x, U.y, U.seat, Math.PI / 2 + 0.25, look && { x: look.x - U.x, y: look.y - U.y, z: 0 });
-    items.push(actor(U.y, () => Officials.chair({ b, proj, q, AS, cam: body3dCam, light: body3dLight, kit: { shirt: v.shirt, trousers: v.trousers, wall: SCENE().wall }, ballX: look ? look.x : 0, ballY: look ? look.y : 0 }, man[0] && man[0].draw)));
+    items.push(keep(actor(U.y, () => Officials.chair({ b, proj, q, AS, cam: body3dCam, light: body3dLight, kit: { shirt: v.shirt, trousers: v.trousers, wall: SCENE().wall }, ballX: look ? look.x : 0, ballY: look ? look.y : 0 }, man[0] && man[0].draw)), "chair"));
   }
   const BENCH = { x: 9.7, y: [-2.6, 3.4] };                        // Venue.items (src/court/venue.js)
   function playerChair(items, k) { items.push(actor(BENCH.y[k] + 0.9, () => { const E = venueEnv(1 / AS); Venue.bench(E, BENCH.x, BENCH.y[k], { ...E.bags[k], bag: null }); })); }   // behind whoever stands at it
@@ -242,10 +254,10 @@
   /* where a bag lies on bench k: T of Body3D.bag. way: 1 or -1, which end points at the net; n: a second bag lies on the first */
   function bagOnBench(k, way = 1, n = 0) { const H = visHeight(PLAYERS[k]); return { o: { x: BENCH.x - 0.03 + 0.02 * n, y: BENCH.y[k] - 0.34 - 0.05 * n, z: 0.5 + 0.041 * H + n * 0.078 * H }, l: { x: 0.04 * way, y: way, z: 0 }, u: { x: 0, y: 0, z: 1 }, strap: 0.10 }; }
   function restingBag(items, k, way, bags) {
-    for (let n = 0; n < bags; n++) items.push(actor(BENCH.y[k] - 0.4 - 0.01 * n, () => Body3D.bag(b, body3dCam(), "walkon-bag" + k + n, { side: (k ? C.bagOpp : C.bag).bag === "right" ? "R" : "L", ...bagLook(k) }, bagOnBench(k, way, n), visHeight(PLAYERS[k]), body3dLight())));
+    for (let n = 0; n < bags; n++) items.push(keep(actor(BENCH.y[k] - 0.4 - 0.01 * n, () => Body3D.bag(b, body3dCam(), "walkon-bag" + k + n, { side: (k ? C.bagOpp : C.bag).bag === "right" ? "R" : "L", ...bagLook(k) }, bagOnBench(k, way, n), visHeight(PLAYERS[k]), body3dLight())), "bag" + k + n, k + n));
   }
   /* the rest of the match's courtside: ball kids, line judges, cameramen, flowers (all but the benches and the chair, which the scene puts there itself) */
-  function courtside(items) { const v = C.v.umpire; items.push(...Venue.items(venueEnv(1 / AS), true), ...Officials.items({ b, proj, q, AS, cam: body3dCam, light: body3dLight, ballX: 0, ballY: 0, kit: { shirt: v.shirt, trousers: v.trousers, wall: SCENE().wall } }, true)); }
+  function courtside(items) { const v = C.v.umpire; items.push(...[...Venue.items(venueEnv(1 / AS), true), ...Officials.items({ b, proj, q, AS, cam: body3dCam, light: body3dLight, ballX: 0, ballY: 0, kit: { shirt: v.shirt, trousers: v.trousers, wall: SCENE().wall } }, true)].map((o, n) => keep(o, "side" + n, n))); }
 
   /* ---------- small acting ---------- */
   /* a point given from a body's own middle: r to his right, f in front of him (m), z up; a = the way he faces (0 = +y) */
