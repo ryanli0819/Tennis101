@@ -41,10 +41,11 @@
     for (let k = 0; k < 3; k++) { const y = cy + (dir > 0 ? mod(t * 7 + k * 5, 15) : 15 - mod(t * 7 + k * 5, 15)) + 0.7, e = Math.min(y + 0.9, cy + end); if (e > y) for (const X of [-T.W, T.W]) poly([proj(X, y, 0.17), proj(X, e, 0.17), proj(X, e, T.HC - 0.1), proj(X, y, T.HC - 0.1)], tn.decoA); }
     b.globalAlpha = 1; b.globalCompositeOperation = "source-over";
   }
-  /* a figure in the corridor is as bright as the lamp over him: k 0 (between two lamps) .. 1 (under one) */
-  function inLight(items, y) {
+  /* a figure in the corridor is as bright as the lamp over him */
+  const lamp = y => 0.50 + 0.56 * lampAt(y) * T.lamp / 0.86 + 0.24 * (T.amb - 0.34);
+  function inLight(items, level) {                                              // the last figure on the list is drawn in this light: level() = 1 as the match lights him
     const it = items[items.length - 1], draw = it && it.draw; if (!draw) return;
-    it.draw = () => { const d0 = Body3D.draw, k = 0.50 + 0.56 * lampAt(typeof y === "function" ? y() : y) * T.lamp / 0.86 + 0.24 * (T.amb - 0.34); Body3D.draw = (g, c, P, J, o) => d0(g, c, P, J, { ...o, light: { x: o.light.x, lo: o.light.lo * k * 0.86, hi: o.light.hi * Math.min(1.12, k * 1.08) } }); try { draw(); } finally { Body3D.draw = d0; } };
+    it.draw = () => { const d0 = Body3D.draw, k = level(); Body3D.draw = (g, c, P, J, o) => d0(g, c, P, J, { ...o, light: { x: o.light.x, lo: o.light.lo * k * 0.86, hi: o.light.hi * Math.min(1.12, k * 1.08) } }); try { draw(); } finally { Body3D.draw = d0; } };
   }
   /* his mirror picture in the floor: the actors' layer upside down under his feet, faint. Drawn when everybody is there (y = in front of all) */
   function mirrored(items, p, a) {
@@ -64,7 +65,7 @@
   function shotT(items, t, dt, K) {
     const { C, place, stand, pro, ext, clamp01, ease, lerp } = K, tn = C.v.tunnel, night = C.conf.session === "night", u = clamp01(t / T1), up = upright(K);
     const you = place("you", q => ({ x: 0.12, y: 1.35 * q }), t, dt, carry(C, K));
-    const d = lerp(4.7, 3.7, u); frameOn(K, lerp(-0.62, -0.18, ease(u)), you.y, 4.7, lerp(0.62, 0.95, u), lerp(0.46, 0.36, up), d, lerp(0.30, 0.33, up));
+    const d = lerp(4.7, 3.7, u); frameOn(K, lerp(lerp(-0.62, -0.18, ease(u)), you.x - 0.12, 0.75 * up), you.y, 4.7, lerp(0.62, 0.95, u), lerp(0.46, 0.36, up), d, lerp(0.30, 0.33, up));
     const end = DOOR + CAM_BACK, r = corridor(end), cx = BW / 2, s = F / end;
     // the way out: the wall round the door, and the arena far behind it, so it slides and opens as the camera moves in
     const hw = 1.2, hd = 2.45, dx = cx + (-hw - CAM_X) * s, dw = 2 * hw * s, dy = HZ + (CAM_H - hd) * s, dh = hd * s, far = end + 17, s2 = F / far;
@@ -95,17 +96,18 @@
     const { C, place, stand, pro, ext, clamp01, ease, lerp } = K, tn = C.v.tunnel, close = shot === "P", up = upright(K), t0 = close ? T2 : T1, u = clamp01((t - t0) / ((close ? 4.6 : T2) - t0));
     const y0 = 3.1, you = place("you", q => ({ x: 0.06, y: y0 - 1.35 * (q - t0) }), t, dt, carry(C, K));
     if (close) { const d = lerp(1.75, 1.45, ease(u)); frameOn(K, lerp(-0.10, 0.02, u), you.y, 1.45, 1.5, lerp(1.9, 1.5, up), d, lerp(0.10, 0.2, up)); }
-    else { const d = lerp(4.9, 2.55, u * (1.25 - 0.25 * u)); frameOn(K, lerp(-0.7, -0.08, ease(u)), you.y, 2.55, lerp(0.55, 1.3, ease(u)), lerp(0.98, 0.66, up), d, lerp(lerp(0.24, 0.07, u), lerp(0.30, 0.20, u), up)); }
+    else { const d = lerp(4.9, 2.55, u * (1.25 - 0.25 * u)); frameOn(K, lerp(lerp(-0.7, -0.08, ease(u)), you.x, 0.8 * up), you.y, 2.55, lerp(0.55, 1.3, ease(u)), lerp(0.98, 0.66, up), d, lerp(lerp(0.24, 0.07, u), lerp(0.30, 0.20, u), up)); }
     const r = corridor(FAR); b.fillStyle = shade(tn.wallDark, -0.8); b.fillRect(r.x, r.y, r.w, r.h);
     haze(shade(tn.wallDark, -0.85), FAR, 5.5, 7, 0.17); lampLight(tn, FAR); ledWave(tn, t, -1, FAR);
-    actors(); pro(items, "you", "front", you); inLight(items, () => you.y);
+    actors(); pro(items, "you", "front", you); inLight(items, () => lamp(you.y));
     if (!close) mirrored(items, you, T.deco === "frames" ? 0.14 : 0.26);
-    const esc = C.v.escort.who, walks = (key, x, y) => { const p = place(key, q => ({ x, y: y0 + y - 1.35 * (q - t0) }), t, dt, {}); ext(items, key, "front", p); inLight(items, () => p.y); };      // who walks with him (WalkOnData escort)
+    const esc = C.v.escort.who, walks = (key, x, y) => { const p = place(key, q => ({ x, y: y0 + y - 1.35 * (q - t0) }), t, dt, {}); ext(items, key, "front", p); inLight(items, () => lamp(p.y)); };      // who walks with him (WalkOnData escort)
     if (close) return;
     if (esc === "security") walks("security", -0.95, 1.1); if (esc === "ballkid-ahead") walks("kid", -0.85, 0.75);
-    if (tn.guards > 0) { ext(items, "guard0", "front", stand("guard0", T.W - 0.3, 4.9, dt, { other: "front" })); inLight(items, 4.9); }
-    if (tn.guards > 1) { ext(items, "guard1", "front", stand("guard1", -T.W + 0.3, 6.4, dt, { other: "front" })); inLight(items, 6.4); }
+    if (tn.guards > 0) { ext(items, "guard0", "front", stand("guard0", T.W - 0.3, 4.9, dt, { other: "front" })); inLight(items, () => lamp(4.9)); }
+    if (tn.guards > 1) { ext(items, "guard1", "front", stand("guard1", -T.W + 0.3, 6.4, dt, { other: "front" })); inLight(items, () => lamp(6.4)); }
   }
+  Object.assign(S, { frameOn, upright, inLight });
   S.shots.T = shotT;
   S.shots.A = shotA;
   S.shots.P = shotA;

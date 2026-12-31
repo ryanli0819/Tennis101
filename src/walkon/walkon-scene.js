@@ -3,14 +3,14 @@
    the court, the sky of the venue's session), drawCourtLines, drawNet and drawPlayer (the same faces, kits, heights and gait
    the match uses, so the hand-off to the first point changes nothing on screen). Grokbot's facts stay in charge: the beat
    order and every venue value come from src/walkon/walkon-data.js (WalkOnData; each value names its clip and time).
-   Shots (each unaligned cut dips through black for 3 frames at 60 fps, so two framings never
-   share the screen. Times in seconds, beats from WalkOnData.BEATS):
-     A 0.0-2.5   tunnel      a camera walks backwards in front of you down the corridor (s18), venue walls and deco, escort
-     P 2.5-4.6   portrait    the pro's photo fills the frame (its own dark field, not cut out) and his name
-     B 4.6-6.3   emerge      you come out of the mouth into the bowl, close enough to read the build
-     W 6.3-6.75  wave        the free hand (CARRY.wave; Nadal's right hand is sourced) comes up
-     M 6.75-7.75 mid         waist-up: the open palm waves at the crowd (Ryan, Dec 27: "emphasize their hands")
-     V 7.75-8.4  wide        the bowl, then the chair
+   Shots (hard cuts where the picture really changes, as on TV; only the cuts in DIPS go through black for 3 frames, and the
+   portrait burns out into the light he walks out of. Times in seconds, beats from WalkOnData.BEATS):
+     T 0.0-1.15  tunnel      from behind: a dark figure on the way to the bright way out (scene-tunnel.js, tunnel-art.js)
+     A 1.15-2.5  tunnel      from the front: he walks up to the lens through the light pools (s18), venue walls and deco, escort
+     P 2.5-4.6   portrait    the pro's photo, cut out, slow push-in, his name and his real numbers (scene-portrait.js)
+     B 4.6-7.0   entrance    out of the mouth into the bowl and up to the lens; the free hand (CARRY.wave; Nadal's right hand
+                             is sourced) goes up to the stands (Ryan, Dec 27: "emphasize their hands") (scene-entrance.js)
+     V 7.0-8.4   stadium     on the same wave the camera pulls back and rises: the whole bowl round him
      H 10.15-11.6 hands      close on his hands at the bench: he straightens the strings (GAME-DESIGN)
      C 8.4-10.15 bench       to your chair beside the umpire's chair (s1 02:31, s4 03:50); the bag comes off the shoulder
      D 11.6-14.6 coin toss   both players and the umpire at the net (guest and coin-toss child where the film has them)
@@ -34,10 +34,8 @@
     { id: "T", t0: 0.0 },   // the tunnel from behind: a dark figure and the bright way out
     { id: "A", t0: 1.15 },  // the tunnel from the front: he walks up to the lens
     { id: "P", t0: 2.5 },   // head-and-shoulders close-up, name caption (still inside the tunnel beat)
-    { id: "B", t0: 4.6 },   // emerge onto the court
-    { id: "W", t0: 6.3 },   // wave, full body
-    { id: "M", t0: 6.75 },  // waist-up: the open hand waving
-    { id: "V", t0: 7.75 },  // wide
+    { id: "B", t0: 4.6 },   // out of the mouth onto the court and up to the lens, the hand goes up
+    { id: "V", t0: 7.0 },   // still waving: the camera pulls back and rises, the whole bowl
     { id: "C", t0: 8.4 }, { id: "H", t0: 10.15 },   // H: close on his hands at the bench, straightening the strings
     { id: "D", t0: 11.6 }, { id: "E", t0: 14.6 }, { id: "F", t0: 16.4 },
   ];
@@ -64,7 +62,7 @@
   let C = null;                                   // this walk-on: config, dressed copies, bodies
   /* 3-frame dip through black, centered on the cut (one dark frame, one half-dark each side).
      Close-up, the wave picture, the mid push, the wide, and the return from the wave. */
-  const DIPS = [6.75, 7.75, 8.4, 10.15, 11.6];
+  const DIPS = [10.15, 11.6];
   function cutDip(t) {
     let a = 0;
     for (let i = 0; i < DIPS.length; i++) {
@@ -231,17 +229,30 @@
         box(x - 0.42, x + 0.42, y - 0.27, 0.5, 0.74, lk.frame || "#1b1b1f"); box(x - 0.42, x + 0.42, y - 0.28, 0.6, 0.63, lk.accent || "#e8e8e6"); }
     }));
   }
-  /* the players' mouth in the bowl's back wall (your end, mirrored to +y), framed in the venue's colour (WalkOnData tunnel.door) */
+  /* the players' mouth in the bowl's back wall (your end, mirrored to +y): an opening down to the ground with a lit corridor behind it, framed in the venue's
+     colour (WalkOnData tunnel.door). C.gap = its outline on the screen: the scene cuts it out of the sponsor boards, which are painted on the layer above. */
   function mouth(x0, x1) {
-    const tn = C.v.tunnel, S0 = STADIUM, yAt = x => S0.b0 * Math.sqrt(Math.max(0, 1 - (x / S0.a0) ** 2)) - 0.05;
-    const y0 = yAt(x0), y1 = yAt(x1), q4 = (xa, xb, za, zb, col) => poly([proj(xa, lerp(y0, y1, (xa - x0) / (x1 - x0)), za), proj(xb, lerp(y0, y1, (xb - x0) / (x1 - x0)), za),
-      proj(xb, lerp(y0, y1, (xb - x0) / (x1 - x0)), zb), proj(xa, lerp(y0, y1, (xa - x0) / (x1 - x0)), zb)], col);
-    q4(x0 - 0.35, x1 + 0.35, 0, 3.1, tn.doorCol);                               // the frame
-    q4(x0, x1, 0, 2.6, tn.wallDark);                                             // the corridor behind
-    q4(x0 + 0.2, x1 - 0.2, 0.2, 2.45, tn.light);                                 // its light
-    if (tn.door === "green-doors") { q4(x0 - 0.05, x0 + 0.35, 0, 2.6, tn.doorCol); q4(x1 - 0.35, x1 + 0.05, 0, 2.6, tn.doorCol); }   // the open doors
-    if (tn.door === "blue-mouth") q4(x0 - 0.35, x1 + 0.35, 3.25, 4.0, shade(tn.doorCol, 0.35));   // the LED board over the mouth (no letters, KYL-21)
-    if (tn.door === "ring") q4(x0 - 0.5, x1 + 0.5, 3.0, 3.25, tn.doorCol);                        // the ring portal's top (s10 01:33)
+    const tn = C.v.tunnel, S0 = STADIUM, yAt = x => S0.b0 * Math.sqrt(Math.max(0, 1 - (x / S0.a0) ** 2)) - 0.05, xm = (x0 + x1) / 2, w2 = (x1 - x0) / 2, H = 2.55, DEEP = 11;
+    const y0 = yAt(x0), y1 = yAt(x1), at = (x, z, d = 0) => proj(x, lerp(y0, y1, (x - x0) / (x1 - x0)) + d, z), q4 = (xa, xb, za, zb, col, d = 0) => poly([at(xa, za, d), at(xb, za, d), at(xb, zb, d), at(xa, zb, d)], col);
+    const ring = tn.door === "ring", top = tn.door === "blue-mouth" ? 4.05 : tn.door === "green-doors" ? 3.35 : ring ? 3.3 : 3.05, e = ring ? 0.98 : tn.door === "green-doors" ? 0.55 : 0.4;
+    q4(x0 - e, x1 + e, 0, top, ring ? shade(C.v.bowl.wall, -0.35) : tn.doorCol); q4(x0 - e, x1 + e, top - 0.09, top, shade(tn.doorCol, 0.35)); q4(x0 - e, x0 - e + 0.08, 0, top, shade(tn.doorCol, 0.22));     // the surround
+    // the corridor: floor, two walls and ceiling running back, a lamp every 2.5 m, more and more light toward the far end
+    const [hb, cb] = { photos: [0.92, tn.doorCol], frames: [0.98, tn.frame], streaks: [0.24, tn.doorCol], led: [0.14, "#060a1c"] }[tn.deco];
+    b.save(); b.beginPath(); for (const p of [at(x0, 0), at(x1, 0), at(x1, H), at(x0, H)]) b.lineTo(p.x, p.y); b.clip();      // only what the opening shows, also from a camera above it
+    poly([at(x0, 0), at(x1, 0), at(x1, 0, DEEP), at(x0, 0, DEEP)], shade(tn.floor, 0.12)); poly([at(x0, H), at(x1, H), at(x1, H, DEEP), at(x0, H, DEEP)], shade(tn.ceil, -0.35));
+    for (const x of [x0, x1]) { poly([at(x, 0), at(x, 0, DEEP), at(x, H, DEEP), at(x, H)], shade(tn.wall, -0.18)); poly([at(x, 0), at(x, 0, DEEP), at(x, hb, DEEP), at(x, hb)], shade(cb, 0.05)); }
+    for (let k = 0; k < 4; k++) { const y = 0.7 + k * 2.5, w = 0.5; for (const x of [x0, x1]) poly([at(x, 0.9, y), at(x, 0.9, y + 1.3), at(x, H, y + 1), at(x, H, y + 0.3)], shade(tn.wall, 0.4)); poly([at(xm - 0.8, 0, y - 0.2), at(xm + 0.8, 0, y - 0.2), at(xm + 0.8, 0, y + 1.5), at(xm - 0.8, 0, y + 1.5)], shade(tn.floor, 0.35)); poly([at(xm - w, H, y), at(xm + w, H, y), at(xm + w, H, y + 1.3), at(xm - w, H, y + 1.3)], "#ffffff"); }
+    q4(x0, x1, 0, H, tn.light, DEEP); b.globalAlpha = 0.15; for (const d of [8, 6, 4.4, 3, 1.8, 0.8]) q4(x0, x1, 0, H, tn.light, d); b.restore();
+    q4(x0 - 0.07, x0, 0, H + 0.07, shade(tn.doorCol, 0.5)); q4(x1, x1 + 0.07, 0, H + 0.07, shade(tn.doorCol, 0.5)); q4(x0 - 0.07, x1 + 0.07, H, H + 0.08, shade(tn.doorCol, 0.5));                              // a lit edge round the opening
+    if (tn.door === "green-doors") {                                             // two open door leaves with panels, a clock over them
+      for (const [a, c] of [[x0 - 0.02, x0 + 0.42], [x1 - 0.42, x1 + 0.02]]) { q4(a, c, 0, H, shade(tn.doorCol, 0.10)); for (const z of [0.2, 1.4]) q4(a + 0.07, c - 0.07, z, z + 0.95, shade(tn.doorCol, -0.25)); q4(a, a + 0.03, 0, H, shade(tn.doorCol, 0.4)); }
+      const p = at(xm, 2.97), r = 0.27 * p.s; b.fillStyle = "#d8b45e"; b.beginPath(); b.arc(p.x, p.y, r, 0, 7); b.fill(); b.fillStyle = "#f4f1e4"; b.beginPath(); b.arc(p.x, p.y, r * 0.82, 0, 7); b.fill(); b.fillStyle = "#1b1b1f"; b.fillRect(p.x - r * 0.07, p.y - r * 0.6, r * 0.14, r * 0.62); b.fillRect(p.x - r * 0.04, p.y - r * 0.05, r * 0.48, r * 0.12); }
+    if (tn.door === "blue-mouth") { q4(x0 - e, x1 + e, 2.95, 3.95, "#070b1e"); for (let k = 0; k < 8; k++) { const a = x0 - e + 0.12 + k * 0.38, on = (k + Math.floor(C.last * 9)) % 4 < 2; poly([at(a, 3.05), at(a + 0.17, 3.05), at(a + 0.33, 3.45), at(a + 0.17, 3.85), at(a, 3.85), at(a + 0.16, 3.45)], on ? "#ffd84a" : shade(tn.doorCol, 0.15)); } }   // the LED board over the mouth: arrows that run (no letters, KYL-21)
+    if (ring) { const p = at(xm, 1.3), r = 1.84 * p.s, a = Math.asin(1.3 / 1.84); for (const [w, c] of [[0.24, shade(tn.decoA, 0.1)], [0.1, "#ffffff"]]) { b.lineWidth = w * p.s; b.strokeStyle = c; b.beginPath(); b.arc(p.x, p.y, r, a, Math.PI - a, true); b.stroke(); } }   // the round portal of light (s10 01:33), standing on the ground
+    // its light on the court
+    const a = at(xm, 0), z = at(xm, 0, -4.2), f = b.createLinearGradient(0, a.y, 0, Math.max(a.y + 1, z.y)); f.addColorStop(0, C.shine[1]); f.addColorStop(1, C.shine[2]);
+    b.globalCompositeOperation = "lighter"; b.globalAlpha = C.conf.session === "night" ? 0.9 : 0.5; for (const o of [0, 0.5]) poly([at(x0 - o * 0.2, 0), at(x1 + o * 0.2, 0), at(x1 + 0.5 + o, 0, -4.2), at(x0 - 0.5 - o, 0, -4.2)], f); b.globalAlpha = 1; b.globalCompositeOperation = "source-over";
+    const g = C.gap || (C.gap = [{}, {}, {}, {}]), P = [at(x0 - e, -0.02), at(x1 + e, -0.02), at(x1 + e, top), at(x0 - e, top)]; for (let k = 0; k < 4; k++) { g[k].x = P[k].x; g[k].y = P[k].y; }
   }
 
   /* camera flashes: n places at once, each lit for 1/12 s, never two pictures running at the same spot. at(i, h) -> buffer { x, y, r }, h(k) = steady random numbers of that flash */
@@ -279,8 +290,8 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (!indoors) drawSunlight();
     if (portrait) root.WalkOnScene.photo.draw(ctx, C, portrait, t - P0, P1 - P0); else if (shot === "P") root.WalkOnScene.photo.bar(ctx, C, t - P0);   // scene-portrait.js; without the photo: the camera on his face in the tunnel, and the bar
-    // the light at the door: the corridor whites out as the camera backs into the bowl, and the bowl comes up out of it
-    const wash = shot === "B" ? clamp01(1 - (t - 4.6) / 0.35) * 0.9 : 0;
+    // out of the light: the close-up ends in the glare of the door (5 pictures), and the bowl comes up out of it
+    const wash = shot === "P" ? clamp01((t - P1 + 0.085) / 0.085) * 0.75 : shot === "B" ? (1 - ease((t - P1) / 0.42)) * 0.95 : 0;
     if (wash > 0) { ctx.fillStyle = C.v.tunnel.light; ctx.globalAlpha = wash; ctx.fillRect(0, 0, cssW, cssH); ctx.globalAlpha = 1; }
     const dip = cutDip(t);
     if (dip > 0) {

@@ -32,6 +32,7 @@
     g.globalCompositeOperation = "lighter"; const L = halo(night ? "#cfe2ff" : "#ffe9b8", 96);
     if (night) for (const [bx, by, n] of [[0.13, 0.13, 5], [0.93, 0.11, 5], [0.44, 0.09, 3]]) for (let j = 0; j < 2; j++) for (let k = 0; k < n; k++) { const x = bx * W + (k - n / 2) * m * 0.028, y = by * H + j * m * 0.028, q = m * 0.012; g.globalAlpha = 0.55; g.fillStyle = "#e6f0ff"; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); g.globalAlpha = 0.16; g.drawImage(L, x - q * 7, y - q * 7, q * 14, q * 14); }
     else { g.globalAlpha = 0.75; const q = m * 0.42; g.drawImage(L, 0.1 * W - q, -0.05 * H - q, 2 * q, 2 * q); }
+    const tall = h > w, q = (tall ? w * 0.93 : h * 0.72) / 3; g.globalAlpha = 0.34; g.drawImage(halo(v.tunnel.light), W * (tall ? 0.5 : 0.655) - q, H * (tall ? 0.33 : 0.4) - q, 2 * q, 2 * q);     // light behind his head: his dark hair stands off the stadium
     return back = { key, c, halo: halo(v.tunnel.light) };
   }
 
@@ -83,13 +84,12 @@
     draw(ctx, C, man, t, len) {
       const w = cssW, h = cssH, tall = h > w, v = C.v, night = C.conf.session === "night", u = clamp01(t / len), push = 1 - (1 - u) ** 2, B = stadium(v, C.conf.venue, night, Math.ceil(w * 1.12), Math.ceil(h * 1.12)), P = PLAYERS[0];
       ctx.imageSmoothingEnabled = true; const zb = 1.0 + 0.03 * push, bw = w * 1.12 * zb, bh = h * 1.12 * zb; ctx.drawImage(B.c, (w - bw) / 2 + w * 0.03 * (0.5 - push), (h - bh) / 2, bw, bh);
-      const size = (tall ? w * 1.62 : h * 1.26) * (1 + 0.075 * push), cx = tall ? w * 0.5 : w * (0.665 - 0.012 * push), top = tall ? h * 0.075 - (size - w * 1.62) * 0.35 : h * 0.045 - (size - h * 1.26) * 0.3, face = size * 0.3;
-      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.34; ctx.drawImage(B.halo, cx - size * 0.62, top + face - size * 0.62, size * 1.24, size * 1.24);     // light behind his head: his dark hair stands off the stadium
+      const size = (tall ? w * 1.62 : h * 1.26) * (1 + 0.075 * push), cx = tall ? w * 0.5 : w * (0.665 - 0.012 * push), top = tall ? h * 0.075 - (size - w * 1.62) * 0.35 : h * 0.045 - (size - h * 1.26) * 0.3;
+      ctx.globalCompositeOperation = "lighter";
       for (let k = 0; k < 3; k++) { const f = Math.floor(t * 5 + k * 1.7), p = (t * 5 + k * 1.7) % 1, R = j => { const q = Math.sin(f * 91.7 + k * 47.3 + j * 13.1) * 43758.5453; return q - Math.floor(q); }; if (R(3) > 0.6 || p > 0.4) continue; const r = Math.max(w, h) * 0.055 * (1 - p); ctx.globalAlpha = 0.8 * (1 - p * 2); ctx.drawImage(B.halo, w * R(1) - r, h * (0.2 + 0.4 * R(2)) - r, 2 * r, 2 * r); }   // flashes in the stands
       ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.drawImage(man, cx - size / 2, top, size, size);
       if (!sweep) { sweep = canvas(128, 1); const g = sweep.getContext("2d"), f = g.createLinearGradient(0, 0, 128, 0); f.addColorStop(0, "rgba(255,255,255,0)"); f.addColorStop(0.5, "rgba(255,255,255,1)"); f.addColorStop(0.62, "rgba(255,255,255,0.35)"); f.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = f; g.fillRect(0, 0, 128, 1); }
       const q = (t - 0.15) / 0.95; if (q > 0 && q < 1) { const sw = size * 0.55, x = cx - size * 0.85 + size * 1.7 * q; ctx.save(); ctx.globalCompositeOperation = "soft-light"; ctx.globalAlpha = 0.75 * Math.sin(Math.PI * q); ctx.transform(1, 0, -0.32, 1, h * 0.16, 0); ctx.drawImage(sweep, x - sw / 2, 0, sw, h); ctx.restore(); }
-      if (!C.foot) { C.foot = ctx.createLinearGradient(0, h * (tall ? 0.62 : 0.72), 0, h); C.foot.addColorStop(0, "rgba(1,6,16,0)"); C.foot.addColorStop(1, `rgba(1,6,16,${tall ? 0.92 : 0.6})`); } ctx.fillStyle = C.foot; ctx.fillRect(0, h * 0.5, w, h * 0.5);
       photo.bar(ctx, C, t);
     },
     bar(ctx, C, t) { const N = nameBar(PLAYERS[0], C.v, cssW, cssH, dpr), low = N.tall ? cssH * 0.075 : cssH * 0.075; drawBar(ctx, N, t, N.tall ? 16 : cssW * 0.045, cssH - low - N.H1 - N.H2); ctx.imageSmoothingEnabled = false; },
