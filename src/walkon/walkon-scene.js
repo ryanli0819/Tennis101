@@ -142,7 +142,8 @@
     };
     for (const k in C.ex) if (C.ex[k]) C.bodyStats[k] = bodyFor(C.ex[k]);
     /* everyone's clothes are cut before he is needed, a little in every picture: first who stands in the tunnel, then the match's own people */
-    { const E = C.ex, n = v.tunnel.guards; People.warm([v.escort.who === "security" && E.security, n > 0 && E.guard0, n > 1 && E.guard1, v.ballKids.walkOn !== "wall" && E.kid, v.ballKids.walkOn === "behind" && E.kid2, E.umpire, E.guest, E.child].filter(Boolean).map(P => P.kit).concat([0, 1, 2, 3, 4, 5].flatMap(i => ["kid" + i, "judge" + i]).concat("camera0", "camera1").map(w => People.outfit(w, cfg.venue, v)))); }
+    { const E = C.ex, n = v.tunnel.guards; const all = [v.escort.who === "security" && E.security, n > 0 && E.guard0, n > 1 && E.guard1, v.ballKids.walkOn !== "wall" && E.kid, v.ballKids.walkOn === "behind" && E.kid2, E.umpire, E.guest, E.child].filter(Boolean).map(P => P.kit).concat([0, 1, 2, 3, 4, 5].flatMap(i => ["kid" + i, "judge" + i]).concat("camera0", "camera1").map(w => People.outfit(w, cfg.venue, v)));
+      if (root.Body3D) Body3D.drop(Object.keys(People.CAST), all); People.warm(all); }      // the last venue's people go
   }
   function body(name) { return C.bodies[name] || (C.bodies[name] = Object.assign(newBody(0), { x: 0, y: 0 })); }
   const HOP_M = 0.045;   // GAME-DESIGN metres: the sourced coin-toss jump has no measured height (WalkOnData entrance, nadal)
@@ -214,7 +215,7 @@
   /* an extra sitting down (the umpire in his chair): the match's own seated official, at seat height `lift`, turned to `dir` (0 = +y, PI = to the camera) */
   function sit(items, key, x, y, lift, dir, look) {
     const P = C.ex[key]; if (!P || !near({ x, y })) return;
-    items.push(actor(y, () => Body3D.person(b, body3dCam(), x, y, "walkon-" + key, { H: visHeight(P), dir, sit: true, lift, t: walkOn.time() }, P.kit, { look: look || { x: 0, y: -1, z: 0 }, light: body3dLight() })));
+    items.push(actor(y, () => Body3D.person(b, body3dCam(), x, y, "walkon-" + key, { H: visHeight(P), dir, sit: true, lift, t: walkOn.time() }, P.kit, { look: look || { x: 0, y: -1, z: 0 }, light: body3dLight(), now: true })));
   }
 
   /* ---------- camera ---------- */

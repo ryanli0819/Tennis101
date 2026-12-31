@@ -175,7 +175,7 @@
   function strand(type, i, y, k) { if (type === "buzz") return 0.35 + 0.4 * (hsh(i, y) - 0.5) + 0.25 * (vn(i / 3, y / 3) - 0.5); const b = type === "wave" ? 3.2 * Math.sin(y * 0.22 + vn(i / 14, y / 20) * 5) : 1.2 * Math.sin(y * 0.1), q = type === "pull" ? y * 0.9 + i * 0.22 : i + (y - 40) * 0.35 + b, l = type === "pull" ? i : y; return 0.52 + 0.75 * (vn(q / 1.9, l / 26) - 0.5) + 0.55 * (vn(q / 6, l / 34 + 9) - 0.5) - k / 600; }
   /* THE HEAD, unrolled: every point knows how many degrees it is from the nose and where it lies seen from the front, and gets its skin, feature or hair */
   function headPane(c, k, D, st) {
-    const { half } = root.Body3D.headRow(D), pw = HEADW / st, P = { w: pw, h: 152 / st, rgb: new Uint8ClampedArray(pw * 152 / st * 4), skin: new Uint8Array(pw * 152 / st) }, wide = new Float32Array(181), lab = new Uint8Array(HEADW * 152), cut = CUTS[c.hair.cut], pal = HAIR3(k.hair, c.hair.grey), base = rgb(k.skin), fem = c.sex === "f", kid = c.age < 16, old = clamp((c.age - 34) / 26, 0, 1), fa = c.face, seed = [...k.who].reduce((v, q) => v + q.charCodeAt(0), 0);
+    const { half } = root.Body3D.headRow(D), pw = HEADW / st, P = { w: pw, h: 152 / st, rgb: new Uint8ClampedArray(pw * 152 / st * 4), skin: new Uint8Array(pw * 152 / st) }, wide = new Float32Array(181), lab = new Uint8Array(HEADW * 152), cut = CUTS[c.hair.cut], pal = HAIR3(k.hair, c.hair.grey), base = rgb(k.skin), fem = c.sex === "f", kid = c.age < 16, old = clamp((c.age - 34) / 26, 0, 1), tiny = c.age < 10 ? 1 : 0, soft = tiny ? 0.55 : kid ? 0.8 : 1, fa = c.face, seed = [...k.who].reduce((v, q) => v + q.charCodeAt(0), 0);
     const deep = base[0] + base[1] + base[2] < 330, lip = mix3(base, deep ? [120, 52, 48] : [186, 74, 66], fem ? 0.62 : kid ? 0.42 : 0.34), blood = mix3(base, [206, 92, 70], 0.55), iris = rgb(fa.eye || "#4a3222"), brow = mix3(pal[0], pal[1], deep ? 0.1 : 0.45), lash = [30, 20, 18], capC = k.hat && rgb(k.hat), smile = fa.smile == null ? 0.5 : fa.smile;
     for (let y = 0; y < 152; y += st) { for (let g = 0; g <= 180; g += 6) wide[g] = half(y, g); for (let i = 0; i < HEADW; i += st) {
       const al = (i + 0.5) / HEADW * TAU, ph = Math.abs(((al * 360 / TAU - 90 + 540) % 360) - 180), g0 = Math.floor(ph / 6) * 6, f = Math.sin(al) > 0, x = Math.cos(al) * (wide[g0] + (wide[Math.min(180, g0 + 6)] - wide[g0]) * (ph - g0) / 6), a = Math.abs(x), y1 = y, o = y / st * pw + i / st, n = hsh(i >> 1, y) - 0.5;
@@ -183,7 +183,7 @@
       const jaw = 119 - 25 * sm((ph - 12) / 70), under = sm((y - jaw + 2) / 6);
       if (f && y > 34 && a < 36) {
         const pf = 1 - under;
-        m += pf * (0.06 * bump(y, 47, 9) * bump(x, 0, 17) + 0.10 * bump(x, 0, 2.6) * sm((y - 59) / 7) * (1 - sm((y - 83) / 4)) + 0.09 * bump(a, 19, 7) * bump(y, 80, 6) + 0.06 * bump(y, 113.5, 4) * bump(x, 0, 7)
+        m += pf * soft * (0.06 * bump(y, 47, 9) * bump(x, 0, 17) + 0.10 * bump(x, 0, 2.6) * sm((y - 59) / 7) * (1 - sm((y - 83) / 4)) + 0.09 * bump(a, 19, 7) * bump(y, 80, 6) + 0.06 * bump(y, 113.5, 4) * bump(x, 0, 7)
           - 0.13 * sm((a - 21) / 11) - (0.13 + 0.05 * old) * bump(y, 67, 5) * bump(a, 14, 9) - 0.12 * bump(y, 73, 8) * bump(a, 7.2, 2.4) - 0.13 * bump(a, 8.6, 1.8) * bump(y, 84, 4) - (0.07 + 0.06 * old) * bump(a, 25, 6) * bump(y, 97, 9)
           - 0.05 * bump(x, 0, 1.4) * bump(y, 93, 3) - 0.14 * bump(y, 108, 2) * bump(x, 0, 8));
         if (y > 87 && y < 90.5 && a < 7.5) m -= 0.24 * (1 - Math.abs(y - 88.6) / 2.6);                                                         // under the nose
@@ -194,17 +194,17 @@
         const mw = fem ? 10.5 : 11.5, q = a / mw, ml = 100.4 - q * q * 1.6 * smile; if (q < 1.05) { const up = 3.1 * (1 - q * q) * (fem ? 1.15 : 0.9) * (1 - 0.22 * bump(x, 0, 1.6)), lo = 4.3 * (1 - q * q) * (fem ? 1.12 : 0.9), d = y - ml; if (d < 0 && d > -up) { C = mix3(C, lip, 0.9); m -= 0.13; } else if (d > 0 && d < lo) { C = mix3(C, lip, 0.8); m += 0.05 * (1 - Math.abs(d - lo * 0.5) / lo); } if (Math.abs(d) < 0.85) { C = mix3(C, [70, 30, 28], 0.62 * (1 - 0.35 * q)); m -= 0.10; } }
         if (q > 0.95 && q < 1.25 && Math.abs(y - ml) < 1.6) m -= 0.14;
         /* eyes: lid line, white, iris, light in the eye */
-        const dx = a - 15.6, ew = kid ? 7.1 : fem ? 6.6 : 6.3, e = dx / ew, eh = (kid ? 4.0 : fem ? 3.5 : 3.0) - 0.5 * old; if (Math.abs(e) < 1.18) { const cv = Math.max(0, 1 - e * e), top = 69.8 - eh * Math.pow(cv, 0.75) - e * 0.35, bot = 70.4 + 2.3 * cv - e * 0.3;
-          if (y >= top - 0.4 && y <= bot && cv > 0) { C = [231, 221, 208]; m = 0.95 - 0.20 * sm((top + 2 - y) / 2) - 0.12 * Math.abs(e); const ix = x - Math.sign(x) * 15.4, r2 = Math.hypot(ix, (y - 69.7) * 1.02); if (r2 < 3.15) { C = r2 < 1.35 ? [16, 12, 12] : r2 > 2.5 ? iris.map(v => v * 0.45) : iris; m = 1; } if (Math.abs(ix + 1.0) < 0.75 && Math.abs(y - 68.4) < 0.7) { C = [250, 248, 244]; m = 1; } }
+        const dx = a - 15.6, ew = tiny ? 7.7 : kid ? 7.1 : fem ? 6.6 : 6.3, e = dx / ew, eh = (tiny ? 4.9 : kid ? 4.1 : fem ? 3.5 : 3.0) - 0.5 * old; if (Math.abs(e) < 1.18) { const cv = Math.max(0, 1 - e * e), top = 69.8 - eh * Math.pow(cv, 0.75) - e * 0.35, bot = 70.4 + 2.3 * cv - e * 0.3;
+          if (y >= top - 0.4 && y <= bot && cv > 0) { C = [231, 221, 208]; m = 0.95 - 0.20 * sm((top + 2 - y) / 2) - 0.12 * Math.abs(e); const ix = x - Math.sign(x) * 15.4, r2 = Math.hypot(ix, (y - 69.7) * 1.02); if (r2 < 3.15 + 0.6 * tiny) { C = r2 < 1.35 + 0.2 * tiny ? [16, 12, 12] : r2 > 2.5 + 0.6 * tiny ? iris.map(v => v * 0.45) : iris; m = 1; } if (Math.abs(ix + 1.0) < 0.75 && Math.abs(y - 68.4) < 0.7) { C = [250, 248, 244]; m = 1; } }
           if (y >= top - (fem ? 1.9 : 1.5) && y < top) { C = mix3(base, lash, fem ? 0.92 : 0.80); m = 1; } else if (Math.abs(y - top + 3.2) < 0.8) m -= 0.17; else if (y > bot && y < bot + 1.2) { m -= fem ? 0.26 : 0.18; } }
         /* brows */
-        { const b = (a - 7) / 19, th = (fem ? 1.35 : 2.2) * (fa.brow || 1) * (kid ? 0.8 : 1) * (1 - 0.55 * sm((b - 0.55) / 0.5)), yb = 61.4 - (fem ? 3.4 : 2.4) * Math.sin(Math.PI * clamp(b * 0.78 + 0.05, 0, 1)) + (b > 0.8 ? (b - 0.8) * 6 : 0); if (b > 0 && b < 1.04 && Math.abs(y - yb) < th) { C = mix3(C, brow, (0.86 - 0.16 * old) * (1 - 0.3 * Math.abs(y - yb) / th) * (0.85 + 0.3 * hsh(i, y + 7))); m = 0.98; } }
+        { const b = (a - 7) / 19, th = (fem ? 1.35 : 2.2) * (fa.brow || 1) * (tiny ? 0.6 : kid ? 0.8 : 1) * (1 - 0.55 * sm((b - 0.55) / 0.5)), yb = 61.4 - (fem ? 3.4 : 2.4) * Math.sin(Math.PI * clamp(b * 0.78 + 0.05, 0, 1)) + (b > 0.8 ? (b - 0.8) * 6 : 0); if (b > 0 && b < 1.04 && Math.abs(y - yb) < th) { C = mix3(C, brow, (0.86 - 0.16 * old) * (1 - 0.3 * Math.abs(y - yb) / th) * (0.85 + 0.3 * hsh(i, y + 7))); m = 0.98; } }
         /* beard, stubble, moustache */
         const st = c.stubble || 0, mo = c.moustache || 0; if (st || mo) { const chin = sm((y - 101) / 5) * (1 - 0.5 * under), chk = sm((y - (112 - (a - 12) * 1.15)) / 7) * sm((a - 10) / 6), lipz = bump(y, 94.2, 2.7) * (1 - sm((a - 12) / 3)), inLip = q < 0.95 && Math.abs(y - ml - 0.8) < 3.4 ? 0.15 : 1, w = clamp(Math.max(st * Math.max(chin * (a < 24 ? 1 : 0.8), chk), (st * 0.9 + mo) * lipz) * inLip, 0, 0.9) * (y < 126 ? 1 : 1 - sm((y - 126) / 5)); if (w > 0.02) C = mix3(C, pal[0], w * (0.55 + 0.5 * hsh(i, y))); }
         if (c.glasses) { const gx = (a - 15.8) / 10.2, gy = (y - 70.5) / 7.2, g = Math.pow(gx * gx * gx * gx + gy * gy * gy * gy, 0.25); if (Math.abs(g - 1) < 0.10 || (a < 6 && Math.abs(y - 67.5) < 0.9)) { C = rgb(c.glasses); m = 1; } else if (g < 0.9) { m += 0.05; if (Math.abs(a - 15 + (y - 70) * 0.9) < 1) m += 0.10; } }
       }
       if (c.glasses && ph > 50 && ph < 96 && Math.abs(y - 67) < 1.1) { C = rgb(c.glasses); m = 1; }
-      m -= under * (0.30 * (1 - sm((y - jaw - 5) / 14)) + 0.09);                                    // the jaw's shadow, and a neck that is never as light as the face
+      m -= under * ((kid ? 0.20 : 0.30) * (1 - sm((y - jaw - 5) / 14)) + 0.09);                                    // the jaw's shadow, and a neck that is never as light as the face
       if (y > 118 && f) m -= 0.05 * bump(a, 11, 2) * sm((y - 122) / 8);
       m -= 0.05 * sm((ph - 60) / 40) * (1 - under);
       /* hair */
@@ -259,7 +259,7 @@
         rings.push(R); inn.push(I); }
       loft(rings); loft(inn.slice(8)); loft([rings[18], inn[18]]); }
     /* his own skull: a child's is bigger for his body, a woman's jaw and neck are slimmer */
-    { const nk = kid ? 0.84 : fem ? 0.80 : 1, fj = (fem ? 0.86 : kid ? 0.90 : 0.97) * (c.face.jaw || 1), nose = (c.face.nose || 1) * (kid ? 0.78 : fem ? 0.86 : 1), H0 = V(0, -0.006, z(130)), n = pos.length / 3, low = c.age < 10 ? 0.17 : kid ? 0.08 : 0, morph = p0 => { const y = 800 - p0.z / U, p = V(p0.x, p0.y, p0.z + low * 49 * U * sm((y - 62) / 57) * (1 - sm((y - 119) / 28)));      // a child's face is short below the eyes
+    { const nk = c.age < 10 ? 0.70 : kid ? (fem ? 0.74 : 0.79) : fem ? 0.80 : 1, fj = (c.age < 10 ? 0.84 : fem ? 0.86 : kid ? 0.88 : 0.97) * (c.face.jaw || 1), nose = (c.face.nose || 1) * (kid ? 0.78 : fem ? 0.86 : 1), H0 = V(0, -0.006, z(130)), n = pos.length / 3, low = c.age < 10 ? 0.17 : kid ? 0.08 : 0, morph = p0 => { const y = 800 - p0.z / U, p = V(p0.x, p0.y, p0.z + low * 49 * U * sm((y - 62) / 57) * (1 - sm((y - 119) / 28)));      // a child's face is short below the eyes
       const jaw = sm((y - 82) / 16), nek = sm((y - 112) / 10), wide = 1 + (fj - 1) * jaw * (1 - nek) + (nk - 1) * nek; let x = p.x * wide, f = p.y * (1 + (nk - 1) * nek * 0.8); if (f > 0 && Math.abs(x) < 0.013 && y > 64 && y < 92) f += (nose - 1) * 0.013 * sm((y - 64) / 18) * (1 - sm((y - 89) / 3)) * (1 - Math.abs(x) / 0.013);
         const s = 1 + (hs - 1) * (1 - sm((y - 116) / 22)); return V(H0.x + (x - H0.x) * s, H0.y + (f - H0.y) * s, H0.z + (p.z - H0.z) * s); };
       for (let i = 0; i < n; i++) { const w = bw[3 * i]; if (w !== BI.head && w !== BI.neck) continue; const q = morph(V(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2])); pos[3 * i] = q.x; pos[3 * i + 1] = q.y; pos[3 * i + 2] = q.z; if (ctr.has(i)) ctr.set(i, morph(ctr.get(i))); }
@@ -274,11 +274,11 @@
 
     /* THE COLLAR: it stands round the neck and folds over, its points on the chest. A blazer's sits flat behind; a child's jersey has none */
     if (k.top !== "jersey") { const M = 16, gap = jacket ? 0.42 : 0.30, cc = jacket ? k.inner || "#f1efe9" : k.shirt, w = [BI.chest, BI.neck, 0.35], w1 = [BI.chest, BI.chest, 0], lo = col4(cc, 0.66), hi = col4(cc, 1.04), md = col4(cc, 0.90), A = [], B = [], C2 = [], E = []; const n1 = 33 * nW * (jacket ? 0.96 : 1);
-      for (let i = 0; i <= M; i++) { const t = i / M * 2 - 1, a = Math.PI / 2 + gap + (i / M) * (TAU - 2 * gap), cs = Math.cos(a), sn = Math.sin(a), fr = sm((sn - 0.1) / 0.9), pt = sm((Math.abs(t) - 0.80) / 0.2), yT = 119 + 13 * fr, yB = 133 + 13 * fr + (jacket ? 10 : 17) * pt, rT = n1, rB = n1 + 11 + 3 * pt, y0 = -0.004;
+      for (let i = 0; i <= M; i++) { const t = i / M * 2 - 1, a = Math.PI / 2 + gap + (i / M) * (TAU - 2 * gap), cs = Math.cos(a), sn = Math.sin(a), fr = sm((sn - 0.1) / 0.9), pt = sm((Math.abs(t) - 0.80) / 0.2), yT = 119 + 13 * fr, yB = 133 + 13 * fr + (jacket ? 10 : 17) * pt, bh = jacket ? 1 - fr : 0, rT = n1 - bh, rB = n1 + 11 + 3 * pt - 9 * bh, y0 = -0.004;
         const P = (r, y, d, c1, ww) => { const q = put(V(r * cs * U * (sn > 0 ? 1 - 0.10 * fr : 1), y0 + sn * r * d * U, z(y)), 0, 0, ww, c1); ctr.set(q, V(0, y0, z(y + 12))); return q; };
-        A.push(P(rT - 1.5, yT + 7, 1.06, lo, w)); B.push(P(rT + 1, yT, 1.06, hi, w)); C2.push(P(rT + 5, yT + 2.5, 1.04, hi, w)); E.push(P(rB, yB, sn > 0 ? 1.04 : 1.02, md, w1)); }
+        A.push(P(rT - 1.5, yT + 7, 1.06, lo, w)); B.push(P(rT + 1, yT, 1.06, hi, w)); C2.push(P(rT + 5 - 3.4 * bh, yT + 2.5, 1.04, hi, w)); E.push(P(rB, yB, sn > 0 ? 1.04 : 1.02, md, w1)); }
       loft([A, B, C2, E]); const F2 = E.map((_, i) => { const j = E[i], q = put(V(pos[3 * j] * 0.96, pos[3 * j + 1] * 0.955, pos[3 * j + 2] - 0.0012), 0, 0, w1, lo); ctr.set(q, V(pos[3 * j] * 1.2, pos[3 * j + 1] * 1.2, pos[3 * j + 2] + 0.05)); return q; }); loft([E, F2]);
-      if (jacket) { const L1 = [], L2 = [], j1 = col4(k.shirt, 1.12), j2 = col4(k.shirt, 0.86); for (let i = 0; i <= 12; i++) { const a = Math.PI + 0.02 + i / 12 * (Math.PI - 0.04), cs = Math.cos(a), sn = Math.sin(a), P = (r, y, c1) => { const q = put(V(r * cs * U, -0.004 + sn * r * 1.04 * U, z(y)), 0, 0, w1, c1); ctr.set(q, V(0, 0, z(y + 14))); return q; }; L1.push(P(n1 + 5, 124 + 7 * (1 - Math.abs(sn)), j1)); L2.push(P(n1 + 16, 142 + 4 * (1 - Math.abs(sn)), j2)); } loft([L1, L2]); } }
+      if (jacket) { const L1 = [], L2 = [], j1 = col4(k.shirt, 1.12), j2 = col4(k.shirt, 0.86); for (let i = 0; i <= 12; i++) { const a = Math.PI + 0.02 + i / 12 * (Math.PI - 0.04), cs = Math.cos(a), sn = Math.sin(a), P = (r, y, c1) => { const q = put(V(r * cs * U, -0.004 + sn * r * 1.04 * U, z(y)), 0, 0, w1, c1); ctr.set(q, V(0, 0, z(y + 14))); return q; }; L1.push(P(n1 + 3.6, 122.5 + 8 * (1 - Math.abs(sn)), j1)); L2.push(P(n1 + 17, 143 + 4 * (1 - Math.abs(sn)), j2)); } loft([L1, L2]); } }
     if (c.ear) { const e = pts => { const rr = pts.map(p => Array.from({ length: 5 }, (_, i) => { const a = i / 4 * TAU, q = put(add(p, V(Math.cos(a) * 0.0016, 0, Math.sin(a) * 0.0016)), 0, 0, [BI.neck, BI.chest, p.z < z(128) ? 0.7 : 0], [0.10, 0.10, 0.11, 1]); ctr.set(q, p); return q; })); loft(rr); }; e([V(0.0425, -0.006, z(78)), V(0.041, -0.016, z(94)), V(0.036, -0.022, z(110)), V(0.036, -0.026, z(126)), V(0.040, -0.034, z(136))]); }      // an earpiece and its coil
 
     /* SLEEVES and arms */
@@ -320,12 +320,13 @@
     if (o.at) { x = o.at.x; y = o.at.y; } const c = of(who), H = o.H, s0 = seedOf(who), t = o.t || 0, kid = c.age < 16, fem = c.sex === "f", ca = Math.cos(o.dir), sa = Math.sin(o.dir), lift = o.lift || 0, sit = !!o.sit, act = o.act || {}, br = Math.sin(t * 1.65 + s0), R0 = V(ca, sa, 0), F0 = V(-sa, ca, 0);
     const P = (r, f, z) => V(x + (r * ca - f * sa) * H, y + (r * sa + f * ca) * H, lift + z * H), D = (r, f, z) => V(r * ca - f * sa, r * sa + f * ca, z), J = { ankleZ: 0.045 * H };
     const w = sit ? 0 : o.rest != null ? clamp(o.rest + 0.25 * settle(t, s0), -1, 1) : settle(t, s0) * (c.stand === "back" && !kid ? 0.7 : 1), wide = 0.058 + 0.018 * hsh(s0, 8) + (o.wide || 0), out = (6 + 7 * hsh(s0, 9)) * Math.PI / 180, step = 0.022 * (hsh(s0, 11) - 0.5);
-    const pz = sit ? 0.062 : 0.5345 - 0.005 * Math.abs(w), sway = sit ? 0 : 0.021 * w, lean = (sit ? 0.10 : c.age > 45 ? 0.02 : 0.0) + (o.lean || 0) + 0.004 * Math.sin(t * 0.41 + s0), tilt = 0.005 * w;
+    const sway = sit ? 0 : 0.021 * w, lean = (sit ? 0.10 : c.age > 45 ? 0.02 : 0.0) + (o.lean || 0) + 0.004 * Math.sin(t * 0.41 + s0), tilt = 0.005 * w; let pz = sit ? 0.062 : 0.5345 - 0.005 * Math.abs(w);
+    if (o.feet && !sit) { let up = 9; for (const [n, sd] of [["R", 1], ["L", -1]]) { const h = P(sway + sd * 0.052, HF, pz + sd * tilt), a = o.feet[n].an, d = Math.hypot(h.x - a.x, h.y - a.y); up = Math.min(up, Math.sqrt(Math.max(0, (0.4902 * H) ** 2 - d * d)) + a.z - h.z); } pz += clamp(up / H, -0.05, 0.02); }      // hips as high as straight legs allow, wherever the walk left his feet
     const pel = P(sway, sit ? -0.01 : HF, pz), turn = (sit ? 0 : 0.05 * w) + 0.06 * (hsh(s0, 12) - 0.5), cx = sway * 0.42, ch = P(cx, Math.sin(lean) * 0.29 + (sit ? -0.01 : HF - 0.008), pz + Math.cos(lean) * 0.29 + 0.0012 * br); J.pelvis = pel; J.chest = ch; J.headTop = P(cx * 0.7, Math.sin(lean) * 0.29 + Math.sin(lean * 0.8) * 0.10 + (sit ? 0 : HF - 0.002), pz + 0.288 + 0.18);
     for (const [n, sd] of [["R", 1], ["L", -1]]) {
       const hip = J["hip" + n] = P(sway + sd * 0.052, sit ? -0.01 : HF - sd * turn * 0.05, pz + sd * tilt), tu = sit ? 0.09 : out, an = sit ? P(sd * (0.056 + 0.012 * hsh(s0, 14)), 0.262 + (sd > 0 ? 0.03 : -0.012) * hsh(s0, 15), pz - 0.215) : P(sd * wide, sd * step, 0.045), ft = !sit && o.feet && o.feet[n], dir = ft ? ft.dir : D(sd * Math.sin(tu), Math.cos(tu), 0), K = ik(hip, ft ? ft.an : an, 0.2455 * H, 0.246 * H, add(D(sd * 0.10, 0.2, 0.0001), dir));
       J["knee" + n] = K.mid; J["ankle" + n] = K.end; J["toe" + n] = add(K.end, sit ?  norm(add(dir, V(0, 0, -0.12))) : dir, 0.1 * H); }
-    const mode = o.hands || (sit ? "lap" : o.back ? "back" : c.stand), outN = act.out ? (act.out.x * R0.x + act.out.y * R0.y >= 0 ? "R" : "L") : null, sh0 = c.body.sh * U, crossed = hsh(s0, 21) < 0.5 ? 1 : -1;
+    const mode = o.hands || (sit ? "lap" : o.back ? "back" : act.out && c.stand === "front" ? "side" : c.stand), outN = act.out ? (act.out.x * R0.x + act.out.y * R0.y >= 0 ? "R" : "L") : null, sh0 = c.body.sh * U, crossed = hsh(s0, 21) < 0.5 ? 1 : -1;
     for (const [n, sd] of [["R", 1], ["L", -1]]) {
       const sh = J["shoulder" + n] = add(add(ch, V(R0.x, R0.y, 0), sd * 0.112 * H), V(F0.x, F0.y, 0), sd * turn * 0.05 * H); sh.z += (-sd * tilt * 0.9 + 0.0016 * br) * H; const inn = sh0 - 0.112, over = sd === crossed; let hd, pole, aim, palm, curl = 0.35;
       const at = (r, f, z) => add(add(ch, D(r, f, 0), H), V(0, 0, (z - pz - 0.29) * H));
@@ -361,11 +362,11 @@
   }
 
   /* ---------- built before they are needed, one at a time ---------- */
-  const line = []; let busy = false;
+  const line = [], asked = new Set(); let busy = false;
   function warm(kits) {
-    line.push(...kits); if (busy || !line.length) return; busy = true; let k = null, G = null;
+    for (const k of kits) if (k && !asked.has(keyOf(k))) { asked.add(keyOf(k)); line.push(k); } if (busy || !line.length) return; busy = true; let k = null, G = null;
     const go = () => {
-      try { const B = root.Body3D; if (!B || !B.on) line.length = 0; else if (!G) { k = line.shift(); if (k && !B.has(k)) G = steps(k); } else { const r = G.next(); if (r.done) { B.costume(k, r.value); G = null; } } }
+      try { const B = root.Body3D; if (!B || !B.on) { line.length = 0; asked.clear(); } else if (!G) { k = line.shift(); if (k && !B.has(k)) G = steps(k); else asked.delete(keyOf(k)); } else { const r = G.next(); if (r.done) { B.costume(k, r.value); G = null; asked.delete(keyOf(k)); } } }
       catch (e) { G = null; console.warn("[people]", e.message); }
       if (G || line.length) setTimeout(go, 24); else busy = false; };
     setTimeout(go, 24);

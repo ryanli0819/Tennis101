@@ -432,7 +432,7 @@
     return c;
   }
   /* COSTUME: everyone who is not a pro. His body, face and clothes come from people.js (kit.who is one of its CAST); one mesh for each person and kit. */
-  function drop(who) { for (const [key, m] of models) if (key[0] === "@" && who.includes(key.slice(1).split("|")[0])) { if (m.va) { gl.deleteTexture(m.tex); if (m.mask) gl.deleteTexture(m.mask); gl.deleteVertexArray(m.va); } models.delete(key); } }      // people nobody will see again (the walk-in's guests, once the match runs): their memory goes back
+  function drop(who, keep = []) { const stay = keep.filter(Boolean).map(costKey); for (const [key, m] of models) if (key[0] === "@" && who.includes(key.slice(1).split("|")[0]) && !stay.includes(key)) { if (m.va) { gl.deleteTexture(m.tex); if (m.mask) gl.deleteTexture(m.mask); gl.deleteVertexArray(m.va); } models.delete(key); } }      // people nobody will see again (the walk-in's guests, once the match runs): their memory goes back
   const costKey = k => "@" + (k.key || (k.key = root.People.keyOf(k)));
   function costume(k, made) {                                                                  // made: his model, when People.warm() has it ready
     if (!root.People || !k.who) return null; const key = costKey(k); let m = models.get(key); if (m) return m; if (!init()) return null;
@@ -612,18 +612,28 @@
     return J;
   }
   const sprites = new Map(); let tick = 0;
+  const VIEW = { a: 0.03, s: 0.015, n: 3, left: 3, t: -1 };
   function person(ctx, cam, x, y, slot, o, kit, opt) {
+    if (root.People && kit && kit.who && !opt.now && api.on && !models.has(costKey(kit))) { root.People.warm([kit]); return false; }      // his clothes are being cut (no walk-in before this match): the flat figure stands in, no picture waits
     const m = costume(kit); if (!m || !m.va) return false; const q = v => Math.round(v * 60); let S = sprites.get(slot);
     if (!S) { const c = root.document.createElement("canvas"); sprites.set(slot, S = { c, g: c.getContext("2d"), t: null, n: sprites.size }); }
     /* nobody is a statue: standing or sitting he breathes, shifts his weight and looks about (People.stand), redrawn 4 times a second, each person at another moment. His head follows what he looks at, it never jumps to it. */
-    const t = o.t || 0, busy = Math.max(o.kneel || 0, o.pick || 0, Math.min(1, (o.gait || 0) * 1.6)), live = root.People && kit.who && !o.J && busy < 1, beat = live ? Math.floor(t * 4 + S.n * 0.37) / 4 : 0, dl = S.t == null ? 9 : t - S.t; S.t = t;
+    const t = o.t || 0, busy = Math.max(o.kneel || 0, o.pick || 0, Math.min(1, (o.gait || 0) * 1.6)), live = root.People && kit.who && !o.J && busy < 1, beat = live ? Math.floor(t * 4 + S.n * 0.37) / 4 : 0, dl = S.t == null ? 9 : t - S.t, sig = [o.armX || 0, o.safe ? 1 : 0, o.towel ? 1 : 0, o.back ? 1 : 0].join(); S.t = t;
+    if (S.sig !== sig) { S.from = S.sig != null && S.J && dl >= 0 && dl < 0.5 && !o.J ? { J: S.J, x: S.x, y: S.y, t0: t } : null; S.sig = sig; }      // a signal, a towel: his arms go there in 0.28 s
+    const go = S.from ? clamp((t - S.from.t0) / 0.28, 0, 1) : 1; if (go >= 1 || o.J) S.from = null;
     if (opt.look) { const to = Math.atan2(-opt.look.x, opt.look.y), d = wrap(to - (S.yaw == null ? to : S.yaw)); S.yaw = S.yaw == null || dl < 0 || dl > 0.5 ? to : S.yaw + d * (1 - Math.exp(-dl / 0.10)); opt = { ...opt, look: V(-Math.sin(S.yaw), Math.cos(S.yaw), opt.look.z || 0) }; }
-    /* people who stand still are drawn once and kept until the camera or their pose moves */
-    const key = [cam.x, cam.back, cam.h, cam.F, cam.HZ, cam.BW].map(v => v.toFixed(3)).join() + [x, y, o.dir, o.kneel || 0, o.pick || 0, o.armX || 0, o.gait || 0, o.safe ? 1 : 0, o.back ? 1 : 0, opt.look ? Math.atan2(opt.look.x, opt.look.y) * 0.16 : 0, o.run != null ? o.run * 4 : -1, beat].map(q).join();
-    if (S.key !== key || S.m !== m || o.J) { let J = o.J; if (!J) { const L = live ? root.People.stand(kit.who, x, y, { ...o, t: beat, look: opt.look }) : null; J = L && !busy ? L.J : joints(x, y, o); if (L) { if (busy) for (const n in J) if (J[n] && J[n].x != null && L.J[n]) J[n] = lerp(L.J[n], J[n], sm(busy)); opt = { ...opt, look: L.look }; } }
-      const r = render(m, J, cam, o.H, { ...opt, floor: o.lift ? -9 : 0 }); S.key = o.J ? "" : key; S.m = m; S.r = r;
+    const pose = [x, y, o.dir, o.kneel || 0, o.pick || 0, o.armX || 0, o.gait || 0, o.safe ? 1 : 0, o.back ? 1 : 0, opt.look ? Math.atan2(opt.look.x, opt.look.y) * 0.16 : 0, o.run != null ? o.run * 4 : -1, go].map(q).join(), key = pose + "," + beat;
+    /* HIS PICTURE is kept. A camera that moves only shifts it, until he is seen from another side (VIEW.a rad), nearer or further away (VIEW.s): then he is drawn again. At most VIEW.n small redraws in one picture of the game, the others wait their turn:
+       16 people cost less than they did when all were drawn anew for every step of the camera. GAME-DESIGN: below half a pixel at the size they have in a match. */
+    const d = Math.max(0.4, y + cam.back), s = cam.F / d, px = cam.BW / 2 + (x - cam.x) * s, py = cam.HZ + (cam.h - (o.lift || 0)) * s, az = (x - cam.x) / d, el = (cam.h - (o.lift || 0) - o.H * 0.5) / d, view = [cam.x, cam.back, cam.h, cam.F, cam.HZ, cam.BW].map(v => v.toFixed(3)).join();
+    if (VIEW.t !== t) { VIEW.t = t; VIEW.left = VIEW.n; } const off = S.m !== m || S.AS !== cam.AS || o.J || (S.cut && S.view !== view) ? 9 : Math.max(Math.abs(az - S.az) / VIEW.a, Math.abs(el - S.el) / VIEW.a, Math.abs(s / S.s - 1) / VIEW.s);
+    const stale = S.key !== key || off > 1, wait = stale && t > 0 && S.pose === pose && off < 3 && VIEW.left <= 0;
+    if (stale && !wait) { VIEW.left--; let J = o.J; if (!J) { const L = live ? root.People.stand(kit.who, x, y, { ...o, t: beat, look: opt.look }) : null; J = L && !busy ? L.J : joints(x, y, o); if (L) { if (busy) for (const n in J) if (J[n] && J[n].x != null && L.J[n]) J[n] = lerp(L.J[n], J[n], sm(busy)); opt = { ...opt, look: L.look }; }
+        if (S.from) { const f = S.from, d = V(x - f.x, y - f.y, 0); for (const n in J) if (J[n] && J[n].x != null && f.J[n]) { const w = J[n].w; J[n] = lerp(/^(aim|palm)/.test(n) ? f.J[n] : add(f.J[n], d), J[n], sm(go)); if (w != null) J[n].w = w; } } }
+      S.J = J; S.x = x; S.y = y; const r = render(m, J, cam, o.H, { ...opt, floor: o.lift ? -9 : 0 });
+      Object.assign(S, { key: o.J ? "" : key, pose, view, m, r, AS: cam.AS, az, el, s, px, py, cut: !r || r.x <= -1.5 || r.y <= -1.5 || r.x + r.w / cam.AS >= cam.BW || r.y + r.h / cam.AS >= cam.BH });
       if (r) { if (S.c.width < r.w || S.c.height < r.h) { S.c.width = r.w + 8; S.c.height = r.h + 8; } else S.g.clearRect(0, 0, S.c.width, S.c.height); S.g.drawImage(cv, 0, 0, r.w, r.h, 0, 0, r.w, r.h); } }
-    if (S.r) ctx.drawImage(S.c, 0, 0, S.r.w, S.r.h, S.r.x, S.r.y, S.r.w / cam.AS, S.r.h / cam.AS); return true;
+    if (S.r) { const A = cam.AS, dx = Math.round((px - S.px) * A) / A, dy = Math.round((py - S.py) * A) / A; ctx.drawImage(S.c, 0, 0, S.r.w, S.r.h, S.r.x + dx, S.r.y + dy, S.r.w / A, S.r.h / A); } return true;
   }
   const api = { ready, draw, fist, gripOf, person, joints, build, costume, headRow, has: k => models.has(costKey(k)), drop, get on() { return !dead && !!root.BODY3D_DATA && init(); }, models, live, shadeHex };
   root.Body3D = api; if (typeof module === "object" && module.exports) module.exports = api;
