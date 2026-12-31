@@ -7,7 +7,7 @@
 (() => {
   const F = window.Film = { DT: 1 / 60 }; let rec = null;
   const draw0 = Body3D.draw, cp = o => JSON.parse(JSON.stringify(o));
-  Body3D.draw = function (g, cam, P, J, o) { if (rec) rec.push({ id: P.id, extra: !!P.costume, src: F.src, name: P.last || "", J: cp(J), H: o.H, P, o: { ...o, look: o.look && cp(o.look), rk: o.rk && { ...cp({ g: o.rk.g, u: o.rk.u, n: o.rk.n }), hand: o.rk.hand, at: o.rk.at } } }); const ok = draw0.apply(this, arguments); if (rec && F.check && o.rk && o.racket) rec[rec.length - 1].cut = RacketCheck.now(P, o.H, o.rk, o.bags); return ok; };
+  Body3D.draw = function (g, cam, P, J, o) { if (rec) rec.push({ id: P.id, extra: !!P.costume, src: F.src, name: P.last || "", J: cp(J), H: o.H, P, o: { ...o, look: o.look && cp(o.look), rk: o.rk && { ...cp({ g: o.rk.g, u: o.rk.u, n: o.rk.n }), hand: o.rk.hand, at: o.rk.at, hand2: o.rk.hand2, at2: o.rk.at2, palm: o.rk.palm, pin: o.rk.pin && { hand: o.rk.pin.hand, ...cp({ p: o.rk.pin.p, dn: o.rk.pin.dn, pm: o.rk.pin.pm }) } } } }); const ok = draw0.apply(this, arguments); if (rec && F.check && o.rk && o.racket) rec[rec.length - 1].cut = RacketCheck.now(P, o.H, o.rk, o.bags); return ok; };
   F.start = async (me, opp, { venue = "us-open", server = 0 } = {}) => {
     window.requestAnimationFrame = () => 0; if (walking()) walkOn.skip();
     const V = LockerVenues.VENUES.find(v => v.id === venue); if (!V) throw new Error("Film: no venue " + venue + ", have " + LockerVenues.VENUES.map(v => v.id));
@@ -37,7 +37,7 @@
     times.forEach((t, i) => { while (F.t < t - 1e-6) F.tick(); rec = []; walkOn.draw(ctx, canvas.width, canvas.height); const f = rec.find(want); rec = null; if (!f) { g.fillStyle = "#fff"; g.fillText("not drawn at " + t, i * S + 8, 20); return; }
       views.forEach((v, r) => { const a = v * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), o = f.J.pelvis, rot = p => ({ ...p, x: (p.x - o.x) * ca - (p.y - o.y) * sa, y: (p.x - o.x) * sa + (p.y - o.y) * ca, z: p.z }), dir = p => ({ ...p, x: p.x * ca - p.y * sa, y: p.x * sa + p.y * ca, z: p.z });
         const J = {}; for (const k in f.J) J[k] = f.J[k] && f.J[k].x != null ? (/^(aim|palm)/.test(k) ? dir : rot)(f.J[k]) : f.J[k]; const D = 7, lk = f.o.look && dir(f.o.look), cam = { x: 0, back: D, h: 1.2, F: D * S / 1.75, HZ: S * 0.62, BW: S, BH: S * 1.4, AS: 1 };
-        const k2 = f.o.rk && { ...f.o.rk, g: rot(f.o.rk.g), u: dir(f.o.rk.u), n: dir(f.o.rk.n) }; g.save(); g.translate(i * S, r * S * 1.4); g.beginPath(); g.rect(0, 0, S, S * 1.4); g.clip();
+        const k2 = f.o.rk && { ...f.o.rk, g: rot(f.o.rk.g), u: dir(f.o.rk.u), n: dir(f.o.rk.n), pin: f.o.rk.pin && { hand: f.o.rk.pin.hand, p: rot(f.o.rk.pin.p), dn: dir(f.o.rk.pin.dn), pm: dir(f.o.rk.pin.pm) } }; g.save(); g.translate(i * S, r * S * 1.4); g.beginPath(); g.rect(0, 0, S, S * 1.4); g.clip();
         draw0(g, cam, f.P, J, { ...f.o, look: lk, rk: k2, under: null, key: null });
         g.fillStyle = "#fff"; g.font = "12px monospace"; if (!r) g.fillText(F.t.toFixed(2), 6, 14); if (!i) g.fillText(v + " deg", 6, S * 1.4 - 8); g.restore(); }); });
     return c; };
