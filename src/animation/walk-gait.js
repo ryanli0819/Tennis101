@@ -35,25 +35,27 @@
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = u => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const mid5 = u => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * u * (10 - 15 * u + 6 * u * u));                                                       // starts and stops without a jerk
 
-  /* a curve through points [u, value], no overshoot (Fritsch-Carlson); slopes at both ends 0. at(u), and slope(u) */
-  function curve(pts) {
+  /* a curve through points [u, value], no overshoot (Fritsch-Carlson); the slope at the start is 0, at the end `end` */
+  function curve(pts, end = 0) {
     const n = pts.length, x = pts.map(p => p[0]), y = pts.map(p => p[1]), h = [], d = [], m = new Array(n).fill(0);
     for (let i = 0; i < n - 1; i++) { h[i] = x[i + 1] - x[i]; d[i] = (y[i + 1] - y[i]) / h[i]; }
     for (let i = 1; i < n - 1; i++) if (d[i - 1] * d[i] > 0) { const a = 2 * h[i] + h[i - 1], c = h[i] + 2 * h[i - 1]; m[i] = (a + c) / (a / d[i - 1] + c / d[i]); }
+    m[n - 1] = end;
     return u => { if (u <= x[0]) return y[0]; if (u >= x[n - 1]) return y[n - 1]; let i = 0; while (u > x[i + 1]) i++; const t = (u - x[i]) / h[i], q = t * t, c = q * t;
       return (2 * c - 3 * q + 1) * y[i] + (c - 2 * q + t) * h[i] * m[i] + (3 * q - 2 * c) * y[i + 1] + (c - q) * h[i] * m[i + 1]; };
   }
   /* THE FOOT on the ground. RISE: the heel coming up, 0..1 of its last angle, over the last 27 % of the stride. ROLL: from the heel strike to flat, 9 % of the stride */
-  const RISE_T = 0.27, ROLL_T = 0.09, rise = s => { const u = clamp(s, 0, 1); return u * u * u * (1.872 - 2.26 * u + 1.388 * u * u); }, RISE_END = 3.5;      // fastest as the toes leave; RISE_END is its slope there
+  const RISE_T = 0.27, ROLL_T = 0.09, rise = s => { const u = clamp(s, 0, 1); return u * u * u * (1.58 - 1.26 * u + 0.68 * u * u); }, RISE_END = 3.1;      // fastest as the toes leave; RISE_END is its slope there
+  const TIP_T = 0.08, TIP_F = 0.014, TIP_Z = 0.004;                        // the last 8 % of the stride before it leaves: from the ball onto the tips of the toes, which takes the ankle on and up (shares of his height)
   /* THE FOOT in the air, u = 0..1. GO: how much of the way it has gone (it leaves slowly and is fastest late). LIFT: its height. PITCH: from heel-up over level to toes-up */
-  const GO = curve([[0, 0], [0.125, 0.072], [0.25, 0.180], [0.375, 0.302], [0.5, 0.440], [0.625, 0.604], [0.75, 0.788], [0.875, 0.938], [1, 1]]);
-  const LIFT = curve([[0, 0], [0.24, 0.054], [0.5, 0.034], [0.76, -0.003], [1, 0]]);
+  const GO = curve([[0, 0], [0.125, 0.072], [0.25, 0.180], [0.375, 0.302], [0.5, 0.440], [0.625, 0.598], [0.75, 0.763], [0.875, 0.909], [1, 1]], 0.32);
+  const LIFT = curve([[0, 0], [0.24, 0.043], [0.5, 0.030], [0.76, 0.003], [0.92, 0.0022], [1, 0]]);
   const PITCH = curve([[0, -1], [0.12, -0.98], [0.36, -0.80], [0.5, -0.55], [0.625, -0.28], [0.75, 0], [1, 0]]), UP = curve([[0, 0], [0.70, 0], [0.92, 1], [1, 1]]);
 
   const foot = () => ({ X: 0, Y: 0, a: 0, t0: -9, q0: 0, T: 1,          // where it stands (the point under the ankle), its heading, when and how steeply the heel landed, the stride it belongs to
     out: 0, lift: Infinity, from: 0, off: 0,                              // out: in the air; lift: when it leaves; from: when its heel starts to rise; off: its angle as it leaves
     X0: 0, Y0: 0, a0: 0, z0: 0, X1: 0, Y1: 0, a1: 0, q1: 0, vx: 0, vy: 0, vz: 0, vq: 0, tl: 0, td: 0, m: 1,      // this step: from, to, its speed as it leaves, when, how big (1 = a whole step)
-    x: 0, y: 0, z: 0, pitch: 0, yaw: 0 });
+    x: 0, y: 0, z: 0, pitch: 0, yaw: 0, tip: 0 });
   function make() {
     return { x: 0, y: 0, hx: 0, hy: 1, dist: 0, phase: 0, frac: 0, f: 0, k: 0, e: 0, ve: 0, t: 0, h: 0, mode: "", style: null, sk: 1, ck: 1, stride: 0, cadence: 0, speed: 0, speedUsed: 0, cadenceUsed: 0, acc: 0, fw: 0,
       L: foot(), R: foot(), yaw: 0, face: null, live: 0, on: 0, next: "L", tn: 0, Ts: 0.5, f0: 0.25, tf: 0, fT: 1, slip: 0, id: 0, w1: 0, toe: 7 * DEG,
@@ -86,11 +88,13 @@
     p.dx = (gx - x) / D; p.dy = (gy - y) / D; const same = p.dx * st.hx + p.dy * st.hy; p.v0 = v0 * clamp(same, 0, 1); st.hx = p.dx; st.hy = p.dy;
     const Ts = 0.5 / st.cadence; let v = st.speed; p.Ta = 1.9 * Ts * Math.abs(1 - p.v0 / v); p.Td = 2 * Ts;                                      // he is at his pace after two steps, and needs two to stop
     if (p.Ta * (p.v0 + v) / 2 + v * p.Td / 2 > D) { v = (2 * D - p.Ta * p.v0) / (p.Ta + p.Td); if (v < p.v0) { v = p.v0; p.Ta = 0; p.Td = 2 * D / v; } }     // a short way: he never gets to his full pace
+    if (v0 < 0.1) p.t0 += 0.42 * Math.max(0, Math.abs(wrap(Math.atan2(-p.dx, p.dy) - st.yaw)) - 0.7);      // from standing, the other way: he turns first, then he goes
     p.v = v; p.Tc = Math.max(0, (D - p.Ta * (p.v0 + v) / 2 - v * p.Td / 2) / v);
   }
-  const yawAt = (st, t) => { const w = st.w; if (st.p.R && !w.own) return st.p.R.a(along(st.p, t)); const u = clamp((t - w.t0) / w.T, 0, 1); return w.a + w.b * mid5(u) + w.v * w.T * u * (1 - u) * (1 - u) * (1 - u); };
+  const yawAt = (st, t) => { const w = st.w; if (st.p.R && !w.own) return st.p.R.a(along(st.p, t)); const u = clamp((t - w.t0) / w.T, 0, 1); return w.a + w.b * round(u) + w.v * w.T * u * (1 - u) * (1 - u) * (1 - u); };
+  const round = u => (u < 0.3 ? 0.3 * area(u / 0.3) : u < 0.7 ? u - 0.15 : 0.7 - 0.3 * area((1 - u) / 0.3)) / 0.7;                          // a turn: soft start, even, soft end
   function turnTo(st, a) {                                                                  // a new heading for the hips, from where they are and as fast as they turn now
-    const w = st.w, t = st.t, now = yawAt(st, t), v = (yawAt(st, t + 0.01) - yawAt(st, t - 0.01)) / 0.02, d = wrap(a - now); w.own = 1; w.to = a; w.a = now; w.b = d; w.t0 = t; w.v = v; w.T = 0.34 + 0.32 * Math.abs(d);      // ESTIMATED: half a turn in 1.35 s, three to four steps
+    const w = st.w, t = st.t, now = yawAt(st, t), v = (yawAt(st, t + 0.01) - yawAt(st, t - 0.01)) / 0.02, d = wrap(a - now); w.own = 1; w.to = a; w.a = now; w.b = d; w.t0 = t; w.v = v; w.T = 0.40 + 0.48 * Math.abs(d);      // ESTIMATED: half a turn in 1.9 s, four steps
   }
 
   /* A WAY WITH BENDS. route(R, H, mode, style): R.pts = points { x, y } a few centimetres apart. It works out once how far, which way and how fast he is at every point: his own pace, slower
@@ -128,12 +132,12 @@
   /* this foot will leave at tl: its heel starts to rise now */
   function commit(st, F, tl) {
     const p = st.p, T = 2 * st.Ts, o = on(p, along(p, tl)), ahead = ((o.x - F.X) * -Math.sin(F.a) + (o.y - F.Y) * Math.cos(F.a)) / st.h;     // how far the hip is past it by then
-    F.lift = tl; F.from = Math.max(st.t, tl - RISE_T * T); F.off = clamp(59 + 231 * (ahead - 0.257), 14, 74) * DEG; F.T = T;
+    F.lift = tl; F.from = Math.max(st.t, tl - RISE_T * T); F.off = clamp(57 + 215 * (ahead - 0.257), 14, 72) * DEG; F.T = T;
   }
   function leave(st, F, left) {
-    const T = F.T, q = F.off, vq = RISE_END * q / Math.max(0.05, F.lift - F.from), c = Math.cos(q), s = Math.sin(q), v = (BALL * s + AZ * c) * vq * st.h, x = (BALL - BALL * c + AZ * s) * st.h;      // rolling round the ball: where the ankle is and how fast it goes
-    F.X0 = F.X - Math.sin(F.a) * x; F.Y0 = F.Y + Math.cos(F.a) * x; F.z0 = (AZ * c + BALL * s) * st.h; F.a0 = F.a; F.tl = F.lift; F.td = F.lift + (1 - STANCE) * T; const D = F.td - F.tl;
-    F.vx = -Math.sin(F.a) * v * D; F.vy = Math.cos(F.a) * v * D; F.vz = (BALL * c - AZ * s) * vq * st.h * D; F.vq = vq * D; F.out = 1; F.lift = Infinity; F.m = q / (64 * DEG); const g = aim(st, left, F.td); F.X1 = g.x; F.Y1 = g.y; F.a1 = g.a;
+    const T = F.T, q = F.off, vq = RISE_END * q / Math.max(0.05, F.lift - F.from), c = Math.cos(q), s = Math.sin(q), tip = q / (64 * DEG), tv = 2 * tip / (TIP_T * T), v = ((BALL * s + AZ * c) * vq + TIP_F * tv) * st.h, x = (BALL - BALL * c + AZ * s + TIP_F * tip) * st.h;      // rolling round the ball: where the ankle is and how fast it goes
+    F.X0 = F.X - Math.sin(F.a) * x; F.Y0 = F.Y + Math.cos(F.a) * x; F.z0 = (AZ * c + BALL * s + TIP_Z * tip) * st.h; F.a0 = F.a; F.tl = F.lift; F.td = F.lift + (1 - STANCE) * T; const D = F.td - F.tl;
+    F.vx = -Math.sin(F.a) * v * D; F.vy = Math.cos(F.a) * v * D; F.vz = ((BALL * c - AZ * s) * vq + TIP_Z * tv) * st.h * D; F.vq = vq * D; F.out = 1; F.lift = Infinity; F.m = q / (64 * DEG); const g = aim(st, left, F.td); F.X1 = g.x; F.Y1 = g.y; F.a1 = g.a;
     F.q1 = heel(st, F);
   }
   const heel = (st, F) => { const o = on(st.p, along(st.p, F.td)), b = ((F.X1 - o.x) * -Math.sin(F.a1) + (F.Y1 - o.y) * Math.cos(F.a1)) / st.h; return clamp(9 + 230 * (b - 0.161), 0, 24) * DEG; };     // the further ahead it lands, the steeper on the heel
@@ -144,14 +148,14 @@
     const H = st.h, t = st.t; let q;
     if (!F.out) {
       q = F.lift < Infinity && t > F.from ? -F.off * rise((t - F.from) / Math.max(0.05, F.lift - F.from)) : 0; if (q === 0 && F.q0 > 0) q = F.q0 * (1 - ease(Math.pow(clamp((t - F.t0) / (ROLL_T * F.T), 0, 1), 0.8)));
-      const a = Math.abs(q), c = Math.cos(a), s = Math.sin(a), fw = (q < 0 ? BALL - BALL * c + AZ * s : HEEL * c - HEEL - AZ * s) * H; F.x = F.X - Math.sin(F.a) * fw; F.y = F.Y + Math.cos(F.a) * fw; F.z = (AZ * c + (q < 0 ? BALL : HEEL) * s) * H; F.yaw = F.a;
+      const a = Math.abs(q), c = Math.cos(a), s = Math.sin(a), w = q < 0 ? clamp(1 - (F.lift - t) / (TIP_T * F.T), 0, 1) : 0, tip = w * w * F.off / (64 * DEG), fw = (q < 0 ? BALL - BALL * c + AZ * s + TIP_F * tip : HEEL * c - HEEL - AZ * s) * H; F.x = F.X - Math.sin(F.a) * fw; F.y = F.Y + Math.cos(F.a) * fw; F.z = (AZ * c + (q < 0 ? BALL : HEEL) * s + TIP_Z * tip) * H; F.yaw = F.a; F.tip = tip;
     } else {
       const u = clamp((t - F.tl) / (F.td - F.tl), 0, 1), g = aim(st, left, F.td), z = dt > 0 ? 1 - Math.exp(-dt * 14) : 0;                       // the plan can change while the foot is in the air: it steers there softly
       if (u < 0.8) { F.X1 += (g.x - F.X1) * z; F.Y1 += (g.y - F.Y1) * z; F.a1 += wrap(g.a - F.a1) * z; F.q1 += (heel(st, F) - F.q1) * z; }
-      const c1 = Math.cos(F.q1), s1 = Math.sin(F.q1), fw = (HEEL * c1 - HEEL - AZ * s1) * H, X = F.X1 - Math.sin(F.a1) * fw, Y = F.Y1 + Math.cos(F.a1) * fw, Z = (AZ * c1 + HEEL * s1) * H, go = GO(u), w = u * Math.pow(1 - u, 5);      // w: the speed it left with, fading out
+      const c1 = Math.cos(F.q1), s1 = Math.sin(F.q1), fw = (HEEL * c1 - HEEL - AZ * s1) * H, X = F.X1 - Math.sin(F.a1) * fw, Y = F.Y1 + Math.cos(F.a1) * fw, Z = (AZ * c1 + HEEL * s1) * H, go = GO(u), w = u * Math.pow(1 - u, 6);      // w: the speed it left with, fading out
       F.x = F.X0 + (X - F.X0) * go + F.vx * w; F.y = F.Y0 + (Y - F.Y0) * go + F.vy * w; const m = clamp(F.m, 0.25, 1.1);
-      F.z = F.z0 + (Z - F.z0) * ease(u) + LIFT(u) * m * H + F.vz * w + 0.010 * H * (1 - m) * Math.sin(Math.PI * u);
-      q = F.off * PITCH(u) - F.vq * u * Math.pow(1 - u, 14) + F.q1 * UP(u); F.yaw = F.a0 + wrap(F.a1 - F.a0) * mid5(clamp((u - 0.05) / 0.85, 0, 1));
+      F.z = F.z0 + (Z - F.z0) * ease(u) + LIFT(u) * m * H + F.vz * w + 0.012 * H * (1 - m) * Math.sin(Math.PI * Math.min(1, u * 1.06) ** 1.5);
+      q = F.off * PITCH(u) - F.vq * u * Math.pow(1 - u, 10) + F.q1 * UP(u); F.yaw = F.a0 + wrap(F.a1 - F.a0) * mid5(clamp((u - 0.05) / 0.85, 0, 1));
     }
     F.pitch = q;
   }
@@ -206,7 +210,7 @@
     if (R && p.R === R) { const a = R.a(along(p, st.t)); st.hx = -Math.sin(a); st.hy = Math.cos(a); }
     else if (Math.abs(gx - p.gx) + Math.abs(gy - p.gy) > 0.003) { const o = on(p, Math.min(along(p, st.t), p.D)); st.x = o.x; st.y = o.y; plan(st, gx, gy); }
     /* where his hips face: the way he walks; from the last step on, where he wants to look */
-    const left = p.D - along(p, st.t), going = p.v > 0 && (st.face == null || p.D > 0.5 && left > 0.30 * st.stride), a = going ? (p.R && !st.w.own ? null : Math.atan2(-st.hx, st.hy)) : st.face; if (a != null && Math.abs(wrap(a - (st.w.to == null ? 1e3 : st.w.to))) > 0.01) turnTo(st, a);
+    const left = p.D - along(p, st.t), going = p.v > 0 && (st.face == null || p.D > 0.5 && left > 0.40 * st.stride), a = going ? (p.R && !st.w.own ? null : Math.atan2(-st.hx, st.hy)) : st.face; if (a != null && Math.abs(wrap(a - (st.w.to == null ? 1e3 : st.w.to))) > 0.01) turnTo(st, a);
     const x = st.x, y = st.y; frame(st, dt > 0 ? dt : 0); if (dt > 0) st.dist += Math.hypot(st.x - x, st.y - y); st.phase = st.dist / st.stride;
   }
 
