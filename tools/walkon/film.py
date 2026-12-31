@@ -3,7 +3,7 @@
 
   python3 tools/walkon/film.py --times 0,0.5,1,2.6 --out /tmp/a.png              one sheet, 4 pictures a row
   python3 tools/walkon/film.py --range 16.4,21.2,0.4 --out /tmp/f.png            every 0.4 s from 16.4 to 21.2
-  python3 tools/walkon/film.py --measure                                         numbers only (joint jumps, sliding feet, camera jumps)
+  python3 tools/walkon/film.py --measure                                         numbers only (joint jumps, sliding feet, camera jumps, joints past a limit, body parts inside the racket; --until 10: only the first 10 s)
   python3 tools/walkon/film.py --body umpire --times 13,15 --views 0,45,90,180 --cell 360 --out /tmp/b.png    one person close up, turned round
                                                                                  (you, opp, umpire, kid, kid2, guest, child, security, guard0, guard1)
   options: --me sinner --opp alcaraz --venue us-open --server 0 --size 1280x720 --cols 4 --cell 480   (phone: --size 844x390 or 390x844)
@@ -14,7 +14,7 @@ import argparse, functools, http.server, json, os, pathlib, shutil, subprocess, 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 ap = argparse.ArgumentParser()
-for k, v in dict(me="sinner", opp="alcaraz", venue="us-open", server="0", size="1280x720", cols="4", cell="480", times="", range="", out="", body="", views="0,90,180,270", wait="150").items(): ap.add_argument("--" + k, default=v)
+for k, v in dict(me="sinner", opp="alcaraz", venue="us-open", server="0", size="1280x720", cols="4", cell="480", times="", range="", out="", body="", views="0,90,180,270", wait="150", until="").items(): ap.add_argument("--" + k, default=v)
 ap.add_argument("--measure", action="store_true"); a = ap.parse_args()
 if a.range:
     t0, t1, dt = map(float, a.range.split(",")); a.times = ",".join(f"{t0 + i * dt:.3f}" for i in range(int((t1 - t0) / dt + 1.001)))
@@ -29,7 +29,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         self.send_response(204); self.end_headers()
         if name == "done": done.set()
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(H, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
-w, h = a.size.split("x"); q = urllib.parse.urlencode(dict(me=a.me, opp=a.opp, venue=a.venue, server=a.server, times=a.times, cols=a.cols, cell=a.cell, body=a.body, views=a.views, w=w, h=h, measure=int(a.measure)))
+w, h = a.size.split("x"); q = urllib.parse.urlencode(dict(me=a.me, opp=a.opp, venue=a.venue, server=a.server, times=a.times, cols=a.cols, cell=a.cell, body=a.body, views=a.views, w=w, h=h, measure=int(a.measure), until=a.until))
 prof = tempfile.mkdtemp(prefix="film-")
 p = subprocess.Popen([CHROME, "--headless=new", f"--user-data-dir={prof}", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-background-networking", "--mute-audio", f"--window-size={w},{h}",
                       f"http://127.0.0.1:{srv.server_port}/tools/walkon/film.html?{q}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

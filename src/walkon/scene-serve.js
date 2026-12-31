@@ -60,7 +60,7 @@
   /* the player (seat i) becomes what the match draws for him: body, racket, look */
   function settle(i, J, rk, view, w) {
     if (!(w > 0)) return; const M = matchPose(i); if (!M) return; const q = J.gripR && M.J.gripR ? "R" : M.J.gripR ? "R" : "L", s0 = dot(sub(rk.g, J["hand" + q]), rk.u), s1 = dot(sub(M.rk.g, M.J["hand" + q]), M.rk.u);
-    become(J, M.J, w); rk.u = norm(mix(rk.u, M.rk.u, w)); const n = mix(rk.n, M.rk.n, w); rk.n = norm(perp(n, rk.u)); rk.g = w >= 1 ? M.rk.g : add(J["hand" + q], rk.u, s0 + (s1 - s0) * w);
+    become(J, M.J, w); rk.u = norm(mix(rk.u, M.rk.u, w)); rk.n = faceTurn(rk.u, rk.n, M.rk.n, w); rk.g = w >= 1 ? M.rk.g : add(J["hand" + q], rk.u, s0 + (s1 - s0) * w);
     view.at += (HOLD.hit - view.at) * w; view.calm = w; if (view.look && M.look) view.look = mix(norm(view.look), norm(M.look), w); if (w >= 1 && M.look) view.look = M.look; }
 
   /* ---------- the kid ---------- */
@@ -102,16 +102,15 @@
     /* ONE CAMERA MOVE. You serve: low behind the kid's shoulder, round and up. He serves: a long lens over the net on him and his kid, opening and climbing back until you are in the picture. */
     const u = clamp01((t - T.cut) / (T_END - T.cut)), v = Math.pow(u, 1.5), e = v * v * v * (10 - 15 * v + 6 * v * v) + 0.1 * u * (1 - u) ** 2, A = s === 0 ? { x: F.kidAt.x - 0.75, y: F.kidAt.y - 2.25, h: 1.5, zoom: 1.2, hz: BH * 0.43 } : { x: (F.kidAt.x + SP.x) / 2 + 0.3, y: -14.6, h: 2.5, zoom: BW < BH ? 8 : 5.6, hz: BH * 0.36 };
     const bow = Math.sin(Math.PI * e) * (s === 0 ? 0.35 : 0); cam(lerp(A.x, B.x, e) + bow, lerp(A.y, B.y, e), lerp(A.h, B.h, e), Math.exp(lerp(Math.log(A.zoom), Math.log(B.zoom), e)), lerp(A.hz, B.hz, e));
-    const you = place("you", path(K, "you", s === 0 ? F.srv : F.recv), t, dt, null), opp = place("opp", path(K, "opp", s === 0 ? F.recv : F.srv), t, dt, null), srv = s === 0 ? you : opp, rcv = s === 0 ? opp : you, w = step(t, T.settle, T.set); you.cast = opp.cast = true; if (!F.shown) F.shown = you.moving = opp.moving = true;      // the first picture is already in the middle of a stride
+    const you = place("you", path(K, "you", s === 0 ? F.srv : F.recv), t, dt, null), opp = place("opp", path(K, "opp", s === 0 ? F.recv : F.srv), t, dt, null), srv = s === 0 ? you : opp, rcv = s === 0 ? opp : you, w = step(t, T.settle, T.set); you.cast = opp.cast = true; you.low = opp.low = clamp01((t - 19.3) / 0.9); srv.free = clamp01((t - 16.9) / 0.65); rcv.free = clamp01((t - 19.2) / 0.7); if (!F.shown) F.shown = you.moving = opp.moving = true;      // the first picture is already in the middle of a stride
     F.eye = V(srv.x, srv.y, 1.55); const kidJ = kidStep(F, t, dt), bb = C.ball || (C.ball = V(0, 0, 0)), H = visHeight(PLAYERS[s]), fs = F.free;
     /* the ball: in the kid's hand, in the air, in the server's hand */
     if (t < T.release) Object.assign(bb, ballInHand(kidJ, "R", kidJ.palmR)); else if (t < T.catch) { if (!F.fly) F.fly = feed(ballInHand(kidJ, "R", kidJ.palmR), F.meet, T.catch - T.release, cfg.surface); Object.assign(bb, F.fly(t - T.release)); }
     srv.act = (J, rk, view) => {
       const X = frameOf(J), sd = fs === "R" ? 1 : -1, up = step(t, T.release - 0.12, T.catch - 0.1), got = clamp01((t - T.catch) / 0.75), palm = norm(add(add(X.f, UP, 0.85), X.r, -sd * 0.25)), w1 = up * (1 - ss(got));
       if (t < T.catch) F.hold = null; else if (!F.hold) { const d = sub(F.meet, V(srv.x, srv.y)); F.hold = { r: dot(d, X.r), f: dot(d, X.f), z: d.z }; }                          // from the catch on the hand goes with him
-      const give = 0.07 * Math.sin(Math.PI * clamp01((t - T.catch) / 0.35)), ball0 = F.hold ? add(add(V(srv.x, srv.y, F.hold.z - give), X.r, F.hold.r), X.f, F.hold.f) : F.meet, hang = add(add(add(J.pelvis, X.r, sd * 0.138 * H), X.f, 0.03 * H), UP, -0.07 * H);
-      const held = J["grip" + fs] === 1 && up > 0; if (held && up > 0.05) delete J["grip" + fs];                                                                                              // a free hand on the racket's throat lets go
-      reach(J, fs, held && t > T.catch ? mix(add(ball0, palm, -0.045), hang, ss(got)) : add(ball0, palm, -0.045), held && t > T.catch ? 1 : w1, add(add(V(0, 0, -1), X.r, sd * 0.45), X.f, -0.35));
+      const give = 0.07 * Math.sin(Math.PI * clamp01((t - T.catch) / 0.35)), ball0 = F.hold ? add(add(V(srv.x, srv.y, F.hold.z - give), X.r, F.hold.r), X.f, F.hold.f) : F.meet;
+      reach(J, fs, add(ball0, palm, -0.045), w1, add(add(V(0, 0, -1), X.r, sd * 0.45), X.f, -0.35));
       if (up > 0) { const fo = norm(sub(J["hand" + fs], J["elbow" + fs])); J["aim" + fs] = norm(mix(J["aim" + fs] || fo, norm(add(fo, UP, 0.25)), w1)); J["palm" + fs] = { ...palm, w: w1 }; J["curl" + fs] = t < T.catch ? lerp(J["curl" + fs] ?? 0.3, 0.16, up) : lerp(0.16, HELD_CURL, clamp01((t - T.catch) / 0.07)); }
       const eye = V(J.headTop.x, J.headTop.y, J.headTop.z - 0.09 * H), see = t < T.catch ? step(t, 16.5, 16.85) : 1 - step(t, T.catch + 0.05, T.catch + 0.5), nod = 0.10 * Math.sin(Math.PI * clamp01((t - 16.95) / 0.4));       // he looks for the kid and nods: ready. Then his eyes stay on the ball into his hand
       if (see > 0) { const to = t < T.release ? add(kidJ.headTop, UP, -0.12) : bb, d = norm(sub(to, eye)); view.look = add(mix(norm(view.look), d, see), UP, -nod); }
