@@ -149,7 +149,7 @@
   const HOP_M = 0.045;   // GAME-DESIGN metres: the sourced coin-toss jump has no measured height (WalkOnData entrance, nadal)
   /* Move a body along the path at HIS OWN walking speed (his step and pace, walk-style.js), not the path's: the path says where from, where to and when. Its last point is the goal.
      A new scene puts him where the path is then, already walking (TV cuts); if the path has not begun to move yet he stands there and waits for it. by: seconds he has to get there; a slow
-     walker then starts closer, nobody is late. */
+     walker then starts closer, nobody is late. path.route (WalkGait.route): a way with bends, walked from its point `from` on. */
   const number = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h; }, there = (a, c) => Math.abs(a.x - c.x) + Math.abs(a.y - c.y) < 0.004;
   const waits = (path, t) => { const a = path(t); return there(a, path(t + 0.05)) && !there(a, path(t + 8)); };
   function place(name, path, t, dt, carry, by) {
@@ -160,14 +160,16 @@
       p._cut = shots[C.shot]; st.id = number(name + "|" + id); st.face = null; st.t = 0;                      // everybody has his own moment to shift his weight, and his own foot in front
       const at = path(t), end = path(1e9), hx = end.x - at.x, hy = end.y - at.y, d = Math.hypot(hx, hy), lead = C.bodies.you && C.bodies.you._wg;
       if (who.extra) { p.style = st.style = null; WalkGait.bind(st, H, mode); if (d > 3 && lead && lead !== st && lead.k > 0.5) { const q = Math.sqrt(lead.speed / st.speed); p.style = st.style = { step: st.stride / 2 / H * q, cadence: st.cadence * 120 * q }; } }      // who walks with him keeps up: a child with longer and quicker steps
-      if (d < 0.02 || waits(path, t)) WalkGait.stand(st, at.x, at.y, H, carry && carry.face != null ? carry.face : 0);
+      if (path.route) WalkGait.seed(st, at.x, at.y, 0, 1, H, mode, st.id % 97 / 97, path.route, path.route.from);
+      else if (d < 0.02 || waits(path, t)) WalkGait.stand(st, at.x, at.y, H, carry && carry.face != null ? carry.face : 0);
       else { WalkGait.bind(st, H, mode); const can = by ? Math.min(d, Math.max(0.5, st.speed * by - st.stride / 2)) : d; WalkGait.seed(st, end.x - hx / d * can, end.y - hy / d * can, hx / d, hy / d, H, mode, st.id % 97 / 97); WalkGait.advance(st, 0, H, end.x, end.y, mode); }
-    } else { const w = st.speedUsed === 0 && waits(path, t), end = w ? st.p : path(1e9); WalkGait.advance(st, dt, H, w ? end.gx : end.x, w ? end.gy : end.y, mode); }
+    } else if (path.route) WalkGait.advance(st, dt, H, 0, 0, mode, path.route);
+    else { const w = st.speedUsed === 0 && waits(path, t), end = w ? st.p : path(1e9); WalkGait.advance(st, dt, H, w ? end.gx : end.x, w ? end.gy : end.y, mode); }
     p.x = st.x; p.y = st.y;
     p.vx = st.hx * st.speedUsed; p.vy = st.hy * st.speedUsed;
     p.moving = st.speedUsed > 0.2;
     p._phase = st.frac; p.gait = st;
-    p.carry = carry || null; p.walkIn = 1;
+    p.carry = carry || null; p.act = null;
     if (p.carry) {
       if (ent.shoesShots && ent.shoesShots.indexOf(C.shot) >= 0) p.carry.shoes = 1;
       if (ent.bags === 2) p.carry.bags = 2;
@@ -195,7 +197,7 @@
       if (p.gait && !Pd.extra && window.SpriteWalk && SpriteWalk.has(Pd.id)) {
         const f = SpriteWalk.anchor(p.gait); sx = f.x; sy = f.y;
       }
-      shadowAt(sx, sy, 0.34); drawIn(k, Pd, BODY[k], p);
+      if (!p.cast) shadowAt(sx, sy, 0.34); drawIn(k, Pd, BODY[k], p);
     }));
   }
   function ext(items, key, view, p, lift) {
@@ -327,8 +329,10 @@
       ctx.restore();
     }
   }
-  /* Leave the match's camera exactly where the match wants it (end or skip). */
+  /* Leave the match's camera exactly where the match wants it (end or skip). A skip is a cut: nobody's last pose, hair or cloth goes on from the walk-in. */
   function finish() {
+    if (C && C.end) C.end();                                       // what a scene moved in the match's own world goes back to its place
+    if (C && C.last < T_END - 0.12) { for (const k of [0, 1]) { JOIN_ST[k].at = -9; if (root.Body3D && Body3D.live) Body3D.live.delete(k); } }
     F = baseF(); const B = broadcast(); camMode = "broadcast"; CAM_X = B.x; CAM_BACK = -B.y; CAM_H = B.h; HZ = B.hz; b = bMain; C = null;
   }
   const shots = {};                                 // the scenes, one file each: scene-tunnel, -entrance, -bench, -net, -serve

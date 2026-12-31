@@ -256,6 +256,8 @@ body.noting .serve-menu * { pointer-events: none !important; }
 @media (pointer: coarse), (max-width: 760px) { .toast, .callout, .ready span { display: none !important; } }
 /* WALK-ON: nothing over the walk-on scene (no scoreboard, captions or controls until the match starts; KYL-21) */
 body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .serve-menu, body.walkon .stick, body.walkon .toast, body.walkon .sticky, body.walkon .stamina { display: none !important; }
+body.walkedon .scorebug, body.walkedon .stamina { animation: hud-in .7s ease-out; }   /* the match begins: the board comes in softly */
+@keyframes hud-in { from { opacity: 0; } }
 </style>
 
 <body>
@@ -2310,18 +2312,29 @@ function kidTowel(k, from = null, u = 1) {                // from, u: on its way
   if (from) for (const q of ["x", "y", "z"]) at[q] = from[q] + (at[q] - from[q]) * u + (q === "z" ? 0.5 * u * (1 - u) : 0);
   Towel.cloth({ b, proj, shade, surface: cfg.surface }, { at, r, f, top: 0.30, wide: 0.32, up: 0.02, len: 0.34, both: true });
 }
-/* THE WALK-ON BODY (Ryan, Dec 19): src/animation/walk-style.js makes the pose, his racket is in his hand, his bag on his shoulder. J0 and rk0 are the
-   match's own pose: over the last moments of the walk-on (pos.walkIn 1 -> 0) the walk turns into it, so the point starts without a jump. */
+/* THE BALL IN HIS HAND between points: in the fingers of his free hand, where that hand is really drawn. in: where the palm faces (none = the thigh). */
+const HELD_CURL = 0.62;                                    // fingers round a ball (0 open, 1 a fist)
+function ballInHand(J, q, palm) {
+  const h = J["hand" + q], e = J["wrist" + q], sd = q === "R" ? 1 : -1, L = Math.hypot(h.x - e.x, h.y - e.y, h.z - e.z) || 1, r = V3.norm({ x: J.hipR.x - J.hipL.x, y: J.hipR.y - J.hipL.y, z: 0 }), w = palm ? palm.w ?? 1 : 0;
+  const p = V3.norm(V3.lerp({ x: -r.x * sd, y: -r.y * sd, z: 0 }, palm || r, w)); return { x: h.x + (h.x - e.x) / L * 0.03 + p.x * 0.045, y: h.y + (h.y - e.y) / L * 0.03 + p.y * 0.045, z: h.z + (h.z - e.z) / L * 0.03 + p.z * 0.045 };
+}
+function heldBall() {                                      // the last drawn hand goes with him; before the first picture: where the hand hangs at ease
+  const i = S.server, p = pos[i], P = PLAYERS[i], R = P.side === "near" ? 1 : -1, H = visHeight(P), h = p.holds && p.holds.id === P.id ? p.holds : { x: -R * handSign(P) * 0.115 * H, y: R * 0.03 * H, z: 0.44 * H }; return { x: p.x + h.x, y: p.y + h.y, z: h.z };
+}
+/* The pose the match would draw for seat i now, not drawn: { J, rk, look }. The walk-in ends in it, so the first point starts without a jump. */
+let poseOnly = null;
+function matchPose(i) { const p = pos[i]; if (p.rest == null) p.rest = 1; poseOnly = {}; try { drawPlayer(i, p, 0); return poseOnly.J ? poseOnly : null; } finally { poseOnly = null; } }
 /* the strings' facing on the way from a (k = 0) to c (k = 1): the racket turns in his hand, round its own handle u. A straight mix of two opposite facings flipped it over in one frame. */
 function faceTurn(u, a, c, k) { const flat = v => { const d = v.x * u.x + v.y * u.y + v.z * u.z; return V3.norm({ x: v.x - u.x * d, y: v.y - u.y * d, z: v.z - u.z * d }); }, A = flat(a), C = flat(c), S = { x: u.y * A.z - u.z * A.y, y: u.z * A.x - u.x * A.z, z: u.x * A.y - u.y * A.x }, w = k * Math.atan2(C.x * S.x + C.y * S.y + C.z * S.z, C.x * A.x + C.y * A.y + C.z * A.z), p = Math.cos(w), q = Math.sin(w); return { x: A.x * p + S.x * q, y: A.y * p + S.y * q, z: A.z * p + S.z * q }; }
+/* THE WALK-ON BODY (Ryan, Dec 19): src/animation/walk-style.js makes the pose, his racket is in his hand, his bag on his shoulder. */
 function drawWalker(i, pos, P, H, J0, rk0, rs, fs, R, look) {
-  const c = pos.carry || {}, W = { right: "R", left: "L" }, w = pos.walkIn == null ? 1 : pos.walkIn, held = P.extra && (c.raise > 0 || c.other), wp = WalkStyle.pose(pos, P.extra ? "official" : P.id, H, pos.gait,
-    { face: c.face != null ? c.face : R > 0 ? 0 : Math.PI, hand: rs, racket: !P.extra, wave: c.wave || 0, waveHand: W[c.waveHand] || fs, strings: c.strings || 0, low: pos.low || 0, free: c.free || 0, hands: c.hands || (held ? { [rs]: J0["hand" + rs], [fs]: J0["hand" + fs] } : null), bend: c.bend, rest: c.rest, look: c.look, carry: c.hold, bag: c.bagAt || (c.bagDown || 0) >= 1 ? null : W[c.bag] });
-  let J = wp.J, rk = wp.rk || rk0; pos.faceYaw = wp.yaw;      // the way his body really faces now (a scene's hands and bag follow it)
-  if (w < 1) { const M = {}; for (const n in J) M[n] = J[n] && J[n].x != null && J0[n] ? V3.lerp(J0[n], J[n], w) : J[n]; if (w < 0.5) { M.gripR = J0.gripR; M.gripL = J0.gripL; } J = M; const u = V3.norm(V3.lerp(rk0.u, rk.u, w)); rk = { g: V3.lerp(rk0.g, rk.g, w), u, n: faceTurn(u, rk0.n, rk.n, w), ...(w < 0.5 ? { hand2: rk0.hand2, at2: rk0.at2 } : { hand2: rk.hand2, at2: rk.at2 }) }; }
+  const c = pos.carry || {}, W = { right: "R", left: "L" }, held = P.extra && (c.raise > 0 || c.other), wp = WalkStyle.pose(pos, P.extra ? "official" : P.id, H, pos.gait,
+    { face: c.face != null ? c.face : R > 0 ? 0 : Math.PI, hand: rs, racket: !P.extra, wave: c.wave || 0, waveHand: W[c.waveHand] || fs, strings: c.strings || 0, low: pos.low || 0, free: c.free || pos.free || 0, hands: c.hands || (held ? { [rs]: J0["hand" + rs], [fs]: J0["hand" + fs] } : null), bend: c.bend, rest: c.rest, look: c.look, carry: c.hold, bag: c.bagAt || (c.bagDown || 0) >= 1 ? null : W[c.bag] });
+  const J = wp.J, rk = wp.rk || rk0, view = { calm: 0, look: wp.look, at: rk.throat ? HOLD.throat : HOLD.hit }; pos.faceYaw = wp.yaw;      // the way his body really faces now (a scene's hands and bag follow it)
+  if (pos.act) pos.act(J, rk, view);                       // a scene's own touch: a hand that catches the ball, the change into the match's pose (src/walkon/scene-serve.js)
   const show = !P.extra;
-  Body3D.draw(b, body3dCam(), P3D(P), J, { H, calm: 0, look: wp.look, key: P.extra ? null : i, t: gameT + walkOn.time(), light: body3dLight(), sweat: pos.sweat, wet: pos.wet, bags: bags3D(pos.carry, look), racket: show ? look : null, rk: show ? { ...rk, hand: rs, at: rk.throat ? HOLD.throat : HOLD.hit } : null });
-  if (show && w < 1) joinPose(i, pos, J, "walk", rk, rs);   // remember the last pose, so the match's first pose fades in from it instead of snapping
+  Body3D.draw(b, body3dCam(), P3D(P), J, { H, calm: view.calm, look: view.look, key: P.extra ? null : i, t: gameT + walkOn.time(), light: body3dLight(), sweat: pos.sweat, wet: pos.wet, bags: bags3D(pos.carry, look), racket: show ? look : null, rk: show ? { ...rk, hand: rs, at: view.at } : null });
+  if (show && view.calm > 0) joinPose(i, pos, J, "walk", rk, rs);   // the match goes on from the last pose of the walk-in
   if (c.shoes) { const p = proj(J["hand" + fs].x, J["hand" + fs].y, J["hand" + fs].z), a = p.s * 0.17, sc = P.shoes || "#f2f2ef"; b.fillStyle = sc; b.fillRect(q(p.x - a), q(p.y), q(a * 1.7), q(a * 0.6)); b.fillStyle = shade(sc, -0.3); b.fillRect(q(p.x - a * 0.8), q(p.y + a * 0.6), q(a * 1.7), q(a * 0.5)); }
 }
 function drawPlayer(i, pos, swing) {
@@ -2430,7 +2443,10 @@ function drawPlayer(i, pos, swing) {
     for (const [n, a] of [[rs, SR.racket], [fs, SR.free]]) { J["shoulder" + n] = a.shoulder; J["elbow" + n] = a.elbow; J["wrist" + n] = a.wrist; J["hand" + n] = a.hand; }
     if (!pos.carry) { J["grip" + rs] = 1; if ((rp.twoHands || (rp.throat && easeQ < 0.3)) && (freeSpec.w ?? 1) > 0.8) J["grip" + fs] = 1; }
     if (pos.gait && window.WalkStyle) return drawWalker(i, pos, P, Hv, J, { g: rG, u: rp.u, n: rp.n, hand2: J["grip" + fs] ? fs : null, at2: rp.twoHands ? HOLD.two : HOLD.throat }, rs, fs, R, look);
-    const rk = { g: rG, u: rp.u, n: rp.n }; const tA = (pos.turnA || 0) - R * whole; if (tA) turnRound(pos, J, rk, tA); const behind = rk.g.y + rk.u.y * RACKET.len * 0.7 > pos.y + 0.05; if (!pos.carry) handsOut(J, Hv, rk, rs); if (!P.extra && !pos.gait) { joinPose(i, pos, J, rally ? "rig" : "idle", rk, rs); HumanLimits.fit(J, Hv, LIMIT_ST[i], gameT, rk, rs); }
+    const rk = { g: rG, u: rp.u, n: rp.n }; const tA = (pos.turnA || 0) - R * whole; if (tA) turnRound(pos, J, rk, tA); const behind = rk.g.y + rk.u.y * RACKET.len * 0.7 > pos.y + 0.05; if (!pos.carry) handsOut(J, Hv, rk, rs); const holds = i === S.server && !rally && ball && pos === window.pos[i]; if (holds) J["curl" + fs] = HELD_CURL;      // the server between points: a ball in his free hand
+    if (!P.extra && !pos.gait) { if (!poseOnly) joinPose(i, pos, J, rally ? "rig" : "idle", rk, rs); HumanLimits.fit(J, Hv, LIMIT_ST[i], gameT, rk, rs); }
+    if (poseOnly) { Object.assign(poseOnly, { J, rk, look: lookAtBall(pos, SR.headTop, R, hTurn) }); return; }
+    if (holds) { const h = ballInHand(J, fs); pos.holds = { id: P.id, x: h.x - pos.x, y: h.y - pos.y, z: h.z }; if (nextServe) Object.assign(ball, h); }
     if (!P.extra) pos.shoes = { at: gameT, ankle: [J.ankleL, J.ankleR], toe: [J.toeL, J.toeR] };   // where his two shoes really are: they leave the marks (stepEffects)
     const far = behind && !pos.carry; if (far) racketStreak(rk.g, rk.u, look);
     Body3D.draw(b, body3dCam(), P3D(P), J, { H: Hv, calm: pos.gait ? 0 : 1 - fw, look: lookAtBall(pos, SR.headTop, R, hTurn), key: P.extra ? null : i, t: gameT + walkOn.time(), light: body3dLight(), sweat: pos.sweat, wet: pos.wet, bags: bags3D(pos.carry, look), racket: pos.carry ? null : look, under: far ? null : () => racketStreak(rk.g, rk.u, look), rk: pos.carry ? null : { ...rk, hand: rs, at: HOLD.hit, hand2: J["grip" + fs] ? fs : null, at2: rp.twoHands ? HOLD.two : HOLD.throat } });
@@ -3559,8 +3575,8 @@ function stepMotion(i, dt) {
     fitCapture(i, W, mo, { H: visHeight(PLAYERS[i]) });   // HQ-20261207-001.PM.6: the drawn height, every pro; PM.17b: helper-space W only
     if (window.ServeForm && !m.measuredDepth && !window.SERVE_FORM_OFF) serveForm(i, W, m, mo.t, mo.kind, mo.form || (mo.form = {}));   // SERVE FORM: feet, hips, lean and follow-through in depth (src/serve/serve-form.js)
   }
-  if (sv) { const was = sv.stage != null ? { x: ball.x, y: ball.y, z: ball.z } : null, stage = mo.t < b0 ? 0 : mo.t < bouncesEnd ? 1 : 2, glide = () => {      // the ball passes from the racket hand to the bounce, and from the bounce into the toss hand, in GLIDE_S: it used to jump up to 0.5 m in one frame
-      if (sv.stage !== stage) { if (was && sv.stage != null) { sv.glide = { x: was.x - ball.x, y: was.y - ball.y, z: was.z - ball.z }; sv.glideT = mo.t; } sv.stage = stage; }
+  if (sv) { const had = { x: ball.x, y: ball.y, z: ball.z }, was = sv.stage != null ? had : null, stage = mo.t < b0 ? 0 : mo.t < bouncesEnd ? 1 : 2, glide = () => {      // the ball passes from the racket hand to the bounce, and from the bounce into the toss hand, in GLIDE_S: it used to jump up to 0.5 m in one frame
+      if (sv.stage !== stage) { sv.glide = { x: had.x - ball.x, y: had.y - ball.y, z: had.z - ball.z }; sv.glideT = mo.t; sv.stage = stage; }      // the first one starts from the hand that held it between points
       const u = sv.glide ? (mo.t - sv.glideT) / GLIDE_S : 1; if (u < 1) { const k = 1 - u * u * (3 - 2 * u); ball.x += sv.glide.x * k; ball.y += sv.glide.y * k; ball.z = Math.max(0, ball.z + sv.glide.z * k); } else sv.glide = null; };
     if (mo.t < b0) {                                     // during the ritual the ball waits in the racket hand
       const h = W[hit + "Hand"] || W[hit + "Wrist"]; Object.assign(ball, { x: h.x, y: h.y + 0.04, z: h.z }); glide();
@@ -3778,7 +3794,7 @@ function readyStep(dt) {
       const a = pos[1].towel ? [0, 0] : aiWalk(); moveBody(1, a[0], a[1], dt); keepServeStance(1);
     }
   }
-  if (nextServe.ready && ball) { ball.x = pos[S.server].x + 0.35; ball.y = pos[S.server].y; ball.z = 1.0; }   // the ball is in his hand: it walks with him (Ryan, Dec 11)
+  if (nextServe.ready && ball) Object.assign(ball, heldBall());   // the ball is in his hand: it walks with him (Ryan, Dec 11)
   if (left <= 0) {
     if (NETPLAY.on && S.server === 1) return;            // ONLINE: wait for your opponent's device to start his serve
     const no = nextServe.no, kind = S.server === 0 ? servePick.kind : nextServe.kind; nextServe = null; startRally(no, kind);
@@ -3833,7 +3849,7 @@ function resetPositions() {
   resetSplitBonus();
   const sp = startPositions();
   [0, 1].forEach(i => Object.assign(pos[i], sp[i], { vx: 0, vy: 0, air: 0, boost: 0, moving: false, motion: null }));
-  ball = { x: pos[S.server].x + 0.35, y: pos[S.server].y, z: 1.0 };
+  ball = heldBall();
 }
 function resetBodies() {
   pos.forEach(p => { Object.assign(p, { stam: 100, cap: 100, stamAtStart: 100, sinceTowel: 1 }); Sweat.fresh(p); });
@@ -4320,7 +4336,7 @@ function startRally(no = 1, kind = null) {              // no = 1st or 2nd serve
   ai.mix = ShotMix.mood(); ai.plan = null;               // a new rally, a new mix of shots
   const sp = pos[S.server];
   Object.assign(sp, { vx: 0, vy: 0, slide: 0 });
-  ball = { x: sp.x + 0.35, y: sp.y, z: 1.0 };
+  ball = heldBall();
   if (no === 1) pos.forEach(p => (p.stamAtStart = p.stam));
   clock = 0;
   ReceiverHold.clear(recvHold); resetSplitBonus();
@@ -4728,7 +4744,7 @@ function frame(now) {
     { y: -101, draw: drawOwnArm }                         // SMASH CAM: your own arm and racket, in front of everything
   ];
   if (!firstPerson) items.push({ y: pos[0].y + 0.001, draw: drawReach }, { y: pos[0].y, draw: () => drawMover(0) });
-  if (ball && (rally || !pos[S.server].towel)) items.push({ y: ball.y - 0.01, draw: () => drawBall(ball) });   // while the server has the towel nobody holds a ball
+  if (ball && (rally || !pos[S.server].towel)) items.push({ y: rally ? ball.y - 0.01 : pos[S.server].y - 0.002, draw: () => drawBall(ball) });   // in his hand it is drawn right after him; while the server has the towel nobody holds a ball
   items.push(...officialsItems());                      // REFS: the chair umpire and the line judges
   actx.setTransform(1, 0, 0, 1, 0, 0); actx.clearRect(0, 0, abuf.width, abuf.height);
   actx.setTransform(AS, 0, 0, AS, 0, 0); actx.imageSmoothingEnabled = false;
@@ -5111,12 +5127,14 @@ function renderReady() {
 }
 
 /* Faint ground ring = Sinner's real reach (arm + racket), so you can learn your body */
+let matchFrom = -9;                                        // when the walk-in handed over (game clock)
 function drawReach() {
   if (pos[0].twOn || (rally && pos[0].hitTween && clock - pos[0].hitT < 0.6)) return;   // a tweener has its own ring (drawTweenRing)
   const p = pos[0], r = BODY[0].reach, c = proj(p.x, p.y);
   const rx = proj(p.x + r, p.y).x - c.x, ry = Math.abs(proj(p.x, p.y - r).y - proj(p.x, p.y + r).y) / 2;
   const armed = input.slice;                           // slice armed (touch): a steady, brighter white ring, no text, no animation
-  b.strokeStyle = armed ? "rgba(238,243,251,0.75)" : "rgba(216,238,76,0.28)"; b.lineWidth = armed ? 2 * PX : PX;
+  const k = clamp((gameT - matchFrom) / 0.7, 0, 1);    // after the walk-in it fades in
+  b.strokeStyle = armed ? "rgba(238,243,251,0.75)" : `rgba(216,238,76,${(0.28 * k).toFixed(3)})`; b.lineWidth = armed ? 2 * PX : PX;
   b.beginPath(); b.ellipse(Math.round(c.x), Math.round(c.y), rx, Math.max(PX, ry), 0, 0, Math.PI * 2); b.stroke();
 }
 
@@ -5273,18 +5291,19 @@ function startMatch({ bestOf, tbTo, surface, venue, playerId, firstServer, oppon
   if (cfg.opp === "net") netJoinMatch(net.conn);
   cfg.firstServer = firstServer === "r" ? (Math.random() < 0.5 ? 0 : 1) : +firstServer;
   S = freshState(); history = []; matchOn = true;
-  Court3D.sweep(0); Particles.clear(); FX.slow = false; FX.mood = FX.sets = 0; fxShot = null;   // a fresh court
+  Court3D.sweep(0); Particles.clear(); FX.slow = false; FX.mood = FX.sets = 0; fxShot = null; KIDS = null;   // a fresh court, every ball kid at his place
   VAR.set = -1; varSets();
   rally = null; cancelServe(); setPaused(false);
   resetBodies(); resetPositions(); renderScore();
   const begin = () => {                                  // after the walk-on (or at once without it): the match, no warm-up
-    document.body.classList.remove("walkon"); resetPositions(); renderScore();
+    if (document.body.classList.contains("walkon")) { matchFrom = gameT; document.body.classList.replace("walkon", "walkedon"); }   // scoreboard, stamina and the ring fade in
+    resetPositions(); renderScore();
     if (firstServer === "r") toast(`Coin toss: ${PLAYERS[cfg.firstServer].last} serves first`);
     queueServe(READY + 1.0 + thinkTime(), 1);                          // the first serve comes by itself after a short READY
     if (cfg.opp !== "net") HowTo.first(() => input.keys.clear());       // a new player learns the moves first; the clock waits
   };
   if (WALKON_ON && cfg.opp !== "net" && !REDUCED()) {          // reduced motion: straight to the match (no camera moves at all)
-    document.body.classList.add("walkon");               // the scoreboard and HUD hide while you walk on (CSS)
+    document.body.classList.remove("walkedon"); document.body.classList.add("walkon");               // the scoreboard and HUD hide while you walk on (CSS)
     walkOn.start(begin, { you: PLAYERS[0], opp: PLAYERS[1], venue, session: SCENES[surface].lights ? "night" : "day", look: walkLook, still: REDUCED() });
   } else begin();
 }

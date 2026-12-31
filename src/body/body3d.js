@@ -137,10 +137,10 @@
     const put = (p, u, v, w, c, m) => { mu.push(...(m || [0, 0, 0])); pos.push(p.x, p.y, p.z); uv.push(u, v); bw.push(w[0], w[1], w[2]); col.push(...(c || [0, 0, 0, 0])); return pos.length / 3 - 1; };
     /* a tube of rings: front points take the front picture, back points the back one */
     const SOCK = 716; let v0 = 3, v1 = 796, AX = 0, axis = null, vy = null, box = 1; const tube = (T, depth, weight, warp, mus, N = 9, round = null) => { let prev = null; const cap = ring => { for (let i = 1; i < N - 1; i++) { idx.push(ring[0], ring[i], ring[i + 1]); idx.push(ring[N], ring[N + i], ring[N + i + 1]); } };
-      for (const r of T) { const [y, a0, a1, b0, b1] = r, k = near(r), hw = Math.max(2, Math.min(a1 - a0, b1 - b0)) / 2, cx = (r[k] + r[k + 1]) / 2, [, dk, dy] = depth(y, hw), ring = [], w = weight(y);
+      for (const r of T) { const [y, a0, a1, b0, b1] = r, k = near(r), hw = Math.max(2, Math.min(a1 - a0, b1 - b0)) / 2, cx = (r[k] + r[k + 1]) / 2, [, dk, dy] = depth(y, hw), ring = [];
         for (const back of [0, 1]) for (let i = 0; i < N; i++) {
           const th = Math.PI * i / (N - 1), cs = back ? -Math.cos(th) : Math.cos(th), sn = Math.sin(th) * (back ? -1 : 1);
-          const rd = round ? round(y) : 1, p = V((cx + cs * hw * rd) * U, (box < 1 ? Math.sign(sn) * Math.pow(Math.abs(sn), box) : sn) * hw * dk * rd * U + dy, z(y)); if (warp) warp(p, y, cs, sn, hw); const m = mus ? mus(y, cs, sn) : null; if (m && m[1]) { p.x += cs * m[1] * 0.35; p.y += sn * m[1] * 0.6; }
+          const w = weight(y, cs), rd = round ? round(y) : 1, p = V((cx + cs * hw * rd) * U, (box < 1 ? Math.sign(sn) * Math.pow(Math.abs(sn), box) : sn) * hw * dk * rd * U + dy, z(y)); if (warp) warp(p, y, cs, sn, hw); const m = mus ? mus(y, cs, sn) : null; if (m && m[1]) { p.x += cs * m[1] * 0.35; p.y += sn * m[1] * 0.6; }
           const c0 = back ? b0 : a0, c1 = back ? b1 : a1, h2 = Math.max(0.5, (c1 - c0) / 2 - 3.5);                                // 3.5 px in from the drawn black outline
           const xr = (c0 + c1) / 2 + (0.55 * cs + 0.45 * (1 - 2 * th / Math.PI) * (back ? -1 : 1)) * h2; ring.push(put(p, back ? uB(xr) : uF(xr), vv(clamp(vy ? vy(y) : y, v0, v1)), w, D.soft && D.soft(y, cs) ? [0, 0, 0, 0.25] : null, m)); if (axis && axis(y)) ctr.set(ring[ring.length - 1], V(cx * U, dy, z(y + 12))); }
         if (prev) for (let i = 0; i < ring.length; i++) { if (i === N - 1 || i === 2 * N - 1) continue; idx.push(prev[i], prev[i + 1], ring[i], ring[i], prev[i + 1], ring[i + 1]); }
@@ -203,7 +203,9 @@
           lock(p, nn, F, ln * g * (k > 62 ? 0.75 : 1), wd * (0.85 + 0.3 * h1), lift * thin * (0.7 + 0.7 * h1) * (ok ? 1 : 0.6), 0.16 + 0.68 * hsh(r + 5, j * 3 + 1) + 0.10 * (1 - k / 50), bone(k), 0); } } }
       if (D.maneAt) for (const [p, n, q, i] of D.maneAt) { const h1 = hsh(q, i), h2 = hsh(i, q + 9), cu = type === "curl"; let F = norm(add(V(0, 0, -1), n, 0.18)); const tw = (h1 - 0.5) * (cu ? 3 : 1.1), S = cross(n, F); F = norm(add(V(F.x * Math.cos(tw), F.y * Math.cos(tw), F.z * Math.cos(tw)), S, Math.sin(tw))); lock(p, n, F, (cu ? 0.015 : 0.034) * (0.8 + 0.5 * h2), cu ? 0.0135 : 0.015, 0.0075 * (0.7 + 0.6 * h2), 0.15 + 0.75 * hsh(q + 3, i * 2), [BI.head, BI.neck, 0.3 * sm(q / 12)], 0.9 * sm(q / 12)); } }
     for (const s of ["R", "L"]) {
-      D.soft = y => y < 226; v0 = 166; AX = armX(D); tube([pick(D["arm" + s], 150), ...D["arm" + s].filter(r => r[0] <= 410 && r[0] > 153)].map((r, i) => (i ? r : [149, ...r.slice(1)])), y => pick(DEPTH.arm, y), y => (y < 194 ? [BI.chest, BI["ua" + s], sm((y - 146) / 46)] : y < JY.elbow + 22 ? mixW("ua" + s, "fa" + s, y, JY.elbow, 22) : y < JY.wrist - 14 ? [BI["fa" + s], BI["fw" + s], clamp((y - JY.elbow - 22) / (JY.wrist - JY.elbow - 36), 0, 1)] : mixW("fw" + s, "ha" + s, y, JY.wrist, 14)), null, (y, cs, sn) => { const o = s === "R" ? cs : -cs, k = s === "R" ? 0 : 8, c = [
+      /* the inside of the sleeve holds on to the ribs for longer than the outside (the fold of the armpit): with the arm up it stretches from the shirt to the arm. All on the arm bone it was a stump that touched the shirt in one point. */
+      const pit = cs => 46 + 78 * Math.pow(Math.max(0, s === "R" ? -cs : cs), 0.8);
+      D.soft = y => y < 226; v0 = 166; AX = armX(D); tube([pick(D["arm" + s], 150), ...D["arm" + s].filter(r => r[0] <= 410 && r[0] > 153)].map((r, i) => (i ? r : [149, ...r.slice(1)])), y => pick(DEPTH.arm, y), (y, cs) => (y < 146 + pit(cs) ? [BI.chest, BI["ua" + s], sm((y - 146) / pit(cs))] : y < JY.elbow + 22 ? mixW("ua" + s, "fa" + s, y, JY.elbow, 22) : y < JY.wrist - 14 ? [BI["fa" + s], BI["fw" + s], clamp((y - JY.elbow - 22) / (JY.wrist - JY.elbow - 36), 0, 1)] : mixW("fw" + s, "ha" + s, y, JY.wrist, 14)), null, (y, cs, sn) => { const o = s === "R" ? cs : -cs, k = s === "R" ? 0 : 8, c = [
         [MUS.del, 0.010 * hill(y, 190, 40) * Math.max(0, 0.6 + 0.4 * o)], [MUS.bic, sn > 0 ? 0.012 * hill(y, 250, 44) * sn : 0], [MUS.tri, sn < 0 ? 0.010 * hill(y, 240, 50) * -sn : 0],
         [MUS.fore, 0.007 * hill(y, 328, 36) * (0.6 + 0.4 * Math.abs(cs))]].sort((p, q) => q[1] - p[1])[0]; return [c[0] + k, c[1], 0]; }, N, y => (y < 186 ? 0.12 + 0.88 * Math.sqrt(Math.max(0, 1 - ((186 - y) / 37.2) ** 2)) : 1));
       D.soft = null; AX = 0; v0 = D.hem + 18;                                                                     // the top of the shorts never shows the shirt's hem
@@ -654,7 +656,7 @@
 
   /* ---------- officials and ball kids: simple poses on the same skeleton ---------- */
   const ik = (a, t, l1, l2, pole) => { let d = sub(t, a), L = clamp(len(d), Math.abs(l1 - l2) + 0.01, (l1 + l2) * 0.998); const u = norm(d), c = clamp((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1), p = norm(add(pole, u, -dot(pole, u)), X); return { mid: add(add(a, u, l1 * c), p, l1 * Math.sqrt(1 - c * c)), end: add(a, u, L) }; };
-  /* o: { H, dir (heading, radians, 0 = toward +y), sit, lift, kneel 0..1, pick 0..1 (bent down to the ball), run (stride phase, rad), gait 0..1, arm: -1 | 1 (screen side straight out), safe, back, hold } */
+  /* o.J: a pose of the caller's own, instead of the rest (the ball kid of the walk-in). o: { H, dir (heading, radians, 0 = toward +y), sit, lift, kneel 0..1, pick 0..1 (bent down to the ball), run (stride phase, rad), gait 0..1, arm: -1 | 1 (screen side straight out), safe, back, hold } */
   function joints(x, y, o) {
     const H = o.H, ca = Math.cos(o.dir), sa = Math.sin(o.dir), z0 = o.lift || 0, W = (r, f, z) => V(x + (r * ca - f * sa) * H, y + (-r * -sa + f * ca) * H, z0 + z * H), J = { ankleZ: 0.045 * H };
     const g = o.run != null ? (o.gait == null ? 1 : o.gait) : 0, ph = o.run || 0, kn = o.kneel || 0, pk = o.pick || 0, sit = o.sit ? 1 : 0, idle = Math.sin((o.t || 0) * 1.7 + x) * 0.003;
@@ -679,7 +681,7 @@
     const m = costume(kit); if (!m || !m.va) return false; const q = v => Math.round(v * 60);
     /* people who stand still are drawn once and kept until the camera or their pose moves */
     const key = [cam.x, cam.back, cam.h, cam.F, cam.HZ, cam.BW].map(v => v.toFixed(3)).join() + [x, y, o.dir, o.kneel || 0, o.pick || 0, o.armX || 0, o.gait || 0, o.safe ? 1 : 0, o.back ? 1 : 0, opt.look ? Math.atan2(opt.look.x, opt.look.y) * 0.16 : 0, o.run != null ? o.run * 4 : -1].map(q).join(); let S = sprites.get(slot);
-    if (!S || S.key !== key || S.m !== m) { const r = render(m, joints(x, y, o), cam, o.H, { ...opt, floor: o.lift ? -9 : 0 }); if (!S) { const c = root.document.createElement("canvas"); sprites.set(slot, S = { c, g: c.getContext("2d") }); } S.key = key; S.m = m; S.r = r;
+    if (!S || S.key !== key || S.m !== m || o.J) { const r = render(m, o.J || joints(x, y, o), cam, o.H, { ...opt, floor: o.lift ? -9 : 0 }); if (!S) { const c = root.document.createElement("canvas"); sprites.set(slot, S = { c, g: c.getContext("2d") }); } S.key = o.J ? "" : key; S.m = m; S.r = r;
       if (r) { if (S.c.width < r.w || S.c.height < r.h) { S.c.width = r.w + 8; S.c.height = r.h + 8; } else S.g.clearRect(0, 0, S.c.width, S.c.height); S.g.drawImage(cv, 0, 0, r.w, r.h, 0, 0, r.w, r.h); } }
     if (S.r) ctx.drawImage(S.c, 0, 0, S.r.w, S.r.h, S.r.x, S.r.y, S.r.w / cam.AS, S.r.h / cam.AS); return true;
   }

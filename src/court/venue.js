@@ -171,7 +171,7 @@
   function kids(E, out) {
     const kit = E.kit;                                       // where they are and what they do: BallKids (src/court/ball-kids.js)
     E.kids.forEach((k, i) => { const busy = k.state !== "home"; out.push({ y: k.y, draw: () => { ground(E, k.x, k.y, 0.28, 0.3);
-      E.figure(k.x, k.y, i + 1, { slot: "kid" + i, h: 0.84, legs: kit.shorts, bare: true, shirt: kit.shirt, hat: kit.stripe, look: E.lookFrom(k.x), run: k.gait > 0.04 ? k.run : null, gait: k.gait, pickK: k.pick, kneelK: k.kneel, kneel: k.kneel > 0.5, back: k.job === "back" && !busy, safe: !!k.towel, dir: k.dir }); if (k.towel && E.towel) E.towel(k); } }); });
+      E.figure(k.x, k.y, i + 1, { slot: "kid" + i, h: 0.84, legs: kit.shorts, bare: true, shirt: kit.shirt, hat: kit.stripe, look: E.lookFrom(k.x), run: k.gait > 0.04 ? k.run : null, gait: k.gait, pickK: k.pick, kneelK: k.kneel, kneel: k.kneel > 0.5, back: k.job === "back" && !busy, safe: !!k.towel, dir: k.dir, J: k.J, gaze: k.gaze }); if (k.towel && E.towel) E.towel(k); } }); });
   }
   function items(E, bare) {                                    // bare: without the two benches (the walk-in sets its own)
     E.board = BOARD[E.surface] || BOARD.hard; const out = [], bx = 9.7;
