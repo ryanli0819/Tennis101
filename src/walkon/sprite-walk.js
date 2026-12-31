@@ -21,8 +21,7 @@
   const G = root.WalkGait;
   if (!G) throw new Error("SpriteWalk: src/animation/walk-gait.js must load first");
 
-  /* Kept equal to assets/sprites/manifest.json. The file is what install copies;
-     this copy is what gates the draw before that fetch returns. */
+  /* Kept equal to assets/sprites/manifest.json (tests/sprite-walk.test.mjs). That file is what install copies; the page only needs this. */
   const IDS = ["alcaraz","auger-aliassime","cobolli","davidovich-fokina","de-minaur","djokovic","federer","fils","fritz","jodar","kyrgios","lehecka","medvedev","mensik","nadal","nakashima","paul","shelton","sinner","tiafoe","tien","zverev"];
   const EMBED = {};
   for (let i = 0; i < IDS.length; i++) {
@@ -41,27 +40,36 @@
   const sheets = new Map();
   const inflight = Object.create(null);
   const scratch = { x: 0, y: 0 };
-  const readyCbs = [];
 
-  function allStored() {
-    for (const id in manifest) if (!sheets.has(id)) return false;
-    return true;
+  /* PICTURES LOAD WHEN THEY ARE FIRST NEEDED (Dec 30). Loading all 22 pros with the page was 7.6 MB of a 9.2 MB first visit, and the 3D bodies
+     use one of them: the portrait in the walk-in. A picture that failed is asked for again after RETRY, so a lost connection is not a storm. */
+  const RETRY = 5000, pics = new Map(), idle = [];
+  let pending = 0;
+  function settle() { if (--pending === 0) idle.splice(0).forEach(cb => cb()); }
+  function pic(src, then) {                                       // the picture, or null while it is on its way
+    if (!src || !root.document) return null;
+    let p = pics.get(src);
+    if (!p || (p.failed && Date.now() - p.failed > RETRY)) {
+      p = { im: null, failed: 0 }; pics.set(src, p); pending++;
+      loadImage(src).then(im => { if (then) then(im); p.im = im; }, () => { p.failed = Date.now(); }).then(settle);
+    }
+    return p.im;
   }
-  function flushReady() {
-    if (!allStored() || !readyCbs.length) return;
-    const cbs = readyCbs.splice(0, readyCbs.length);
-    for (let i = 0; i < cbs.length; i++) cbs[i]();
-  }
-  function onReady(cb) {
-    if (allStored()) cb();
-    else readyCbs.push(cb);
+  function onIdle(cb) { if (pending) idle.push(cb); else cb(); }  // once, when nothing is on its way any more
+  const loading = () => pending > 0;
+  function onReady(cb) {                                          // every pro cut and stored: asks for all of them (test pages)
+    for (const id in manifest) start(id);
+    onIdle(cb);
   }
 
   function has(id) { return !!manifest[id]; }
-  function portrait(id) { const s = sheets.get(id); return s ? s.portrait : null; }
+  function portrait(id) {
+    const s = sheets.get(id), e = manifest[id];
+    return (s && s.portrait) || (e ? pic(e.portrait, im => pinNavy(root.document, im)) : null);
+  }
   function gallery(id, view) {
-    const s = sheets.get(id); if (!s) return null;
-    return view === "back" ? s.galleryBack : s.galleryFront;
+    const s = sheets.get(id), e = manifest[id], back = view === "back";
+    return (s && (back ? s.galleryBack : s.galleryFront)) || (e ? pic(back ? e.galleryBack : e.galleryFront) : null);
   }
   function ready(id) { return sheets.has(id); }
 
@@ -269,27 +277,13 @@
     });
   }
 
-  function start(id) {
-    if (sheets.has(id) || inflight[id] || !manifest[id] || !root.document) return;
-    inflight[id] = 1;
+  function start(id) {                                            // the walker himself, for a device without the 3D bodies
+    if (sheets.has(id) || !manifest[id] || !root.document || !root.fetch || Date.now() < (inflight[id] || 0)) return;
+    inflight[id] = Infinity; pending++;
     const e = manifest[id];
-    Promise.all([
-      loadImage(e.stride), loadImage(e.wave), loadImage(e.portrait),
-      fetch(e.rig).then(r => r.json()),
-      e.galleryFront ? loadImage(e.galleryFront) : Promise.resolve(null),
-      e.galleryBack ? loadImage(e.galleryBack) : Promise.resolve(null),
-    ]).then(([stride, wave, portraitImg, rig, gFront, gBack]) => {
-      store(id, root.document, stride, wave, portraitImg, rig, gFront, gBack);
-      flushReady();
-    }).catch(() => { inflight[id] = 0; });
-  }
-
-  function boot() {
-    if (!root.document || !root.fetch) return;
-    fetch("assets/sprites/manifest.json").then(r => r.json()).then(m => {
-      manifest = m;
-      for (const id in m) start(id);
-    }).catch(() => { for (const id in manifest) start(id); });
+    Promise.all([loadImage(e.stride), loadImage(e.wave), fetch(e.rig).then(r => r.json())])
+      .then(([stride, wave, rig]) => { store(id, root.document, stride, wave, null, rig); })
+      .catch(() => { inflight[id] = Date.now() + RETRY; }).then(settle);
   }
 
   /* One leg, one piece. The photo's hip-to-sole direction is turned onto the line
@@ -348,7 +342,7 @@
      No allocations. */
   function draw(ctx, id, lx, ly, rx, ry, gx, gy, hh, bob, armL, armR, wave, only) {
     const s = sheets.get(id);
-    if (!s) return;
+    if (!s) { start(id); return; }
     const sc = hh / s.srcH;
     if (wave >= 0.5 && s.wave) {
       let ax = lx, ay = ly;
@@ -384,11 +378,10 @@
   }
 
   const api = {
-    has, ready, onReady, portrait, gallery, draw, anchor, weight,
+    has, ready, start, onReady, onIdle, loading, portrait, gallery, draw, anchor, weight,
     manifest: () => manifest, sheet: id => sheets.get(id) || null,
-    store, bake, boot, _clear() { sheets.clear(); },
+    store, bake, _clear() { sheets.clear(); },
   };
   root.SpriteWalk = api;
   if (typeof module === "object" && module.exports) module.exports = api;
-  boot();
 })(typeof window !== "undefined" ? window : globalThis);

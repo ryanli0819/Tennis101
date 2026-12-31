@@ -258,3 +258,11 @@ The game is published as a website by GitHub Pages straight from `main`: https:/
 
 ## Next task for Claude Code
 Footwork (step 2) has a first pass. Next: **positioning** (step 3), then replace the placeholder auto-hit with real **ball hitting** (step 4: swing timing and contact point relative to the body). The movement numbers in `bodyStats` are first guesses; tune them by feel. The file has `<!doctype html>` and a `[hidden]` rule so it also runs as a plain local file (`python3 -m http.server 8101 --bind 127.0.0.1` in this folder). The pre-footwork version is in `backup/`.
+
+## Page weight and many visitors at once
+The website is plain files on GitHub Pages, so visitors do not slow each other down. The limit is traffic: a soft 100 GB a month (SOURCED: docs.github.com, GitHub Pages limits, Dec 30, 2026).
+- **Player photos load when first needed** (`src/walkon/sprite-walk.js`: `pic`, `start`). Until Dec 30 all 22 pros' six files loaded with the page: 7.6 MB of a 9.2 MB first visit. The 3D bodies only need the portrait in the walk-in; `start` cuts the photo walker for a device without WebGL2.
+- **The pick screen** (`src/lockerroom/gallery.js`: `figures`) fetches the chosen pro and four on each side, then the next ones as you step along.
+- A picture that fails is asked for again after 5 s, not every frame.
+- **Link preview**: the `og:` tags at the top of `index.html` and `assets/share/card.jpg` (1200 x 627, a frame of the game).
+- **Online matches** meet through three free public relays that promise nothing (`src/net/net.js`); playing the computer needs none of them. Accounts: Firebase's free plan, see `docs/play/ACCOUNTS.md`.
