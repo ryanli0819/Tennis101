@@ -4,7 +4,7 @@
    A part is cut by the racket's plane along a closed line. A point of that line on the strings, the hoop, the throat or the handle is a hit; its depth is the smaller of how far it lies
    inside the racket's outline and how far the part reaches past the strings on its shorter side. The hand round the handle (or the throat) may touch the handle. */
 (() => {
-  const C = window.RacketCheck = {}, BN = ["pelvis", "chest", "head", "uaR", "faR", "haR", "uaL", "faL", "haL", "thR", "shR", "ftR", "thL", "shL", "ftL", "neck", "belly", "fwR", "fwL"], NAME = { faR: "foreR", fwR: "foreR", faL: "foreL", fwL: "foreL", haR: "handR", haL: "handL", chest: "trunk", belly: "trunk", neck: "head" };
+  const C = window.RacketCheck = {}, BN = ["pelvis", "chest", "head", "uaR", "faR", "haR", "uaL", "faL", "haL", "thR", "shR", "ftR", "thL", "shL", "ftL", "neck", "belly", "fwR", "fwL", "bagR", "bagL"], NAME = { faR: "foreR", fwR: "foreR", faL: "foreL", fwL: "foreL", haR: "handR", haL: "handL", chest: "trunk", belly: "trunk", neck: "head" };
   C.on = () => { if (!Body3D.keep) { Body3D.keep = true; Body3D.models.clear(); } };
   const TC = RacketPaint.LEN - RacketPaint.HL / 2, A = RacketPaint.HL / 2 + 0.008, B = RacketPaint.HW / 2 + 0.008;
   /* cm inside the racket's outline, in its own plane (a along the handle, w across); below 0 = beside it */
@@ -19,7 +19,7 @@
         for (let e = 0; e < 3; e++) { const s = 3 * idx[k + e], t = 3 * idx[k + (e + 1) % 3], h0 = q[s + 2], h1 = q[t + 2]; if (inside(q[s], q[s + 1]) > 0 && !(mine && q[s] < reach + 0.09)) { p.up = Math.max(p.up, h0 * 100); p.dn = Math.max(p.dn, -h0 * 100); }
           if (h0 * h1 >= 0) continue; const f = h0 / (h0 - h1), a = q[s] + (q[t] - q[s]) * f, w = q[s + 1] + (q[t + 1] - q[s + 1]) * f; if (mine && a < reach + 0.09) continue; p.d = Math.max(p.d, inside(a, w)); } } };
     const r = m.range, S = Body3D.shut; run(m.mesh, [[0, r.hands[0]], [r.hands[1], m.n - r.hands[1]], r[S.R + "R"], r[S.L + "L"]]);
-    for (const b of bags || []) { const Bg = Body3D.bagOf(b.side, b.frame, b.trim); if (Bg.mesh) run(Bg.mesh, [[0, Bg.n]], "bag"); }
+    for (const b of bags || []) { const Bg = Body3D.bagOf(m, b); if (Bg.mesh) run(Bg.mesh, [[0, Bg.n]], "bag"); }
     for (const [k, p] of parts) { const d = Math.min(p.d, p.up, p.dn); if (d > 0) out[k] = +d.toFixed(1); }
     let low = 9; for (let i = 0; i < 24; i++) { const t = i / 12 * Math.PI, a = TC + A * Math.cos(t), w = B * Math.sin(t); low = Math.min(low, g.z + u.z * a + v.z * w); } if (low < 0) out.ground = +(-low * 100).toFixed(1); return out; };
 })();

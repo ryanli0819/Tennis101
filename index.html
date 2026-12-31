@@ -1034,8 +1034,8 @@ function P3D(P) {
 }
 function bags3D(c, look) {                                // the walk-on's racket bag(s), in his racket line's colours
   if (!c || !c.bag || (c.bagDown || 0) >= 1) return null;
-  const one = s => ({ side: s === "right" ? "R" : "L", frame: look.bag || look.frame || "#1b1b1f", trim: look.accent || "#e8e8e6" });
-  return c.bags === 2 ? [one(c.bag), one(c.bag === "right" ? "left" : "right")] : [one(c.bag)];
+  const one = (s, low) => ({ side: s === "right" ? "R" : "L", low, frame: look.bag || look.frame || "#1b1b1f", trim: look.accent || "#e8e8e6" });
+  return c.bags === 2 ? [one(c.bag), one(c.bag === "right" ? "left" : "right", true)] : [one(c.bag)];
 }
 function body3dOn(P) { return !!window.Body3D && (P.extra ? Body3D.on : Body3D.ready(P3D(P))); }
 /* WHERE HE LOOKS (film: Sinner, datasets/players/sinner/style.json). The eyes follow the ball; for 0.18 s after his own hit they stay on the

@@ -18,7 +18,7 @@
 (function (root) {
   "use strict";
   const SHUT = 6, GRIP = 0.62;      // steps from an open hand to a fist; the angle of the handle across the palm (rad, ESTIMATED: 35 degrees, a continental or eastern grip)
-  const U = 1 / 800, BN = ["pelvis", "chest", "head", "uaR", "faR", "haR", "uaL", "faL", "haL", "thR", "shR", "ftR", "thL", "shL", "ftL", "neck", "belly", "fwR", "fwL"], BI = {};
+  const U = 1 / 800, BN = ["pelvis", "chest", "head", "uaR", "faR", "haR", "uaL", "faL", "haL", "thR", "shR", "ftR", "thL", "shL", "ftL", "neck", "belly", "fwR", "fwL", "bagR", "bagL"], BI = {};
   BN.forEach((n, i) => { BI[n] = i; });
   const V = (x, y, z) => ({ x, y, z }), sub = (a, c) => V(a.x - c.x, a.y - c.y, a.z - c.z), add = (a, c, k = 1) => V(a.x + c.x * k, a.y + c.y * k, a.z + c.z * k);
   const dot = (a, c) => a.x * c.x + a.y * c.y + a.z * c.z, cross = (a, c) => V(a.y * c.z - a.z * c.y, a.z * c.x - a.x * c.z, a.x * c.y - a.y * c.x);
@@ -158,7 +158,7 @@
       (y, cs, sn) => { const sd = cs > 0 ? 0 : 1, cl = 0.8 * sm((y - 320) / (D.hem - 320)) * (y <= D.hem + 4 ? 1 : 0.4), c = [
         [MUS.pec + sd, sn > 0 ? 0.008 * hill(y, 196, 44) * at(cs, 0.5, 0.5) : 0], [MUS.lat + sd, sn < 0 ? 0.010 * hill(y, 216, 62) * at(cs, 0.56, 0.44) * seam(sn) : 0],
         [MUS.trap + sd, sn < 0 ? 0.006 * hill(y, 158, 26) * at(cs, 0.3, 0.4) : 0], [MUS.glu + sd * 8, sn < 0 ? 0.010 * hill(y, 436, 46) * at(cs, 0.48, 0.46) : 0]].sort((p, q) => q[1] - p[1])[0]; return [c[0], c[1], cl]; });
-    vy = null; box = 1; const P3 = i => V(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]); D.maneAt = null;
+    vy = null; box = 1; const trunk = { pos: pos.slice(), idx: idx.slice() }, P3 = i => V(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]); D.maneAt = null;
     const bump = (v, c, w) => Math.exp(-(((v - c) / w) ** 2)), { can, raw, half, out, under, cF, cB } = headRow(D), bone = k => (k < 106 ? [BI.head, BI.head, 0] : k < 126 ? [BI.head, BI.neck, sm((k - 106) / 18)] : [BI.neck, BI.chest, sm((k - 128) / 20)]);
     /* a loft: rings of points joined row by row */
     const loft = (rings, closed) => { for (let r = 1; r < rings.length; r++) { const A = rings[r - 1], B = rings[r], n = A.length; for (let i = 0; i < (closed ? n : n - 1); i++) { const j = (i + 1) % n; idx.push(A[i], A[j], B[i], B[i], A[j], B[j]); } } };
@@ -274,7 +274,7 @@
       const d = sub(L[1], L[0]), t = clamp(dot(sub(p, L[0]), d) / dot(d, d), 0, 1); return sub(p, add(L[0], d, t)); };
     for (const [t, n0] of Cn) { const o = mid(idx[t]), n = dot(n0, o) < 0 ? V(-n0.x, -n0.y, -n0.z) : n0; for (let k = 0; k < 3; k++) { const w = weld[idx[t + k]] * 3; acc[w] += n.x; acc[w + 1] += n.y; acc[w + 2] += n.z; } }
     for (let i = 0; i < weld.length; i++) { const w = weld[i] * 3, l = Math.hypot(acc[w], acc[w + 1], acc[w + 2]) || 1; nr[3 * i] = acc[w] / l; nr[3 * i + 1] = acc[w + 1] / l; nr[3 * i + 2] = acc[w + 2] / l; }
-    return { pos: new Float32Array(pos), nr, uv: new Float32Array(uv), bw: new Float32Array(bw), col: new Float32Array(col), mu: new Float32Array(mu), idx: new Uint16Array(idx), rest, range };
+    return { pos: new Float32Array(pos), nr, uv: new Float32Array(uv), bw: new Float32Array(bw), col: new Float32Array(col), mu: new Float32Array(mu), idx: new Uint16Array(idx), rest, range, trunk };
   }
   /* his own shoe where the average colour of the picture is not enough: upper, midsole, outsole, laces. SEEN on gallery-front/back.png, hex by eye (ESTIMATED) */
   const SHOE = { alcaraz: { up: "#26262a", sole: "#d9cfc0" }, fritz: { up: "#202023", sole: "#c9a66e" }, "auger-aliassime": { up: "#222f5e", mid: "#cdb9e0", sole: "#a98cc6", lace: "#c9c6dc" }, kyrgios: { up: "#1f1f22", mid: "#2b2a2c", sole: "#c9824a", lace: "#8a8783" }, nadal: { sole: "#23365f" },
@@ -287,7 +287,7 @@
   let gl = null, cv = null, prog = null, loc = null, flat = null, dead = false, CW = 0, CH = 0; const FX = root.SkinFX;                 // skin, sweat and wet cloth (skin-fx.js); without it, plain colours
   const VS = `#version 300 es
   precision highp float; layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 t; layout(location=3) in vec3 w; layout(location=4) in vec4 c; layout(location=5) in vec3 m;
-  uniform mat4 B[19]; uniform float A[22]; uniform vec3 W; uniform vec4 C0, C1, C2; out vec3 vn; out vec2 vt; out vec4 vc; out vec3 vw; ${FX ? FX.VERT_OUT : ""}
+  uniform mat4 B[${BN.length}]; uniform float A[22]; uniform vec3 W; uniform vec4 C0, C1, C2; out vec3 vn; out vec2 vt; out vec4 vc; out vec3 vw; ${FX ? FX.VERT_OUT : ""}
   void main(){ ${FX ? FX.VERT : ""} mat4 M = B[int(w.x)] * (1.0 - w.z) + B[int(w.y)] * w.z; vec3 q = (M * vec4(p + n * m.y * A[int(m.x)], 1.0)).xyz + W * m.z; q.z = max(q.z, C2.w); vn = mat3(M) * n; vt = t; vc = c; vw = q;
     float d = q.y + C0.y; float sx = C0.w * 0.5 * d + (q.x - C0.x) * C1.x, sy = C1.y * d + (C0.z - q.z) * C1.x;            // proj() in index.html, times d
     gl_Position = vec4((sx - C1.z * d) * 2.0 / C2.x - d, -((sy - C1.w * d) * 2.0 / C2.y - d), clamp((d - C2.z) / 1.6, -1.0, 1.0) * d, d); }`;
@@ -323,7 +323,7 @@
     const va = gl.createVertexArray(); gl.bindVertexArray(va);
     [[mesh.pos, 3], [mesh.nr, 3], [mesh.uv, 2], [mesh.bw, 3], [mesh.col, 4], [mesh.mu || new Float32Array(mesh.pos.length), 3]].forEach(([a, n], i) => { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 0, 0); });
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.idx, gl.STATIC_DRAW);
-    return { va, tex: texture(image), n: mesh.idx.length, rest: mesh.rest, range: mesh.range, ...(api.keep ? { mesh } : {}), ...(image.fx && FX ? { mask: maskTex(image.fx), sk: image.fx.sk } : {}) };
+    return { va, tex: texture(image), n: mesh.idx.length, rest: mesh.rest, range: mesh.range, trunk: mesh.trunk, ...(api.keep ? { mesh } : {}), ...(image.fx && FX ? { mask: maskTex(image.fx), sk: image.fx.sk } : {}) };
   }
   function maskTex(m) {                                     // where he is skin, shirt and shorts (skin-fx.js)
     const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, m.w, m.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, m.data);
@@ -457,7 +457,7 @@
   }
 
   /* ---------- posing: rest bone -> world bone ---------- */
-  const mats = new Float32Array(19 * 16);
+  const mats = new Float32Array(BN.length * 16);
   /* rotation that takes direction a to b by the shortest way, applied to v */
   function swing(a, b, v) { const c = dot(a, b), k = cross(a, b); if (c < -0.9995) return V(-v.x, -v.y, -v.z); const kv = cross(k, v), kk = dot(k, v) / (1 + c); return V(v.x * c + kv.x + k.x * kk, v.y * c + kv.y + k.y * kk, v.z * c + kv.z + k.z * kk); }
   function setM(n, o, r0, u0, f0, O, r1, u1, f1, sr, su, sf) {                                // rest frame (right, up, forward) at o -> world frame at O
@@ -500,6 +500,10 @@
     setM("pelvis", R.pelvis, X, Z, Y, J.pelvis, P.r, P.u, P.f, H, tr, H);
     const breath = M.t != null && !M.fresh ? Math.sin(M.t * 1.9) : 0, cw = clamp(len(sub(J.shoulderR, J.shoulderL)) / Math.abs(R.shoulderR.x - R.shoulderL.x) / H, 0.88, 1.06) * H; setM("chest", R.chest, X, Z, Y, J.chest, C.r, C.u, C.f, cw, tr, H * (1 + 0.02 * breath));
     const bt = (R.belly.z - R.pelvis.z) / (R.chest.z - R.pelvis.z), B = frameOf(add(P.r, C.r), C.u); setM("belly", R.belly, X, Z, Y, lerp(J.pelvis, J.chest, bt), B.r, B.u, B.f, (H + cw) / 2, tr, H);   // the waist takes half the twist
+    /* THE BAG hangs from the strap on the shoulder and leans on his shoulder blades and his seat, so it turns half with the chest and half with the hips; it swings after them like something
+       heavy on a strap (a soft spring: 1.3 swings a second, GAME-DESIGN), 2 to 4 cm at its lower end when he walks */
+    { const tw = Math.atan2(dot(cross(P.r, C.r), C.u), dot(P.r, C.r)), g0 = -0.30 * clamp(tw, -0.6, 0.6), b = M.bag || (M.bag = { a: g0, v: 0 }), F = frameOf(add(P.r, C.r), C.u); if (M.fresh || !(dt > 0)) { if (M.fresh) { b.a = g0; b.v = 0; } } else for (let n = Math.ceil(dt / 0.012), h = dt / n; n > 0; n--) { b.v += (66 * (g0 - b.a) - 5.5 * b.v) * h; b.a += b.v * h; }
+      const c = Math.cos(b.a), q = Math.sin(b.a), r = add(V(F.r.x * c, F.r.y * c, F.r.z * c), F.u, q), u = add(V(F.u.x * c, F.u.y * c, F.u.z * c), F.r, -q); for (const [n, sd] of [["bagR", 1], ["bagL", -1]]) setM(n, V(sd * BAG.x, 0, BAG.z), X, Z, Y, add(add(J.chest, C.r, sd * BAG.x * cw), C.u, (BAG.z - R.chest.z) * H * tr), r, u, F.f, H, H, H); }
     /* HEAD: the eyes choose a direction, the neck follows on a spring, the skull stays level while the trunk leans (a player keeps his eyes still) */
     const l0 = look && len(look) > 1e-6 ? norm(look) : C.f, cy = Math.atan2(C.f.y, C.f.x), off = l => wrap(Math.atan2(l.y, l.x) - cy); let o = off(l0); if (Math.abs(o) > 2.6) o = 0;
     const ty = cy + clamp(o, -HEAD.yaw, HEAD.yaw), tp = clamp(Math.asin(clamp(l0.z, -1, 1)), HEAD.down, HEAD.up);
@@ -562,22 +566,45 @@
     if (M.fresh) sway.x = sway.y = sway.z = 0;
   }
 
-  /* THE RACKET BAG: a long padded bag across the back from the bag shoulder to the other hip, with its strap over the chest. Rides on the chest bone. */
-  function bagMesh(side, frame, trim) {
-    const pos = [], col = [], idx = [], fr = rgb(frame), tr = rgb(trim), M = 10, s = side === "R" ? 1 : -1, cz = 0.8175;
-    const tubeP = (pts, rad, cols) => { let prev = -1; pts.forEach((p, k) => { const d = norm(sub(pts[Math.min(k + 1, pts.length - 1)], pts[Math.max(k - 1, 0)])), a = norm(cross(d, Y), X), c = cross(d, a), b0 = pos.length / 3, [ra, rb] = rad(k);
-        for (let i = 0; i < M; i++) { const t = i / M * Math.PI * 2, v = add(add(p, a, Math.cos(t) * ra), c, Math.sin(t) * rb); pos.push(v.x, v.y, v.z); col.push(...cols(k, i)); }
-        if (prev >= 0) for (let i = 0; i < M; i++) { const j = (i + 1) % M; idx.push(prev + i, prev + j, b0 + i, b0 + i, prev + j, b0 + j); } else for (let i = 1; i < M - 1; i++) idx.push(b0, b0 + i, b0 + i + 1);
-        prev = b0; }); for (let i = 1; i < M - 1; i++) idx.push(prev, prev + i, prev + i + 1); };
-    const a = V(s * 0.17, -0.135, cz + 0.035), b = V(-s * 0.15, -0.15, cz - 0.36), R0 = [0.3, 0.75, 0.95, 1, 1, 1, 0.95, 0.75, 0.3];
-    tubeP(R0.map((_, k) => lerp(a, b, k / 8)), k => [0.056 * R0[k], 0.04 * R0[k]], (k, i) => (k === 2 || k === 6 ? tr : fr));
-    tubeP([[0.10, -0.10, 0.0], [0.098, -0.05, 0.028], [0.092, 0.015, 0.018], [0.075, 0.062, -0.04], [0.03, 0.084, -0.12], [-0.03, 0.082, -0.2], [-0.085, 0.05, -0.27], [-0.115, -0.02, -0.31], [-0.11, -0.1, -0.33]].map(p => V(s * p[0], p[1], cz + p[2])), () => [0.006, 0.013], () => rgb(shadeHex(frame, 0.18)));
-    const n = pos.length / 3, nr = new Float32Array(pos.length); for (let t = 0; t < idx.length; t += 3) { const P = i => V(pos[3 * idx[t + i]], pos[3 * idx[t + i] + 1], pos[3 * idx[t + i] + 2]), N = cross(sub(P(1), P(0)), sub(P(2), P(0))); for (let k = 0; k < 3; k++) { nr[3 * idx[t + k]] += N.x; nr[3 * idx[t + k] + 1] += N.y; nr[3 * idx[t + k] + 2] += N.z; } }
-    const bw = new Float32Array(n * 3).map((_, i) => (i % 3 === 2 ? 0 : BI.chest)), blank = root.document.createElement("canvas"); blank.width = blank.height = 1;
-    return upload({ pos: new Float32Array(pos), nr, uv: new Float32Array(n * 2), bw, col: new Float32Array(col), idx: new Uint16Array(idx), rest: null }, blank);
+  /* THE RACKET BAG lies ON his back and its strap follows HIS chest (Dec 30: it floated 10 cm behind him on a stiff bar). A plane is laid from the shoulder to the other hip and his own
+     trunk is cut with it: a tight strap is the outline of that cut (hull), front and shoulder and hip, and the flat side of the bag rests on the same outline behind, on the shoulder
+     blades and the seat. The strap moves with chest, belly and hips like the shirt; the bag has its own bone ("bagR"/"bagL"), so it swings a little (pose()).
+     low = a second bag (Nadal): a small holdall on the hip, its strap the other way. Sizes in H, ESTIMATED: a bag for six rackets is about 65 x 22 x 14 cm. No logos. */
+  function bagMesh(trunk, side, frame, trim, low) {
+    const pos = [], col = [], bw = [], idx = [], at = new Map(), nrm = [], s = side === "R" ? 1 : -1, bone = BI["bag" + side], put = (p, w, c) => { pos.push(p.x, p.y, p.z); bw.push(...w); col.push(c[0], c[1], c[2], 1); return pos.length / 3 - 1; };
+    const face = (a, b, c) => { idx.push(a, b, c); }, quad = (a, b, c, d) => { face(a, b, c); face(c, b, d); }, tone = (h, k) => rgb(shadeHex(h, k));
+    const A = V(s * BAG.x, 0, BAG.z), d = norm(sub(V(-s * 0.092, 0, 0.555), A)), N = cross(d, Y), P3 = i => V(trunk.pos[3 * i], trunk.pos[3 * i + 1], trunk.pos[3 * i + 2]);
+    /* the outline of his trunk in the plane moved by w sideways: points [a along the plane, b forward] round it, starting at the top and going over the FRONT */
+    const cut = w => { const L = []; for (let t = 0; t < trunk.idx.length; t += 3) for (let e = 0; e < 3; e++) { const p = P3(trunk.idx[t + e]), q = P3(trunk.idx[t + (e + 1) % 3]), h0 = dot(sub(p, A), N) - w, h1 = dot(sub(q, A), N) - w; if (h0 * h1 < 0) { const c = sub(lerp(p, q, h0 / (h0 - h1)), A); L.push([dot(c, d), c.y]); } }
+      L.sort((p, q) => p[0] - q[0] || p[1] - q[1]); const half = k => { const H = []; for (const p of L) { while (H.length > 1 && ((H[H.length - 1][0] - H[H.length - 2][0]) * (p[1] - H[H.length - 2][1]) - (H[H.length - 1][1] - H[H.length - 2][1]) * (p[0] - H[H.length - 2][0])) * k >= 0) H.pop(); H.push(p); } return H; }; return { front: half(1), back: half(-1) }; };
+    const on = (H, a) => { let k = 0; while (k < H.length - 2 && a > H[k + 1][0]) k++; const p = H[k], q = H[k + 1], f = clamp((a - p[0]) / (q[0] - p[0] || 1), 0, 1); return p[1] + (q[1] - p[1]) * f; };
+    const mid = cut(0), a0 = low ? 0.185 : -0.038, a1 = low ? 0.335 : 0.332, W = low ? 0.046 : 0.058, T = low ? 0.034 : 0.040;
+    /* the flat side: a line that touches his back at the shoulder blades and, lower, wherever he comes out most (the seat) */
+    let ab = 0, yb = 9; for (let a = Math.max(0.03, a0); a < Math.min(0.24, a1); a += 0.01) { const y = on(mid.back, a); if (y < yb) { yb = y; ab = a; } } let q = 9; for (let a = ab + 0.03; a <= a1 + 0.02; a += 0.01) q = Math.min(q, (on(mid.back, a) - yb) / (a - ab)); q = clamp(q, -0.16, 0.10);
+    const inner = a => yb + q * (a - ab) - 0.004, spot = (a, b, w) => add(add(add(A, d, a), Y, b), N, w);
+    /* the bag: a rounded box. u = 0 (top) .. 1; [u, how wide, how thick]; bands of colour have their own points, so an edge is an edge and not a smear */
+    const PR = low ? [[0, 0.55, 0.45], [0.05, 0.82, 0.74], [0.14, 0.96, 0.93], [0.3, 1, 1], [0.7, 1, 1], [0.86, 0.96, 0.93], [0.95, 0.82, 0.74], [1, 0.55, 0.45]] : [[0, 0.34, 0.36], [0.025, 0.58, 0.60], [0.07, 0.76, 0.78], [0.15, 0.86, 0.90], [0.30, 0.94, 0.98], [0.5, 1, 1], [0.78, 1, 1], [0.90, 0.95, 0.92], [0.96, 0.82, 0.76], [1, 0.55, 0.50]], M = 20;
+    const ring = (u, c) => { const [, kw, kt] = pick(PR, u), a = a0 + (a1 - a0) * u; return i => { const th = (i / M) * Math.PI * 2, cs = Math.cos(th), sn = Math.sin(th), k = v => Math.sign(v) * Math.pow(Math.abs(v), 0.58); return put(spot(a, inner(a) - T * kt * (1 - k(sn)), W * kw * k(cs)), [bone, bone, 0], c(i)); }; };
+    const F = tone(frame, 0), F2 = tone(frame, 0.10), F3 = tone(frame, -0.35), TR = rgb(trim), bands = low ? [[0, 0.16, 0], [0.16, 0.24, 1], [0.24, 0.76, 0], [0.76, 0.84, 1], [0.84, 1, 0]] : [[0, 0.13, 0], [0.13, 0.17, 1], [0.17, 0.62, 0], [0.62, 0.76, 1], [0.76, 1, 0]];
+    for (const [u0, u1, k] of bands) { const us = [u0, ...PR.map(p => p[0]).filter(u => u > u0 + 1e-4 && u < u1 - 1e-4), u1]; for (let j = 1; j < us.length; j++) for (let i = 0; i < M; i++) { const c = () => (k ? TR : i === 10 || i === 19 ? F3 : i > 11 && i < 18 ? F2 : F), r0 = ring(us[j - 1], c), r1 = ring(us[j], c); quad(r0(i), r0(i + 1), r1(i), r1(i + 1)); } }      // the zip along both edges, a lighter panel on the outside
+    for (const u of [0, 1]) { const r = ring(u, () => F3), v = Array.from({ length: M }, (_, i) => r(i)); for (let i = 1; i < M - 1; i++) face(v[0], v[i], v[i + 1]); }
+    /* the strap: three lines side by side, each on the outline of its own cut, so it lies flat on a sloping shoulder; from the top of the bag over shoulder, chest and hip back to its lower end */
+    const SW = 0.0115, UT = low ? 0.36 : 0.12, UH = low ? 0.86 : 0.84, sides = [-SW, 0, SW].map(cut), way = H => { let n0 = 0; const e0 = low ? 0.02 : 0.035, e1 = low ? a1 - 0.03 : a1 - 0.045, back = H.back, L = [], amin = back[0][0], amax = back[back.length - 1][0]; for (let a = e0; a > amin; a -= 0.008) L.push([a, on(back, a)]); const k0 = L.length; for (let a = amin; a < amax; a += 0.008) L.push([a, on(H.front, a)]); L.push([amax, on(H.front, amax)]); const k1 = L.length; for (let a = amax; a > e1; a -= 0.008) L.push([a, on(back, a)]);
+      if (low) { const a = []; for (let v = a0 + 0.03; v > e0; v -= 0.012) a.push([v, on(back, v)]); L.unshift(...a); n0 = a.length; } const S = [0]; for (let i = 1; i < L.length; i++) S.push(S[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])); const s0 = S[k0 + n0], s1 = S[k1 + n0 - 1], s2 = S[S.length - 1]; return u => { const x = u < UT ? s0 * u / UT : u < UH ? s0 + (s1 - s0) * (u - UT) / (UH - UT) : s1 + (s2 - s1) * (u - UH) / (1 - UH); let k = 0; while (k < S.length - 2 && x > S[k + 1]) k++; const f = clamp((x - S[k]) / (S[k + 1] - S[k] || 1), 0, 1); return [L[k][0] + (L[k + 1][0] - L[k][0]) * f, L[k][1] + (L[k + 1][1] - L[k][1]) * f]; }; };
+    const ways = sides.map(way), n = 46, C0 = tone(frame, 0.05), C1 = tone(frame, 0.22), skin = p => { const y = 800 - p.z / U; return y < 232 ? [BI.chest, BI.chest, 0] : y < 305 ? [BI.chest, BI.belly, sm((y - 232) / 73)] : [BI.belly, BI.pelvis, sm((y - 305) / 70)]; };      // the shirt's own weights
+    const row = k => { const u = k / n, p = ways.map(w => w(u)), l = ways.map((w, j) => [w(Math.max(0, u - 0.01)), w(Math.min(1, u + 0.01))]).map(([a, b]) => { const x = b[0] - a[0], y = b[1] - a[1], h = Math.hypot(x, y) || 1; return [y / h, -x / h]; }), out = l[1][0] * (p[1][0] - 0.16) + l[1][1] * p[1][1] < 0 ? -1 : 1, near = Math.exp(-(((p[1][0]) / 0.05) ** 2)), wide = 1 + 0.45 * near, hold = low ? 0 : 1;      // a wider pad on the shoulder
+      return [[-1, -0.0015], [-0.9, 0.0042], [-0.45, 0.0050], [0.45, 0.0050], [0.9, 0.0042], [1, -0.0015]].map(([w, h]) => { const j = w < 0 ? [0, 1, 1 + w] : [1, 2, w], a = p[j[0]][0] + (p[j[1]][0] - p[j[0]][0]) * j[2], b = p[j[0]][1] + (p[j[1]][1] - p[j[0]][1]) * j[2], hh = h * (1 + 0.5 * near) + 0.0025 * sm((p[1][0] - 0.16) / 0.1), o = spot(p[1][0], p[1][1], 0), e = sub(spot(a, b, w * SW), o), le = len(e) || 1;      // a strap keeps its width: on the steep side of the hip the cuts lie twice as far apart
+        return add(add(add(o, e, Math.abs(w) * SW * wide / le), d, l[1][0] * out * hh), Y, l[1][1] * out * hh); }); };
+    let prev = null; for (let k = 0; k <= n; k++) { const r = row(k); if (prev) for (let i = 0; i < 5; i++) { const c = i === 2 ? C1 : C0, g = p => put(p, skin(p), c); quad(g(prev[i]), g(prev[i + 1]), g(r[i]), g(r[i + 1])); } prev = r; }
+    /* smooth normals over points in the same place (the colours keep them apart), all of them outward */
+    const N0 = pos.length / 3, key = i => Math.round(pos[3 * i] * 2e4) + "," + Math.round(pos[3 * i + 1] * 2e4) + "," + Math.round(pos[3 * i + 2] * 2e4), nr = new Float32Array(pos.length), Q = i => V(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]);
+    for (let t = 0; t < idx.length; t += 3) { const n1 = cross(sub(Q(idx[t + 1]), Q(idx[t])), sub(Q(idx[t + 2]), Q(idx[t]))); for (let e = 0; e < 3; e++) { const k = key(idx[t + e]), v = at.get(k) || V(0, 0, 0); at.set(k, add(v, n1)); } }
+    const cb = spot((a0 + a1) / 2, inner((a0 + a1) / 2) - T, 0), ax = add(A, d, 0.16); for (let i = 0; i < N0; i++) { const p = Q(i), c = bw[3 * i] === bone ? cb : V(ax.x, 0, p.z), v = norm(at.get(key(i))), o = dot(v, bw[3 * i] === bone ? add(sub(p, c), d, -0.7 * dot(sub(p, c), d)) : sub(p, c)) < 0 ? -1 : 1; nr[3 * i] = v.x * o; nr[3 * i + 1] = v.y * o; nr[3 * i + 2] = v.z * o; }
+    const blank = root.document.createElement("canvas"); blank.width = blank.height = 1;
+    return upload({ pos: new Float32Array(pos), nr, uv: new Float32Array(N0 * 2), bw: new Float32Array(bw), col: new Float32Array(col), idx: new Uint16Array(idx), rest: null }, blank);
   }
-  const bags = new Map();
-  function bagOf(side, frame, trim) { const k = side + frame + trim; let m = bags.get(k); if (!m) bags.set(k, m = bagMesh(side, frame, trim)); return m; }
+  const BAG = { x: 0.060, z: 0.832 };                                                          // where the strap crosses the shoulder, H
+  function bagOf(m, g) { const k = g.side + g.frame + g.trim + (g.low ? 1 : 0), all = m.bags || (m.bags = new Map()); let B = all.get(k); if (!B) all.set(k, B = bagMesh(m.trunk, g.side, g.frame, g.trim, g.low)); return B; }
 
   /* ---------- draw ---------- */
   function render(m, J, cam, H, opt) {
@@ -597,7 +624,7 @@
   function body(opt) {                                                                         // his mesh and his bags, with the pose and the light that are set
     const { m, T } = last; gl.bindVertexArray(m.va); gl.bindTexture(gl.TEXTURE_2D, m.tex); { const r = m.range, n0 = r.hands[0], end = r.hands[1], part = ([a, n]) => gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, a * 2); part([0, n0]); if (m.n > end) part([end, m.n - end]); for (const s of ["R", "L"]) part(r[shut[s] + s]); }
     if (T && T[2] && (opt.bags || []).length) gl.uniform4f(loc.T, 0, 0, 0, 0);
-    for (const g of opt.bags || []) { const B = bagOf(g.side, g.frame, g.trim); gl.bindVertexArray(B.va); gl.bindTexture(gl.TEXTURE_2D, B.tex); gl.drawElements(gl.TRIANGLES, B.n, gl.UNSIGNED_SHORT, 0); }
+    for (const g of opt.bags || []) { const B = bagOf(m, g); gl.bindVertexArray(B.va); gl.bindTexture(gl.TEXTURE_2D, B.tex); gl.drawElements(gl.TRIANGLES, B.n, gl.UNSIGNED_SHORT, 0); }
     if (T && T[2] && (opt.bags || []).length) gl.uniform4fv(loc.T, T);
   }
   /* HIS RACKET (Dec 30, Ryan: "the player's hand 3D model is penetrating through the racquet, correct the overlay"). The racket is a flat picture, the body a mesh with depth: laid wholly over or
