@@ -596,7 +596,7 @@
 
   /* ---------- officials and ball kids: simple poses on the same skeleton ---------- */
   const ik = (a, t, l1, l2, pole) => { let d = sub(t, a), L = clamp(len(d), Math.abs(l1 - l2) + 0.01, (l1 + l2) * 0.998); const u = norm(d), c = clamp((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1), p = norm(add(pole, u, -dot(pole, u)), X); return { mid: add(add(a, u, l1 * c), p, l1 * Math.sqrt(1 - c * c)), end: add(a, u, L) }; };
-  /* o: { H, dir (heading, radians, 0 = toward +y), sit, lift, kneel 0..1, pick 0..1 (bent down to the ball), run (stride phase, rad), gait 0..1, arm: -1 | 1 (screen side straight out), safe, back, hold } */
+  /* o.J: a pose of the caller's own, instead of the rest (the ball kid of the walk-in). o: { H, dir (heading, radians, 0 = toward +y), sit, lift, kneel 0..1, pick 0..1 (bent down to the ball), run (stride phase, rad), gait 0..1, arm: -1 | 1 (screen side straight out), safe, back, hold } */
   function joints(x, y, o) {
     const H = o.H, ca = Math.cos(o.dir), sa = Math.sin(o.dir), z0 = o.lift || 0, W = (r, f, z) => V(x + (r * ca - f * sa) * H, y + (-r * -sa + f * ca) * H, z0 + z * H), J = { ankleZ: 0.045 * H };
     const g = o.run != null ? (o.gait == null ? 1 : o.gait) : 0, ph = o.run || 0, kn = o.kneel || 0, pk = o.pick || 0, sit = o.sit ? 1 : 0, idle = Math.sin((o.t || 0) * 1.7 + x) * 0.003;
@@ -621,7 +621,7 @@
     const m = costume(kit); if (!m || !m.va) return false; const q = v => Math.round(v * 60);
     /* people who stand still are drawn once and kept until the camera or their pose moves */
     const key = [cam.x, cam.back, cam.h, cam.F, cam.HZ, cam.BW].map(v => v.toFixed(3)).join() + [x, y, o.dir, o.kneel || 0, o.pick || 0, o.armX || 0, o.gait || 0, o.safe ? 1 : 0, o.back ? 1 : 0, opt.look ? Math.atan2(opt.look.x, opt.look.y) * 0.16 : 0, o.run != null ? o.run * 4 : -1].map(q).join(); let S = sprites.get(slot);
-    if (!S || S.key !== key || S.m !== m) { const r = render(m, joints(x, y, o), cam, o.H, { ...opt, floor: o.lift ? -9 : 0 }); if (!S) { const c = root.document.createElement("canvas"); sprites.set(slot, S = { c, g: c.getContext("2d") }); } S.key = key; S.m = m; S.r = r;
+    if (!S || S.key !== key || S.m !== m || o.J) { const r = render(m, o.J || joints(x, y, o), cam, o.H, { ...opt, floor: o.lift ? -9 : 0 }); if (!S) { const c = root.document.createElement("canvas"); sprites.set(slot, S = { c, g: c.getContext("2d") }); } S.key = o.J ? "" : key; S.m = m; S.r = r;
       if (r) { if (S.c.width < r.w || S.c.height < r.h) { S.c.width = r.w + 8; S.c.height = r.h + 8; } else S.g.clearRect(0, 0, S.c.width, S.c.height); S.g.drawImage(cv, 0, 0, r.w, r.h, 0, 0, r.w, r.h); } }
     if (S.r) ctx.drawImage(S.c, 0, 0, S.r.w, S.r.h, S.r.x, S.r.y, S.r.w / cam.AS, S.r.h / cam.AS); return true;
   }

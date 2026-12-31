@@ -174,7 +174,7 @@
     p.vx = st.hx * st.speedUsed; p.vy = st.hy * st.speedUsed;
     p.moving = st.speedUsed > 0.2;
     p._phase = st.frac; p.gait = st;
-    p.carry = carry || null; p.walkIn = 1;
+    p.carry = carry || null; p.act = null;
     if (p.carry) {
       if (ent.shoesShots && ent.shoesShots.indexOf(C.shot) >= 0) p.carry.shoes = 1;
       if (ent.bags === 2) p.carry.bags = 2;
@@ -202,7 +202,7 @@
       if (p.gait && !Pd.extra && window.SpriteWalk && SpriteWalk.has(Pd.id)) {
         const f = SpriteWalk.anchor(p.gait); sx = f.x; sy = f.y;
       }
-      shadowAt(sx, sy, 0.34); drawIn(k, Pd, BODY[k], p);
+      if (!p.cast) shadowAt(sx, sy, 0.34); drawIn(k, Pd, BODY[k], p);
     }));
   }
   function ext(items, key, view, p, lift) {
@@ -332,8 +332,10 @@
       ctx.restore();
     }
   }
-  /* Leave the match's camera exactly where the match wants it (end or skip). */
+  /* Leave the match's camera exactly where the match wants it (end or skip). A skip is a cut: nobody's last pose, hair or cloth goes on from the walk-in. */
   function finish() {
+    if (C && C.end) C.end();                                       // what a scene moved in the match's own world goes back to its place
+    if (C && C.last < T_END - 0.12) { for (const k of [0, 1]) { JOIN_ST[k].at = -9; if (root.Body3D && Body3D.live) Body3D.live.delete(k); } }
     F = baseF(); const B = broadcast(); camMode = "broadcast"; CAM_X = B.x; CAM_BACK = -B.y; CAM_H = B.h; HZ = B.hz; b = bMain; C = null;
   }
   const shots = {};                                 // the scenes, one file each: scene-tunnel, -entrance, -bench, -net, -serve

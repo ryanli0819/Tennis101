@@ -21,9 +21,9 @@
     if (E.cam && root.Body3D && Body3D.on) {                  // a real 3D person (src/body/body3d.js); below: the flat figure, without WebGL
       const legs3 = pose.legs || (pose.sit ? kit.trousers : "#d3ccb8"), bx = E.ballX || 0, by = E.ballY || 0;
       const dir = pose.dir != null ? pose.dir : pose.sit ? Math.PI / 2 + 0.25 : Math.atan2(-(x * 0.35 - x), Math.abs(y) < 13 && Math.abs(x) > 6.5 ? y * 0.9 - y : -y);
-      const o = { H: 1.78 * (pose.h || 1), dir, sit: !!pose.sit, lift: pose.lift || 0, kneel: pose.kneelK || 0, pick: pose.pickK || 0, run: pose.run, gait: pose.gait, armX: pose.arm || 0, safe: !!pose.safe, back: !!pose.back, t: 0 };
+      const o = { H: 1.78 * (pose.h || 1), dir, sit: !!pose.sit, lift: pose.lift || 0, kneel: pose.kneelK || 0, pick: pose.pickK || 0, run: pose.run, gait: pose.gait, armX: pose.arm || 0, safe: !!pose.safe, back: !!pose.back, t: 0, J: pose.J };
       if (Body3D.person(b, E.cam(), x, y, pose.slot || "o" + k + "|" + x + "|" + y, o, { shirt: pose.shirt || kit.shirt, legs: legs3, skin: SKIN[k % SKIN.length], hair: HAIR[k % HAIR.length], hat: pose.hat || (pose.sit ? null : "#f2f2ef"), bare: !!pose.bare, shoe: pose.bare ? "#f0f0ee" : "#26262c" },
-        { look: { x: bx - x, y: by - y, z: 0 }, light: E.light && E.light() })) return;
+        { look: pose.gaze || { x: bx - x, y: by - y, z: 0 }, light: E.light && E.light() })) return;
     }
     const R = (cx, z, w, h, c) => { b.fillStyle = c; b.fillRect(q(p.x + (cx - w / 2) * s), q(p.y - (z + h) * s), Math.max(1 / AS, q(w * s)), Math.max(1 / AS, q(h * s))); };
     const skin = SKIN[k % SKIN.length], hair = HAIR[k % HAIR.length], dz = pose.sit ? -0.42 : pose.kneel ? -0.4 : 0, legs = pose.legs || (pose.sit ? kit.trousers : "#d3ccb8"), shirt = pose.shirt || kit.shirt;   // line judges: light trousers and a white cap, so they read against the wall
