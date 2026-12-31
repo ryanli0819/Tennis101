@@ -113,11 +113,12 @@
     fp(0, x0, a); fp(1, x1, a); fp(2, x1, y1); fp(3, x0, y1); fquad(col);
   }
   const HEIGHT_FIX = h => 1.88 + (h - 1.88) / HEIGHT_CONTRAST;   // an extra's heightM so visHeight() draws him at his true height h
-  function extra(base, h, kg, shirt, shorts, skinK, hair) {
-    const sk = SCENE().skin;
-    return { ...base, look: null, outfits: {}, cap: undefined, sleeve: undefined, shirtLow: undefined, socks: undefined, sleeveless: false,
-             heightM: HEIGHT_FIX(h), weightKg: kg, shirt, shorts, ui: shirt, shoes: "#f2f2ef", skin: sk[skinK % sk.length], hair: hair || "#2a1c14",
-             extra: true, hairTone: [hair || "#2a1c14", shade(hair || "#2a1c14", -0.35), shade(hair || "#2a1c14", 0.25)], hairStyle: { texture: "straight", top: "short" } };
+  /* who: one of People.CAST (src/body/people.js): the same person here and in the match, in this venue's clothes */
+  function extra(base, who, kg, v) {
+    const c = People.of(who), h = c.H, kit = People.outfit(who, cfg.venue, v), shirt = kit.shirt, shorts = kit.legs, hair = c.hair.col;
+    return { ...base, who, kit, look: null, outfits: {}, cap: undefined, sleeve: undefined, shirtLow: undefined, socks: undefined, sleeveless: false,
+             heightM: HEIGHT_FIX(h), weightKg: kg, shirt, shorts, ui: shirt, shoes: "#f2f2ef", skin: c.skin, hair,
+             extra: true, hairTone: [hair, shade(hair, -0.35), shade(hair, 0.25)], hairStyle: { texture: "straight", top: "short" } };
   }
   const photo = () => (root.SpriteWalk && SpriteWalk.portrait && SpriteWalk.portrait(PLAYERS[0].id)) || null;
   function begin(conf) {
@@ -132,18 +133,16 @@
       you: { front: side(you, "far"), back: side(you, "near") }, opp: { front: side(opp, "far"), back: side(opp, "near") },
       bag: D.carry(you.id), bagOpp: D.carry(opp.id),
       ex: {
-        umpire: extra(base, 1.80, 80, v.umpire.shirt, v.umpire.trousers, 0, "#3a2a20"),
-        kid: extra(base, 1.45, 40, v.ballKids.kit.shirt, v.ballKids.kit.shorts, 2, "#5a4232"),
-        kid2: extra(base, 1.45, 40, v.ballKids.kit.shirt, v.ballKids.kit.shorts, 1, "#2a1c14"),
-        guest: v.guests.adult ? extra(base, 1.78, 82, v.guests.adultCol, "#1b1b22", 2, "#8a8a8a") : null,
-        child: v.guests.child ? extra(base, 1.25, 28, v.guests.childCol, "#1b1b22", 1, "#5a4232") : null,
-        security: extra(base, 1.85, 90, v.escort.col, v.escort.col, 3, "#1b1b1f"),
-        guard0: extra(base, 1.83, 86, v.tunnel.guardCol[0], v.tunnel.guardCol[1], 0, "#2a1c14"),
-        guard1: extra(base, 1.80, 84, v.tunnel.guardCol[0], v.tunnel.guardCol[1], 4, "#1b1b1f"),
+        umpire: extra(base, "umpire", 80, v),
+        kid: extra(base, S.server === 0 ? "kid5" : "kid2", 45, v), kid2: extra(base, S.server === 0 ? "kid4" : "kid3", 45, v),      // two of the match's six; kid is the one who feeds the server his first ball (ball-kids.js HOMES)
+        guest: v.guests.adult ? extra(base, "guest", 70, v) : null, child: v.guests.child ? extra(base, "child", 28, v) : null,
+        security: extra(base, "security", 90, v), guard0: extra(base, "guard0", 86, v), guard1: extra(base, "guard1", 68, v),
       },
       bodies: {}, bodyStats: {},
     };
     for (const k in C.ex) if (C.ex[k]) C.bodyStats[k] = bodyFor(C.ex[k]);
+    /* everyone's clothes are cut before he is needed, a little in every picture: first who stands in the tunnel, then the match's own people */
+    { const E = C.ex, n = v.tunnel.guards; People.warm([v.escort.who === "security" && E.security, n > 0 && E.guard0, n > 1 && E.guard1, v.ballKids.walkOn !== "wall" && E.kid, v.ballKids.walkOn === "behind" && E.kid2, E.umpire, E.guest, E.child].filter(Boolean).map(P => P.kit).concat([0, 1, 2, 3, 4, 5].flatMap(i => ["kid" + i, "judge" + i]).concat("camera0", "camera1").map(w => People.outfit(w, cfg.venue, v)))); }
   }
   function body(name) { return C.bodies[name] || (C.bodies[name] = Object.assign(newBody(0), { x: 0, y: 0 })); }
   const HOP_M = 0.045;   // GAME-DESIGN metres: the sourced coin-toss jump has no measured height (WalkOnData entrance, nadal)
@@ -215,8 +214,7 @@
   /* an extra sitting down (the umpire in his chair): the match's own seated official, at seat height `lift`, turned to `dir` (0 = +y, PI = to the camera) */
   function sit(items, key, x, y, lift, dir, look) {
     const P = C.ex[key]; if (!P || !near({ x, y })) return;
-    items.push(actor(y, () => Body3D.person(b, body3dCam(), x, y, "walkon-" + key, { H: visHeight(P), dir, sit: true, lift, t: 0 },
-      { shirt: P.shirt, legs: P.shorts, skin: P.skin, hair: P.hairTone[0], hat: null, bare: false, shoe: "#26262c" }, { look: look || { x: 0, y: -1, z: 0 }, light: body3dLight() })));
+    items.push(actor(y, () => Body3D.person(b, body3dCam(), x, y, "walkon-" + key, { H: visHeight(P), dir, sit: true, lift, t: walkOn.time() }, P.kit, { look: look || { x: 0, y: -1, z: 0 }, light: body3dLight() })));
   }
 
   /* ---------- camera ---------- */

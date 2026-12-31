@@ -362,6 +362,7 @@ body.walkon .scorebug, body.walkon .callout, body.walkon .ready, body.walkon .se
 <!-- Skin, sweat and wet shirts (Ryan, Dec 26): what the body shader paints on top of his pictures. -->
 <script src="src/body/skin-fx.js?v=1.2.1"></script>
 <script src="src/body/body3d.js?v=2.4.0"></script>   <!-- 3D bodies: every pro, the officials and the ball kids -->
+<script src="src/body/people.js?v=1.0.0"></script>   <!-- who the officials, ball kids and guests are: bodies, faces, clothes, how they stand -->
 <script src="src/players/shoe.js?v=0.1.0"></script>   <!-- the one 3D shoe of every player on court -->
 <!-- Racket targets in the pro's own reach (racket-coach, HQ-20261207-001.PM.10 r1): racketPose's guard, RacketReach.fit (translation only) on the rig's lean- and turn-aware shoulders (spriteShoulders), bodyOf(id) x H; racketPose throws without it -->
 <script src="src/racket/reach.js?v=0.4.0"></script>
@@ -1027,7 +1028,7 @@ const body3dCam = () => ({ BW, BH, HZ, F, x: CAM_X, back: CAM_BACK, h: CAM_H, AS
 const body3dLight = () => (SCENE().lights ? { x: litLeft() ? -0.6 : 0.6, lo: 0.70, hi: 1.12 } : { x: litLeft() ? -0.8 : 0.8, lo: 0.66, hi: 1.16 });
 function P3D(P) {
   if (P._p3 && P._p3.surface === cfg.surface) return P._p3;
-  const p3 = P.extra ? { id: P.id, costume: { id: P.id, shirt: P.shirt, legs: P.shorts, skin: P.skin || "#e1b48b", hair: (P.hairTone || ["#2a1c14"])[0], hat: P.cap || null, bare: visHeight(P) < 1.7, shoe: P.shoes } }
+  const p3 = P.extra ? { id: P.id, costume: P.kit || { id: P.id, shirt: P.shirt, legs: P.shorts, skin: P.skin || "#e1b48b", hair: (P.hairTone || ["#2a1c14"])[0], hat: P.cap || null, bare: visHeight(P) < 1.7, shoe: P.shoes } }
     : { ...P, outfit3d: cfg.surface !== "hard" && P.outfits && P.outfits[cfg.surface] ? cfg.surface : "" };
   p3.surface = cfg.surface; try { Object.defineProperty(P, "_p3", { value: p3, configurable: true, writable: true, enumerable: false }); } catch (e) { /* frozen: rebuilt next time */ }
   return p3;
@@ -2316,7 +2317,7 @@ function kidTowel(k, from = null, u = 1) {                // from, u: on its way
 function drawWalker(i, pos, P, H, J0, rk0, rs, fs, R, look) {
   const c = pos.carry || {}, W = { right: "R", left: "L" }, w = pos.walkIn == null ? 1 : pos.walkIn, held = P.extra && (c.raise > 0 || c.other), wp = WalkStyle.pose(pos, P.extra ? "official" : P.id, H, pos.gait,
     { face: R > 0 ? 0 : Math.PI, hand: rs, racket: !P.extra, wave: c.wave || 0, waveHand: W[c.waveHand] || fs, strings: c.strings || 0, hands: held ? { [rs]: J0["hand" + rs], [fs]: J0["hand" + fs] } : null, walks: pos.moving });
-  let J = wp.J, rk = wp.rk || rk0;
+  let J = wp.J, rk = wp.rk || rk0; if (P.who && window.People) { const A = People.alive(P.who, J, wp.look, pos, H, wp.yaw, walkOn.time()); J = A.J; wp.look = A.look; }      // not a pro: he stands in his own way
   if (w < 1) { const M = {}; for (const n in J) M[n] = J[n] && J[n].x != null && J0[n] ? V3.lerp(J0[n], J[n], w) : J[n]; if (w < 0.5) { M.gripR = J0.gripR; M.gripL = J0.gripL; } J = M; rk = { g: V3.lerp(rk0.g, rk.g, w), u: V3.norm(V3.lerp(rk0.u, rk.u, w)), n: V3.norm(V3.lerp(rk0.n, rk.n, w)) }; }
   const far = rk.g.y + rk.u.y * 0.42 > J.pelvis.y + 0.02, show = !P.extra; if (show && far) drawRacket(rk.g, rk.u, rk.n, look);
   Body3D.draw(b, body3dCam(), P3D(P), J, { H, calm: 0, look: wp.look, key: P.extra ? null : i, t: gameT + walkOn.time(), light: body3dLight(), sweat: pos.sweat, wet: pos.wet, bags: bags3D(pos.carry, look), rk: show ? { ...rk, hand: rs, at: rk.throat ? HOLD.throat : HOLD.hit } : null });
