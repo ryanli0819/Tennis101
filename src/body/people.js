@@ -324,7 +324,7 @@
     if (o.feet && !sit) { let up = 9; for (const [n, sd] of [["R", 1], ["L", -1]]) { const h = P(sway + sd * 0.052, HF, pz + sd * tilt), a = o.feet[n].an, d = Math.hypot(h.x - a.x, h.y - a.y); up = Math.min(up, Math.sqrt(Math.max(0, (0.4902 * H) ** 2 - d * d)) + a.z - h.z); } pz += clamp(up / H, -0.05, 0.02); }      // hips as high as straight legs allow, wherever the walk left his feet
     const pel = P(sway, sit ? -0.01 : HF, pz), turn = (sit ? 0 : 0.05 * w) + 0.06 * (hsh(s0, 12) - 0.5), cx = sway * 0.42, ch = P(cx, Math.sin(lean) * 0.29 + (sit ? -0.01 : HF - 0.008), pz + Math.cos(lean) * 0.29 + 0.0012 * br); J.pelvis = pel; J.chest = ch; J.headTop = P(cx * 0.7, Math.sin(lean) * 0.29 + Math.sin(lean * 0.8) * 0.10 + (sit ? 0 : HF - 0.002), pz + 0.288 + 0.18);
     for (const [n, sd] of [["R", 1], ["L", -1]]) {
-      const hip = J["hip" + n] = P(sway + sd * 0.052, sit ? -0.01 : HF - sd * turn * 0.05, pz + sd * tilt), tu = sit ? 0.09 : out, an = sit ? P(sd * (0.056 + 0.012 * hsh(s0, 14)), 0.262 + (sd > 0 ? 0.03 : -0.012) * hsh(s0, 15), pz - 0.215) : P(sd * wide, sd * step, 0.045), ft = !sit && o.feet && o.feet[n], dir = ft ? ft.dir : D(sd * Math.sin(tu), Math.cos(tu), 0), K = ik(hip, ft ? ft.an : an, 0.2455 * H, 0.246 * H, add(D(sd * 0.10, 0.2, 0.0001), dir));
+      const hip = J["hip" + n] = P(sway + sd * 0.052, sit ? -0.01 : HF - sd * turn * 0.05, pz + sd * tilt), tu = sit ? 0.09 : out, an = sit ? P(sd * (0.056 + 0.012 * hsh(s0, 14)), 0.262 + (sd > 0 ? 0.03 : -0.012) * hsh(s0, 15), pz - 0.215) : P(sd * wide, sd * step, 0.045), ft = !sit && o.feet && o.feet[n], dir = ft ? ft.dir : D(sd * Math.sin(tu), Math.cos(tu), 0), K = ik(hip, ft ? ft.an : an, 0.2455 * H, 0.246 * H, add(D(sd * 0.10, ft ? 0.7 : 0.2, 0.0001), dir));
       J["knee" + n] = K.mid; J["ankle" + n] = K.end; J["toe" + n] = add(K.end, sit ?  norm(add(dir, V(0, 0, -0.12))) : dir, 0.1 * H); }
     const mode = o.hands || (sit ? "lap" : o.back ? "back" : act.out && c.stand === "front" ? "side" : c.stand), outN = act.out ? (act.out.x * R0.x + act.out.y * R0.y >= 0 ? "R" : "L") : null, sh0 = c.body.sh * U, crossed = hsh(s0, 21) < 0.5 ? 1 : -1;
     for (const [n, sd] of [["R", 1], ["L", -1]]) {
@@ -348,16 +348,17 @@
     if (o.eyes && o.eyes.w > 0) look = norm(mix(norm(l2), norm(sub(o.eyes, V(ch.x, ch.y, ch.z + 0.13 * H))), clamp(o.eyes.w, 0, 1))); return { J, look };
   }
   /* THE WALK-IN'S PEOPLE: J, look = the walking body (WalkStyle.pose) in; out, the same body while he walks, and this person's own way of standing once he stops.
-     It eases over in 0.6 s and back in 0.25 s; a cut starts fresh. His feet stay where the walk put them. p = his place()d body, c = what the scene gives him to do. */
+     It eases over in 0.6 s and back in 0.4 s; a cut starts fresh. Turning on the spot counts as walking: he settles when both feet are down and point his way. They stay where the walk put them. p = his place()d body, c = what the scene gives him to do. */
   const PT = ["pelvis", "chest", "headTop", ...["shoulder", "elbow", "wrist", "hand", "hip"].flatMap(n => [n + "R", n + "L"])];
   function alive(who, J, look, p, H, yaw, t) {
-    const c = p.carry || {}, going = p.gait && p.gait.speedUsed > 0.12, M = p._alive || (p._alive = { w: 0, cut: null, t }), dt = clamp(t - M.t, 0, 0.1); M.t = t;
-    if (M.cut !== p._cut) { M.cut = p._cut; M.w = going ? 0 : 1; } else M.w = clamp(M.w + dt * (going ? -4 : 1.7), 0, 1); if (!(M.w > 0)) return { J, look };
+    const c = p.carry || {}, fw = V(-Math.sin(yaw), Math.cos(yaw), 0), step = n => J["ankle" + n].z > (J.ankleZ || 0.045 * H) + 0.008 * H || norm(sub(J["toe" + n], J["ankle" + n])).x * fw.x + norm(sub(J["toe" + n], J["ankle" + n])).y * fw.y < 0.78, going = p.gait && (p.gait.speedUsed > 0.12 || step("R") || step("L")), M = p._alive || (p._alive = { w: 0, cut: null, t }), dt = clamp(t - M.t, 0, 0.1); M.t = t;
+    if (M.cut !== p._cut) { M.cut = p._cut; M.w = going ? 0 : 1; } else M.w = clamp(M.w + dt * (going ? -2.4 : 1.7), 0, 1); if (!(M.w > 0)) return { J, look };
     const e = sm(M.w), feet = {}; for (const n of ["R", "L"]) feet[n] = { an: J["ankle" + n], dir: norm(sub(J["toe" + n], J["ankle" + n])) };
     const S = stand(who, J.pelvis.x, J.pelvis.y, { H, dir: yaw, t, feet, at: mix(J.ankleR, J.ankleL, 0.5), rest: c.rest, hold: c.hands, eyes: c.look, hands: c.other === "behind" ? "back" : c.other || undefined, act: c.raise > 0 ? { raise: c.raise, raiseHand: c.raiseHand === "left" ? "L" : "R" } : null });
     const N = { ...J }; for (const n of PT) N[n] = mix(J[n], S.J[n], e);
     for (const n of ["R", "L"]) { const l1 = 0.2455 * H, K = ik(N["hip" + n], J["ankle" + n], l1, 0.246 * H, mix(sub(J["knee" + n], mix(J["hip" + n], J["ankle" + n], 0.5)), sub(S.J["knee" + n], mix(S.J["hip" + n], J["ankle" + n], 0.5)), e)); N["knee" + n] = K.mid;
       const fo = norm(sub(N["hand" + n], N["elbow" + n])), a = S.J["aim" + n], p1 = S.J["palm" + n]; N["aim" + n] = norm(mix(J["aim" + n] || fo, a || J["aim" + n] || fo, e)); if (p1) N["palm" + n] = { ...p1, w: p1.w * e }; N["curl" + n] = (J["curl" + n] == null ? 0.3 : J["curl" + n]) * (1 - e) + S.J["curl" + n] * e; }
+    if (root.HumanLimits && N.toeR && N.toeL) HumanLimits.fit(N, H, M.lim || (M.lim = {}), t);                                  // half walking, half standing: still a body's own joints (human-limits.js)
     return { J: N, look: norm(mix(norm(look), S.look, e)) };
   }
 
