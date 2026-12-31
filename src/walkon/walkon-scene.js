@@ -11,15 +11,15 @@
      W 6.3-6.75  wave        the free hand (CARRY.wave; Nadal's right hand is sourced) comes up
      M 6.75-7.75 mid         waist-up: the open palm waves at the crowd (Ryan, Dec 27: "emphasize their hands")
      V 7.75-8.4  wide        the bowl, then the chair
-     H 10.15-11.6 hands      close on his hands at the bench: he straightens the strings (GAME-DESIGN)
-     C 8.4-10.15 bench       to your chair beside the umpire's chair (s1 02:31, s4 03:50); the bag comes off the shoulder
-     D 11.6-14.6 coin toss   both players and the umpire at the net (guest and coin-toss child where the film has them)
-     E 14.6-16.4 photo       the line-up at the net, seen from the photographer
+     C 8.4-10.7  bench       the last steps to your bench beside the umpire's chair (s1 02:31, s4 03:50); the bag comes off the shoulder and onto it
+     H 10.7-11.9 hands       close on his hands at the bench: he straightens the strings (GAME-DESIGN)
+     D 11.9-14.6 coin toss   you beyond the net, the other pro on this side, the umpire between you; guest and child beside (where the film has them)
+     E 14.6-16.4 photo       side by side in front of the net, seen from the photographers, then each to his end
      F 16.4-21.0 first ball  you walk to your baseline with the racket, the ball kid raises one ball in an open palm (s14)
                              and feeds it with one bounce (s13); the camera cranes up into the broadcast camera, exactly.
-   MIRRORED SHOTS (B-E): proj() always looks along +y, so to see your face the world is turned round (x, y -> -x, -y), the
-   way the online view turns the other device's world. In B-E your real end is the far end: your door and chair are at -x, +y.
-   F is the real world again and ends on the match's own start (pos[], the ball beside the server, CAMS.broadcast).
+   MIRRORED SHOTS (B-V, D): proj() always looks along +y, so to see your face the world is turned round (x, y -> -x, -y), the
+   way the online view turns the other device's world. In them your real end is the far end: your door is at -x, +y.
+   C, H and E stand in the real world, at the match's own bench, chair and net. F is the real world again and ends on the match's own start (pos[], the ball beside the server, CAMS.broadcast).
    F draws the match's own umpire, judges, benches and ball kids (officialsItems), so nothing pops at the hand-off.
    Places, walking speeds, the chair and camera positions are GAME-DESIGN; the film gives the order, the kits, the bag and
    wave hands, the escort, the ball kids' hands, the guests. Extras (umpire, ball kids, guests, guards, security) are drawn by
@@ -37,8 +37,8 @@
     { id: "W", t0: 6.3 },   // wave, full body
     { id: "M", t0: 6.75 },  // waist-up: the open hand waving
     { id: "V", t0: 7.75 },  // wide
-    { id: "C", t0: 8.4 }, { id: "H", t0: 10.15 },   // H: close on his hands at the bench, straightening the strings
-    { id: "D", t0: 11.6 }, { id: "E", t0: 14.6 }, { id: "F", t0: 16.4 },
+    { id: "C", t0: 8.4 }, { id: "H", t0: 10.7 },   // H: close on his hands at the bench, straightening the strings
+    { id: "D", t0: 11.9 }, { id: "E", t0: 14.6 }, { id: "F", t0: 16.4 },
   ];
   const T_END = D.T_END;
   const shotAt = t => { let s = SHOTS[0]; for (const x of SHOTS) if (t >= x.t0) s = x; return s; };
@@ -85,7 +85,7 @@
     bars[key] = c;
     return c;
   }
-  const DIPS = [2.5, 6.75, 7.75, 8.4, 10.15, 11.6];
+  const DIPS = [2.5, 6.75, 7.75, 8.4, 10.7, 11.9, 14.6];
   function cutDip(t) {
     let a = 0;
     for (let i = 0; i < DIPS.length; i++) {
@@ -230,27 +230,29 @@
   /* ---------- props ---------- */
   function box(x0, x1, y, z0, z1, col) { poly([proj(x0, y, z0), proj(x1, y, z0), proj(x1, y, z1), proj(x0, y, z1)], col); }
   function pole(x, y, z0, z1, wM, col) { const a = proj(x, y, z0), c = proj(x, y, z1), w = Math.max(1 / AS, wM * a.s); b.fillStyle = col; b.fillRect(a.x - w / 2, c.y, w, a.y - c.y); }
-  /* the umpire's chair: four legs, a ladder, a seat box whose front panel hides his legs (GAME-DESIGN, ~1.45 m seat) */
-  function umpChair(items, x, y, t, dt) {
-    const col = "#2a3040", panel = C.v.bowl.wall, lift = 1.45;
-    items.push(actor(y + 0.35, () => { for (const dx of [-0.38, 0.38]) pole(x + dx, y + 0.35, 0, lift + 0.1, 0.06, col); }));
-    sit(items, "umpire", x, y, lift, Math.PI);
-    items.push(actor(y - 0.36, () => {
-      for (const dx of [-0.38, 0.38]) pole(x + dx, y - 0.35, 0, lift + 0.1, 0.06, col);
-      for (let k = 1; k < 5; k++) box(x - 0.36, x + 0.36, y - 0.36, k * 0.29 - 0.02, k * 0.29 + 0.02, col);   // ladder rungs
-      box(x - 0.46, x + 0.46, y - 0.37, lift - 0.02, lift + 0.62, panel); box(x - 0.46, x + 0.46, y - 0.37, lift + 0.56, lift + 0.62, shade(panel, 0.3));
-    }));
+  /* THE BENCH SIDE, in the real world (the match's own places and furniture, so the bench he sets his bag down on is the bench of the match):
+     the umpire in his chair, looking at `look`; a player's bench (k: 0 yours, 1 the other's), empty: the bag is put there by the scene. */
+  function umpChair(items, look) {
+    const U = Officials.CHAIR, v = C.v.umpire, man = []; if (Body3D.on) sit(man, "umpire", U.x, U.y, U.seat, Math.PI / 2 + 0.25, look && { x: look.x - U.x, y: look.y - U.y, z: 0 });
+    items.push(actor(U.y, () => Officials.chair({ b, proj, q, AS, cam: body3dCam, light: body3dLight, kit: { shirt: v.shirt, trousers: v.trousers, wall: SCENE().wall }, ballX: look ? look.x : 0, ballY: look ? look.y : 0 }, man[0] && man[0].draw)));
   }
-  function playerChair(items, x, y, bag) {
-    const col = C.v.bowl.wall;
-    items.push(actor(y + 0.25, () => { box(x - 0.3, x + 0.3, y + 0.25, 0, 0.95, shade(col, -0.25)); }));
-    items.push(actor(y - 0.25, () => {
-      box(x - 0.3, x + 0.3, y - 0.25, 0.42, 0.5, shade(col, 0.2));
-      for (const dx of [-0.27, 0.27]) pole(x + dx, y - 0.25, 0, 0.45, 0.04, "#1b1b1f");
-      if (bag) { const lk = RACKET_LOOK[PLAYERS[0].id] || RACKET_LOOK.sinner;                 // the racket bag laid on the chair
-        box(x - 0.42, x + 0.42, y - 0.27, 0.5, 0.74, lk.frame || "#1b1b1f"); box(x - 0.42, x + 0.42, y - 0.28, 0.6, 0.63, lk.accent || "#e8e8e6"); }
-    }));
+  const BENCH = { x: 9.7, y: [-2.6, 3.4] };                        // Venue.items (src/court/venue.js)
+  function playerChair(items, k) { items.push(actor(BENCH.y[k] + 0.9, () => { const E = venueEnv(1 / AS); Venue.bench(E, BENCH.x, BENCH.y[k], { ...E.bags[k], bag: null }); })); }   // behind whoever stands at it
+  const bagLook = k => { const l = RACKET_LOOK[PLAYERS[k].id] || RACKET_LOOK.sinner; return { frame: l.bag || l.frame || "#1b1b1f", trim: l.accent || "#e8e8e6" }; };
+  /* where a bag lies on bench k: T of Body3D.bag. way: 1 or -1, which end points at the net; n: a second bag lies on the first */
+  function bagOnBench(k, way = 1, n = 0) { const H = visHeight(PLAYERS[k]); return { o: { x: BENCH.x - 0.03 + 0.02 * n, y: BENCH.y[k] - 0.34 - 0.05 * n, z: 0.5 + 0.041 * H + n * 0.078 * H }, l: { x: 0.04 * way, y: way, z: 0 }, u: { x: 0, y: 0, z: 1 }, strap: 0.10 }; }
+  function restingBag(items, k, way, bags) {
+    for (let n = 0; n < bags; n++) items.push(actor(BENCH.y[k] - 0.4 - 0.01 * n, () => Body3D.bag(b, body3dCam(), "walkon-bag" + k + n, { side: (k ? C.bagOpp : C.bag).bag === "right" ? "R" : "L", ...bagLook(k) }, bagOnBench(k, way, n), visHeight(PLAYERS[k]), body3dLight())));
   }
+  /* the rest of the match's courtside: ball kids, line judges, cameramen, flowers (all but the benches and the chair, which the scene puts there itself) */
+  function courtside(items) { const v = C.v.umpire; items.push(...Venue.items(venueEnv(1 / AS), true), ...Officials.items({ b, proj, q, AS, cam: body3dCam, light: body3dLight, ballX: 0, ballY: 0, kit: { shirt: v.shirt, trousers: v.trousers, wall: SCENE().wall } }, true)); }
+
+  /* ---------- small acting ---------- */
+  /* a point given from a body's own middle: r to his right, f in front of him (m), z up; a = the way he faces (0 = +y) */
+  const from = (p, a, r, f, z) => ({ x: p.x + r * Math.cos(a) - f * Math.sin(a), y: p.y + r * Math.sin(a) + f * Math.cos(a), z });
+  const facing = (p, to) => Math.atan2(-(to.x - p.x), to.y - p.y);     // the heading from p to a point
+  const ramp = (t, a, d) => ease((t - a) / d);                         // 0 before a, 1 from a + d on, soft at both ends
+  const mixP = (p, r, u) => ({ x: lerp(p.x, r.x, u), y: lerp(p.y, r.y, u), z: lerp(p.z, r.z, u) });
   /* the players' mouth in the bowl's back wall (your end, mirrored to +y), framed in the venue's colour (WalkOnData tunnel.door) */
   function mouth(x0, x1) {
     const tn = C.v.tunnel, S0 = STADIUM, yAt = x => S0.b0 * Math.sqrt(Math.max(0, 1 - (x / S0.a0) ** 2)) - 0.05;
@@ -337,6 +339,6 @@
     F = baseF(); const B = broadcast(); camMode = "broadcast"; CAM_X = B.x; CAM_BACK = -B.y; CAM_H = B.h; HZ = B.hz; b = bMain; C = null;
   }
   const shots = {};                                 // the scenes, one file each: scene-tunnel, -entrance, -bench, -net, -serve
-  const K = { C: null, D, cam, place, stand, body, pro, ext, sit, actor, walk, clamp01, ease, lerp, near, shadowAt, box, pole, umpChair, playerChair, mouth, ground, broadcast, baseF, startActors, T_END };
+  const K = { C: null, D, cam, place, stand, body, pro, ext, sit, actor, walk, clamp01, ease, lerp, near, shadowAt, box, pole, umpChair, playerChair, restingBag, bagOnBench, BENCH, courtside, from, facing, ramp, mixP, mouth, ground, broadcast, baseF, startActors, T_END };
   root.WalkOnScene = { shots, render, finish, begin, SHOTS, shotAt: t => shotAt(t).id, state: () => C };
 })(typeof window !== "undefined" ? window : globalThis);
