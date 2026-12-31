@@ -76,7 +76,7 @@
         if (q0.k >= 1 && Q[left ? "R" : "L"].k >= 1 && dt > 0 && off > (Math.abs(left1) < 0.05 ? 0.10 : 0.32)) { q0.from = q0.a; q0.to = M.yaw + clamp(left1, -0.45, 0.45); q0.k = 0; }
         if (q0.k < 1) { q0.k = Math.min(1, q0.k + dt / 0.19); q0.a = q0.from + wrap(q0.to - q0.from) * ease(q0.k); }
         an = add(at(O, frame(q0.a), sd * 0.066, sd * 0.012, AZ), UP, 0.034 * H * Math.sin(PI * q0.k)); dir = frame(q0.a - sd * (S.toe + 5) * PI / 180).f; }
-      const K = ik(hip, an, L1 * H, L2 * H, add(mix(o.steps ? dir : G.f, Pf.f, 0.5), UP, 0.0001)); J["knee" + n] = K.mid; J["ankle" + n] = K.end; J["toe" + n] = add(K.end, dir, 0.1 * H); M["gap" + n] = len(sub(K.end, an)); M["fl" + n] = len(sub(K.mid, hip)); }
+      /* a knee points where its foot points (Dec 30: it used the way he last WALKED; turned round to face you, that and his hips cancelled out and the knees fell in, an X) */ const K = ik(hip, an, L1 * H, L2 * H, add(mix(V(dir.x, dir.y, 0), Pf.f, 0.5), UP, 0.0001)); J["knee" + n] = K.mid; J["ankle" + n] = K.end; J["toe" + n] = add(K.end, dir, 0.1 * H); M["gap" + n] = len(sub(K.end, an)); M["fl" + n] = len(sub(K.mid, hip)); }
     /* trunk: shoulders against the hips, leaning a touch over the standing leg; the head stays level */
     const ro = S.roll * PI / 180 * k * Math.cos(TAU * (f - 0.04)), Cf = frame(M.yaw + ro), side = shift * 0.35, l = S.lean * (0.5 + 0.5 * k), upv = norm(add(add(UP, B.f, Math.sin(l)), B.r, side * 1.2)), ch = add(pel, upv, 0.29 * H); J.chest = ch;
     J.headTop = add(add(ch, norm(add(UP, B.f, l * 1.4 + 0.02)), 0.18 * H), UP, 0);

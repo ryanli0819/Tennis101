@@ -212,6 +212,13 @@
     items.push(actor(p.y, () => { if (!lift) shadowAt(p.x, p.y, 0.3); drawIn(1, Pd, C.bodyStats[key], p, lift); }));
   }
 
+  /* an extra sitting down (the umpire in his chair): the match's own seated official, at seat height `lift`, turned to `dir` (0 = +y, PI = to the camera) */
+  function sit(items, key, x, y, lift, dir, look) {
+    const P = C.ex[key]; if (!P || !near({ x, y })) return;
+    items.push(actor(y, () => Body3D.person(b, body3dCam(), x, y, "walkon-" + key, { H: visHeight(P), dir, sit: true, lift, t: 0 },
+      { shirt: P.shirt, legs: P.shorts, skin: P.skin, hair: P.hairTone[0], hat: null, bare: false, shoe: "#26262c" }, { look: look || { x: 0, y: -1, z: 0 }, light: body3dLight() })));
+  }
+
   /* ---------- camera ---------- */
   const baseF = () => Math.min(BW * 0.63, BH * 0.95);              // resize()'s focal length (the match's)
   function cam(x, y, h, zoom, hz) { CAM_X = x; CAM_BACK = -y; CAM_H = h; F = baseF() * zoom; HZ = hz != null ? hz : BH * 0.45; }
@@ -227,7 +234,7 @@
   function umpChair(items, x, y, t, dt) {
     const col = "#2a3040", panel = C.v.bowl.wall, lift = 1.45;
     items.push(actor(y + 0.35, () => { for (const dx of [-0.38, 0.38]) pole(x + dx, y + 0.35, 0, lift + 0.1, 0.06, col); }));
-    ext(items, "umpire", "front", stand("umpire", x, y, dt), lift);
+    sit(items, "umpire", x, y, lift, Math.PI);
     items.push(actor(y - 0.36, () => {
       for (const dx of [-0.38, 0.38]) pole(x + dx, y - 0.35, 0, lift + 0.1, 0.06, col);
       for (let k = 1; k < 5; k++) box(x - 0.36, x + 0.36, y - 0.36, k * 0.29 - 0.02, k * 0.29 + 0.02, col);   // ladder rungs
@@ -257,135 +264,6 @@
     if (tn.door === "ring") q4(x0 - 0.5, x1 + 0.5, 3.0, 3.25, tn.doorCol);                        // the ring portal's top (s10 01:33)
   }
 
-  /* ---------- shot A: the corridor ---------- */
-  function corridor(items, t, dt) {
-    const tn = C.v.tunnel, W = 1.5, Hc = 2.7, you = place("you", u => ({ x: 0.15, y: 8 - 1.35 * u }), t, dt, { bag: C.bag.bag, waveHand: C.bag.wave, wave: 0 });
-    const cy = you.y - 3.3; cam(0.2, cy, 1.55, 1.15, BH * 0.4);
-    const y0 = cy + 0.5, yE = cy + 40, P = (x, y, z) => proj(x, y, z);
-    b.fillStyle = tn.wallDark; b.fillRect(0, 0, BW, BH);                                   // the corridor goes on into the building
-    poly([P(-W, y0, 0), P(W, y0, 0), P(W, yE, 0), P(-W, yE, 0)], tn.floor);
-    if (C.floorKey !== tn.floor) {                                              // once per venue, not per frame
-      C.floorKey = tn.floor;
-      C.runner = shade(tn.floor, 0.16); C.edge = shade(tn.floor, 0.38); C.seam = shade(tn.floor, 0.55);
-    }
-    const yFar = cy + 26;
-    ground(-0.58, y0, 0.58, yFar, C.runner);                                    // runner carpet, world-locked
-    ground(-0.66, y0, -0.58, yFar, C.edge); ground(0.58, y0, 0.66, yFar, C.edge);
-    for (let y = Math.floor(y0 / 0.32) * 0.32; y < yFar; y += 0.32) ground(-0.66, y, 0.66, y + 0.028, C.seam);
-    poly([P(-W, y0, Hc), P(W, y0, Hc), P(W, yE, Hc), P(-W, yE, Hc)], tn.ceil);
-    for (const X of [-W, W]) poly([P(X, y0, 0), P(X, yE, 0), P(X, yE, Hc), P(X, y0, Hc)], X < 0 ? tn.wall : shade(tn.wall, -0.12));
-    const from = Math.floor(y0), sx = X => X < 0 ? 1 : -1;
-    for (let y = from; y < cy + 26; y += 1) {                                             // deco per venue (WalkOnData tunnel.deco)
-      if (y < y0) continue;
-      for (const X of [-W + 0.01, W - 0.01]) {
-        const wall = (ya, yb, za, zb, col) => poly([P(X, ya, za), P(X, yb, za), P(X, yb, zb), P(X, ya, zb)], col);
-        if (tn.deco === "frames" && y % 3 === 0) { wall(y, y + 1.0, 1.2, 1.9, tn.decoA); wall(y + 0.08, y + 0.92, 1.28, 1.82, tn.decoB); }
-        if (tn.deco === "photos" && y % 2 === 0) { wall(y, y + 1.2, 1.05, 2.0, tn.decoA); wall(y + 0.1, y + 1.1, 1.13, 1.92, tn.decoB); wall(y + 0.45, y + 0.75, 1.3, 1.75, shade(tn.decoA, -0.35)); }
-        if (tn.deco === "streaks") { wall(y, y + 1, 2.05, 2.12, tn.decoA); wall(y, y + 1, 0.3, 0.34, tn.decoB); if (y % 4 === 0) wall(y, y + 0.12, 0.34, 2.05, tn.decoA); }
-        if (tn.deco === "led") { const on = ((y + Math.floor(t * 3)) % 3 + 3) % 3 === 0; wall(y, y + 0.96, 0.25, 2.5, on ? tn.decoA : shade(tn.wall, 0.15)); if (on) wall(y + 0.2, y + 0.76, 1.1, 1.5, tn.decoB); }
-      }
-      if (y % 2 === 0) poly([P(-0.25, y, Hc - 0.01), P(0.25, y, Hc - 0.01), P(0.25, y + 1.0, Hc - 0.01), P(-0.25, y + 1.0, Hc - 0.01)], tn.light);   // strip lights
-    }
-    actx.setTransform(1, 0, 0, 1, 0, 0); actx.clearRect(0, 0, abuf.width, abuf.height); actx.setTransform(AS, 0, 0, AS, 0, 0); b = actx;
-    pro(items, "you", "front", you);
-    const esc = C.v.escort.who;                                                            // who walks with you (WalkOnData escort)
-    if (esc === "security") ext(items, "security", "front", place("security", u => ({ x: -0.85, y: 8 - 1.35 * u - 0.7 }), t, dt, {}));
-    if (esc === "ballkid-ahead") ext(items, "kid", "front", place("kid", u => ({ x: -0.8, y: 8 - 1.35 * u - 0.9 }), t, dt, {}));
-    if (tn.guards > 0) ext(items, "guard0", "front", stand("guard0", W - 0.35, 0.6, dt, { other: "front" }));
-    if (tn.guards > 1) ext(items, "guard1", "front", stand("guard1", -W + 0.35, -1.0, dt, { other: "front" }));
-  }
-
-  /* ---------- the bowl (shots B-F) ---------- */
-  function bowl(items, t, dt, shot) {
-    const v = C.v, k = C.bag, pw = { bag: k.bag, waveHand: k.wave };
-    if (shot === "B" || shot === "W" || shot === "M" || shot === "V") {                    // EMERGE, WAVE, MID, WIDE (mirrored: your door at -x, +y)
-      const path = u => walk([[4.6, -3.55, 19.2], [8.4, -4.4, 14.4]], u);
-      const here = path(t);
-      const wave = clamp01((t - 6.5) / 0.3) * clamp01((8.4 - t) / 0.3);
-      const you = place("you", path, t, dt, { ...pw, wave });
-      // B and W hold the player about 10.6 m off the lens at zoom 2.35, which is ~40% of
-      // the frame for a ~1.9 m pro (screen height = stature × 0.95 × zoom / distance).
-      // M is head to mid-thigh, the player on the left third. V is the wide bowl.
-      let cx = here.x + 1.25, cy = here.y - 10.6, ch = 1.5, zoom = 2.35, hz = BH * 0.55;
-      if (shot === "M") { cx = you.x + 0.22; cy = you.y - 4.1; ch = 1.35; zoom = 2.8; hz = BH * 0.50; }
-      if (shot === "V") { cx = -1.2; cy = 3.4; ch = 2.4; zoom = 1.15; hz = BH * 0.5; }
-      cam(cx, cy, ch, zoom, hz);
-      drawCourt(); mouth(-4.4, -2.75); startActors();
-      pro(items, "you", "front", you);
-      if (v.ballKids.walkOn === "behind") { ext(items, "kid", "front", place("kid", u => { const p = path(u - 1.4); return { x: p.x + 0.5, y: p.y + 0.6 }; }, t, dt, {}));   // behind him: never in front of the hands
-                                            ext(items, "kid2", "front", place("kid2", u => { const p = path(u - 1.9); return { x: p.x - 0.2, y: p.y + 0.9 }; }, t, dt, {})); }
-      const off = k.wave === "right" ? 1 : -1;                                           // screen side away from the waving hand: the kid covered it (Ryan, Dec 27)
-      if (v.ballKids.walkOn === "ahead") ext(items, "kid", "front", place("kid", u => { const p = path(u + 0.5); return { x: p.x + off * 1.25, y: p.y }; }, t, dt, {}));
-    } else if (shot === "H") {                                                             // HANDS: he straightens his strings (the bag is on the chair behind him)
-      const hx = -6.2, hy = 1.9, sg = clamp01((t - 10.15) / 0.12), rightRacket = !HANDEDNESS.lefty(PLAYERS[0].id);
-      const push = ease((t - 10.2) / 1.2), k1 = PLAYERS[0].heightM / 1.88; cam(hx + (rightRacket ? 1 : -1) * lerp(0.08, 0.13, push), hy - 1.62, lerp(1.36, 1.29, push) * k1, lerp(1.7, 2.9, push), BH * 0.5);   // it pushes in on the hands
-      drawCourt(); startActors(); playerChair(items, -6.75, 2.45, true);
-      pro(items, "you", "front", stand("you", hx, hy, dt, { bag: null, waveHand: k.wave, wave: 0, strings: 0.75 + 0.25 * sg }));
-    } else if (shot === "C") {                                                             // BENCH: to your chair beside the umpire's
-      const chair = { x: -6.75, y: 1.45 }, path = u => walk([[8.4, -5.35, 5.6], [9.65, chair.x + 0.55, chair.y + 0.45]], u);
-      const bagDown = clamp01((t - 9.65) / 0.4);
-      cam(-5.75, -5.6, 1.75, 1.6, BH * 0.62);
-      drawCourt(); startActors();
-      umpChair(items, -7.2, 0, t, dt);
-      playerChair(items, chair.x, chair.y, bagDown >= 1);
-      pro(items, "you", "front", place("you", path, t, dt, { bag: bagDown < 1 ? k.bag : null, waveHand: k.wave, wave: 0 }));
-    } else if (shot === "D") {                                                             // COIN TOSS at the net
-      const yp = walk([[11.6, -1.8, 2.8], [12.6, -0.55, 0.85]], t), op = walk([[11.6, 2.4, -2.9], [12.6, 0.95, -0.9]], t);
-      cam(0.25, -6.6, 1.5, 1.75, BH * 0.5);
-      drawCourt(); startActors();
-      items.push(actor(0, drawNet));
-      pro(items, "you", "front", place("you", () => yp, t, dt, {}));
-      pro(items, "opp", "back", place("opp", () => op, t, dt, {}));
-      const tosser = C.ex.child ? "child" : "umpire";                                      // the coin-toss child at USO/AO (s1 03:48, s10 03:36)
-      ext(items, "umpire", "front", stand("umpire", 0.3, 0.4, dt, {}));
-      if (C.ex.guest) ext(items, "guest", "front", stand("guest", -1.75, 0.55, dt, {}));
-      if (C.ex.child) ext(items, "child", "front", stand("child", -0.45, 0.4, dt, { raise: t > 12.75 && t < 13.05 ? 1 : 0, raiseHand: "right" }));
-      const tb = C.bodies[tosser];
-      if (tb && t > 12.9 && t < 13.75) items.push(actor(tb.y - 0.01, () => {                // the coin: up and down, flashing as it spins
-        const u = (t - 12.9) / 0.85, z = 1.0 + 4 * 0.75 * u * (1 - u) + (tosser === "child" ? -0.25 : 0);
-        const p = proj(tb.x + 0.22, tb.y - 0.05, z), r = Math.max(1 / AS, 0.024 * p.s);
-        b.fillStyle = (t * 18 | 0) % 2 ? "#e8d27a" : "#8a7432"; b.fillRect(p.x - r, p.y - r * ((t * 18 | 0) % 2 ? 1 : 0.4), 2 * r, 2 * r * ((t * 18 | 0) % 2 ? 1 : 0.4));
-      }));
-    } else if (shot === "E") {                                                             // PHOTO: the line-up behind the net
-      cam(0, -4.7, 1.35, 1.45, BH * 0.5);
-      drawCourt(); startActors();
-      items.push(actor(0, drawNet));
-      pro(items, "you", "front", stand("you", -0.6, 0.75, dt, {}));
-      pro(items, "opp", "front", stand("opp", 0.6, 0.75, dt, {}));
-      ext(items, "umpire", "front", stand("umpire", 1.5, 0.85, dt, {}));
-      if (C.ex.guest) ext(items, "guest", "front", stand("guest", -1.6, 0.85, dt, {}));
-      if (C.ex.child) ext(items, "child", "front", stand("child", 0, 0.5, dt, {}));
-    } else { items.push(...officialsItems());                                              // F: FIRST BALL (with the match's officials and courtside: no pop at the hand-off), the real world, ends on the match
-      const P0 = C.P0, P1 = C.P1, s = C.server, srv = s === 0 ? P0 : P1;
-      const yp = u => walk([[16.4, P0.x * 0.4 + 0.3, -6.6], [19.2, P0.x, P0.y]], u), op = u => walk([[16.4, -0.5, 6.4], [19.6, P1.x, P1.y]], u);
-      const crane = ease((t - 19.85) / (T_END - 19.85)), B = broadcast();
-      // you serve: low behind your ball kid (over his shoulder). He serves: a long lens from your end on his ball kid and him.
-      const start = s === 0 ? { x: P0.x * 0.5 + 0.5, y: -18.4, h: 1.3, zoom: 1, hz: BH * 0.45 } : { x: P1.x * 0.5 - Math.sign(P0.x || 1) * 1.5, y: -13.6, h: 1.6, zoom: 3.6, hz: BH * 0.5 };   // off your path (you walk to the other side)
-      cam(lerp(start.x, B.x, crane), lerp(start.y, B.y, crane), lerp(start.h, B.h, crane), lerp(start.zoom, 1, crane), lerp(start.hz, B.hz, crane));
-      drawCourt(); startActors();
-      items.push(actor(0, drawNet));
-      const you = place("you", yp, t, dt, null, 2.8), opp = place("opp", op, t, dt, null, 3.2); you.walkIn = opp.walkIn = 1 - ease((t - 20.2) / 0.6);   // the walk hands over to the match's own ready pose
-      pro(items, "you", t < 19.25 ? "front" : "back", you);      // racket in hand
-      pro(items, "opp", t < 19.65 ? "back" : "front", opp);
-      // THE BALL KID behind the server's baseline (s14: arm snapped up, ball in the open palm; s13: the other hand, WalkOnData feed)
-      const kidAt = s === 0 ? { x: 1.9, y: -15.6 } : { x: -1.9, y: 15.6 }, kidOut = s === 0 ? { x: 3.8, y: -17.6 } : { x: -3.8, y: 17.6 };
-      const raise = t < 16.9 ? 0 : t < 17.2 ? (t - 16.9) / 0.3 : t < 19.0 ? 1 : clamp01(1 - (t - 19.0) / 0.25);
-      const kid = place("kid", u => u < 20.2 ? kidAt : walk([[20.2, kidAt.x, kidAt.y], [21.0, kidOut.x, kidOut.y]], u), t, dt,
-                        { raise, raiseHand: "right", other: v.feed.other });
-      ext(items, "kid", s === 0 ? "back" : "front", kid);
-      const Hk = 1.45, hand = { x: kidAt.x + (s === 0 ? 1 : -1) * 0.12 * Hk, y: kidAt.y, z: 1.27 * Hk + 0.05 };   // the palm (carryPose lift)
-      const rel = { x: kidAt.x + (s === 0 ? 0.25 : -0.25), y: kidAt.y, z: 0.85 }, end = { x: srv.x + 0.35, y: srv.y, z: 1.0 };   // end = resetPositions' ball
-      const mid = { x: lerp(rel.x, end.x, 0.55), y: lerp(rel.y, end.y, 0.55) };
-      let bp = null;
-      if (t < 19.0) bp = { x: hand.x, y: hand.y, z: lerp(0.95, hand.z, raise) };
-      else if (t < 19.3) { const u = (t - 19.0) / 0.3; bp = { x: lerp(hand.x, rel.x, u), y: hand.y, z: lerp(hand.z, rel.z, u) }; }
-      else if (t < 19.75) { const u = (t - 19.3) / 0.45, T = 0.45, vz = (0 - rel.z + 4.905 * T * T) / T; bp = { x: lerp(rel.x, mid.x, u), y: lerp(rel.y, mid.y, u), z: Math.max(0, rel.z + vz * u * T - 4.905 * (u * T) ** 2) }; }   // one bounce (g = 9.81)
-      else if (t < 20.15) { const u = (t - 19.75) / 0.4, T = 0.4, vz = (end.z + 4.905 * T * T) / T; bp = { x: lerp(mid.x, end.x, u), y: lerp(mid.y, end.y, u), z: vz * u * T - 4.905 * (u * T) ** 2 }; }
-      else bp = end;
-      const bb = C.ball || (C.ball = { x: 0, y: 0, z: 0 }); Object.assign(bb, bp);
-      items.push(actor(bb.y - 0.01, () => { if (bb.y + CAM_BACK > 0.9) drawBall(bb); }));
-    }
-  }
   function startActors() {
     actx.setTransform(1, 0, 0, 1, 0, 0); actx.clearRect(0, 0, abuf.width, abuf.height); actx.setTransform(AS, 0, 0, AS, 0, 0); actx.imageSmoothingEnabled = false;
     b = actx; drawWalls(); drawCourtLines();
@@ -396,12 +274,13 @@
     if (!C || C.conf !== conf) begin(conf);
     const dt = C.last < 0 ? 0 : Math.max(0, Math.min(0.1, t - C.last)); C.last = t;
     const shot = shotAt(t).id, items = [];
+    if (C.shot !== shot && root.Body3D && Body3D.live) for (const k of [0, 1]) Body3D.live.delete(k);     // a cut: his head, muscles and cloth start fresh in the new picture, not where the last one (or the match before) left them
     C.shot = shot;
     if (shot === "P" && C.portrait === undefined) C.portrait = photo();         // decided on the close-up's first picture, so a slow photo never pops in halfway
     const portrait = shot === "P" && C.portrait;
     b = bMain; bMain.setTransform(1, 0, 0, 1, 0, 0); bMain.imageSmoothingEnabled = false;
     if (!portrait) {
-      if (shot === "A" || shot === "P") corridor(items, t, dt); else bowl(items, t, dt, shot);
+      K.C = C; shots[shot](items, t, dt, K, shot);
       items.sort((a, c) => c.y - a.y).forEach(it => it.draw());
     }
     b = bMain;
@@ -457,5 +336,7 @@
   function finish() {
     F = baseF(); const B = broadcast(); camMode = "broadcast"; CAM_X = B.x; CAM_BACK = -B.y; CAM_H = B.h; HZ = B.hz; b = bMain; C = null;
   }
-  root.WalkOnScene = { render, finish, begin, SHOTS, shotAt: t => shotAt(t).id, state: () => C };
+  const shots = {};                                 // the scenes, one file each: scene-tunnel, -entrance, -bench, -net, -serve
+  const K = { C: null, D, cam, place, stand, body, pro, ext, sit, actor, walk, clamp01, ease, lerp, near, shadowAt, box, pole, umpChair, playerChair, mouth, ground, broadcast, baseF, startActors, T_END };
+  root.WalkOnScene = { shots, render, finish, begin, SHOTS, shotAt: t => shotAt(t).id, state: () => C };
 })(typeof window !== "undefined" ? window : globalThis);

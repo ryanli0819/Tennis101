@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Walk-in camera</title>
+<style>html,body{margin:0;background:#000}iframe{border:0;display:block}</style>
+<!-- Opened by tools/walkon/film.py in a window of its own: loads the game in a frame, films the walk-in, hands the picture and the numbers back. -->
+<iframe id="g"></iframe>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search), g = document.getElementById("g"), send = (name, body) => fetch("/__film/" + name, { method: "POST", body });
+  const sleep = ms => new Promise(r => setTimeout(r, ms)), errors = [];
+  try {
+    g.width = q.get("w"); g.height = q.get("h"); g.src = "/index.html"; await new Promise(r => { g.onload = r; });
+    const w = g.contentWindow; w.addEventListener("error", e => errors.push(e.message + " " + (e.filename || "").split("/").pop() + ":" + e.lineno));
+    const ce = w.console.error; w.console.error = (...a) => { errors.push(a.join(" ").slice(0, 300)); ce.apply(w.console, a); };
+    const ev = src => new Promise((res, rej) => { const s = w.document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error(src)); w.document.head.append(s); });
+    await ev("/tools/walkon/film.js?" + Date.now());
+    const out = await w.Film.job({ me: q.get("me"), opp: q.get("opp"), venue: q.get("venue"), server: +q.get("server"), times: q.get("times") ? q.get("times").split(",").map(Number) : [], cols: +q.get("cols"), cell: +q.get("cell"), measure: q.get("measure") === "1", body: q.get("body"), views: (q.get("views") || "").split(",").map(Number) });
+    out.info.errors = errors;
+    if (out.canvas) await send("picture", await new Promise(r => out.canvas.toBlob(r, out.canvas.width * out.canvas.height > 6e6 ? "image/jpeg" : "image/png", 0.9)));
+    await send("numbers", JSON.stringify(out.info));
+  } catch (e) { await send("numbers", JSON.stringify({ failed: String(e && e.stack || e), errors })); }
+  await send("done", "");
+})();
+</script>
