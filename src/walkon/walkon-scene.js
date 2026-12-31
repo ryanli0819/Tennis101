@@ -31,7 +31,8 @@
   const WalkGait = root.WalkGait;
   if (!WalkGait) throw new Error("WalkOnScene: src/animation/walk-gait.js must load first");
   const SHOTS = [
-    { id: "A", t0: 0.0 },   // tunnel tracking
+    { id: "T", t0: 0.0 },   // the tunnel from behind: a dark figure and the bright way out
+    { id: "A", t0: 1.15 },  // the tunnel from the front: he walks up to the lens
     { id: "P", t0: 2.5 },   // head-and-shoulders close-up, name caption (still inside the tunnel beat)
     { id: "B", t0: 4.6 },   // emerge onto the court
     { id: "W", t0: 6.3 },   // wave, full body
@@ -40,7 +41,7 @@
     { id: "C", t0: 8.4 }, { id: "H", t0: 10.15 },   // H: close on his hands at the bench, straightening the strings
     { id: "D", t0: 11.6 }, { id: "E", t0: 14.6 }, { id: "F", t0: 16.4 },
   ];
-  const T_END = D.T_END;
+  const T_END = D.T_END, P0 = SHOTS.find(s => s.id === "P").t0, P1 = SHOTS.find(s => s.id === "B").t0;
   const shotAt = t => { let s = SHOTS[0]; for (const x of SHOTS) if (t >= x.t0) s = x; return s; };
   const clamp01 = u => u < 0 ? 0 : u > 1 ? 1 : u;
   const ease = u => { u = clamp01(u); return u * u * (3 - 2 * u); };
@@ -63,29 +64,7 @@
   let C = null;                                   // this walk-on: config, dressed copies, bodies
   /* 3-frame dip through black, centered on the cut (one dark frame, one half-dark each side).
      Close-up, the wave picture, the mid push, the wide, and the return from the wave. */
-  const bars = Object.create(null);
-  function lowerThird(P) {
-    const id = (P && P.id) || "x";
-    const name = ((P && P.first) ? P.first + " " : "") + ((P && P.last) || "PLAYER");
-    const code = P && typeof P.code === "string" ? P.code : "";
-    const prof = root.PlayerProfiles && P && root.PlayerProfiles[id];
-    const rank = prof && typeof prof.rank === "number" ? prof.rank : (P && typeof P.rank === "number" ? P.rank : null);
-    const sub = [code, rank == null ? "" : String(rank)].filter(Boolean).join("   ·   ");
-    const key = id + "|" + name + "|" + sub;
-    if (bars[key]) return bars[key];
-    if (!root.document) return null;
-    const c = root.document.createElement("canvas");
-    c.width = 760; c.height = sub ? 118 : 78;
-    const g = c.getContext("2d");
-    g.fillStyle = "rgba(8, 12, 20, 0.82)"; g.fillRect(14, 0, c.width - 14, c.height);
-    g.fillStyle = "#d8ee4c"; g.fillRect(0, 0, 10, c.height);
-    g.fillStyle = "#f4f6f2"; g.font = "700 46px sans-serif"; g.textAlign = "left"; g.textBaseline = "middle";
-    g.fillText(name, 32, sub ? 42 : c.height / 2);
-    if (sub) { g.fillStyle = "#d8ee4c"; g.font = "600 26px sans-serif"; g.fillText(sub, 32, 88); }
-    bars[key] = c;
-    return c;
-  }
-  const DIPS = [2.5, 6.75, 7.75, 8.4, 10.15, 11.6];
+  const DIPS = [6.75, 7.75, 8.4, 10.15, 11.6];
   function cutDip(t) {
     let a = 0;
     for (let i = 0; i < DIPS.length; i++) {
@@ -144,6 +123,7 @@
       bodies: {}, bodyStats: {},
     };
     for (const k in C.ex) if (C.ex[k]) C.bodyStats[k] = bodyFor(C.ex[k]);
+    for (const f of root.WalkOnScene.bakes) f(C);                  // the scenes paint what they need once, now
   }
   function body(name) { return C.bodies[name] || (C.bodies[name] = Object.assign(newBody(0), { x: 0, y: 0 })); }
   const HOP_M = 0.045;   // GAME-DESIGN metres: the sourced coin-toss jump has no measured height (WalkOnData entrance, nadal)
@@ -264,6 +244,13 @@
     if (tn.door === "ring") q4(x0 - 0.5, x1 + 0.5, 3.0, 3.25, tn.doorCol);                        // the ring portal's top (s10 01:33)
   }
 
+  /* camera flashes: n places at once, each lit for 1/12 s, never two pictures running at the same spot. at(i, h) -> buffer { x, y, r }, h(k) = steady random numbers of that flash */
+  function flashes(t, n, at) {
+    const f = Math.floor(t * 24); b.fillStyle = "#ffffff";
+    for (let i = 0; i < n; i++) { const k = Math.floor((f + i * 7) / 5), a = (f + i * 7) % 5; if (a > 1) continue; const h = j => { const v = Math.sin(k * 127.1 + i * 311.7 + j * 74.7) * 43758.5453; return v - Math.floor(v); }, p = at(i, h); if (!p) continue;
+      const r = Math.max(PX, p.r * (a ? 0.6 : 1)), x = Math.round(p.x), y = Math.round(p.y); b.globalAlpha = 0.9; b.fillRect(x - r / 4, y - r, r / 2, 2 * r); b.fillRect(x - r, y - r / 4, 2 * r, r / 2); b.globalAlpha = 0.3; b.fillRect(x - r * 0.7, y - r * 0.7, 1.4 * r, 1.4 * r); }
+    b.globalAlpha = 1;
+  }
   function startActors() {
     actx.setTransform(1, 0, 0, 1, 0, 0); actx.clearRect(0, 0, abuf.width, abuf.height); actx.setTransform(AS, 0, 0, AS, 0, 0); actx.imageSmoothingEnabled = false;
     b = actx; drawWalls(); drawCourtLines();
@@ -276,7 +263,8 @@
     const shot = shotAt(t).id, items = [];
     if (C.shot !== shot && root.Body3D && Body3D.live) for (const k of [0, 1]) Body3D.live.delete(k);     // a cut: his head, muscles and cloth start fresh in the new picture, not where the last one (or the match before) left them
     C.shot = shot;
-    if (shot === "P" && C.portrait === undefined) C.portrait = photo();         // decided on the close-up's first picture, so a slow photo never pops in halfway
+    const cut = root.WalkOnScene.photo.load(PLAYERS[0].id, C.portrait === undefined ? photo() : null);   // his picture without its background: made once, as soon as it is there
+    if (shot === "P" && C.portrait === undefined) C.portrait = cut;              // decided on the close-up's first picture, so a slow photo never pops in halfway
     const portrait = shot === "P" && C.portrait;
     b = bMain; bMain.setTransform(1, 0, 0, 1, 0, 0); bMain.imageSmoothingEnabled = false;
     if (!portrait) {
@@ -285,44 +273,14 @@
     }
     b = bMain;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-    if (!portrait && shot === "P") ctx.filter = "blur(8px)";
-    if (!portrait && shot !== "P" && shot !== "A") presentScene(true);       // the match's own last step (grade, dust in the light): no jump at the hand-off
-    else { if (!portrait) ctx.drawImage(buf, 0, 0, canvas.width, canvas.height); if (shot !== "P") ctx.drawImage(abuf, 0, 0, canvas.width, canvas.height); }   // the close-up hides the walker; the portrait covers the frame
-    if (!portrait && shot === "P") ctx.filter = "none";
+    const indoors = "TAP".indexOf(shot) >= 0;
+    if (!indoors) presentScene(true);                                        // the match's own last step (grade, dust in the light): no jump at the hand-off
+    else if (!portrait) { ctx.drawImage(buf, 0, 0, canvas.width, canvas.height); ctx.drawImage(abuf, 0, 0, canvas.width, canvas.height); }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (shot !== "A" && shot !== "P") drawSunlight();
-    if (portrait) {
-      // The photo is smaller than the frame so the cap and the chin both sit inside it.
-      // The frame is filled with the photo's own navy, then the lower chest fades into that
-      // navy, so the source's bottom crop never draws a line.
-      const navy = portrait._navy || "#010916";
-      ctx.fillStyle = navy;
-      ctx.fillRect(0, 0, cssW, cssH);
-      let dh = cssH * 0.78, dw = dh * portrait.width / portrait.height;
-      if (dw > cssW * 0.92) { dw = cssW * 0.92; dh = dw * portrait.height / portrait.width; }
-      const dx = (cssW - dw) / 2, dy = cssH * 0.05;
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(portrait, dx, dy, dw, dh);
-      if (portrait._fh !== cssH || portrait._fn !== navy) {
-        portrait._fh = cssH; portrait._fn = navy;
-        portrait._fade = ctx.createLinearGradient(0, dy + dh * 0.94, 0, dy + dh);
-        portrait._fade.addColorStop(0, "rgba(0,0,0,0)");
-        portrait._fade.addColorStop(1, navy);
-      }
-      ctx.fillStyle = portrait._fade;
-      ctx.fillRect(0, 0, cssW, cssH);
-    }
-    if (shot === "P" || shot === "M") {
-      const bar = lowerThird(PLAYERS[0]);
-      if (bar) {
-        const dw = Math.min(cssW * 0.42, 480), dh = dw * bar.height / bar.width;
-        ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(bar, cssW * 0.045, cssH - dh - cssH * 0.045, dw, dh);
-        ctx.imageSmoothingEnabled = false;
-      }
-    }
+    if (!indoors) drawSunlight();
+    if (portrait) root.WalkOnScene.photo.draw(ctx, C, portrait, t - P0, P1 - P0); else if (shot === "P") root.WalkOnScene.photo.bar(ctx, C, t - P0);   // scene-portrait.js; without the photo: the camera on his face in the tunnel, and the bar
     // the light at the door: the corridor whites out as the camera backs into the bowl, and the bowl comes up out of it
-    const wash = shot === "A" ? clamp01((t - 2.2) / 0.3) * 0.35 : shot === "B" ? clamp01(1 - (t - 4.6) / 0.35) * 0.9 : 0;
+    const wash = shot === "B" ? clamp01(1 - (t - 4.6) / 0.35) * 0.9 : 0;
     if (wash > 0) { ctx.fillStyle = C.v.tunnel.light; ctx.globalAlpha = wash; ctx.fillRect(0, 0, cssW, cssH); ctx.globalAlpha = 1; }
     const dip = cutDip(t);
     if (dip > 0) {
@@ -337,6 +295,6 @@
     F = baseF(); const B = broadcast(); camMode = "broadcast"; CAM_X = B.x; CAM_BACK = -B.y; CAM_H = B.h; HZ = B.hz; b = bMain; C = null;
   }
   const shots = {};                                 // the scenes, one file each: scene-tunnel, -entrance, -bench, -net, -serve
-  const K = { C: null, D, cam, place, stand, body, pro, ext, sit, actor, walk, clamp01, ease, lerp, near, shadowAt, box, pole, umpChair, playerChair, mouth, ground, broadcast, baseF, startActors, T_END };
-  root.WalkOnScene = { shots, render, finish, begin, SHOTS, shotAt: t => shotAt(t).id, state: () => C };
+  const K = { C: null, D, cam, place, stand, body, pro, ext, sit, actor, walk, clamp01, ease, lerp, near, shadowAt, box, pole, umpChair, playerChair, mouth, ground, flashes, broadcast, baseF, startActors, T_END };
+  root.WalkOnScene = { shots, bakes: [], render, finish, begin, SHOTS, shotAt: t => shotAt(t).id, state: () => C };
 })(typeof window !== "undefined" ? window : globalThis);

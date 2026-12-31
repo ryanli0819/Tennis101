@@ -14,7 +14,7 @@
     for (let k = 0; k < 200 && !PLAYERS.every(P => body3dOn(P)); k++) await new Promise(r => setTimeout(r, 40));
     if (window.SpriteWalk && SpriteWalk.portrait) for (let k = 0; k < 50 && !SpriteWalk.portrait(me); k++) await new Promise(r => setTimeout(r, 40)); };
   const dp = window.drawPlayer; window.drawPlayer = function (k, p) { const C = WalkOnScene.state(); F.src = ""; if (C && PLAYERS[k].extra) for (const n in C.bodies) if (C.bodies[n] === p) F.src = n; return dp.apply(this, arguments); };
-  F.tick = () => { walkOn.step(F.DT); F.t = walking() ? walkOn.time() : F.t + F.DT; if (walking()) walkOn.draw(ctx, canvas.width, canvas.height); else { gameT += F.DT; runTimers(); readyStep(F.DT); updateCamera(F.DT); lastDraw = 0; frame(performance.now()); } };
+  F.tick = () => { gameT += F.DT; walkOn.step(F.DT); F.t = walking() ? walkOn.time() : F.t + F.DT; if (walking()) walkOn.draw(ctx, canvas.width, canvas.height); else { runTimers(); readyStep(F.DT); updateCamera(F.DT); lastDraw = 0; frame(performance.now()); } };
   F.sheet = (times, cols = 4, W = 0) => {
     let c = document.getElementById("film"); if (!c) { c = document.createElement("canvas"); c.id = "film"; c.style.cssText = "position:fixed;left:0;top:0;z-index:99999;background:#000"; document.body.append(c); }
     const rows = Math.ceil(times.length / cols); W = W || Math.floor(innerWidth / cols); const H = Math.round(W * canvas.height / canvas.width);
@@ -25,6 +25,7 @@
   F.job = async j => {                                    // what tools/walkon/film.py asks for
     await F.start(j.me, j.opp, { venue: j.venue, server: j.server }); const info = { me: j.me, opp: j.opp, venue: j.venue };
     if (j.measure) { info.measure = F.measure(); if (j.times.length) await F.start(j.me, j.opp, { venue: j.venue, server: j.server }); }
+    if (j.time) { info.ms = F.time(j.time); await F.start(j.me, j.opp, { venue: j.venue, server: j.server }); info.msPainted = F.time(j.time, 1); if (j.times.length) await F.start(j.me, j.opp, { venue: j.venue, server: j.server }); }
     if (!j.times.length) return { info };
     if (j.body) { const canvas = F.bodies(j.body, j.times, j.views, j.cell); return { info, canvas }; }
     F.sheet(j.times, j.cols, j.cell); const canvas = document.getElementById("film"); info.sheet = [canvas.width, canvas.height]; return { info, canvas }; };
@@ -41,6 +42,11 @@
         g.fillStyle = "#fff"; g.font = "12px monospace"; if (!r) g.fillText(F.t.toFixed(2), 6, 14); if (!i) g.fillText(v + " deg", 6, S * 1.4 - 8); g.restore(); }); });
     return c; };
   F.hide = () => { const c = document.getElementById("film"); if (c) c.remove(); };
+  /* what a frame costs: ms to draw it, per shot [mean, worst of the frames after the first]. flush = 1 also waits until the picture is really painted (one pixel is read back) */
+  F.time = (until = 99, flush = 0) => {
+    const ms = {}, draw = walkOn.draw; walkOn.draw = (...a) => { const t0 = performance.now(); draw.apply(walkOn, a); if (flush) ctx.getImageData(0, 0, 1, 1); const s = WalkOnScene.shotAt(F.t); (ms[s] || (ms[s] = [])).push(performance.now() - t0); };
+    while (walking() && F.t < until) F.tick(); walkOn.draw = draw;
+    for (const s in ms) { const m = ms[s].slice(1), q = m.slice().sort((x, y) => x - y); ms[s] = { first: +ms[s][0].toFixed(1), mean: +(m.reduce((x, y) => x + y, 0) / m.length).toFixed(2), median: +q[q.length >> 1].toFixed(2), worst: +q[q.length - 1].toFixed(1) }; } return ms; };
   F.measure = (until = 99) => {
     const out = { jumps: {}, slide: {}, limits: {}, cam: [], frames: 0 }, prev = {}; let pc = null;
     while (walking() && F.t < until) { rec = []; F.tick(); if (!walking()) break; const shot = WalkOnScene.shotAt(F.t), seen = {}; out.frames++;
