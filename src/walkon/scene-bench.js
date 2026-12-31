@@ -32,7 +32,7 @@
     const c = { bag: k.bag, waveHand: k.wave, wave: 0, face: FACE, hold: /hang|throat/.test(WalkStyle.of(P.id).carry) ? "trail" : null, bend: 0.78 * ramp(u, 1.22, 0.5) * (1 - ramp(u, 1.92, 0.5)) };
     const you = K.body("you"), a = you.faceYaw, off = u >= OFF - 0.10;
     if (u > GRAB - 0.3) {                                                  // the free hand: to the strap, with the strap, off it again
-      const strap = from(you, a, bs * 0.055 * H, 0.085 * H, 0.735 * H), T = off ? bagMove(u, you, a, H, free, bs, K, 0) : null, top = T && add(T.o, T.u, (0.036 + Body3D.STRAP * Math.max(0.55, T.strap)) * H);
+      const strap = from(you, a, bs * 0.030 * H, 0.098 * H, 0.705 * H), T = off ? bagMove(u, you, a, H, free, bs, K, 0) : null, top = T && add(T.o, T.u, (0.036 + Body3D.STRAP * Math.max(0.55, T.strap)) * H);
       const h = T ? mixP(strap, top, ramp(u, OFF - 0.06, 0.2)) : strap; c.hands = { [F1]: { ...h, w: ramp(u, GRAB - 0.3, 0.3) * (1 - ramp(u, DOWN + 0.06, 0.42)), curl: 0.9 } };
       if (T) { c.bagAt = [T]; if (two) c.bagAt.push(bagMove(u, you, a, H, free, bs, K, 1)); }
     }
@@ -50,7 +50,7 @@
   function shotH(items, t, dt, K, shot) {
     const { C, cam, stand, pro, ease, lerp, playerChair, restingBag, courtside, startActors } = K, P = PLAYERS[0], k = visHeight(P) / 1.92, tall = BW < BH, free = HANDEDNESS.lefty(P.id) ? 1 : -1;
     const at = { x: 9.02, y: -2.35 }, push = ease((t - T1) / 1.2);
-    cam(at.x - free * 0.05, at.y - 2.0, 1.50 * k, (tall ? 1.75 : 2.0) / k * lerp(1, 1.09, push), BH * 0.51);      // one slow push; hat, hands and handle stay inside it
+    cam(at.x - free * 0.05, at.y - 2.0, 1.50 * k, (tall ? 1.75 : 1.86) / k * lerp(1, 1.08, push), BH * (tall ? 0.51 : 0.455));      // one slow push; hat, hands and handle stay inside it
     drawCourt(); startActors(); items.push(K.actor(0, drawNet));
     playerChair(items, 0); restingBag(items, 0, -free, K.D.entrance(P.id).bags); { const far = []; courtside(far); items.push(...far.filter(o => o.y > 5.5)); }      // a clean picture: nothing close behind his elbow
     pro(items, "you", "front", stand("you", at.x, at.y, dt, { waveHand: C.bag.wave, wave: 0, strings: 1, face: Math.PI + 0.10 * free, rest: -0.5 * free, look: { x: at.x - free * 0.12, y: at.y - 1, z: 1.36 * k, w: 0.8 } }));

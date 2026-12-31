@@ -147,34 +147,29 @@
   }
   function body(name) { return C.bodies[name] || (C.bodies[name] = Object.assign(newBody(0), { x: 0, y: 0 })); }
   const HOP_M = 0.045;   // GAME-DESIGN metres: the sourced coin-toss jump has no measured height (WalkOnData entrance, nadal)
-  /* Move a body along the path at HIS walking speed (WalkGait: speed = stride × cadence). The path's last point
-     is the goal; a shot cut snaps him to that shot's start (TV cuts). The old clock `p.run += dt * (0.4 + sp/3)`
-     advanced a run cycle that was not distance/stride, so the stance foot skated. */
-  function place(name, path, t, dt, carry, by) {   // by: seconds he has to get there; a slow walker then starts closer, nobody is late
-    const p = body(name);
-    const who = name === "you" ? PLAYERS[0] : name === "opp" ? PLAYERS[1] : C.ex[name];
-    const H = who.heightM, id = who.id;
-    const st = p._wg || (p._wg = WalkGait.make()); if (!who.extra && root.WalkStyle) { const w = WalkStyle.of(id); st.sk = w.sk; st.ck = w.ck; }
-    const ent = id && D.CARRY[id] ? D.entrance(id) : D.COMMON;
-    const mode = ent.paceShot && ent.paceShot.indexOf(C.shot) >= 0 ? "fast" : "normal";
-    const hop = ent.hopShot && ent.hopShot.indexOf(C.shot) >= 0 ? HOP_M : 0;
-    st.hopAmp = hop;
-    if (p._cut !== C.shot) {
-      p._cut = C.shot;
-      const at = path(t), end = path(1e9);
-      let hx = end.x - at.x, hy = end.y - at.y, d = Math.hypot(hx, hy);
-      if (d < 1e-4) { hx = 0; hy = 1; d = 1; }
-      WalkGait.seed(st, at.x, at.y, hx / d, hy / d, H, mode);
-      const can = by ? Math.max(0.5, st.speed * by - 0.45) : d; if (d > can) WalkGait.seed(st, end.x - hx / d * can, end.y - hy / d * can, hx / d, hy / d, H, mode);
-    } else {
-      const end = path(1e9);
-      WalkGait.advance(st, dt, H, end.x, end.y, mode);
-    }
+  /* Move a body along the path at HIS OWN walking speed (his step and pace, walk-style.js), not the path's: the path says where from, where to and when. Its last point is the goal.
+     A new scene puts him where the path is then, already walking (TV cuts); if the path has not begun to move yet he stands there and waits for it. by: seconds he has to get there; a slow
+     walker then starts closer, nobody is late. path.route (WalkGait.route): a way with bends, walked from its point `from` on. */
+  const number = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h; }, there = (a, c) => Math.abs(a.x - c.x) + Math.abs(a.y - c.y) < 0.004;
+  const waits = (path, t) => { const a = path(t); return there(a, path(t + 0.05)) && !there(a, path(t + 8)); };
+  function place(name, path, t, dt, carry, by) {
+    const p = body(name), who = name === "you" ? PLAYERS[0] : name === "opp" ? PLAYERS[1] : C.ex[name], H = visHeight(who), id = who.id, st = p._wg || (p._wg = WalkGait.make());
+    const ent = id && D.CARRY[id] ? D.entrance(id) : D.COMMON, mode = ent.paceShot && ent.paceShot.indexOf(C.shot) >= 0 ? "fast" : "normal";
+    st.hopAmp = ent.hopShot && ent.hopShot.indexOf(C.shot) >= 0 ? HOP_M : 0; st.style = who.extra ? p.style || null : WalkStyle.of(id);
+    if (p._cut !== shots[C.shot]) {                                                      // another scene. The same scene through another lens (B, V) goes on without a break
+      p._cut = shots[C.shot]; st.id = number(name + "|" + id); st.face = null; st.t = 0;                      // everybody has his own moment to shift his weight, and his own foot in front
+      const at = path(t), end = path(1e9), hx = end.x - at.x, hy = end.y - at.y, d = Math.hypot(hx, hy), lead = C.bodies.you && C.bodies.you._wg;
+      if (who.extra) { p.style = st.style = null; WalkGait.bind(st, H, mode); if (d > 3 && lead && lead !== st && lead.k > 0.5) { const q = Math.sqrt(lead.speed / st.speed); p.style = st.style = { step: st.stride / 2 / H * q, cadence: st.cadence * 120 * q }; } }      // who walks with him keeps up: a child with longer and quicker steps
+      if (path.route) WalkGait.seed(st, at.x, at.y, 0, 1, H, mode, st.id % 97 / 97, path.route, path.route.from);
+      else if (d < 0.02 || waits(path, t)) WalkGait.stand(st, at.x, at.y, H, carry && carry.face != null ? carry.face : 0);
+      else { WalkGait.bind(st, H, mode); const can = by ? Math.min(d, Math.max(0.5, st.speed * by - st.stride / 2)) : d; WalkGait.seed(st, end.x - hx / d * can, end.y - hy / d * can, hx / d, hy / d, H, mode, st.id % 97 / 97); WalkGait.advance(st, 0, H, end.x, end.y, mode); }
+    } else if (path.route) WalkGait.advance(st, dt, H, 0, 0, mode, path.route);
+    else { const w = st.speedUsed === 0 && waits(path, t), end = w ? st.p : path(1e9); WalkGait.advance(st, dt, H, w ? end.gx : end.x, w ? end.gy : end.y, mode); }
     p.x = st.x; p.y = st.y;
     p.vx = st.hx * st.speedUsed; p.vy = st.hy * st.speedUsed;
     p.moving = st.speedUsed > 0.2;
     p._phase = st.frac; p.gait = st;
-    p.carry = carry || null; p.walkIn = 1;
+    p.carry = carry || null; p.act = null;
     if (p.carry) {
       if (ent.shoesShots && ent.shoesShots.indexOf(C.shot) >= 0) p.carry.shoes = 1;
       if (ent.bags === 2) p.carry.bags = 2;
@@ -202,7 +197,7 @@
       if (p.gait && !Pd.extra && window.SpriteWalk && SpriteWalk.has(Pd.id)) {
         const f = SpriteWalk.anchor(p.gait); sx = f.x; sy = f.y;
       }
-      shadowAt(sx, sy, 0.34); drawIn(k, Pd, BODY[k], p);
+      if (!p.cast) shadowAt(sx, sy, 0.34); drawIn(k, Pd, BODY[k], p);
     }));
   }
   function ext(items, key, view, p, lift) {
@@ -288,7 +283,7 @@
     if (!C || C.conf !== conf) begin(conf);
     const dt = C.last < 0 ? 0 : Math.max(0, Math.min(0.1, t - C.last)); C.last = t;
     const shot = shotAt(t).id, items = [];
-    if (C.shot !== shot && root.Body3D && Body3D.live) for (const k of [0, 1]) Body3D.live.delete(k);     // a cut: his head, muscles and cloth start fresh in the new picture, not where the last one (or the match before) left them
+    if (shots[C.shot] !== shots[shot] && root.Body3D && Body3D.live) for (const k of [0, 1]) Body3D.live.delete(k);     // a cut: his head, muscles and cloth start fresh in the new picture, not where the last one (or the match before) left them
     C.shot = shot;
     if (shot === "P" && C.portrait === undefined) C.portrait = photo();         // decided on the close-up's first picture, so a slow photo never pops in halfway
     const portrait = shot === "P" && C.portrait;
@@ -346,8 +341,10 @@
       ctx.restore();
     }
   }
-  /* Leave the match's camera exactly where the match wants it (end or skip). */
+  /* Leave the match's camera exactly where the match wants it (end or skip). A skip is a cut: nobody's last pose, hair or cloth goes on from the walk-in. */
   function finish() {
+    if (C && C.end) C.end();                                       // what a scene moved in the match's own world goes back to its place
+    if (C && C.last < T_END - 0.12) { for (const k of [0, 1]) { JOIN_ST[k].at = -9; if (root.Body3D && Body3D.live) Body3D.live.delete(k); } }
     F = baseF(); const B = broadcast(); camMode = "broadcast"; CAM_X = B.x; CAM_BACK = -B.y; CAM_H = B.h; HZ = B.hz; b = bMain; C = null;
   }
   const shots = {};                                 // the scenes, one file each: scene-tunnel, -entrance, -bench, -net, -serve

@@ -8,8 +8,8 @@
     const { C, cam, place, pro, ext, walk, clamp01, mouth, startActors } = K, v = C.v, k = C.bag, pw = { bag: k.bag, waveHand: k.wave };
     const path = u => walk([[4.6, -3.55, 19.2], [8.4, -4.4, 14.4]], u);
     const here = path(t);
-    const wave = clamp01((t - 6.5) / 0.3) * clamp01((8.4 - t) / 0.3);
-    const you = place("you", path, t, dt, { ...pw, wave });
+    const wave = clamp01((t - 6.32) / 0.5) * clamp01((8.42 - t) / 0.5);
+    const you = place("you", path, t, dt, { ...pw, wave, free: clamp01((t - 5.55) / 0.75) });
     // B and W hold the player about 10.6 m off the lens at zoom 2.35, which is ~40% of
     // the frame for a ~1.9 m pro (screen height = stature × 0.95 × zoom / distance).
     // M is head to mid-thigh, the player on the left third. V is the wide bowl.

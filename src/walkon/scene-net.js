@@ -64,8 +64,8 @@
     drawCourt(); startActors(); items.push(actor(0, drawNet)); courtside(items); K.playerChair(items, 0);
     const line = [["you", { x: -0.40, y: -0.98 }], ["opp", { x: 0.40, y: -0.98 }]], go = ramp(u, GO, 0.5);
     line.forEach(([who, at], k) => {                                           // they look into the lens, half turned to each other; then the pose falls apart and each walks to his end (you straight to your own baseline: a goal off to the side made the first foot cross the other)
-      const s = k ? -1 : 1, end = k ? { x: 7.4, y: -0.95 } : { x: 0.3, y: -11.9 }, far = u < GO + 0.05 * k ? 0 : 0.5 * 2.2 * (u - GO - 0.05 * k) ** 2, d = Math.hypot(end.x - at.x, end.y - at.y), goal = { x: at.x + (end.x - at.x) * far / d, y: at.y + (end.y - at.y) * far / d };
-      pro(items, who, "front", place(who, v => (v > 1e8 ? goal : at), t, dt, { hold: holdFor(who === "you" ? PLAYERS[0] : PLAYERS[1], k), face: Math.PI + 0.16 * s, rest: 0.75 * s, look: { ...LENS, z: LENS.z + 0.1, w: 1 - ramp(u, GO - 0.1, 0.35) } }));
+      const s = k ? -1 : 1, end = k ? { x: 7.4, y: -0.95 } : { x: 0.3, y: -11.9 }, go1 = TE + GO + 0.05 * k;
+      pro(items, who, "front", place(who, v => (v < go1 ? at : end), t, dt, { hold: holdFor(who === "you" ? PLAYERS[0] : PLAYERS[1], k), face: Math.PI + 0.16 * s, rest: 0.75 * s, look: { ...LENS, z: LENS.z + 0.1, w: 1 - ramp(u, GO - 0.1, 0.35) } }));
     });
     const um = { x: 1.20, y: -0.86 }; ext(items, "umpire", "front", stand("umpire", um.x, um.y, dt, { face: Math.PI - 0.20, rest: -0.7, look: { ...LENS, w: 1 - go }, hands: waiting(K, um, Math.PI - 0.20, visHeight(C.ex.umpire), t, 0) }));
     if (C.ex.guest) { const g = { x: -1.62, y: -0.90 }, a = Math.PI + 0.24; ext(items, "guest", "front", stand("guest", g.x, g.y, dt, { face: a, rest: 0.7, look: { ...LENS, w: 1 - 0.6 * go }, hands: waiting(K, g, a, visHeight(C.ex.guest), t, go) })); }
