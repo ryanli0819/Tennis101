@@ -1114,7 +1114,7 @@ const CLEAR_ST = [{}, {}];                                 // RacketClear (src/r
 /* the racket as it is drawn: turned a little in his hand where it would touch his face, body or legs. tau: seconds from the hit; the swing itself (0.3 s before to 0.12 s after) is left alone */
 function clearRacket(i, J, rk, H, tau, before = 0.3, fs = null, held = false) {
   const r = { ...rk }, e = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, k = tau == null || PLAYERS[i].extra ? 1 : tau < 0 ? e((-before - tau) / 0.15) : e((tau - 0.12) / 0.15);
-  if (window.RacketClear && !PLAYERS[i].extra) { RacketClear.fit(CLEAR_ST[i], J, r, H, gameT + walkOn.time(), k); if (fs) RacketClear.free(CLEAR_ST[i], J, r, fs, H, gameT + walkOn.time(), held); } return r;
+  if (window.RacketClear && !PLAYERS[i].extra) { RacketClear.fit(CLEAR_ST[i], J, r, H, gameT + walkOn.time(), k, before === 0.3 && tau > 0); if (fs) RacketClear.free(CLEAR_ST[i], J, r, fs, H, gameT + walkOn.time(), held); } return r;
 }
 /* THE FINISH OF A SERVE PASSES IN FRONT OF HIS FRONT LEG (Dec 31: Shelton's racket swept through the thigh he had just landed on): while the racket hand is low after the hit it stays this far toward the net from both knees */
 function pastLeg(i, t, J, rk, hit, H) {
