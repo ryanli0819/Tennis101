@@ -38,6 +38,8 @@
       x = tx + dx / d * gap - nw / 2 + (dx / d) * nw * 0.35; y = ty + dy / d * gap - nh / 2 + (dy / d) * nh * 0.35;
     }
     x = Math.max(m, Math.min(W - nw - m, x)); y = Math.max(m, Math.min(H - nh - m, y));
+    const k = at && at.keep;                               // the thing itself (its screen box) stays in sight: left of it, or above it on a narrow screen
+    if (k && x + nw > k.left - 30 && y + nh > k.top - 30) { if (k.left - 40 - nw >= m) x = k.left - 40 - nw; else y = Math.max(m, k.top - 40 - nh); }
     note.style.left = x + "px"; note.style.top = y + "px";
     if (at) {                                              // the arrow: from the note's nearest edge point to the target
       const cx = Math.max(x, Math.min(x + nw, tx)), cy = Math.max(y, Math.min(y + nh, ty));

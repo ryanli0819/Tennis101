@@ -3,7 +3,7 @@
 Ryan's ask: make phone play the best it can be: parameters that follow the screen's pixels and its length vs width,
 movement that follows the thumb's pixel travel, and ways to slice, dash, split step and choose the return direction.
 
-Constraints that shape every idea: no on-screen buttons and no text during play (Ryan, Nov 18 and Nov 30); the two-finger
+Constraints that shape every idea: no on-screen buttons and no text during play (Ryan, Nov 18 and Nov 30; since Jan 1, 2027 he wants the hit pad: Slice over Left and Right, `src/hud/hit-pad.js`); the two-finger
 tap is pause; the whole court must stay visible; one-thumb (portrait) and two-thumb (landscape) players both exist.
 
 ## 1. Screen and pixels (built)

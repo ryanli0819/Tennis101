@@ -7,6 +7,8 @@
        the lowest risk, then list order.
      · A recompute (fh/bh flip, slice armed or not) keeps the pick by id, else the same dir's first route, else default.
      · Closed: every call is ignored (a late pick after contact never carries to the next ball).
+     · The hit pad's Left / Right (Ryan, Jan 1, 2027) are a WISH: wishFor(dir) also works while the window is closed, and the next
+       window opens with it. It lasts until you hit (spend); wishFor(null), clear() or another pick ends it.
    Pure logic, no DOM. Works in the browser (window.RoutePick) and in node (module.exports). */
 (function (root) {
   const DIRS = ["left", "center", "right"];
@@ -16,23 +18,29 @@
     return pool.reduce((best, r) => (r.risk < best.risk ? r : best), pool[0]);   // first of the lowest risk = list order
   }
   function create() {
-    let open = false, routes = [], selId = null;
+    let open = false, routes = [], selId = null, wish = null;
     const byId = id => routes.find(r => r.id === id) || null;
+    const grant = () => { if (wish && !byId(selId)) { const r = routes.find(q => q.dir === wish); if (r) selId = r.id; } };
+    const lit = () => { const c = open && byId(selId); return c ? c.dir : wish; };
     return {
-      open(list) { open = true; routes = (list || []).slice(); selId = null; },
+      open(list) { open = true; routes = (list || []).slice(); selId = null; grant(); },
       update(list) {                                     // recompute: keep by id, else same dir's first route, else default
         if (!open) return;
         const old = byId(selId); routes = (list || []).slice();
         if (old && !byId(old.id)) { const same = routes.find(r => r.dir === old.dir); selId = same ? same.id : null; }
+        grant();
       },
       choose(dir) {
         if (!open || !DIRS.includes(dir)) return false;
         const same = routes.filter(r => r.dir === dir); if (!same.length) return false;
         const cur = byId(selId), k = cur && cur.dir === dir ? same.indexOf(cur) : -1;
         const next = k >= 0 ? same[(k + 1) % same.length] : same[0];
-        selId = next.id; return true;
+        selId = next.id; if (wish !== dir) wish = null; return true;
       },
-      clear() { if (open) selId = null; },
+      clear() { if (open) { selId = null; wish = null; } },
+      wishFor(dir) { wish = DIRS.includes(dir) ? dir : null; selId = null; if (open) grant(); },
+      lit,                                               // the side your next ball is set to, or null
+      spend() { wish = null; },                          // you hit: the wish is used up
       resolve() { return byId(selId) || defaultRoute(routes); },
       close() { open = false; routes = []; selId = null; },
       isOpen: () => open,
