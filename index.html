@@ -3404,7 +3404,7 @@ function landKick(i, W, t, hit) {
 function serveRacket(i, p, e, r) {
   const u0 = V3.norm({ x: r.x - e.x, y: r.y - e.y, z: r.z - e.z }), mo = p.motion, E = mo && mo.m && mo.m.events;
   if (!E) return { u: u0, n: V3.norm({ x: 0, y: u0.z, z: -u0.y }) };
-  const f = -sideSign(i), h = f * handSign(PLAYERS[i]), o = ServeWrist.pose(mo.t - E.contact, [u0.x * h, u0.y * f, u0.z], mo.wrist || (mo.wrist = {}), mo.toss ? (() => { const c = tossNow(i, mo.m, mo, mo.t), k = TossArm.share(c), q = TossArm.restU(c), w = k.in * (1 - Math.min(1, Math.max(0, (c.tau - TossArm.PART) / 0.24))); return { u: [q.s, q.f, q.z], w: w * w * (3 - 2 * w) }; })() : null), W = a => ({ x: a[0] * h, y: a[1] * f, z: a[2] });
+  const f = -sideSign(i), h = f * handSign(PLAYERS[i]), o = ServeWrist.pose(mo.t - E.contact, [u0.x * h, u0.y * f, u0.z], mo.wrist || (mo.wrist = {}), mo.toss ? (() => { const c = tossNow(i, mo.m, mo, mo.t), k = TossArm.share(c), q = TossArm.restU(c), s = TossArm.meet(k.in), w = s * (1 - Math.min(1, Math.max(0, (c.tau - TossArm.PART) / 0.24))); return { u: [q.s, q.f, q.z], w: w * w * (3 - 2 * w), low: 1 - s, edge: TossArm.edge(r.z / c.H) }; })() : null), W = a => ({ x: a[0] * h, y: a[1] * f, z: a[2] });
   return { u: W(o.u), n: W(o.n) };
 }
 /* SIDE PROFILE (Ryan, Nov 29: "make sure that ben is facing the side lines of his view as he serves ... so the entire
