@@ -35,6 +35,8 @@
   }
   /* weights of this moment: in = from the bounces into the rest, part = from the rest to the thigh, out = tucked away before contact */
   const share = c => ({ in: sm((c.tau - c.tb) / IN), part: sm((c.tau - PART) / (THIGH - PART)), out: sm((c.tau - c.tc + 0.20) / 0.13) });
+  const meet = k => sm((k - 0.45) / 0.55);      // the racket swings in to the ball hand when that hand is already on its own side of the strings, so they meet and never cross
+  const edge = z => sm((0.62 - z) / 0.10);      // 1 = the racket hand hangs by the legs (its height in H)
   const restU = c => unit(c.low ? AT.lo : AT.hi);
   function arms(W, c) {
     const hit = c.lefty ? "left" : "right", toss = c.lefty ? "right" : "left", H = c.H, L = p => V(p.x * c.h, p.y * c.f, p.z), put = (n, v) => { W[n] = Object.assign(W[n] || {}, { x: v.s * c.h, y: v.f * c.f, z: v.z }); }, J = n => L(W[n]);
@@ -43,10 +45,12 @@
     /* THE RACKET HAND: in front of the belly, then it falls and joins his own swing */
     const sr = J(hit + "Shoulder"), r0 = was(hit), g = V(P.s + 0.13 * H, P.f + 0.03 * H, (c.low ? 0.50 : 0.55) * H), A = bend(sr, g, c.L1, c.L2, V(-0.25, -0.8, -0.5)), rw = add(add(sr, A.u, c.L1), A.f, c.L2);
     const late = c.late || 0; if (c.tau < late) { const fall = sm((c.tau - PART) / 0.24), own = late ? sm((c.tau - late + 0.2) / 0.2) : sm((c.tau + 0.36) / 0.34), round = (a, b, x) => add(mix(a, b, x), V(0.55, -0.8, 0), 2.4 * x * (1 - x) * cl(-dot(unit(a), unit(b)), 0, 1)), go = (a, hang, o) => unit(mix(o, round(mix(a, hang, fall), o, own), k.in)); /* round: from hanging to raised goes out and back, never through the middle */ set(hit, go(A.u, V(0.12, -0.10, -0.98), r0.u), go(A.f, V(0.16, 0.10, -0.97), r0.f), c.L1, c.L2); }
+    /* the low racket hand hangs outside his knees, never between them (Dec 31: Nakashima's and Shelton's rackets went through a leg) */
+    if (W[hit + "Knee"] && W[toss + "Knee"]) { const w = J(hit + "Wrist"), m = Math.max(...[hit, toss].map(n => J(n + "Knee").s)) + 0.055 * H - w.s, k1 = edge(w.z / H) * k.in * (1 - sm((c.tau - 0.05) / 0.3)); if (m > 0 && k1 > 0) { const q = bend(sr, add(w, V(1, 0, 0), m * k1), c.L1, c.L2, sub(J(hit + "Elbow"), sr)); set(hit, q.u, q.f, c.L1, c.L2); } }
     /* THE BALL HAND */
     const st = J(toss + "Shoulder"), t0 = was(toss), U = restU(c), q = add(add(rw, A.f, 0.045 * H), U, 0.30), ball = add(q, V(-(BALL + 0.012), 0, 0)), dn = unit(sub(ball, st)), pm = unit(add(V(0.75, 0, 0.65), dn, -dot(V(0.75, 0, 0.65), dn)));
     const B = bend(st, add(add(ball, dn, -SEAT * H), pm, -(PALM * H + BALL)), c.L1, c.L2, V(-0.35, 0.45, -0.8)), th = angle(c.tau, c.rate), p = plane(c.al, th), R = bend(st, add(st, p.a, (c.L1 + c.L2) * (0.965 + 0.022 * sm((c.tau - THIGH) / 0.2))), c.L1, c.L2, V(-p.n.s, -p.n.f, -p.n.z));
-    let u = unit(mix(B.u, R.u, k.part)), f = unit(mix(B.f, R.f, k.part)); if (k.in < 1) { u = unit(mix(t0.u, u, k.in)); f = unit(mix(t0.f, f, k.in)); }
+    let u = unit(mix(B.u, R.u, k.part)), f = unit(mix(B.f, R.f, k.part)); if (k.in < 1) { u = unit(mix(t0.u, u, k.in)); f = unit(add(mix(t0.f, f, k.in), V(-0.45, 0, 0.25), 2.4 * k.in * (1 - k.in))); }
     if (k.out > 0) { if (c.tau > c.tc - 0.02) return W;      // serve-form.js has the tucked arm from here
       const S = sub(sr, st), T = sub(mix(sr, st, 0.5), P), up = unit(T), o = unit(add(S, up, -dot(S, up))), fr = cross(up, o), out = v => add(add(V(-o.s * v.s, -o.f * v.s, -o.z * v.s), fr, v.f), up, v.z), [ou, of] = c.off; u = unit(mix(u, out(ou), k.out)); f = unit(mix(f, out(of), k.out)); }
     set(toss, u, f, c.L1, c.L2); return W;
@@ -60,5 +64,5 @@
     const curl = c.tau < c.tb ? 0.30 : c.tau < 0 ? 0.30 + 0.20 * k.in - 0.12 * sm((c.tau + 0.03) / 0.03) : 0.38 - 0.34 * sm(c.tau / 0.06) + 0.22 * sm((c.tau - 0.14) / 0.35) + 0.20 * k.out;
     return { dn, pm, curl, w: 1 - k.out };
   }
-  root.TossArm = { plan, arms, hand, seat, share, restU, REST, PART, angle };
+  root.TossArm = { plan, arms, hand, seat, share, restU, meet, edge, REST, PART, angle };
 })(typeof window !== "undefined" ? window : globalThis);
