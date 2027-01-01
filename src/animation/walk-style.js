@@ -59,7 +59,7 @@
   };
   const cache = new Map(), of = (id, carry) => { const k = carry ? id + "|" + carry : id; let s = cache.get(k); if (!s) cache.set(k, s = Object.freeze({ ...BASE, ...(STYLE[id] || {}), ...(carry ? { carry } : {}) })); return s; };      // carry: hold the racket another way than he usually does (a scene's choice)
   const L1 = 0.2455, L2 = 0.246, A1 = 0.172, A2 = 0.185;                                  // shares of his height, as in body3d.js
-  const ik = (a, t, l1, l2, pole) => { const d = sub(t, a), L = clamp(len(d), Math.abs(l1 - l2) + 0.01, (l1 + l2) * 0.998), u = norm(d), c = clamp((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1), p = norm(add(pole, u, -dot(pole, u))); return { mid: add(add(a, u, l1 * c), p, l1 * Math.sqrt(1 - c * c)), end: add(a, u, L) }; };
+  const ik = (a, t, l1, l2, pole) => { const d = sub(t, a), L = clamp(len(d), Math.sqrt(l1 * l1 + l2 * l2 - 1.597 * l1 * l2), (l1 + l2) * 0.998)      /* never folded past 143 deg: joints.json, elbow 144.6 */, u = norm(d), c = clamp((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1), p = norm(add(pole, u, -dot(pole, u))); return { mid: add(add(a, u, l1 * c), p, l1 * Math.sqrt(1 - c * c)), end: add(a, u, L) }; };
   /* M[n] follows `to` like a hand on a spring with no swing-back: it starts and stops softly, whatever `to` does. w: how quick */
   function chase(M, n, to, w, dt, ang) { const v = n + "V"; if (M[n] == null) { M[n] = to; M[v] = 0; return to; } const x = ang ? wrap(M[n] - to) : M[n] - to, q = (M[v] + w * x) * dt, e = Math.exp(-w * dt); M[v] = (M[v] - w * q) * e; return (M[n] = to + (x + q) * e); }
   const mem = new Map(), BAGLESS = 16;                                                        // GAME-DESIGN: with no bag on, an arm swings half as far as with it plus this, degrees
@@ -132,7 +132,7 @@
         J["aim" + n] = ww ? norm(mix(a0, g.wave.aim, ww)) : a0; J["curl" + n] = c0 * (1 - ww) + 0.15 * ww; if (pm) { const p2 = ww ? mix(pm, g.wave.palm, ww) : pm; J["palm" + n] = { ...norm(p2), w: Math.max(hold * (1 - ww), ww) }; } else if (ww) J["palm" + n] = { ...g.wave.palm, w: ww };
         if (hw > 0) { J["aim" + n] = norm(mix(J["aim" + n], hx.aim || fo, hw)); if (hx.curl != null) J["curl" + n] += (hx.curl - J["curl" + n]) * hw; if (hx.palm) J["palm" + n] = { x: hx.palm.x, y: hx.palm.y, z: hx.palm.z, w: hw }; } }
       if (mine) { rk.g = rk.throat ? add(hand, rk.u, -0.25) : hand; J["grip" + n] = 1; } }
-    const hk = g.hold && !g.str && !(o.hands && o.hands[free]) ? 1 - ease((o.free || 0) / 0.45) : 0;                  // the second hand on the throat; it lets go before he waves
+    const fx = o.hands && o.hands[free], hk = g.hold && !g.str ? (1 - ease((o.free || 0) / 0.45)) * (fx ? fx.w == null ? 0 : 1 - ease(fx.w) : 1) : 0;                  // the second hand on the throat; it lets go before he waves or takes something else
     if (hk > 0) { if (hk > 0.6) { rk.hand2 = free; rk.at2 = 0.27; } const sd = free === "R" ? 1 : -1, d = sub(rk.g, J["hand" + o.hand]), E = ik(J["shoulder" + free], mix(J["hand" + free], add(g.hold, d), hk), A1 * H, A2 * H, add(add(V(0, 0, -1), Cf.f, -0.2), Cf.r, sd * 0.6)); J["elbow" + free] = E.mid; J["hand" + free] = E.end; J["wrist" + free] = mix(E.mid, E.end, 0.82); if (hk > 0.6) J["grip" + free] = 1; }
     /* one string at a time: thumb and forefinger hold it, push it straight, let go and take the next one, 0.46 s each (ESTIMATED from pros between points). The palm stays 5 cm in front of the strings:
        body3d.js builds the hand from the point where the two tips meet (rk.pin) */
