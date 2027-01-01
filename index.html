@@ -1114,7 +1114,7 @@ const CLEAR_ST = [{}, {}];                                 // RacketClear (src/r
 /* the racket as it is drawn: turned a little in his hand where it would touch his face, body or legs. tau: seconds from the hit; the swing itself (0.3 s before to 0.12 s after) is left alone */
 function clearRacket(i, J, rk, H, tau, before = 0.3) {
   const r = { ...rk }, e = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, k = tau == null || PLAYERS[i].extra ? 1 : tau < 0 ? e((-before - tau) / 0.15) : e((tau - 0.12) / 0.15);
-  if (window.RacketClear && !PLAYERS[i].extra) RacketClear.fit(CLEAR_ST[i], J, r, H, gameT + walkOn.time(), k); return r;
+  if (window.RacketClear && !PLAYERS[i].extra) RacketClear.fit(CLEAR_ST[i], J, r, H, gameT, k); return r;
 }
 const LIMIT_ST = [{}, {}];                                 // HumanLimits (src/body/human-limits.js): the last step of every pose, each body with its own memory
 const JOIN_S = 0.34, JOIN_ST = [{}, {}], JOIN_TREE = [["chest", "pelvis"], ["headTop", "chest"], ...["R", "L"].flatMap(q => [["shoulder", "chest"], ["elbow", "shoulder"], ["wrist", "elbow"], ["hand", "wrist"], ["hip", "pelvis"], ["knee", "hip"], ["ankle", "knee"], ["toe", "ankle"]].map(([a, c]) => [a + q, c === "chest" || c === "pelvis" ? c : c + q]))];
@@ -1225,7 +1225,7 @@ function drawCapturedFigure(i, p, W) {
     else { J["palm" + ts] = { x: 0, y: -0.35 * R0, z: 1, w: 0.9 * ease3((tk + 0.55) / 0.35) * (1 - ease3((tk - 0.35) / 0.25)) }; J["curl" + ts] = tk < 0 ? 0.55 : 0.05 + 0.40 * ease3((tk - 0.45) / 0.35); }
     const held = { ...clearRacket(i, J, rk3, Hd, p.motion && p.motion.m ? p.motion.t - p.motion.m.events.contact : null, 0.5), hand: hs, at: HOLD.hit, palm: true };
     if (away) racketStreak(r, rk3.u, RL);
-    Body3D.draw(b, body3dCam(), P3D(P), J, { H: Hd, look: lookAtBall(p, J.headTop, R0, 0), key: i, t: gameT + walkOn.time(), light: body3dLight(), rk: held, racket: RL, under: away ? null : () => racketStreak(r, rk3.u, RL), sweat: p.sweat, wet: p.wet });
+    Body3D.draw(b, body3dCam(), P3D(P), J, { H: Hd, look: lookAtBall(p, J.headTop, R0, 0), key: i, t: gameT, light: body3dLight(), rk: held, racket: RL, under: away ? null : () => racketStreak(r, rk3.u, RL), sweat: p.sweat, wet: p.wet });
     return;
   }
   const light = V3.norm({ x: lit < 0 ? -0.7 : 0.7, y: -0.2, z: 0.62 });
@@ -2315,7 +2315,7 @@ function drawTowel(i, p, P) {
   joinPose(i, p, J, "towel", rk, rs); HumanLimits.fit(J, H, LIMIT_ST[i], gameT, rk, rs);
   const F = Towel.frame(J), env = { b, proj, shade, surface: cfg.surface }, front = F.f.y < 0.15, sheet = () => Towel.held(env, h, fs, tw.m || (tw.m = {}), t);
   if (h.has && !front) sheet();
-  const down = h.arm > 0.3; Body3D.draw(b, body3dCam(), P3D(P), J, { H, calm: 0, look: { x: F.f.x, y: F.f.y, z: down ? -0.32 : h.face > 0.3 ? -0.16 : t < Towel.T.take ? -0.12 : 0 }, key: i, t: gameT + walkOn.time(), light: body3dLight(), sweat: p.sweat, wet: p.wet, racket: look, rk: { ...rk, hand: rs, at: rk.throat ? HOLD.throat : HOLD.hit } });
+  const down = h.arm > 0.3; Body3D.draw(b, body3dCam(), P3D(P), J, { H, calm: 0, look: { x: F.f.x, y: F.f.y, z: down ? -0.32 : h.face > 0.3 ? -0.16 : t < Towel.T.take ? -0.12 : 0 }, key: i, t: gameT, light: body3dLight(), sweat: p.sweat, wet: p.wet, racket: look, rk: { ...rk, hand: rs, at: rk.throat ? HOLD.throat : HOLD.hit } });
   if (h.has && front) { sheet(); if (h.face > 0.3) Body3D.fist(b, body3dCam(), [fs], true); }     // the hand that holds it lies over the cloth
 }
 /* the towel over a ball kid's hands */
@@ -2346,7 +2346,7 @@ function drawWalker(i, pos, P, H, J0, rk0, rs, fs, R, look) {
   const rk = wp.rk || rk0, view = { calm: 0, look: wp.look, at: rk.throat ? HOLD.throat : HOLD.hit }; pos.faceYaw = wp.yaw;      // the way his body really faces now (a scene's hands and bag follow it)
   if (pos.act) pos.act(J, rk, view);                       // a scene's own touch: a hand that catches the ball, the change into the match's pose (src/walkon/scene-serve.js)
   const show = !P.extra;
-  Body3D.draw(b, body3dCam(), P3D(P), J, { H, calm: view.calm, look: view.look, key: P.extra ? null : i, t: gameT + walkOn.time(), light: body3dLight(), sweat: pos.sweat, wet: pos.wet, bags: bags3D(pos.carry, look), racket: show ? look : null, rk: show ? { ...(rk.pin ? rk : clearRacket(i, J, rk, H, null)), hand: rs, at: view.at } : null });
+  Body3D.draw(b, body3dCam(), P3D(P), J, { H, calm: view.calm, look: view.look, key: P.extra ? null : i, t: gameT, light: body3dLight(), sweat: pos.sweat, wet: pos.wet, bags: bags3D(pos.carry, look), racket: show ? look : null, rk: show ? { ...(rk.pin ? rk : clearRacket(i, J, rk, H, null)), hand: rs, at: view.at } : null });
   if (show && view.calm > 0) joinPose(i, pos, J, "walk", rk, rs);   // the match goes on from the last pose of the walk-in
   if (c.shoes) { const p = proj(J["hand" + fs].x, J["hand" + fs].y, J["hand" + fs].z), a = p.s * 0.17, sc = P.shoes || "#f2f2ef"; b.fillStyle = sc; b.fillRect(q(p.x - a), q(p.y), q(a * 1.7), q(a * 0.6)); b.fillStyle = shade(sc, -0.3); b.fillRect(q(p.x - a * 0.8), q(p.y + a * 0.6), q(a * 1.7), q(a * 0.5)); }
 }
@@ -2463,7 +2463,7 @@ function drawPlayer(i, pos, swing) {
     if (!P.extra) pos.shoes = { at: gameT, ankle: [J.ankleL, J.ankleR], toe: [J.toeL, J.toeR] };   // where his two shoes really are: they leave the marks (stepEffects)
     const slide = pos.carry || J["grip" + fs] || P.extra ? null : shaftAt(J["hand" + fs], rk); if (slide != null) J["grip" + fs] = 1;
     const far = behind && !pos.carry; if (far) racketStreak(rk.g, rk.u, look);
-    Body3D.draw(b, body3dCam(), P3D(P), J, { H: Hv, calm: pos.gait ? 0 : 1 - fw, look: lookAtBall(pos, SR.headTop, R, hTurn), key: P.extra ? null : i, t: gameT + walkOn.time(), light: body3dLight(), sweat: pos.sweat, wet: pos.wet, bags: bags3D(pos.carry, look), racket: pos.carry ? null : look, under: far ? null : () => racketStreak(rk.g, rk.u, look), rk: pos.carry ? null : { ...clearRacket(i, J, rk, Hv, fw > 0 ? fk.tau : null), hand: rs, at: HOLD.hit, hand2: J["grip" + fs] ? fs : null, at2: slide != null ? slide : rp.twoHands ? HOLD.two : HOLD.throat } });
+    Body3D.draw(b, body3dCam(), P3D(P), J, { H: Hv, calm: pos.gait ? 0 : 1 - fw, look: lookAtBall(pos, SR.headTop, R, hTurn), key: P.extra ? null : i, t: gameT, light: body3dLight(), sweat: pos.sweat, wet: pos.wet, bags: bags3D(pos.carry, look), racket: pos.carry ? null : look, under: far ? null : () => racketStreak(rk.g, rk.u, look), rk: pos.carry ? null : { ...clearRacket(i, J, rk, Hv, fw > 0 ? fk.tau : null), hand: rs, at: HOLD.hit, hand2: J["grip" + fs] ? fs : null, at2: slide != null ? slide : rp.twoHands ? HOLD.two : HOLD.throat } });
     if (pos.carry && pos.carry.shoes) { const hS = P2(SR.free.hand), sc = P.shoes || "#f2f2ef"; b.fillStyle = sc; b.fillRect(q(hS.x - w * 0.16), q(hS.y - w * 0.06), q(w * 0.32), q(w * 0.1)); b.fillStyle = shade(sc, -0.3); b.fillRect(q(hS.x - w * 0.14), q(hS.y + w * 0.04), q(w * 0.28), q(w * 0.08)); }
     return;
   }

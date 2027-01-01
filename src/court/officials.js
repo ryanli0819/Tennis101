@@ -17,7 +17,7 @@
   const dark = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * (1 + k)))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
 
   /* index.html's own clock (the walk-in's and the match's run on without a jump; with reduced motion nobody fidgets) and the venue's day or night */
-  const clock = () => (REDUCED() ? 0 : gameT + walkOn.time()), today = () => { const v = root.WalkOnData && WalkOnData.VENUES[cfg.venue]; return v ? (SCENE().lights && v.night) || v.day || v.night : null; };
+  const clock = () => (REDUCED() ? 0 : gameT), today = () => { const v = root.WalkOnData && WalkOnData.VENUES[cfg.venue]; return v ? (SCENE().lights && v.night) || v.day || v.night : null; };
   function figure(E, x, y, k, pose) {                       // pose: { lift, sit, arm: -1 | 0 | 1 (screen side), safe, look: -1..1; h size, legs / shirt / hat colours, bare legs, kneel, run (stride phase), back (hands behind) }
     const { b, proj, q, AS, kit } = E, p = proj(x, y, pose.lift || 0), s = p.s * (pose.h || 1); if (p.s < 0.5) return;
     if (E.cam && root.Body3D && Body3D.on) {                  // a real 3D person (src/body/body3d.js); below: the flat figure, without WebGL

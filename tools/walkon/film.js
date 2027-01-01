@@ -7,7 +7,7 @@
 (() => {
   const F = window.Film = { DT: 1 / 60 }; let rec = null;
   const draw0 = Body3D.draw, cp = o => JSON.parse(JSON.stringify(o));
-  Body3D.draw = function (g, cam, P, J, o) { if (rec) rec.push({ id: P.id, extra: !!P.costume, src: F.src, name: P.last || "", J: cp(J), H: o.H, P, o: { ...o, look: o.look && cp(o.look), rk: o.rk && { ...cp({ g: o.rk.g, u: o.rk.u, n: o.rk.n }), hand: o.rk.hand, at: o.rk.at, hand2: o.rk.hand2, at2: o.rk.at2, palm: o.rk.palm, pin: o.rk.pin && { hand: o.rk.pin.hand, ...cp({ p: o.rk.pin.p, dn: o.rk.pin.dn, pm: o.rk.pin.pm }) } } } }); const ok = draw0.apply(this, arguments); if (rec && F.check && o.rk && o.racket) rec[rec.length - 1].cut = RacketCheck.now(P, o.H, o.rk, o.bags); return ok; };
+  Body3D.draw = function (g, cam, P, J, o) { if (rec) rec.push({ id: P.id, extra: !!P.costume, src: F.src, name: P.last || "", J: cp(J), H: o.H, P, o: { ...o, look: o.look && cp(o.look), rk: o.rk && { ...cp({ g: o.rk.g, u: o.rk.u, n: o.rk.n }), hand: o.rk.hand, at: o.rk.at, hand2: o.rk.hand2, at2: o.rk.at2, palm: o.rk.palm, pin: o.rk.pin && { hand: o.rk.pin.hand, ...cp({ p: o.rk.pin.p, dn: o.rk.pin.dn, pm: o.rk.pin.pm }) } } } }); const ok = F.blind ? true : draw0.apply(this, arguments); if (rec && F.check && o.rk && o.racket) rec[rec.length - 1].cut = RacketCheck.now(P, o.H, o.rk, o.bags); return ok; };
   F.start = async (me, opp, { venue = "us-open", server = 0 } = {}) => {
     window.requestAnimationFrame = () => 0; if (walking()) walkOn.skip();
     const V = LockerVenues.VENUES.find(v => v.id === venue); if (!V) throw new Error("Film: no venue " + venue + ", have " + LockerVenues.VENUES.map(v => v.id));
@@ -50,7 +50,7 @@
     while (walking() && F.t < until) F.tick(); walkOn.draw = draw;
     for (const s in ms) { const m = ms[s].slice(1), q = m.slice().sort((x, y) => x - y); ms[s] = { first: +ms[s][0].toFixed(1), mean: +(m.reduce((x, y) => x + y, 0) / m.length).toFixed(2), median: +q[q.length >> 1].toFixed(2), worst: +q[q.length - 1].toFixed(1) }; } return ms; };
   F.measure = (until = 99) => {
-    const out = { jumps: {}, slide: {}, limits: {}, cut: {}, cam: [], frames: 0 }, prev = {}; let pc = null;
+    const out = { jumps: {}, slide: {}, limits: {}, cut: {}, cam: [], frames: 0 }, prev = {}; let pc = null; F.blind = true;      // it measures the poses: the bodies need not be painted
     while (walking() && F.t < until) { rec = []; F.tick(); if (!walking()) break; const shot = WalkOnScene.shotAt(F.t), seen = {}; out.frames++;
       const cam = { x: CAM_X, back: CAM_BACK, h: CAM_H, F: window.F0, shot }; if (pc && pc.shot === shot) { const d = Math.hypot(cam.x - pc.x, cam.back - pc.back, cam.h - pc.h); if (d > 0.4) out.cam.push([+F.t.toFixed(2), shot, +d.toFixed(2)]); } pc = cam;
       for (const r of rec) { const n = seen[r.id + r.name] = (seen[r.id + r.name] || 0) + 1, k = (r.extra ? "x:" : "") + r.id + r.name + n, a = prev[k];
@@ -61,5 +61,5 @@
         if (window.HumanLimits) { const an = HumanLimits.of(r.J, r.H); for (const j in an) { const l = HumanLimits.LIM[j.replace(/[RL]$/, "")]; if (!l || !isFinite(an[j])) continue; const tol = /^hip/.test(j) ? 0.02 : 3, by = an[j] < l[0] ? l[0] - an[j] : an[j] > l[1] ? an[j] - l[1] : 0; if (by > tol) { const q = out.limits[k] || (out.limits[k] = {}), e = q[shot + " " + j] || (q[shot + " " + j] = { n: 0, by: 0 }); e.n++; e.by = Math.max(e.by, +by.toFixed(2)); } } }
         for (const p in r.cut) if (r.cut[p] > 0.3) { const q = out.cut[k] || (out.cut[k] = {}), e = q[shot + " " + p] || (q[shot + " " + p] = { n: 0, cm: 0, t: 0 }); e.n++; if (r.cut[p] > e.cm) { e.cm = r.cut[p]; e.t = +F.t.toFixed(2); } }
         prev[k] = { J: r.J, shot }; } rec = null; }
-    rec = null; return out; };
+    rec = null; F.blind = false; return out; };
 })();
