@@ -337,7 +337,7 @@
       else if (act.toss != null && n === "L") { const u = act.toss; hd = P(cx - 0.085, 0.205, 0.640 + 0.075 * u); pole = D(-0.35, -0.6, -0.8); aim = D(0.18, 0.86, 0.10 + 0.5 * u); palm = D(0, -0.1, 1); curl = 0.75 - 0.6 * u; }                       // the coin: off the thumb of a hand at his chest
       else if (act.raise && n === (act.raiseHand || "R")) { const u = sm(act.raise), h1 = P(sd * 0.135, 0.02, pz - 0.045), h2 = add(sh, D(sd * 0.02, 0.05, 1), 0.352 * H); hd = mix(mix(h1, P(sd * 0.17, 0.22, pz + 0.26), sm(u * 2)), h2, sm(u * 2 - 1)); pole = D(sd * 0.7, -0.5, -0.5); aim = norm(sub(hd, sh)); palm = D(-sd * 0.2, 1, 0.2); curl = 0.15; }                                    // the ball, arm straight up, open palm
       else if (mode === "front") { const zf = 0.568; hd = P(cx + sd * (over ? 0.006 : 0.016), 0.112 + c.body.belly * 0.55 + (over ? 0.018 : 0), zf - (over ? 0 : 0.010)); pole = D(sd * 1, -0.35, -0.2); aim = D(-sd * 0.72, 0.22, -0.40); palm = D(-sd * 0.10, -1, -0.1); curl = over ? 0.50 : 0.42; }      // one hand over the other
-      else if (mode === "back") { hd = P(cx + sd * (over ? 0.004 : 0.020), -(0.094 + (over ? 0.020 : 0)), 0.530 - (over ? 0 : 0.014)); pole = D(sd * 1, -0.35, 0.1); aim = D(-sd * 0.70, -0.06, -0.55); palm = D(0, -1, 0); curl = 0.45; }
+      else if (mode === "back") { hd = P(cx + sd * (over ? 0.012 : 0.030), -(0.073 + (over ? 0.022 : 0)), 0.534 - (over ? 0 : 0.020)); pole = D(sd * 1, -0.35, 0.1); aim = over ? D(-sd * 0.92, 0.10, -0.38) : D(-sd * 0.60, 0.04, -0.80); palm = over ? D(-sd * 0.12, 1, 0.1) : D(0, -1, 0.1); curl = over ? 0.62 : 0.80; }      // one hand holds the other, which is loosely closed
       else if (mode === "hip" && n === "R") { hd = P(sway + 0.112, 0.012, pz + 0.028); pole = D(1, -0.25, 0); aim = D(-0.5, 0.75, -0.35); palm = D(-1, -0.2, 0); curl = 0.35; }
       else if (mode === "lap") { hd = P(sd * (over ? 0.030 : 0.045), 0.158 + (over ? 0.012 : 0), pz + 0.052 + (over ? 0.012 : 0)); pole = D(sd * 1, -0.5, -0.4); aim = D(-sd * 0.55, 0.75, -0.12); palm = V(0, 0, -1); curl = 0.32; }
       else { const g = 0.012 * Math.sin(t * 0.7 + s0 + sd); hd = add(sh, D(sd * (0.030 + inn * 0.5), 0.028 + g, -1), 0.350 * H); pole = D(sd * 0.35, -1, 0); curl = 0.34 + 0.05 * br; }
@@ -372,7 +372,8 @@
       if (G || line.length) setTimeout(go, 24); else busy = false; };
     setTimeout(go, 24);
   }
+  const now = () => { for (const k of line.splice(0)) { asked.delete(keyOf(k)); root.Body3D.costume(k); } };      // all of them at once: for a film (tools/walkon/film.js), where no real time goes by
   const keyOf = k => [k.who, k.top, k.cut, k.shirt, k.legs, k.hat, k.shoe, k.trim, k.inner, k.tie, k.stripe ? 1 : 0, k.lanyard ? 1 : 0, k.small ? 1 : 0].join("|");
-  root.People = { steps, alive, outfit, CAST, CUTS, of, kitOf, keyOf, model, stand, warm, settle, headSize };
+  root.People = { steps, alive, outfit, CAST, CUTS, of, kitOf, keyOf, model, stand, warm, now, settle, headSize };
   if (typeof module === "object" && module.exports) module.exports = root.People;
 })(typeof window !== "undefined" ? window : globalThis);

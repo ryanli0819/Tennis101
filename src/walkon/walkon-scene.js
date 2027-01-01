@@ -333,7 +333,8 @@
   }
   /* Leave the match's camera exactly where the match wants it (end or skip). */
   function finish() {
-    F = baseF(); const B = broadcast(); camMode = "broadcast"; CAM_X = B.x; CAM_BACK = -B.y; CAM_H = B.h; HZ = B.hz; b = bMain; C = null;
+    F = baseF(); const B = broadcast(); if (root.Body3D && Body3D.drop) Body3D.drop(["guest", "child", "security", "guard0", "guard1"]);      // nobody the match needs
+    camMode = "broadcast"; CAM_X = B.x; CAM_BACK = -B.y; CAM_H = B.h; HZ = B.hz; b = bMain; C = null;
   }
   const shots = {};                                 // the scenes, one file each: scene-tunnel, -entrance, -bench, -net, -serve
   const K = { C: null, D, cam, place, stand, body, pro, ext, sit, actor, walk, clamp01, ease, lerp, near, shadowAt, box, pole, umpChair, playerChair, mouth, ground, broadcast, baseF, startActors, T_END };
