@@ -5331,6 +5331,7 @@ function startMatch({ bestOf, tbTo, surface, venue, playerId, firstServer, oppon
     queueServe(READY + 1.0 + thinkTime(), 1);                          // the first serve comes by itself after a short READY
     if (cfg.opp !== "net") HowTo.first(() => input.keys.clear());       // a new player learns the moves first; the clock waits
   };
+  PLAYERS.forEach(P => body3dOn(P));                       // both bodies are built now, at the cut: built when he first came into the picture, the opponent froze the walk-on for 0.28 s (Jan 1, 2027)
   if (WALKON_ON && cfg.opp !== "net" && !REDUCED()) {          // reduced motion: straight to the match (no camera moves at all)
     document.body.classList.remove("walkedon"); document.body.classList.add("walkon");               // the scoreboard and HUD hide while you walk on (CSS)
     walkOn.start(begin, { you: PLAYERS[0], opp: PLAYERS[1], venue, session: SCENES[surface].lights ? "night" : "day", look: walkLook, still: REDUCED() });
