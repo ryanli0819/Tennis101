@@ -49,4 +49,4 @@ if "picture" in got:
     out = pathlib.Path(a.out)
     if got["picture"][:2] == b"\xff\xd8": out = out.with_suffix(".jpg")
     out.write_bytes(got["picture"]); print("picture:", out)
-info = json.loads(got.get("numbers", b"{}")); print(json.dumps(info, indent=1) if len(json.dumps(info)) < 6000 else json.dumps(info)); sys.exit(1 if info.get("failed") else 0)
+info = json.loads(got.get("numbers", b"{}")); print(json.dumps(info, indent=1) if len(json.dumps(info)) < 6000 else json.dumps(info)); sys.exit(1 if isinstance(info, dict) and info.get("failed") else 0)
