@@ -100,6 +100,7 @@
   const photo = () => (root.SpriteWalk && SpriteWalk.portrait && SpriteWalk.portrait(PLAYERS[0].id)) || null;
   function begin(conf) {
     photo();                                                       // asked for now, needed 2.5 s from now
+    if (root.Body3D) Body3D.room(body3dCam());                      // the bodies' canvas gets its full size now, before anything moves
     if (root.SpriteWalk && SpriteWalk.start && !(root.Body3D && Body3D.on)) { SpriteWalk.start(PLAYERS[0].id); SpriteWalk.start(PLAYERS[1].id); }
     const v = conf.v, you = PLAYERS[0], opp = PLAYERS[1];
     const base = ROSTER.find(p => !HANDEDNESS.lefty(p.id));                        // proportions for the extras: a right-handed pro's segment table

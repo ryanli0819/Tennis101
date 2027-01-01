@@ -320,6 +320,8 @@
     } catch (e) { dead = true; gl = null; console.warn("[body3d] 2D figures instead:", e.message); }
     return !!gl;
   }
+  /* at once as big as a close-up on this screen needs: growing in the middle of one stopped the picture for 0.3 s. The walk-in asks for it before its first frame */
+  function room(cam) { if (!init()) return; const h = (cam.BH + 4) * cam.AS; size(Math.min((cam.BW + 4) * cam.AS, h), h); }
   function size(w, h) { if (w <= CW && h <= CH) return; CW = Math.max(CW, Math.ceil(w / 256) * 256); CH = Math.max(CH, Math.ceil(h / 256) * 256); cv.width = CW; cv.height = CH; }
   function upload(mesh, image) {
     const va = gl.createVertexArray(); gl.bindVertexArray(va);
@@ -631,7 +633,8 @@
 
   /* ---------- draw ---------- */
   function frameGL(cam, w, h, x0, y0, mid, floor, light) {                                      // this camera, a w x h window of it at (x0, y0), depth measured from `mid` metres away
-    size(w, h); gl.viewport(0, CH - h, w, h); gl.scissor(0, CH - h, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const A = cam.AS, L = light || { x: -0.6, lo: 0.68, hi: 1.14 };
+    if (w > CW || h > CH) { room(cam); size(w, h); }
+    gl.viewport(0, CH - h, w, h); gl.scissor(0, CH - h, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const A = cam.AS, L = light || { x: -0.6, lo: 0.68, hi: 1.14 };
     gl.uniform4f(loc.C0, cam.x, cam.back, cam.h, cam.BW); gl.uniform4f(loc.C1, cam.F, cam.HZ, x0, y0); gl.uniform4f(loc.C2, w / A, h / A, mid, floor); gl.uniform4f(loc.L, L.x, -0.45, 0.8, 0); gl.uniform3f(loc.E, cam.x, -cam.back, cam.h); gl.uniform4f(loc.G, L.lo, L.hi, 0, 0);
   }
   function render(m, J, cam, H, opt) {
@@ -725,6 +728,6 @@
       if (r) { if (S.c.width < r.w || S.c.height < r.h) { S.c.width = r.w + 8; S.c.height = r.h + 8; } else S.g.clearRect(0, 0, S.c.width, S.c.height); S.g.drawImage(cv, 0, 0, r.w, r.h, 0, 0, r.w, r.h); } }
     if (S.r) { const A = cam.AS, dx = Math.round((px - S.px) * A) / A, dy = Math.round((py - S.py) * A) / A; ctx.drawImage(S.c, 0, 0, S.r.w, S.r.h, S.r.x + dx, S.r.y + dy, S.r.w / A, S.r.h / A); } return true;
   }
-  const api = { keep: false, mats, shut, bagOf, modelOf: P => (P.costume ? costume(P.costume) : models.get(keyOf(P))), ready, draw, fist, gripOf, person, bag, STRAP, joints, build, costume, headRow, has: k => models.has(costKey(k)), drop, get on() { return !dead && !!root.BODY3D_DATA && init(); }, models, live, shadeHex };
+  const api = { keep: false, room, mats, shut, bagOf, modelOf: P => (P.costume ? costume(P.costume) : models.get(keyOf(P))), ready, draw, fist, gripOf, person, bag, STRAP, joints, build, costume, headRow, has: k => models.has(costKey(k)), drop, get on() { return !dead && !!root.BODY3D_DATA && init(); }, models, live, shadeHex };
   root.Body3D = api; if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
