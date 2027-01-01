@@ -163,7 +163,7 @@
   }
   function cameraman(E, x, y, k, dir) {
     const { b, proj, min } = E; ground(E, x, y, 0.6, 0.5);
-    E.figure(x, y, k, { legs: "#23252c", shirt: "#23252c", hat: "#15151a", safe: true, look: dir });
+    E.figure(x, y, k, { legs: "#23252c", shirt: "#23252c", hat: "#15151a", safe: true, look: dir, who: dir > 0 ? "camera0" : "camera1" });
     const R = (cx, z, w, h, c) => { const p = proj(x + cx, y - 0.2, z + h); b.fillStyle = c; b.fillRect(p.x - w * p.s / 2, p.y, Math.max(min, w * p.s), Math.max(min, h * p.s)); };
     const dx = dir * 0.42; for (const l of [-0.2, 0, 0.2]) R(dx + l * 0.8, 0, 0.04, 1.15, "#3a3f4a"); R(dx, 1.15, 0.5, 0.32, "#15181f"); R(dx + dir * 0.34, 1.2, 0.22, 0.2, "#2c3340"); R(dx - dir * 0.1, 1.47, 0.16, 0.08, "#d94f3d");
   }

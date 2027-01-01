@@ -13,7 +13,8 @@
     const V = LockerVenues.VENUES.find(v => v.id === venue); if (!V) throw new Error("Film: no venue " + venue + ", have " + LockerVenues.VENUES.map(v => v.id));
     startMatch({ bestOf: 3, tbTo: 7, surface: V.surface, venue, playerId: me, opponentId: opp, firstServer: server }); StartFlow.close(); if (window.HowTo) HowTo.first = () => {}; Sticky.show = () => false; F.t = 0;
     for (let k = 0; k < 200 && !PLAYERS.every(P => body3dOn(P)); k++) await new Promise(r => setTimeout(r, 40));
-    if (window.SpriteWalk && SpriteWalk.portrait) for (let k = 0; k < 50 && !SpriteWalk.portrait(me); k++) await new Promise(r => setTimeout(r, 40)); };
+    if (window.SpriteWalk && SpriteWalk.portrait) for (let k = 0; k < 50 && !SpriteWalk.portrait(me); k++) await new Promise(r => setTimeout(r, 40));
+    if (window.People && People.now) People.now(); };                                       // everyone's clothes cut now: in a film no real time goes by for it
   const dp = window.drawPlayer; window.drawPlayer = function (k, p) { const C = WalkOnScene.state(); F.src = ""; if (C && PLAYERS[k].extra) for (const n in C.bodies) if (C.bodies[n] === p) F.src = n; return dp.apply(this, arguments); };
   F.tick = () => { gameT += F.DT; walkOn.step(F.DT); F.t = walking() ? walkOn.time() : F.t + F.DT; if (walking()) walkOn.draw(ctx, canvas.width, canvas.height); else { runTimers(); readyStep(F.DT); updateCamera(F.DT); lastDraw = 0; frame(performance.now()); } };
   F.sheet = (times, cols = 4, W = 0) => {

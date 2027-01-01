@@ -16,13 +16,16 @@
   const SKIN = ["#e1b48b", "#8a5a3c", "#f0c9a2", "#c99a72", "#5a3a2a", "#e8c09a"], HAIR = ["#3a2a20", "#1b1b1f", "#8a8a8a", "#5a4232", "#1b1b1f", "#b08a52"];
   const dark = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * (1 + k)))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
 
+  /* index.html's own clock (the walk-in's and the match's run on without a jump; with reduced motion nobody fidgets) and the venue's day or night */
+  const clock = () => (REDUCED() ? 0 : gameT + walkOn.time()), today = () => { const v = root.WalkOnData && WalkOnData.VENUES[cfg.venue]; return v ? (SCENE().lights && v.night) || v.day || v.night : null; };
   function figure(E, x, y, k, pose) {                       // pose: { lift, sit, arm: -1 | 0 | 1 (screen side), safe, look: -1..1; h size, legs / shirt / hat colours, bare legs, kneel, run (stride phase), back (hands behind) }
     const { b, proj, q, AS, kit } = E, p = proj(x, y, pose.lift || 0), s = p.s * (pose.h || 1); if (p.s < 0.5) return;
     if (E.cam && root.Body3D && Body3D.on) {                  // a real 3D person (src/body/body3d.js); below: the flat figure, without WebGL
-      const legs3 = pose.legs || (pose.sit ? kit.trousers : "#d3ccb8"), bx = E.ballX || 0, by = E.ballY || 0;
+      /* who he is: one of People.CAST (src/body/people.js), the same person as in the walk-in, in this venue's clothes */
+      const who = pose.who || (/^kid\d$/.test(pose.slot || "") ? pose.slot : pose.sit ? "umpire" : "judge" + k), kit3 = root.People && People.outfit(who, cfg.venue, today()), bx = E.ballX || 0, by = E.ballY || 0;
       const dir = pose.dir != null ? pose.dir : pose.sit ? Math.PI / 2 + 0.25 : Math.atan2(-(x * 0.35 - x), Math.abs(y) < 13 && Math.abs(x) > 6.5 ? y * 0.9 - y : -y);
-      const o = { H: 1.78 * (pose.h || 1), dir, sit: !!pose.sit, lift: pose.lift || 0, kneel: pose.kneelK || 0, pick: pose.pickK || 0, run: pose.run, gait: pose.gait, armX: pose.arm || 0, safe: !!pose.safe, back: !!pose.back, t: 0, J: pose.J };
-      if (Body3D.person(b, E.cam(), x, y, pose.slot || "o" + k + "|" + x + "|" + y, o, { shirt: pose.shirt || kit.shirt, legs: legs3, skin: SKIN[k % SKIN.length], hair: HAIR[k % HAIR.length], hat: pose.hat || (pose.sit ? null : "#f2f2ef"), bare: !!pose.bare, shoe: pose.bare ? "#f0f0ee" : "#26262c" },
+      const o = { H: root.People ? People.of(who).H : 1.78 * (pose.h || 1), dir, sit: !!pose.sit, lift: pose.lift || 0, kneel: pose.kneelK || 0, pick: pose.pickK || 0, run: pose.run, gait: pose.gait, armX: pose.arm || 0, act: pose.out ? { out: pose.out } : null, towel: !!pose.safe && !!pose.bare, hands: who.startsWith("camera") ? "camera" : null, safe: !!pose.safe && !pose.bare, back: !!pose.back, t: clock(), J: pose.J };
+      if (Body3D.person(b, E.cam(), x, y, pose.slot || "o" + k + "|" + x + "|" + y, o, kit3,
         { look: pose.gaze || { x: bx - x, y: by - y, z: 0 }, light: E.light && E.light() })) return;
     }
     const R = (cx, z, w, h, c) => { b.fillStyle = c; b.fillRect(q(p.x + (cx - w / 2) * s), q(p.y - (z + h) * s), Math.max(1 / AS, q(w * s)), Math.max(1 / AS, q(h * s))); };
@@ -70,7 +73,7 @@
     const out = bare ? [] : [{ y: CHAIR.y, draw: () => chair(E) }];
     JUDGES.forEach((j, k) => { if (!inFront(j.y)) return;
       const on = sg && sg.id === j.id, side = j.x < 0 ? -1 : 1;
-      out.push({ y: j.y, draw: () => { shadow(E, j.x, j.y, 0.3); figure(E, j.x, j.y, k, { arm: on && sg.kind === "out" ? side : 0, safe: on && sg.kind === "safe", look: Math.max(-1, Math.min(1, ((E.ballX || 0) - j.x) / 5)) }); } }); });
+      out.push({ y: j.y, draw: () => { shadow(E, j.x, j.y, 0.3); figure(E, j.x, j.y, k, { arm: on && sg.kind === "out" ? side : 0, out: on && sg.kind === "out" ? (j.sx ? { x: j.sx, y: 0 } : { x: 0, y: j.sy }) : null, safe: on && sg.kind === "safe", look: Math.max(-1, Math.min(1, ((E.ballX || 0) - j.x) / 5)) }); } }); });
     return out;
   }
   function signalFor(rec) {

@@ -136,7 +136,7 @@
       J("hip" + s, L, 480); rest["hip" + s].z = z(JY.hip); J("knee" + s, L, JY.knee); J("ankle" + s, L, JY.ankle); }
     const put = (p, u, v, w, c, m) => { mu.push(...(m || [0, 0, 0])); pos.push(p.x, p.y, p.z); uv.push(u, v); bw.push(w[0], w[1], w[2]); col.push(...(c || [0, 0, 0, 0])); return pos.length / 3 - 1; };
     /* a tube of rings: front points take the front picture, back points the back one */
-    const SOCK = 716; let v0 = 3, v1 = 796, AX = 0, axis = null, vy = null, box = 1; const tube = (T, depth, weight, warp, mus, N = 9, round = null) => { let prev = null; const cap = ring => { for (let i = 1; i < N - 1; i++) { idx.push(ring[0], ring[i], ring[i + 1]); idx.push(ring[N], ring[N + i], ring[N + i + 1]); } };
+    const SOCK = 716; let v0 = 3, v1 = 796, AX = 0, axis = null, vy = null, box = 1; const tube = D.dress ? () => {} : (T, depth, weight, warp, mus, N = 9, round = null) => { let prev = null; const cap = ring => { for (let i = 1; i < N - 1; i++) { idx.push(ring[0], ring[i], ring[i + 1]); idx.push(ring[N], ring[N + i], ring[N + i + 1]); } };
       for (const r of T) { const [y, a0, a1, b0, b1] = r, k = near(r), hw = Math.max(2, Math.min(a1 - a0, b1 - b0)) / 2, cx = (r[k] + r[k + 1]) / 2, [, dk, dy] = depth(y, hw), ring = [];
         for (const back of [0, 1]) for (let i = 0; i < N; i++) {
           const th = Math.PI * i / (N - 1), cs = back ? -Math.cos(th) : Math.cos(th), sn = Math.sin(th) * (back ? -1 : 1);
@@ -190,12 +190,12 @@
       const base = loop(0.78, 0, mul(0.80)), rim = loop(1, 0.0098, mul(1.0)), fold = loop(0.76, 0.0084, mul(0.82)), inn = loop(0.58, 0.0092, mul(0.95)), bowl = loop(0.34, 0.0058, mul(0.76)), mid = put(V(ox + sd * (w + 0.0005), 0.001, z(yc) - 0.002), 0, 0, [BI.head, BI.head, 0], mul(0.60));      // rim, the groove inside it, the inner fold, the bowl
       const R5 = [base, rim, fold, inn, bowl]; for (let i = 0; i < n; i++) { const k = (i + 1) % n; for (let r = 0; r < 4; r++) idx.push(R5[r][i], R5[r][k], R5[r + 1][i], R5[r + 1][i], R5[r][k], R5[r + 1][k]); idx.push(bowl[i], bowl[k], mid); } }
     /* LOCKS: real hair standing off the skull, each lock a small bent leaf in one of his hair colours, combed from the crown (or back to the knot), so his outline is hair and not an egg */
-    if (D.hair) { const { lab, pal, type } = D.hair, HT = { straight: [0.021, 0.0085, 0.0024, 9.5, 6, 0.16], wave: [0.023, 0.0105, 0.0042, 10, 6.5, 0.55], curl: [0.0105, 0.0105, 0.0052, 8.5, 5.6, 2.4], coil: [0.0065, 0.0078, 0.0026, 6.5, 4.6, 3], pull: [0.032, 0.0080, 0.0012, 9, 6, 0.08], braid: [0.0130, 0.0088, 0.0022, 7, 7.5, 0.03] }[type];
+    if (D.hair) { const { lab, pal, type } = D.hair, HT = { straight: [0.021, 0.0085, 0.0024, 9.5, 6, 0.16], wave: [0.023, 0.0105, 0.0042, 10, 6.5, 0.55], curl: [0.0105, 0.0105, 0.0052, 8.5, 5.6, 2.4], coil: [0.0065, 0.0078, 0.0026, 6.5, 4.6, 3], pull: [0.032, 0.0080, 0.0012, 9, 6, 0.08], braid: [0.0130, 0.0088, 0.0022, 7, 7.5, 0.03] }[type], HK = D.hair.k || [1, 1, 1, 1, 1, 1];      // k: a neater or wilder cut of the same kind (people.js)
       const surf = (al, y) => { const cs = Math.cos(al), sn = Math.sin(al), f = sn > 0, k = can(y), ph = Math.abs(((al * 180 / Math.PI - 90 + 540) % 360) - 180); return V((cF + cs * half(y, ph)) * U, (f ? 1 : -1) * pick(f ? FACE : BACK, k)[1] * Math.pow(Math.abs(sn), f && k > 52 ? 0.74 : 0.95) + 0.002, z(y)); };
       const O = V(cF * U, 0, z(raw(56))), crown = surf(Math.PI * 1.5, raw(10)), knot = surf(Math.PI * 1.5, raw(46)), hairC = v => (v < 0.5 ? pal[0].map((q, n) => q + (pal[1][n] - q) * v * 2) : pal[1].map((q, n) => q + (pal[2][n] - q) * (v * 2 - 1)));
       const lock = (p, n, F, len0, wd, lift, v, bn, mv) => { const S = norm(cross(n, F)), c = [hairC(clamp(v - 0.28, 0, 1)), hairC(clamp(v, 0, 1)), hairC(clamp(v + 0.16, 0, 1))].map(q => [q[0], q[1], q[2], 0.8]), m = [0, 0, mv || 0], q = (l, h, b, k) => { const i = put(add(add(add(p, F, l * len0), n, h * lift), S, b * wd / 2), 0, 0, bn, c[k], m); ctr.set(i, add(p, n, -0.03)); return i; };
         const b0 = q(0, -0.5, 1, 0), b1 = q(0, -0.5, -1, 0), m0 = q(0.5, 0.75, 1, 1), m1 = q(0.5, 0.75, -1, 0), mc = q(0.42, 1.5, 0, 2), tp = q(1, 0.35, 0, 1); idx.push(b0, m0, mc, b1, mc, m1, b0, mc, b1, m0, tp, mc, m1, mc, tp); };
-      if (HT) { const [ln, wd, lift, sa, sy, jit] = HT, has = (y, i) => { let n = 0; for (let d = -2; d <= 2; d += 2) for (let e = -2; e <= 2; e += 2) n += lab[clamp(Math.round(y) + d, 0, 151) * HEADW + (Math.round(i) + e + HEADW) % HEADW]; return n >= 8; };
+      if (HT) { const [ln, wd, lift, sa, sy, jit] = HT.map((v, i) => v * HK[i]), has = (y, i) => { let n = 0; for (let d = -2; d <= 2; d += 2) for (let e = -2; e <= 2; e += 2) n += lab[clamp(Math.round(y) + d, 0, 151) * HEADW + (Math.round(i) + e + HEADW) % HEADW]; return n >= 8; };
         for (let y = 2, r = 0; y < 130; y += sy, r++) { const k = can(y), n = Math.max(5, Math.round(360 / sa * clamp(half(y, 90) / 46, 0.12, 1))); for (let j = 0; j < n; j++) { const h1 = hsh(r, j), h2 = hsh(j + 31, r), al = ((j + (type === "braid" ? 0 : 0.5 * (r % 2) + 0.5 * (h1 - 0.5))) / n % 1 + 1) % 1 * Math.PI * 2, yy = clamp(y + (type === "braid" ? 0 : (h2 - 0.5) * sy * 0.7), 1, 148), i = al / (Math.PI * 2) * HEADW; if (!has(yy, i)) continue;
           const p = surf(al, yy), nn = norm(sub(p, O)), ph = phOf(i); let d = type === "pull" ? sub(knot, p) : type === "braid" ? V(0, -1, -0.15) : sub(p, crown); if (type !== "pull" && type !== "braid") d = add(norm(d), Z, k < 34 ? (ph < 60 ? 0.15 : -0.1) : -0.8);
           d = add(d, nn, -dot(d, nn)); if (len(d) < 1e-4) continue; let F = norm(d); const tw = (hsh(j, r + 17) - 0.5) * 2 * jit; F = norm(add(V(F.x * Math.cos(tw), F.y * Math.cos(tw), F.z * Math.cos(tw)), cross(nn, F), Math.sin(tw)));
@@ -214,7 +214,7 @@
       v1 = 701; D.soft = y => y < 505; axis = y => y < hipEnd; tube(legRows, y => pick(DEPTH.leg, y), y => (y < hipEnd ? [BI.pelvis, BI["th" + s], sm((y - hipTop) / (hipEnd - hipTop))] : y < 660 ? mixW("th" + s, "sh" + s, y, JY.knee, 30) : [BI["sh" + s], BI["sh" + s], 0]), null, (y, cs, sn) => { const k = s === "R" ? 0 : 8, c = [
         [MUS.quad, sn > 0 ? 0.011 * hill(y, 505, 62) * (0.45 + 0.55 * at(cs, 0.45, 0.6)) * seam(sn) : 0], [MUS.glu, sn < 0 ? 0.017 * hill(y, 434, 52) * (0.5 + 0.5 * at(cs, 0.15, 0.8)) * seam(sn) : 0], [MUS.ham, sn < 0 ? 0.008 * hill(y, 500, 58) * -sn : 0],
         [MUS.calf, sn < 0 ? 0.012 * hill(y, 628, 46) * (0.4 + 0.6 * at(cs, 0.4, 0.6)) * seam(sn) : 0]].sort((p, q) => q[1] - p[1])[0]; return [c[0] + k, c[1], y > 440 && y < 512 ? 0.9 * sm((y - 440) / 60) : 0]; }, N, y => 0.80 + 0.20 * Math.sqrt(clamp((y - hipTop) / 34, 0, 1))); axis = D.soft = null;
-      v0 = 3; v1 = 796; shoe(s);
+      v0 = 3; v1 = 796; if (!D.dress) shoe(s);
     }
     range.hands = [idx.length, 0]; for (const s of ["R", "L"]) for (let k = 0; k <= SHUT + 2; k++) { const from = idx.length; hand(s, Math.min(1, k / SHUT), k === SHUT + 1, k === SHUT + 2); range[(k > SHUT + 1 ? "p" : k > SHUT ? "g" : "h" + k) + s] = [from, idx.length - from]; } range.hands[1] = idx.length;
     /* a hand: palm, four fingers with three bones each, a thumb. fist = 0 (open) .. 1 (closed), one mesh for each step, so
@@ -265,6 +265,7 @@
       for (let j = 0; j < 5; j++) { const f = 0.0335 + j * 0.0088, bar = [-1, -0.5, 0, 0.5, 1].map(q => { const f1 = f + q * 0.0022 * (j % 2 ? 1 : -1), [h, t, o] = top(f1), x = q * t * 1.02 + o, z1 = h + 0.0036 - 0.0016 * q * q; return [P(f1 - 0.0019, x, z1 + 0.0007, LACE), P(f1 + 0.0019, x, z1, LACE), P(f1 + 0.0026, x, z1 - 0.0026, LINE)]; }); for (let i = 1; i < 5; i++) { quad(bar[i - 1][0], bar[i][0], bar[i - 1][1], bar[i][1]); quad(bar[i - 1][1], bar[i][1], bar[i - 1][2], bar[i][2]); } }
       for (const q of [-1, 1]) { const a = P(0.0315, q * 0.002, top(0.0315)[0] + 0.0052, LACE), b = P(0.0345, q * 0.0125, top(0.034)[0] + 0.0062, LACE), c = P(0.0395, q * 0.0105, top(0.039)[0] + 0.0046, LACE); idx.push(a, b, c); }                    // the bow
     }
+    if (D.dress) D.dress({ put, loft, idx, pos, bw, ctr, rest, BI, shoe, half, FACE, BACK, uH, vv });      // not a pro: people.js cuts his clothes round the same bones
     // normals from the faces, joined where front and back meet
     const nr = new Float32Array(pos.length), key = new Map();
     const weld = Array.from({ length: pos.length / 3 }, (_, i) => { const k = [0, 1, 2].map(c => Math.round(pos[3 * i + c] * 5000)).join() + bw[3 * i] + (col[4 * i + 3] > 0.5 ? "c" + i : ""); if (!key.has(k)) key.set(k, i); return key.get(k); });
@@ -443,18 +444,12 @@
     if (FX) { const to = h => rgb(h).slice(0, 3).map(v => v * 255), fc = to(D.col.face); c.fx = FX.mask({ a, aa, W: c.width, ax: armX(D), pw: PW, hem: D.hem, hx: PW + 4, headW: HEADW, lab: D.hair && D.hair.lab, skin: sk, face: fc, shirt: cs[0], shorts: cs[1], arms: y => [[D.f[1], 1], [D.f[0] + 4 + D.b[1], 3]].flatMap(([cx, v]) => [D.armR, D.armL].map(A => { const r = pick(A, y); return [Math.round(cx + r[v]), Math.round(cx + r[v + 1])]; })) }); c.fx.sk = to(D.col.hand || D.col.skin).map(v => v / 255); }
     return c;
   }
-  /* COSTUME: the same mesh (one pro's outline) with a painted skin: shirt, shorts or trousers, cap or hair, a plain face. */
-  const BASE = "paul";
-  function costume(k) {                                                                     // k = { shirt, legs, skin, hair, hat, bare, shoe, id? }
-    const id = k.id && root.BODY3D_DATA.pros[k.id] ? k.id : BASE, key = "@" + id + [k.shirt, k.legs, k.skin, k.hair, k.hat, k.bare ? 1 : 0, k.shoe].join(); let m = models.get(key); if (m) return m; if (!init()) return null;
-    const D0 = root.BODY3D_DATA.pros[id], D = { ...D0, brim: !!k.hat, face: [56, 65, 83, 96, 118], col: { ...D0.col, skin: k.skin, face: k.skin, hand: k.skin, cap: k.hat || D0.col.cap, shoe: k.shoe || "#e9e9e6", sole: "#f7f7f4" } }, c = root.document.createElement("canvas"), W = texW(D); c.width = W; c.height = 800; const g = c.getContext("2d", { willReadFrequently: true });
-    const R = (x, y, w, h, q) => { g.fillStyle = q; g.fillRect(x, y, w, h); };
-    for (const v of [0, 1]) { const x0 = v ? D.f[0] + 4 : 0, w = v ? D.b[0] : D.f[0], cx = x0 + (v ? D.b[1] : D.f[1]);
-      R(x0, 0, w, 800, k.skin); R(x0, 134, w, 112, k.shirt); R(cx - 82, 240, 164, D.hem - 240, k.shirt); R(cx - 100, D.hem, 200, (k.bare ? 520 : 760) - D.hem, k.legs); if (!k.bare) R(x0, 246, 0, 0, k.shirt);
-      R(cx - 100, D.hem - 4, 200, 8, shadeHex(k.legs, -0.25)); if (k.bare) R(x0, 700, w, 60, "#f1f1ee");
-      R(cx - 60, 0, 120, v ? 100 : 40, k.hat || k.hair); if (k.hat && v) R(cx - 60, 52, 120, 48, k.hair); R(cx - 60, 36, 14, 40, k.hair); R(cx + 46, 36, 14, 40, k.hair);
-      if (!v) { R(cx - 20, 134, 40, 16, k.skin); for (const s of [-1, 1]) { R(cx + s * 19 - 8, 54, 16, 4, shadeHex(k.hair, 0.05)); R(cx + s * 19 - 7, 62, 14, 7, "#f4f1ea"); R(cx + s * 19 - 3, 62, 6, 7, "#1b1b1f"); } R(cx - 4, 74, 8, 9, shadeHex(k.skin, -0.18)); R(cx - 11, 94, 22, 4, "#a4574a"); } }
-    const I = g.getImageData(0, 0, W, 800); unroll(D, I.data, W); g.putImageData(I, 0, 0); g.drawImage(c, 0, 0, picW(D), 800, armX(D), 0, picW(D), 800); R(armX(D), 238, picW(D), 8, shadeHex(k.shirt, -0.2)); m = upload(build(D), c); models.set(key, m); return m;      // the hem line is for the sleeves, so only on the arms' copy
+  /* COSTUME: everyone who is not a pro. His body, face and clothes come from people.js (kit.who is one of its CAST); one mesh for each person and kit. */
+  function drop(who, keep = []) { const stay = keep.filter(Boolean).map(costKey); for (const [key, m] of models) if (key[0] === "@" && who.includes(key.slice(1).split("|")[0]) && !stay.includes(key)) { if (m.va) { gl.deleteTexture(m.tex); if (m.mask) gl.deleteTexture(m.mask); gl.deleteVertexArray(m.va); } models.delete(key); } }      // people nobody will see again (the walk-in's guests, once the match runs): their memory goes back
+  const costKey = k => "@" + (k.key || (k.key = root.People.keyOf(k)));
+  function costume(k, made) {                                                                  // made: his model, when People.warm() has it ready
+    if (!root.People || !k.who) return null; const key = costKey(k); let m = models.get(key); if (m) return m; if (!init()) return null;
+    const q = made || root.People.model(k); m = upload(build(q.D), q.canvas); models.set(key, m); return m;
   }
 
   /* ---------- posing: rest bone -> world bone ---------- */
@@ -607,6 +602,7 @@
     const cb = spot((a0 + a1) / 2, inner((a0 + a1) / 2) - T, 0), ax = add(A, d, 0.16); for (let i = 0; i < N0; i++) { const p = Q(i), c = mids[i] || (bw[3 * i] === bone ? cb : V(ax.x, 0, p.z)), v = norm(at.get(key(i))), o = dot(v, !mids[i] && bw[3 * i] === bone ? add(sub(p, c), d, -0.7 * dot(sub(p, c), d)) : sub(p, c)) < 0 ? -1 : 1; nr[3 * i] = v.x * o; nr[3 * i + 1] = v.y * o; nr[3 * i + 2] = v.z * o; }
     const blank = root.document.createElement("canvas"); blank.width = blank.height = 1;
     return Object.assign(upload({ pos: new Float32Array(pos), nr, uv: new Float32Array(N0 * 2), bw: new Float32Array(bw), col: new Float32Array(col), idx: new Uint16Array(idx), rest: null }, blank), { nBody, nRing, l0, u0, o0, bone: "bag" + side });
+  }
   /* A BAG OFF HIS BACK (Dec 30, the walk-in: he sets it down on the bench). T = { o: its middle, l: its long axis, u: the side the strap is on (all in the world), w: 0 on his back .. 1 at o,
      strap: 1 = the strap pulled up straight (its top is STRAP x H above the bag) .. 0 = lying on it }. bagAt puts the mesh there; it rides on the bag's own bone. */
   const STRAP = 0.17, onM = (n, v, k) => { const i = BI[n] * 16; return V(mats[i] * v.x + mats[i + 4] * v.y + mats[i + 8] * v.z + k * mats[i + 12], mats[i + 1] * v.x + mats[i + 5] * v.y + mats[i + 9] * v.z + k * mats[i + 13], mats[i + 2] * v.x + mats[i + 6] * v.y + mats[i + 10] * v.z + k * mats[i + 14]); };
@@ -703,14 +699,29 @@
     return J;
   }
   const sprites = new Map(); let tick = 0;
+  const VIEW = { a: 0.03, s: 0.015, n: 3, left: 3, t: -1 };
   function person(ctx, cam, x, y, slot, o, kit, opt) {
-    const m = costume(kit); if (!m || !m.va) return false; const q = v => Math.round(v * 60);
-    /* people who stand still are drawn once and kept until the camera or their pose moves */
-    const key = [cam.x, cam.back, cam.h, cam.F, cam.HZ, cam.BW].map(v => v.toFixed(3)).join() + [x, y, o.dir, o.kneel || 0, o.pick || 0, o.armX || 0, o.gait || 0, o.safe ? 1 : 0, o.back ? 1 : 0, opt.look ? Math.atan2(opt.look.x, opt.look.y) * 0.16 : 0, o.run != null ? o.run * 4 : -1].map(q).join(); let S = sprites.get(slot);
-    if (!S || S.key !== key || S.m !== m || o.J) { const r = render(m, o.J || joints(x, y, o), cam, o.H, { ...opt, floor: o.lift ? -9 : 0 }); if (!S) { const c = root.document.createElement("canvas"); sprites.set(slot, S = { c, g: c.getContext("2d") }); } S.key = o.J ? "" : key; S.m = m; S.r = r;
+    if (root.People && kit && kit.who && !opt.now && api.on && !models.has(costKey(kit))) { root.People.warm([kit]); return false; }      // his clothes are being cut (no walk-in before this match): the flat figure stands in, no picture waits
+    const m = costume(kit); if (!m || !m.va) return false; const q = v => Math.round(v * 60); let S = sprites.get(slot);
+    if (!S) { const c = root.document.createElement("canvas"); sprites.set(slot, S = { c, g: c.getContext("2d"), t: null, n: sprites.size }); }
+    /* nobody is a statue: standing or sitting he breathes, shifts his weight and looks about (People.stand), redrawn 4 times a second, each person at another moment. His head follows what he looks at, it never jumps to it. */
+    const t = o.t || 0, busy = Math.max(o.kneel || 0, o.pick || 0, Math.min(1, (o.gait || 0) * 1.6)), live = root.People && kit.who && !o.J && busy < 1, beat = live ? Math.floor(t * 4 + S.n * 0.37) / 4 : 0, dl = S.t == null ? 9 : t - S.t, sig = [o.armX || 0, o.safe ? 1 : 0, o.towel ? 1 : 0, o.back ? 1 : 0].join(); S.t = t;
+    if (S.sig !== sig) { S.from = S.sig != null && S.J && dl >= 0 && dl < 0.5 && !o.J ? { J: S.J, x: S.x, y: S.y, t0: t } : null; S.sig = sig; }      // a signal, a towel: his arms go there in 0.28 s
+    const go = S.from ? clamp((t - S.from.t0) / 0.28, 0, 1) : 1; if (go >= 1 || o.J) S.from = null;
+    if (opt.look) { const to = Math.atan2(-opt.look.x, opt.look.y), d = wrap(to - (S.yaw == null ? to : S.yaw)); S.yaw = S.yaw == null || dl < 0 || dl > 0.5 ? to : S.yaw + d * (1 - Math.exp(-dl / 0.10)); opt = { ...opt, look: V(-Math.sin(S.yaw), Math.cos(S.yaw), opt.look.z || 0) }; }
+    const pose = [x, y, o.dir, o.kneel || 0, o.pick || 0, o.armX || 0, o.gait || 0, o.safe ? 1 : 0, o.back ? 1 : 0, opt.look ? Math.atan2(opt.look.x, opt.look.y) * 0.16 : 0, o.run != null ? o.run * 4 : -1, go].map(q).join(), key = pose + "," + beat;
+    /* HIS PICTURE is kept. A camera that moves only shifts it, until he is seen from another side (VIEW.a rad), nearer or further away (VIEW.s): then he is drawn again. At most VIEW.n small redraws in one picture of the game, the others wait their turn:
+       16 people cost less than they did when all were drawn anew for every step of the camera. GAME-DESIGN: below half a pixel at the size they have in a match. */
+    const d = Math.max(0.4, y + cam.back), s = cam.F / d, px = cam.BW / 2 + (x - cam.x) * s, py = cam.HZ + (cam.h - (o.lift || 0)) * s, az = (x - cam.x) / d, el = (cam.h - (o.lift || 0) - o.H * 0.5) / d, view = [cam.x, cam.back, cam.h, cam.F, cam.HZ, cam.BW].map(v => v.toFixed(3)).join();
+    if (VIEW.t !== t) { VIEW.t = t; VIEW.left = VIEW.n; } const off = S.m !== m || S.AS !== cam.AS || o.J || (S.cut && S.view !== view) ? 9 : Math.max(Math.abs(az - S.az) / VIEW.a, Math.abs(el - S.el) / VIEW.a, Math.abs(s / S.s - 1) / VIEW.s);
+    const stale = S.key !== key || off > 1, wait = stale && t > 0 && S.pose === pose && off < 3 && VIEW.left <= 0;
+    if (stale && !wait) { VIEW.left--; let J = o.J; if (!J) { const L = live ? root.People.stand(kit.who, x, y, { ...o, t: beat, look: opt.look }) : null; J = L && !busy ? L.J : joints(x, y, o); if (L) { if (busy) for (const n in J) if (J[n] && J[n].x != null && L.J[n]) J[n] = lerp(L.J[n], J[n], sm(busy)); opt = { ...opt, look: L.look }; }
+        if (S.from) { const f = S.from, d = V(x - f.x, y - f.y, 0); for (const n in J) if (J[n] && J[n].x != null && f.J[n]) { const w = J[n].w; J[n] = lerp(/^(aim|palm)/.test(n) ? f.J[n] : add(f.J[n], d), J[n], sm(go)); if (w != null) J[n].w = w; } } }
+      S.J = J; S.x = x; S.y = y; const r = render(m, J, cam, o.H, { ...opt, floor: o.lift ? -9 : 0 });
+      Object.assign(S, { key: o.J ? "" : key, pose, view, m, r, AS: cam.AS, az, el, s, px, py, cut: !r || r.x <= -1.5 || r.y <= -1.5 || r.x + r.w / cam.AS >= cam.BW || r.y + r.h / cam.AS >= cam.BH });
       if (r) { if (S.c.width < r.w || S.c.height < r.h) { S.c.width = r.w + 8; S.c.height = r.h + 8; } else S.g.clearRect(0, 0, S.c.width, S.c.height); S.g.drawImage(cv, 0, 0, r.w, r.h, 0, 0, r.w, r.h); } }
-    if (S.r) ctx.drawImage(S.c, 0, 0, S.r.w, S.r.h, S.r.x, S.r.y, S.r.w / cam.AS, S.r.h / cam.AS); return true;
+    if (S.r) { const A = cam.AS, dx = Math.round((px - S.px) * A) / A, dy = Math.round((py - S.py) * A) / A; ctx.drawImage(S.c, 0, 0, S.r.w, S.r.h, S.r.x + dx, S.r.y + dy, S.r.w / A, S.r.h / A); } return true;
   }
-  const api = { keep: false, mats, shut, bagOf, modelOf: P => (P.costume ? costume(P.costume) : models.get(keyOf(P))), ready, draw, fist, gripOf, person, bag, STRAP, joints, build, costume, get on() { return !dead && !!root.BODY3D_DATA && init(); }, models, live, shadeHex };
+  const api = { keep: false, mats, shut, bagOf, modelOf: P => (P.costume ? costume(P.costume) : models.get(keyOf(P))), ready, draw, fist, gripOf, person, bag, STRAP, joints, build, costume, headRow, has: k => models.has(costKey(k)), drop, get on() { return !dead && !!root.BODY3D_DATA && init(); }, models, live, shadeHex };
   root.Body3D = api; if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -59,9 +59,8 @@
     view.at += (HOLD.hit - view.at) * w; view.calm = w; if (view.look && M.look) view.look = mix(norm(view.look), norm(M.look), w); if (w >= 1 && M.look) view.look = M.look; }
 
   /* ---------- the kid ---------- */
-  const KID_H = 1.78 * 0.84;                                               // the match's ball kid (src/court/venue.js)
   function kidStep(F, t, dt) {
-    const k = F.kid, st = F.kidGait, H = KID_H, goal = t < T.home ? F.kidAt : F.kidHome; WalkGait.advance(st, dt, H, goal.x, goal.y, "fast"); k.x = st.x; k.y = st.y;
+    const k = F.kid, st = F.kidGait, H = F.kidH, goal = t < T.home ? F.kidAt : F.kidHome; WalkGait.advance(st, dt, H, goal.x, goal.y, "fast"); k.x = st.x; k.y = st.y;
     const home = t > T.home && Math.hypot(st.x - F.kidHome.x, st.y - F.kidHome.y) < 0.3, wp = WalkStyle.pose("walkon-feed", "official", H, st, { face: home ? F.homeDir : F.kidDir, hand: "R", racket: false, walks: false }), J = wp.J, X = frameOf(J);
     /* the feeding arm: snapped straight up, back a little, over and down through the release, then loose */
     const sh = J.shoulderR, at = (r, f, u) => add(add(add(sh, X.r, r * H), X.f, f * H), UP, u * H), UPA = at(0.03, 0.03, 0.352), BACK = at(0.045, -0.075, 0.315), OUT = at(-0.02, 0.27, 0.205), LOW = at(-0.05, 0.24, -0.14);
@@ -87,9 +86,9 @@
     const at = rehearse(F.srv, P, mode(P), hit, T.catch - T.cut); F.recv = turned(corner(spot(1 - s)), -R); rehearse(F.recv, Q, mode(Q), F.recv.pts.length - 1, (s === 0 ? 18.5 : 19.7) - T.cut);
     F.free = handSign(P) > 0 ? "L" : "R"; const f = V(at.hx, at.hy), sd = F.free === "R" ? 1 : -1; F.meet = add(add(V(at.x, at.y, 0.53 * H), f, 0.215 * H), V(f.y, -f.x), sd * 0.07 * H);                 // where his hand will be: in front of him, a little to the free side
     /* the kid stands on the side he turns to */
-    const kids = ballKids().kids, side = (k, h) => Math.sign(k.hy) === (R > 0 ? -1 : 1) && Math.sign(k.hx) === R * h && k.job === "back"; F.kid = kids.find(k => side(k, 1)); F.kidAt = W(V(Sp.x + 2.25, Sp.y - 3.1)); F.kidHome = V(F.kid.hx, F.kid.hy);
+    const kids = ballKids().kids, side = (k, h) => Math.sign(k.hy) === (R > 0 ? -1 : 1) && Math.sign(k.hx) === R * h && k.job === "back"; F.kid = kids.find(k => side(k, 1)); F.kidH = People.of("kid" + kids.indexOf(F.kid)).H; F.kidAt = W(V(Sp.x + 2.25, Sp.y - 3.1)); F.kidHome = V(F.kid.hx, F.kid.hy);
     const look = Math.atan2(-(at.x - F.kidAt.x), at.y - F.kidAt.y), straight = R > 0 ? 0 : Math.PI, off = Math.atan2(Math.sin(look - straight), Math.cos(look - straight)); F.kidDir = straight + off * 0.7; F.homeDir = Math.atan2(0.65 * F.kid.hx, -F.kid.hy);      // home: as Officials.figure turns him
-    F.other = C.v.feed.other; const st = F.kidGait = WalkGait.make(); st.sk = 1.12; st.ck = 1.28; WalkGait.seed(st, F.kidAt.x, F.kidAt.y, F.kidHome.x - F.kidAt.x, F.kidHome.y - F.kidAt.y, KID_H, "fast");      // a kid on duty hurries
+    F.other = C.v.feed.other; const st = F.kidGait = WalkGait.make(); st.sk = 1.12; st.ck = 1.28; WalkGait.seed(st, F.kidAt.x, F.kidAt.y, F.kidHome.x - F.kidAt.x, F.kidHome.y - F.kidAt.y, F.kidH, "fast");      // a kid on duty hurries
     C.end = () => { Object.assign(F.kid, { J: null, gaze: null, x: F.kid.hx, y: F.kid.hy }); }; return F; }
 
   function shotF(items, t, dt, K) {
