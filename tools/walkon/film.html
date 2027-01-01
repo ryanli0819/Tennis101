@@ -4,6 +4,7 @@
 <iframe id="g"></iframe>
 <script>
 (async () => {
+  if (location.hostname !== "127.0.0.1") return;                 // a tool for this computer only: on the website this page does nothing
   const q = new URLSearchParams(location.search), g = document.getElementById("g"), send = (name, body) => fetch("/__film/" + name, { method: "POST", body });
   const sleep = ms => new Promise(r => setTimeout(r, ms)), errors = [];
   try {
