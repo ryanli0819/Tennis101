@@ -1112,9 +1112,9 @@ const TURN_MAX = { chest: 14, headTop: 16, shoulder: 26, elbow: 40, wrist: 46, h
 function shaftAt(p, rk) { const x = p.x - rk.g.x, y = p.y - rk.g.y, z = p.z - rk.g.z, a = x * rk.u.x + y * rk.u.y + z * rk.u.z; return a > 0.09 && a < 0.30 && x * x + y * y + z * z - a * a < 0.055 * 0.055 ? Math.min(0.27, Math.max(HOLD.two, a)) : null; }
 const CLEAR_ST = [{}, {}];                                 // RacketClear (src/racket/clear.js): how far the racket is turned away from him at the moment
 /* the racket as it is drawn: turned a little in his hand where it would touch his face, body or legs. tau: seconds from the hit; the swing itself (0.3 s before to 0.12 s after) is left alone */
-function clearRacket(i, J, rk, H, tau, before = 0.3) {
+function clearRacket(i, J, rk, H, tau, before = 0.3, fs = null, held = false) {
   const r = { ...rk }, e = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, k = tau == null || PLAYERS[i].extra ? 1 : tau < 0 ? e((-before - tau) / 0.15) : e((tau - 0.12) / 0.15);
-  if (window.RacketClear && !PLAYERS[i].extra) RacketClear.fit(CLEAR_ST[i], J, r, H, gameT + walkOn.time(), k); return r;
+  if (window.RacketClear && !PLAYERS[i].extra) { RacketClear.fit(CLEAR_ST[i], J, r, H, gameT + walkOn.time(), k); if (fs) RacketClear.free(CLEAR_ST[i], J, r, fs, H, gameT + walkOn.time(), held); } return r;
 }
 /* THE FINISH OF A SERVE PASSES IN FRONT OF HIS FRONT LEG (Dec 31: Shelton's racket swept through the thigh he had just landed on): while the racket hand is low after the hit it stays this far toward the net from both knees */
 function pastLeg(i, t, J, rk, hit, H) {
@@ -1131,8 +1131,8 @@ function joinPose(i, p, J, src, rk, hit) {
   const inc = src === "rig" && rally && rally.shot; if (inc && inc.recv === i && st.sh !== inc) { st.sh = inc; const eta = contactETA(inc, i); if (st.last && !st.from && eta > 0.12 && eta < 0.9 && clock - (p.hitT ?? -9) > 0.35) { st.from = st.last; st.t0 = st.at; st.dur = Math.min(JOIN_S, eta * 0.55); } }
   let moved = !!st.from;
   if (st.from) { const u = clamp((gameT - st.t0) / (st.dur || JOIN_S), 0, 1), e = u * u * (3 - 2 * u); if (u >= 1) st.from = null; else {
-    const F = st.from, N = {}, w0 = { x: J["wrist" + hit].x, y: J["wrist" + hit].y, z: J["wrist" + hit].z }; N.pelvis = { x: J.pelvis.x + (p.x + F.pel.x - J.pelvis.x) * (1 - e), y: J.pelvis.y + (p.y + F.pel.y - J.pelvis.y) * (1 - e), z: J.pelvis.z + (F.pz - J.pelvis.z) * (1 - e) };
-    for (const [a, c] of JOIN_TREE) { const v = rel(J[a], J[c]), l = Math.hypot(v.x, v.y, v.z), d = F[a]; const m = V3.norm(V3.lerp(d, V3.norm(v), e)); N[a] = { x: N[c].x + m.x * l, y: N[c].y + m.y * l, z: N[c].z + m.z * l }; }
+    const F = st.from, N = {}, w0 = { x: J["wrist" + hit].x, y: J["wrist" + hit].y, z: J["wrist" + hit].z }; out = V3.norm(rel(J["shoulder" + hit], J["shoulder" + (hit === "R" ? "L" : "R")])), arc = 1.6 * e * (1 - e); N.pelvis = { x: J.pelvis.x + (p.x + F.pel.x - J.pelvis.x) * (1 - e), y: J.pelvis.y + (p.y + F.pel.y - J.pelvis.y) * (1 - e), z: J.pelvis.z + (F.pz - J.pelvis.z) * (1 - e) };
+    for (const [a, c] of JOIN_TREE) { const v = rel(J[a], J[c]), l = Math.hypot(v.x, v.y, v.z), d = F[a], v1 = V3.norm(v), m0 = V3.lerp(d, v1, e), k = a === "elbow" + hit || a === "wrist" + hit ? arc * clamp(0.5 - 0.7 * (d.x * v1.x + d.y * v1.y + d.z * v1.z), 0, 1) : 0, m = V3.norm({ x: m0.x + out.x * k, y: m0.y + out.y * k, z: m0.z + out.z * k });   /* from in front to far behind, the racket arm goes round the outside, not through his ribs */ N[a] = { x: N[c].x + m.x * l, y: N[c].y + m.y * l, z: N[c].z + m.z * l }; }
     for (const q of ["R", "L"]) { const low = 0.5 * J.ankleZ - N["ankle" + q].z; if (low > 0) N["ankle" + q].z += low; }
     Object.assign(J, N); const w1 = J["wrist" + hit]; if (rk) { rk.g = { x: rk.g.x + w1.x - w0.x, y: rk.g.y + w1.y - w0.y, z: rk.g.z + w1.z - w0.z }; rk.u = V3.norm(V3.lerp(F.ru, rk.u, e)); const n = V3.lerp(F.rn, rk.n, e), k = n.x * rk.u.x + n.y * rk.u.y + n.z * rk.u.z; rk.n = V3.norm({ x: n.x - rk.u.x * k, y: n.y - rk.u.y * k, z: n.z - rk.u.z * k }); } } }
   if (src !== "walk" && !(src === "clip" && !st.from && p.motion && p.motion.track) && st.last && st.id === PLAYERS[i].id && dt > 0 && dt <= 0.06) {   // a smooth serve track needs no limit
@@ -1227,7 +1227,7 @@ function drawCapturedFigure(i, p, W) {
     /* THE TOSS HAND (src/serve/toss-arm.js): it bounces the ball, rests it on the racket, carries it up on the fingers, opens as it leaves, and folds in again as the arm drops */
     if (p.motion && p.motion.toss) { const o = tossHand(i, J, p.motion.m, p.motion, p.motion.t, ts), k = o.w * ease3((p.motion.t - p.motion.t0) / 0.3); J["aim" + ts] = V3.norm({ x: o.fore.x + (o.dn.x - o.fore.x) * k, y: o.fore.y + (o.dn.y - o.fore.y) * k, z: o.fore.z - 0.22 * (1 - k) + (o.dn.z - o.fore.z) * k }); J["palm" + ts] = { ...o.pm, w: k }; J["curl" + ts] = o.curl; }
     else { J["palm" + ts] = { x: 0, y: -0.35 * R0, z: 1, w: 0.9 * ease3((tk + 0.55) / 0.35) * (1 - ease3((tk - 0.35) / 0.25)) }; J["curl" + ts] = tk < 0 ? 0.55 : 0.05 + 0.40 * ease3((tk - 0.45) / 0.35); }
-    const held = { ...clearRacket(i, J, rk3, Hd, p.motion && p.motion.m ? p.motion.t - p.motion.m.events.contact : null, 0.5), hand: hs, at: HOLD.hit, palm: true };
+    const held = { ...clearRacket(i, J, rk3, Hd, p.motion && p.motion.m ? p.motion.t - p.motion.m.events.contact : null, 0.5, p.motion && p.motion.m && p.motion.t > p.motion.m.events.contact - 0.3 ? ts : null), hand: hs, at: HOLD.hit, palm: true };
     if (away) racketStreak(r, rk3.u, RL);
     Body3D.draw(b, body3dCam(), P3D(P), J, { H: Hd, look: lookAtBall(p, J.headTop, R0, 0), key: i, t: gameT + walkOn.time(), light: body3dLight(), rk: held, racket: RL, under: away ? null : () => racketStreak(r, rk3.u, RL), sweat: p.sweat, wet: p.wet });
     return;
@@ -2467,7 +2467,7 @@ function drawPlayer(i, pos, swing) {
     if (!P.extra) pos.shoes = { at: gameT, ankle: [J.ankleL, J.ankleR], toe: [J.toeL, J.toeR] };   // where his two shoes really are: they leave the marks (stepEffects)
     const slide = pos.carry || J["grip" + fs] || P.extra ? null : shaftAt(J["hand" + fs], rk); if (slide != null) J["grip" + fs] = 1;
     const far = behind && !pos.carry; if (far) racketStreak(rk.g, rk.u, look);
-    Body3D.draw(b, body3dCam(), P3D(P), J, { H: Hv, calm: pos.gait ? 0 : 1 - fw, look: lookAtBall(pos, SR.headTop, R, hTurn), key: P.extra ? null : i, t: gameT + walkOn.time(), light: body3dLight(), sweat: pos.sweat, wet: pos.wet, bags: bags3D(pos.carry, look), racket: pos.carry ? null : look, under: far ? null : () => racketStreak(rk.g, rk.u, look), rk: pos.carry ? null : { ...clearRacket(i, J, rk, Hv, fw > 0 ? fk.tau : null), hand: rs, at: HOLD.hit, hand2: J["grip" + fs] ? fs : null, at2: slide != null ? slide : rp.twoHands ? HOLD.two : HOLD.throat } });
+    Body3D.draw(b, body3dCam(), P3D(P), J, { H: Hv, calm: pos.gait ? 0 : 1 - fw, look: lookAtBall(pos, SR.headTop, R, hTurn), key: P.extra ? null : i, t: gameT + walkOn.time(), light: body3dLight(), sweat: pos.sweat, wet: pos.wet, bags: bags3D(pos.carry, look), racket: pos.carry ? null : look, under: far ? null : () => racketStreak(rk.g, rk.u, look), rk: pos.carry ? null : { ...clearRacket(i, J, rk, Hv, fw > 0 ? fk.tau : null, 0.3, fs, !!J["grip" + fs]), hand: rs, at: HOLD.hit, hand2: J["grip" + fs] ? fs : null, at2: slide != null ? slide : rp.twoHands ? HOLD.two : HOLD.throat } });
     if (pos.carry && pos.carry.shoes) { const hS = P2(SR.free.hand), sc = P.shoes || "#f2f2ef"; b.fillStyle = sc; b.fillRect(q(hS.x - w * 0.16), q(hS.y - w * 0.06), q(w * 0.32), q(w * 0.1)); b.fillStyle = shade(sc, -0.3); b.fillRect(q(hS.x - w * 0.14), q(hS.y + w * 0.04), q(w * 0.28), q(w * 0.08)); }
     return;
   }
