@@ -37,7 +37,7 @@
     st.over = over;
     if (!st.w) { st.w = { x: 0, y: 0, z: 0 }; st.side = []; st.t = -9; } const dt = t - st.t, fresh = !(dt >= 0 && dt < 0.25); st.t = t; if (fresh) st.side.length = 0;
     face(st, J, H); let w = { x: 0, y: 0, z: 0 }; if (k > 0) for (let i = 0; i < 4; i++) { const d = want(st, J, rk, H, w, !i); w = { x: w.x + d.x, y: w.y + d.y, z: w.z + d.z }; const a = Math.hypot(w.x, w.y, w.z), c = a > MAX ? MAX / a : 1; w.x *= c; w.y *= c; w.z *= c; }
-    const e = fresh ? 1 : 1 - Math.exp(-dt / 0.045), d = { x: (w.x * k - st.w.x) * e, y: (w.y * k - st.w.y) * e, z: (w.z * k - st.w.z) * e }, a = Math.hypot(d.x, d.y, d.z), c = !fresh && a > 8 * dt ? 8 * dt / a : 1; st.w.x += d.x * c; st.w.y += d.y * c; st.w.z += d.z * c;
+    const q = over && dot(rk.u, st._f) < -0.15 ? 14 : 8, e = fresh ? 1 : 1 - Math.exp(-dt / (q > 8 ? 0.03 : 0.045)), d = { x: (w.x * k - st.w.x) * e, y: (w.y * k - st.w.y) * e, z: (w.z * k - st.w.z) * e }, a = Math.hypot(d.x, d.y, d.z), c = !fresh && a > q * dt ? q * dt / a : 1; st.w.x += d.x * c; st.w.y += d.y * c; st.w.z += d.z * c;
     rk.u = turn(rk.u, st.w); rk.n = turn(rk.n, st.w); return st.w;
   }
   /* the wrist, the hand (and the racket in it) moved by v, the elbow after them on its own bones */
