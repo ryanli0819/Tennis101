@@ -30,5 +30,11 @@
     const e = fresh ? 1 : 1 - Math.exp(-dt / 0.06), d = { x: (w.x * k - st.w.x) * e, y: (w.y * k - st.w.y) * e, z: (w.z * k - st.w.z) * e }, a = Math.hypot(d.x, d.y, d.z), c = !fresh && a > 6 * dt ? 6 * dt / a : 1; st.w.x += d.x * c; st.w.y += d.y * c; st.w.z += d.z * c;
     rk.u = turn(rk.u, st.w); rk.n = turn(rk.n, st.w); return st.w;
   }
-  root.RacketClear = { fit, turn };
+  /* the wrist, the hand (and the racket in it) moved by v, the elbow after them on its own bones */
+  function reach(J, q, v, rk) {
+    const S = J["shoulder" + q], E = J["elbow" + q], W = J["wrist" + q], h = J["hand" + q], d = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }), at = (p, a, m) => ({ x: p.x + a.x * m, y: p.y + a.y * m, z: p.z + a.z * m }), len = a => Math.hypot(a.x, a.y, a.z), a = d(E, S), L1 = len(a), L2 = len(d(W, E)), w = d(at(W, v, 1), S), l = len(w) || 1e-6, n = { x: w.x / l, y: w.y / l, z: w.z / l };
+    const D = Math.max(Math.abs(L1 - L2) * 1.002 + 1e-4, Math.min((L1 + L2) * 0.998, l)), c = (L1 * L1 - L2 * L2 + D * D) / (2 * D), s = Math.sqrt(Math.max(0, L1 * L1 - c * c)), k = dot(a, n), p = at(a, n, -k), m = len(p); if (m < 1e-5) return;
+    const W1 = at(S, n, D), go = d(W1, W); J["elbow" + q] = at(at(S, n, c), p, s / m); J["wrist" + q] = W1; J["hand" + q] = at(h, go, 1); if (rk) rk.g = at(rk.g, go, 1);
+  }
+  root.RacketClear = { fit, turn, reach };
 })(typeof window !== "undefined" ? window : globalThis);

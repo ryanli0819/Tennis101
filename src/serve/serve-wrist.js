@@ -40,7 +40,8 @@
   }
   function pose(t, arm, mem, hold) {
     const w = t < 0 ? sm((t - T0 + IN) / IN) : 1 - sm((t - T1) / OUT), L = w < 1 ? loose(t, arm, mem, hold) : null; let o = L;
-    if (w > 0) { const k = quatAt(t); if (w === 1) o = axes(k); else { const l = near(quat(L.u, L.n), k); o = axes(k.map((v, c) => l[c] + (v - l[c]) * w)); } }
+    if (!(w > 0 && w < 1)) mem.l = null;
+    if (w > 0) { const k = quatAt(t); if (w === 1) o = axes(k); else { const l = near(quat(L.u, L.n), mem.l && t >= mem.ot && t - mem.ot < 0.1 ? mem.l : k); mem.l = l; /* one way round for the whole blend: near half a turn it would flip */ o = axes(k.map((v, c) => l[c] + (v - l[c]) * w)); } }
     const c = Math.max(-1, Math.min(1, dot(o.u, arm))), a = Math.acos(c); if (a > BEND - 0.35) { const lim = BEND - 0.35 + 0.35 * Math.tanh((a - BEND + 0.35) / 0.35), d = a - lim, ax = unit(cross(o.u, arm)), rot = v => along(along(v.map(e => e * Math.cos(d)), cross(ax, v), Math.sin(d)), ax, dot(ax, v) * (1 - Math.cos(d))); o = { u: rot(o.u), n: rot(o.n) }; }
     /* outside the hit itself no hand turns a racket faster than 45 rad/s (Auger-Aliassime's clip ends in mid-swing) */
     const dt = mem.ot == null ? -1 : t - mem.ot; if (t > 0.1 && dt > 0 && dt < 0.1) { const a = quat(mem.o.u, mem.o.n), b = near(quat(o.u, o.n), a), g = 2 * Math.acos(Math.min(1, Math.abs(a.reduce((q, v, i) => q + v * b[i], 0)))); if (g > 45 * dt) o = axes(a.map((v, i) => v + (b[i] - v) * 45 * dt / g)); }
