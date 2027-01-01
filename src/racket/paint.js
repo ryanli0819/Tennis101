@@ -6,7 +6,8 @@
      throat [+, −]    the two arms                  collar the ring over the grip   grip  the overgrip     butt  the cap
      strings [mains, crosses]                       mould  "round" | "iso" (squarer)  pattern [mains, crosses]   damp  the dampener, or null
    No logos and no brand names are drawn.
-     RacketPaint.draw(ctx, pj, eye, grip, u, n, look, px)    pj(x, y, z) -> { x, y, s }; eye = the camera; px = the smallest pixel                    */
+     RacketPaint.draw(ctx, pj, eye, grip, u, n, look, px)    pj(x, y, z) -> { x, y, s }; eye = the camera; px = the smallest pixel
+     RacketPaint.solid(eye, F, grip, u, n, look, px)         the same racket as triangles in court metres, as wide as it is drawn: Body3D uses them to know which part of a body is in front of it */
 (function (root) {
   const LEN = 0.685, HL = 0.335, HW = 0.262, SHAFT = 0.2, N = 48, D = Math.PI / 180, M = 7;
   const hoop = {}, tone = new Map();
@@ -64,5 +65,28 @@
     if (rim) { g.globalAlpha = 0.55; line(Math.max(px * 0.7, beam * 0.26), "#ffffff"); ring(N - M - 5, M); g.stroke(); g.globalAlpha = 0.28; ring(N - 2, 6); g.stroke(); ring(N / 2 + 5, 5); g.stroke(); }   // light on the beam
     g.restore();
   }
-  root.RacketPaint = { draw, LEN, shade };
+  /* SOLID (Dec 30, Ryan: "the player's hand 3D model is penetrating through the racquet, correct the overlay"): where every drawn pixel of the racket really is. Bands that face the
+     camera along the handle, the throat arms and the hoop, and the flat string bed inside the hoop. Returns { v: x, y, z ... , n: how many points }; the array is reused. */
+  const TRI = new Float32Array(3 * 1000), out = { v: TRI, n: 0 }, Q = new Float32Array(3 * (N + 1));
+  function solid(eye, F, grip, u, n, look, px) {
+    let vx = u.y * n.z - u.z * n.y, vy = u.z * n.x - u.x * n.z, vz = u.x * n.y - u.y * n.x; const vl = Math.hypot(vx, vy, vz) || 1; vx /= vl; vy /= vl; vz /= vl;
+    const nx = vy * u.z - vz * u.y, ny = vz * u.x - vx * u.z, nz = vx * u.y - vy * u.x, P = shape(look.mould || "round"), tc = LEN - HL / 2; let k = 0;
+    const put = (x, y, z) => { TRI[k++] = x; TRI[k++] = y; TRI[k++] = z; }, per = y => Math.max(0.4, y - eye.y) / F;                     // metres in one picture unit, there
+    const ex = grip.x + u.x * tc - eye.x, ey = grip.y + u.y * tc - eye.y, ez = grip.z + u.z * tc - eye.z, open = Math.min(1, Math.abs(nx * ex + ny * ey + nz * ez) / (Math.hypot(ex, ey, ez) || 1)), s = 1 / per(grip.y + u.y * tc);
+    const beam = Math.max(px * 1.35, s * (0.0125 * open + 0.022 * (1 - open))) + px * 2.2;
+    /* one band from a to b, w picture units wide, its ends half a pixel longer */
+    const band = (ax, ay, az, bx, by, bz, w) => {
+      const mx = (ax + bx) / 2 - eye.x, my = (ay + by) / 2 - eye.y, mz = (az + bz) / 2 - eye.z, ml = Math.hypot(mx, my, mz) || 1, wx = mx / ml, wy = my / ml, wz = mz / ml; let tx = bx - ax, ty = by - ay, tz = bz - az; const c = tx * wx + ty * wy + tz * wz; tx -= c * wx; ty -= c * wy; tz -= c * wz;
+      let tl = Math.hypot(tx, ty, tz); if (tl < 1e-5) { tx = -wz * wx; ty = -wz * wy; tz = 1 - wz * wz; tl = Math.hypot(tx, ty, tz) || 1; } tx /= tl; ty /= tl; tz /= tl;
+      const sx = ty * wz - tz * wy, sy = tz * wx - tx * wz, sz = tx * wy - ty * wx, ha = w / 2 * per(ay), hb = w / 2 * per(by), ea = Math.min(ha, 0.004), eb = Math.min(hb, 0.004);
+      const q = (o, d, h, e) => put((o ? bx : ax) + sx * h * d + tx * e, (o ? by : ay) + sy * h * d + ty * e, (o ? bz : az) + sz * h * d + tz * e); q(0, -1, ha, -ea); q(0, 1, ha, -ea); q(1, -1, hb, eb); q(1, -1, hb, eb); q(0, 1, ha, -ea); q(1, 1, hb, eb); };
+    const line = (t0, w0, t1, w1, w) => band(grip.x + u.x * t0 + vx * w0, grip.y + u.y * t0 + vy * w0, grip.z + u.z * t0 + vz * w0, grip.x + u.x * t1 + vx * w1, grip.y + u.y * t1 + vy * w1, grip.z + u.z * t1 + vz * w1, w);
+    const gw = Math.max(px * 1.5, 0.033 / per(grip.y - u.y * 0.032)); line(-0.032, 0, -0.0146, 0, gw * 1.22 + px); line(-0.0146, 0, SHAFT + 0.007, 0, gw * 1.06 + px * 2);
+    const j = Math.round(N * 0.385); for (const sd of [1, -1]) { const i = sd > 0 ? j : N - j, e0 = P[2 * i], e1 = P[2 * i + 1]; let a = SHAFT + 0.005, b = sd * 0.007; for (const t of [1 / 3, 2 / 3, 1]) { const r = 1 - t, c = r * r * (SHAFT + 0.005) + 2 * r * t * (SHAFT + 0.062) + t * t * e0, d = r * r * sd * 0.007 + 2 * r * t * sd * 0.016 + t * t * e1; line(a, b, c, d, beam * 1.15); a = c; b = d; } }
+    for (let i = 0; i < N; i++) { const a = P[2 * i], w = P[2 * i + 1]; Q[3 * i] = grip.x + u.x * a + vx * w; Q[3 * i + 1] = grip.y + u.y * a + vy * w; Q[3 * i + 2] = grip.z + u.z * a + vz * w; } Q[3 * N] = Q[0]; Q[3 * N + 1] = Q[1]; Q[3 * N + 2] = Q[2];
+    const cx = ex + eye.x, cy = ey + eye.y, cz = ez + eye.z;
+    for (let i = 0; i < N; i++) { const o = 3 * i; put(cx, cy, cz); put(Q[o], Q[o + 1], Q[o + 2]); put(Q[o + 3], Q[o + 4], Q[o + 5]); band(Q[o], Q[o + 1], Q[o + 2], Q[o + 3], Q[o + 4], Q[o + 5], beam); }
+    out.n = k / 3; return out;
+  }
+  root.RacketPaint = { draw, solid, LEN, HL, HW, shade };
 })(window);

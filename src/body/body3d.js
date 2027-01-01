@@ -5,12 +5,14 @@
    the same kind of mesh in a painted costume.
      Body3D.ready(P)                      can this player be drawn? (WebGL2 there, his figure loaded; starts loading it otherwise)
      Body3D.draw(ctx, cam, P, J, opt)     J = { pelvis, chest, headTop, hipR/L, kneeR/L, ankleR/L, toeR/L, shoulderR/L, elbowR/L, wristR/L, handR/L }
-       hands: gripR/L = round a handle; curlR/L = 0 open .. 1 closed; palmR/L = { x, y, z, w } where the palm faces; opt.rk = { g, u, n, hand, at, hand2, at2, palm } the racket held
-     Body3D.fist(ctx, cam, ["R"])         the gripping hand again, right after draw(), over a racket drawn in front
+       hands: gripR/L = round a handle; curlR/L = 0 open .. 1 closed; palmR/L = { x, y, z, w } where the palm faces; opt.rk = { g, u, n, hand, at, hand2, at2, palm, pin } the racket held; pin = { hand, p, dn, pm }: thumb and forefinger of that hand meet at the point p (a string), its fingers along dn, its palm toward pm
+       opt.racket = his RACKET_LOOK: draw() paints the racket opt.rk too, between the parts of the body that are behind it and the parts in front of it (over()). opt.under: painted just before the racket
+     Body3D.fist(ctx, cam, ["R"])         one hand again, right after draw(), over a cloth drawn in front (the towel)
                                           in court metres, R/L = HIS right and left. cam = { BW, HZ, F, x, back, h, AS }. opt = { H, look, light, bag }
                                           opt.calm 0..1 = no stroke: elbows hang down by the ribs. opt.key + opt.t (seconds): whose body this is and the game clock. They give him his own momentum: the head
                                           turns on a damped spring and stays level while the trunk leans, each muscle swells and lets go at its own
                                           pace, shirt, shorts and hair trail behind a sudden move, the chest breathes. Without them he is drawn at rest.
+     Body3D.bag(ctx, cam, slot, { side, frame, trim }, { o, l, u, strap }, H, light)   a racket bag alone, off its owner's back
      Body3D.person(ctx, cam, x, y, k, pose, kit)   an official or a ball kid (stand, sit, kneel, pick, run, signals)
    MEASURED: outlines and colours. GAME-DESIGN: depths (DEPTH), light steps, the dark rim. Without WebGL2 (or opened as a plain file)
    ready() stays false and the old 2D figure is drawn. */
@@ -135,10 +137,10 @@
     const put = (p, u, v, w, c, m) => { mu.push(...(m || [0, 0, 0])); pos.push(p.x, p.y, p.z); uv.push(u, v); bw.push(w[0], w[1], w[2]); col.push(...(c || [0, 0, 0, 0])); return pos.length / 3 - 1; };
     /* a tube of rings: front points take the front picture, back points the back one */
     const SOCK = 716; let v0 = 3, v1 = 796, AX = 0, axis = null, vy = null, box = 1; const tube = (T, depth, weight, warp, mus, N = 9, round = null) => { let prev = null; const cap = ring => { for (let i = 1; i < N - 1; i++) { idx.push(ring[0], ring[i], ring[i + 1]); idx.push(ring[N], ring[N + i], ring[N + i + 1]); } };
-      for (const r of T) { const [y, a0, a1, b0, b1] = r, k = near(r), hw = Math.max(2, Math.min(a1 - a0, b1 - b0)) / 2, cx = (r[k] + r[k + 1]) / 2, [, dk, dy] = depth(y, hw), ring = [], w = weight(y);
+      for (const r of T) { const [y, a0, a1, b0, b1] = r, k = near(r), hw = Math.max(2, Math.min(a1 - a0, b1 - b0)) / 2, cx = (r[k] + r[k + 1]) / 2, [, dk, dy] = depth(y, hw), ring = [];
         for (const back of [0, 1]) for (let i = 0; i < N; i++) {
           const th = Math.PI * i / (N - 1), cs = back ? -Math.cos(th) : Math.cos(th), sn = Math.sin(th) * (back ? -1 : 1);
-          const rd = round ? round(y) : 1, p = V((cx + cs * hw * rd) * U, (box < 1 ? Math.sign(sn) * Math.pow(Math.abs(sn), box) : sn) * hw * dk * rd * U + dy, z(y)); if (warp) warp(p, y, cs, sn, hw); const m = mus ? mus(y, cs, sn) : null; if (m && m[1]) { p.x += cs * m[1] * 0.35; p.y += sn * m[1] * 0.6; }
+          const w = weight(y, cs), rd = round ? round(y) : 1, p = V((cx + cs * hw * rd) * U, (box < 1 ? Math.sign(sn) * Math.pow(Math.abs(sn), box) : sn) * hw * dk * rd * U + dy, z(y)); if (warp) warp(p, y, cs, sn, hw); const m = mus ? mus(y, cs, sn) : null; if (m && m[1]) { p.x += cs * m[1] * 0.35; p.y += sn * m[1] * 0.6; }
           const c0 = back ? b0 : a0, c1 = back ? b1 : a1, h2 = Math.max(0.5, (c1 - c0) / 2 - 3.5);                                // 3.5 px in from the drawn black outline
           const xr = (c0 + c1) / 2 + (0.55 * cs + 0.45 * (1 - 2 * th / Math.PI) * (back ? -1 : 1)) * h2; ring.push(put(p, back ? uB(xr) : uF(xr), vv(clamp(vy ? vy(y) : y, v0, v1)), w, D.soft && D.soft(y, cs) ? [0, 0, 0, 0.25] : null, m)); if (axis && axis(y)) ctr.set(ring[ring.length - 1], V(cx * U, dy, z(y + 12))); }
         if (prev) for (let i = 0; i < ring.length; i++) { if (i === N - 1 || i === 2 * N - 1) continue; idx.push(prev[i], prev[i + 1], ring[i], ring[i], prev[i + 1], ring[i + 1]); }
@@ -201,7 +203,9 @@
           lock(p, nn, F, ln * g * (k > 62 ? 0.75 : 1), wd * (0.85 + 0.3 * h1), lift * thin * (0.7 + 0.7 * h1) * (ok ? 1 : 0.6), 0.16 + 0.68 * hsh(r + 5, j * 3 + 1) + 0.10 * (1 - k / 50), bone(k), 0); } } }
       if (D.maneAt) for (const [p, n, q, i] of D.maneAt) { const h1 = hsh(q, i), h2 = hsh(i, q + 9), cu = type === "curl"; let F = norm(add(V(0, 0, -1), n, 0.18)); const tw = (h1 - 0.5) * (cu ? 3 : 1.1), S = cross(n, F); F = norm(add(V(F.x * Math.cos(tw), F.y * Math.cos(tw), F.z * Math.cos(tw)), S, Math.sin(tw))); lock(p, n, F, (cu ? 0.015 : 0.034) * (0.8 + 0.5 * h2), cu ? 0.0135 : 0.015, 0.0075 * (0.7 + 0.6 * h2), 0.15 + 0.75 * hsh(q + 3, i * 2), [BI.head, BI.neck, 0.3 * sm(q / 12)], 0.9 * sm(q / 12)); } }
     for (const s of ["R", "L"]) {
-      D.soft = y => y < 226; v0 = 166; AX = armX(D); tube([pick(D["arm" + s], 150), ...D["arm" + s].filter(r => r[0] <= 410 && r[0] > 153)].map((r, i) => (i ? r : [149, ...r.slice(1)])), y => pick(DEPTH.arm, y), y => (y < 194 ? [BI.chest, BI["ua" + s], sm((y - 146) / 46)] : y < JY.elbow + 22 ? mixW("ua" + s, "fa" + s, y, JY.elbow, 22) : y < JY.wrist - 14 ? [BI["fa" + s], BI["fw" + s], clamp((y - JY.elbow - 22) / (JY.wrist - JY.elbow - 36), 0, 1)] : mixW("fw" + s, "ha" + s, y, JY.wrist, 14)), null, (y, cs, sn) => { const o = s === "R" ? cs : -cs, k = s === "R" ? 0 : 8, c = [
+      /* the inside of the sleeve holds on to the ribs for longer than the outside (the fold of the armpit): with the arm up it stretches from the shirt to the arm. All on the arm bone it was a stump that touched the shirt in one point. */
+      const pit = cs => 46 + 78 * Math.pow(Math.max(0, s === "R" ? -cs : cs), 0.8);
+      D.soft = y => y < 226; v0 = 166; AX = armX(D); tube([pick(D["arm" + s], 150), ...D["arm" + s].filter(r => r[0] <= 410 && r[0] > 153)].map((r, i) => (i ? r : [149, ...r.slice(1)])), y => pick(DEPTH.arm, y), (y, cs) => (y < 146 + pit(cs) ? [BI.chest, BI["ua" + s], sm((y - 146) / pit(cs))] : y < JY.elbow + 22 ? mixW("ua" + s, "fa" + s, y, JY.elbow, 22) : y < JY.wrist - 14 ? [BI["fa" + s], BI["fw" + s], clamp((y - JY.elbow - 22) / (JY.wrist - JY.elbow - 36), 0, 1)] : mixW("fw" + s, "ha" + s, y, JY.wrist, 14)), null, (y, cs, sn) => { const o = s === "R" ? cs : -cs, k = s === "R" ? 0 : 8, c = [
         [MUS.del, 0.010 * hill(y, 190, 40) * Math.max(0, 0.6 + 0.4 * o)], [MUS.bic, sn > 0 ? 0.012 * hill(y, 250, 44) * sn : 0], [MUS.tri, sn < 0 ? 0.010 * hill(y, 240, 50) * -sn : 0],
         [MUS.fore, 0.007 * hill(y, 328, 36) * (0.6 + 0.4 * Math.abs(cs))]].sort((p, q) => q[1] - p[1])[0]; return [c[0] + k, c[1], 0]; }, N, y => (y < 186 ? 0.12 + 0.88 * Math.sqrt(Math.max(0, 1 - ((186 - y) / 37.2) ** 2)) : 1));
       D.soft = null; AX = 0; v0 = D.hem + 18;                                                                     // the top of the shorts never shows the shirt's hem
@@ -212,22 +216,24 @@
         [MUS.calf, sn < 0 ? 0.012 * hill(y, 628, 46) * (0.4 + 0.6 * at(cs, 0.4, 0.6)) * seam(sn) : 0]].sort((p, q) => q[1] - p[1])[0]; return [c[0] + k, c[1], y > 440 && y < 512 ? 0.9 * sm((y - 440) / 60) : 0]; }, N, y => 0.80 + 0.20 * Math.sqrt(clamp((y - hipTop) / 34, 0, 1))); axis = D.soft = null;
       v0 = 3; v1 = 796; shoe(s);
     }
-    range.hands = [idx.length, 0]; for (const s of ["R", "L"]) for (let k = 0; k <= SHUT + 1; k++) { const from = idx.length; hand(s, Math.min(1, k / SHUT), k > SHUT); range[(k > SHUT ? "g" : "h" + k) + s] = [from, idx.length - from]; } range.hands[1] = idx.length;
+    range.hands = [idx.length, 0]; for (const s of ["R", "L"]) for (let k = 0; k <= SHUT + 2; k++) { const from = idx.length; hand(s, Math.min(1, k / SHUT), k === SHUT + 1, k === SHUT + 2); range[(k > SHUT + 1 ? "p" : k > SHUT ? "g" : "h" + k) + s] = [from, idx.length - from]; } range.hands[1] = idx.length;
     /* a hand: palm, four fingers with three bones each, a thumb. fist = 0 (open) .. 1 (closed), one mesh for each step, so
        fingers close and open in time; grip = round a racket: the handle runs across the palm from the heel of the hand to the first finger (GRIP radians), and
-       the fingers wrap round IT, not round the palm. pose() says which one is drawn. Lengths in H (a hand is 0.108 H, Winter). */
-    function hand(s, fist, grip) {
+       the fingers wrap round IT, not round the palm; pinch = the tips of thumb and forefinger together (PINCH), the others loosely bent beside them. pose() says which one is drawn. Lengths in H (a hand is 0.108 H, Winter). */
+    function hand(s, fist, grip, pinch) {
       const sd = s === "R" ? 1 : -1, w = rest["wrist" + s], dn = norm(sub(rest["tip" + s], w)), tw = 0.6, th0 = V(-sd * Math.sin(tw), Math.cos(tw), 0), th = norm(add(th0, dn, -dot(th0, dn))), pm0 = cross(th, dn), pm = dot(pm0, V(-sd, 0, 0)) > 0 ? pm0 : V(-pm0.x, -pm0.y, -pm0.z);      // along the hand, toward the thumb, out of the palm
       rest["hf" + s] = { th, dn, pm }; const mixA = (a, b) => a.map((v, i) => v + (b[i] - v) * fist), at = (a, b, c) => add(add(add(w, dn, a), th, b), pm, c), base = rgb(D.col.hand || D.col.skin).map((v, i) => (i < 3 ? v * [0.97, 0.88, 0.79][i] : v)), tone = k => base.map((v, i) => (i < 3 ? Math.min(1, v * k) : v)), bw1 = [BI["ha" + s], BI["ha" + s], 0];
       const ringAt = (c, u, v, ru, rv, n, col) => Array.from({ length: n }, (_, i) => { const t = (i + 0.5) / n * Math.PI * 2, i0 = put(add(add(c, u, Math.cos(t) * ru), v, Math.sin(t) * rv), 0, 0, bw1, col); ctr.set(i0, c); return i0; });
       const close = (r, c, col) => { const m = put(c, 0, 0, bw1, col); ctr.set(m, add(c, dn, -0.004)); for (let i = 0; i < r.length; i++) idx.push(r[i], r[(i + 1) % r.length], m); };
-      const palm = [[-0.014, 0.0135, 0.0105, 0], [0.004, 0.0175, 0.0115, 0], [0.020, 0.0215, 0.0115, 0.001], [0.042, 0.0225, 0.0105, 0.001], [0.055, 0.020, 0.008, 0]].map(([a, b, c, o]) => ringAt(at(a, 0, o), th, pm, b, c, 10, tone(1))); loft(palm, true); close(palm[4], at(0.058, 0, 0), tone(0.9));
+      const palm = [[-0.016, 0.0130, 0.0100, 0], [0.004, 0.0172, 0.0112, 0], [0.020, 0.0212, 0.0112, 0.001], [0.040, 0.0225, 0.0098, 0.001], [0.0515, 0.0212, 0.0070, 0.0005], [0.0575, 0.0185, 0.0042, 0.0010]].map(([a, b, c, o]) => ringAt(at(a, 0, o), th, pm, b, c, 12, tone(1))); loft(palm, true); close(palm[5], at(0.059, 0, 0.001), tone(0.9));
       const gq = V(th.x * Math.cos(GRIP) + dn.x * Math.sin(GRIP), th.y * Math.cos(GRIP) + dn.y * Math.sin(GRIP), th.z * Math.cos(GRIP) + dn.z * Math.sin(GRIP)), gp = V(dn.x * Math.cos(GRIP) - th.x * Math.sin(GRIP), dn.y * Math.cos(GRIP) - th.y * Math.sin(GRIP), dn.z * Math.cos(GRIP) - th.z * Math.sin(GRIP));      // along the handle, and across it
-      const digit = (p, dir, side, lens, curls, r0, k) => { let a = 0, rings = []; const step = (c, d, r, q) => { const nn = norm(cross(d, side)); rings.push(ringAt(c, side, nn, r, r, 6, tone(q))); }; let c = p, d = dir; const bendBy = g => { const n = norm(add(pm, dir, -dot(pm, dir))); return norm(add(V(dir.x * Math.cos(g), dir.y * Math.cos(g), dir.z * Math.cos(g)), n, Math.sin(g))); };
-        step(c, d, r0, 0.9 * k); lens.forEach((l, i) => { a += curls[i]; d = bendBy(a); c = add(c, d, l); step(c, d, r0 * (i === lens.length - 1 ? 0.72 : 0.97 - 0.05 * i), (i === lens.length - 1 ? 1.1 : 1) * k); }); loft(rings, true); close(rings[rings.length - 1], add(c, d, r0 * 0.55), tone(1.1 * k)); };
-      [[-0.0165, 0.036, 0.0052], [-0.0055, 0.046, 0.0057], [0.0057, 0.050, 0.0058], [0.0167, 0.045, 0.0056]].forEach(([b, l, r], i) => digit(at(0.050 - 0.004 * Math.abs(i - 2), b, 0), grip ? norm(add(gp, dn, 0.35)) : norm(add(dn, th, (i - 1.6) * 0.05 * (1 - fist))), grip ? gq : th, [l * 0.44, l * 0.32, l * 0.24],
-        grip ? [1.12 - 0.10 * i, 1.30, 0.80] : mixA([0.12 + 0.06 * (3 - i), 0.20 + 0.05 * (3 - i), 0.14], [1.25, 1.35, 0.75]), r, i % 2 ? 1 : 0.93));
-      if (grip) { const T = [[0.008, 0.0150, 0.002], [0.024, 0.0235, 0.0150], [0.040, 0.0175, 0.0285], [0.0500, 0.0060, 0.0325]].map(q => at(...q)), rr = [0.0078, 0.0070, 0.0062, 0.0050], rings = T.map((c, i) => { const d = norm(sub(T[Math.min(3, i + 1)], T[Math.max(0, i - 1)])), a = norm(cross(d, dn)), n = cross(d, a); return ringAt(c, a, n, rr[i], rr[i], 6, tone(i === 3 ? 1.08 : 0.98)); }); loft(rings, true); close(rings[3], add(T[3], norm(sub(T[3], T[2])), 0.003), tone(1.1)); }      // over the handle, down onto the fingers
+      const digit = (p, dir, side, lens, curls, r0, k) => { let a = 0, rings = []; const step = (c, d, r, q) => { const nn = norm(cross(d, side)); rings.push(ringAt(c, side, nn, r, r, 8, tone(q))); }; let c = p, d = dir; const bendBy = g => { const n = norm(add(pm, dir, -dot(pm, dir))); return norm(add(V(dir.x * Math.cos(g), dir.y * Math.cos(g), dir.z * Math.cos(g)), n, Math.sin(g))); };
+        step(c, d, r0, 0.95 * k); lens.forEach((l, i) => { a += curls[i]; d = bendBy(a); c = add(c, d, l); step(c, d, r0 * (i === lens.length - 1 ? 0.72 : 0.97 - 0.05 * i), (i === lens.length - 1 ? 1.1 : 1) * k); }); loft(rings, true); close(rings[rings.length - 1], add(c, d, r0 * 0.55), tone(1.1 * k)); { const q = bendBy(a + Math.PI / 2); nail(c, d, V(-q.x, -q.y, -q.z), side, r0); } };
+      /* a fingernail: paler, a little pink, bent round the tip; only a close picture shows it */
+      const nailC = base.map((v, i) => (i < 3 ? v * 0.72 + [0.98, 0.84, 0.78][i] * 0.26 : v)), nail = (c, d, up, side, r) => { const q = [-1.0, -0.2, 0.30].map((l, i) => [-1, 0, 1].map(w => { const j = put(add(add(add(c, d, l * r), up, r * ((w ? 0.60 : 0.92) - [0, 0.06, 0.26][i])), side, w * r * [0.50, 0.56, 0.42][i]), 0, 0, bw1, nailC); ctr.set(j, c); return j; })); loft(q); };
+      [[-0.0165, 0.036, 0.0052], [-0.0055, 0.046, 0.0057], [0.0057, 0.050, 0.0058], [0.0167, 0.045, 0.0056]].forEach(([b, l, r], i) => digit(at(0.050 - 0.004 * Math.abs(i - 2), b, 0), grip ? norm(add(gp, dn, 0.35)) : norm(add(dn, th, (i - 1.6) * 0.05 * (pinch ? 1 : 1 - fist))), grip ? gq : th, [l * 0.44, l * 0.32, l * 0.24],
+        grip ? [1.12 - 0.10 * i, 1.30, 0.80] : pinch ? [[0.46, 0.62, 0.30], [0.60, 0.74, 0.34], [0.70, 0.80, 0.36], [0.60, 0.70, 0.30]][i] : mixA([0.12 + 0.06 * (3 - i), 0.20 + 0.05 * (3 - i), 0.14], [1.25, 1.35, 0.75]), r, i % 2 ? 1 : 0.93));
+      if (grip || pinch) { const T = (grip ? [[0.008, 0.0150, 0.002], [0.024, 0.0235, 0.0150], [0.040, 0.0175, 0.0285], [0.0500, 0.0060, 0.0325]] : [[0.010, 0.0150, 0.002], [0.032, 0.0265, 0.0150], [0.0485, 0.0255, 0.0285], [0.0580, 0.0200, 0.0370]]).map(q => at(...q)), rr = [0.0078, 0.0070, 0.0062, 0.0050], rings = T.map((c, i) => { const d = norm(sub(T[Math.min(3, i + 1)], T[Math.max(0, i - 1)])), a = norm(cross(d, dn)), n = cross(d, a); return ringAt(c, a, n, rr[i], rr[i], 6, tone(i === 3 ? 1.08 : 0.98)); }); loft(rings, true); close(rings[3], add(T[3], norm(sub(T[3], T[2])), 0.003), tone(1.1)); const d = norm(sub(T[3], T[2])), u0 = grip ? pm : add(V(-dn.x, -dn.y, -dn.z), th, 0.6), up = norm(add(u0, d, -dot(u0, d))); nail(T[3], d, up, cross(d, up), 0.0064); }      // over the handle, down onto the fingers
       else { const d0 = norm(add(add(dn, th, 0.62 - 0.07 * fist), pm, 0.28 + 0.62 * fist)), sv = norm(cross(d0, pm)); digit(at(0.012, 0.0155, 0.003), d0, sv, [0.027, 0.022, 0.016], mixA([0, 0.06, 0.10], [0, 0.5, 0.7]), 0.0068, 0.98); }
     }
     /* a real trainer (Ryan, Dec 19: "fix the shoes"; before it was a smooth block with the picture's shoe smeared round his ankle): outsole, thick pale
@@ -279,7 +285,7 @@
   const shadeHex = (h, k) => "#" + rgb(h).slice(0, 3).map(v => Math.round(clamp(k < 0 ? v * (1 + k) : v + (1 - v) * k, 0, 1) * 255).toString(16).padStart(2, "0")).join("");
 
   /* ---------- WebGL ---------- */
-  let gl = null, cv = null, prog = null, loc = null, dead = false, CW = 0, CH = 0; const FX = root.SkinFX;                 // skin, sweat and wet cloth (skin-fx.js); without it, plain colours
+  let gl = null, cv = null, prog = null, loc = null, flat = null, dead = false, CW = 0, CH = 0; const FX = root.SkinFX;                 // skin, sweat and wet cloth (skin-fx.js); without it, plain colours
   const VS = `#version 300 es
   precision highp float; layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 t; layout(location=3) in vec3 w; layout(location=4) in vec4 c; layout(location=5) in vec3 m;
   uniform mat4 B[19]; uniform float A[22]; uniform vec3 W; uniform vec4 C0, C1, C2; out vec3 vn; out vec2 vt; out vec4 vc; out vec3 vw; ${FX ? FX.VERT_OUT : ""}
@@ -288,14 +294,20 @@
     gl_Position = vec4((sx - C1.z * d) * 2.0 / C2.x - d, -((sy - C1.w * d) * 2.0 / C2.y - d), clamp((d - C2.z) / 1.6, -1.0, 1.0) * d, d); }`;
   const FS = `#version 300 es
   precision highp float; in vec3 vn; in vec2 vt; in vec4 vc; in vec3 vw; uniform sampler2D S; uniform vec4 L; uniform vec3 E; uniform vec4 G; out vec4 o; ${FX ? FX.FRAG_IN + FX.FRAG : ""}
-  void main(){ vec3 n = normalize(vn), v = normalize(E - vw); if (vc.a > 0.5 && dot(n, v) < 0.0) n = -n; vec3 k = vc.a > 0.5 ? vc.rgb : texture(S, vt).rgb;
+  void main(){ vec3 n = normalize(vn), v = normalize(E - vw); if (dot(n, v) < (vc.a > 0.5 ? 0.0 : -0.25)) n = -n; vec3 k = vc.a > 0.5 ? vc.rgb : texture(S, vt).rgb;
     float d = dot(n, normalize(L.xyz)) * 0.5 + 0.5; ${FX ? "if (T.z > 0.5) k = dress(k, d, n, v, normalize(L.xyz), vc.a, G.xy); else" : ""} {
     d = floor(d * 5.0 + 0.5) / 5.0; k *= mix(G.x, G.y, d); }                                                                    // light in pixel-art steps
-    if (dot(n, v) < 0.17 && !(vc.a > 0.1 && vc.a < 0.9)) k *= 0.42; o = vec4(k, 1.0); }`;                                              // a dark rim, like the drawn figures
+    float e = dot(n, v); if (e < min(0.17, fwidth(e) * 3.0) && !(vc.a > 0.1 && vc.a < 0.9)) k *= 0.42; o = vec4(k, 1.0); }`;                          // a dark rim, like the drawn figures; from close by it stays a line of about 3 pixels (it was a dark patch at a bent wrist or elbow)
+  /* the racket's place in depth, nothing painted: the same projection as VS */
+  const VS2 = `#version 300 es
+  precision highp float; layout(location=0) in vec3 q; uniform vec4 C0, C1, C2;
+  void main(){ float d = q.y + C0.y, sx = C0.w * 0.5 * d + (q.x - C0.x) * C1.x, sy = C1.y * d + (C0.z - q.z) * C1.x; gl_Position = vec4((sx - C1.z * d) * 2.0 / C2.x - d, -((sy - C1.w * d) * 2.0 / C2.y - d), clamp((d - C2.z) / 1.6, -1.0, 1.0) * d, d); }`,
+    FS2 = `#version 300 es
+  precision mediump float; out vec4 o; void main(){ o = vec4(0.0); }`;
   function init() {
     if (gl || dead) return !!gl;
     try {
-      cv = root.document.createElement("canvas"); gl = cv.getContext("webgl2", { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: "high-performance" });
+      cv = root.document.createElement("canvas"); gl = cv.getContext("webgl2", { alpha: true, stencil: true, antialias: false, premultipliedAlpha: true, powerPreference: "high-performance" });
       if (!gl) throw new Error("no WebGL2");
       cv.addEventListener("webglcontextlost", e => { e.preventDefault(); gl = null; dead = true; models.clear(); bags.clear(); sprites.clear(); });
       const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -303,6 +315,7 @@
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
       loc = {}; for (const u of ["B", "C0", "C1", "C2", "S", "L", "E", "G", "A", "W", "K", "NT", "T", "SK"]) loc[u] = gl.getUniformLocation(prog, u);
       gl.useProgram(prog); if (FX) { gl.uniform1i(loc.S, 0); gl.uniform1i(loc.K, 1); gl.uniform1i(loc.NT, 2); gl.activeTexture(gl.TEXTURE2); FX.noise(gl); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.activeTexture(gl.TEXTURE0); } gl.enable(gl.DEPTH_TEST); gl.enable(gl.SCISSOR_TEST); size(512, 512);
+      { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS2)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS2)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); flat = { p, va: gl.createVertexArray(), vb: gl.createBuffer() }; for (const u of ["C0", "C1", "C2"]) flat[u] = gl.getUniformLocation(p, u); gl.bindVertexArray(flat.va); gl.bindBuffer(gl.ARRAY_BUFFER, flat.vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); }
     } catch (e) { dead = true; gl = null; console.warn("[body3d] 2D figures instead:", e.message); }
     return !!gl;
   }
@@ -311,7 +324,7 @@
     const va = gl.createVertexArray(); gl.bindVertexArray(va);
     [[mesh.pos, 3], [mesh.nr, 3], [mesh.uv, 2], [mesh.bw, 3], [mesh.col, 4], [mesh.mu || new Float32Array(mesh.pos.length), 3]].forEach(([a, n], i) => { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 0, 0); });
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.idx, gl.STATIC_DRAW);
-    return { va, tex: texture(image), n: mesh.idx.length, rest: mesh.rest, range: mesh.range, ...(image.fx && FX ? { mask: maskTex(image.fx), sk: image.fx.sk } : {}) };
+    return { va, tex: texture(image), n: mesh.idx.length, rest: mesh.rest, range: mesh.range, ...(api.keep ? { mesh } : {}), ...(image.fx && FX ? { mask: maskTex(image.fx), sk: image.fx.sk } : {}) };
   }
   function maskTex(m) {                                     // where he is skin, shirt and shorts (skin-fx.js)
     const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, m.w, m.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, m.data);
@@ -480,6 +493,9 @@
     const P = add(V(b0.x * Math.cos(a), b0.y * Math.cos(a), b0.z * Math.cos(a)), b1, Math.sin(a)), pc = cross(q, P);
     const dn = add(V(q.x * sg, q.y * sg, q.z * sg), P, cg), th = add(V(q.x * cg, q.y * cg, q.z * cg), P, -sg), pm = V(pc.x * right, pc.y * right, pc.z * right); return { th, dn, pm, P, off: add(V(dn.x * 0.043, dn.y * 0.043, dn.z * 0.043), pm, 0.0165) };
   }
+  /* thumb and forefinger on a string: the hand's axes as asked for, and off = from the wrist to where the two tips meet (PINCH: along the hand, toward the thumb, out of the palm, x H) */
+  const PINCH = [0.0622, 0.0190, 0.0385];
+  function pinchOf(s, pin) { const k = s === "R" ? 1 : -1, dn = norm(pin.dn), pm = norm(add(pin.pm, dn, -dot(pin.pm, dn))), c = cross(dn, pm), th = V(c.x * k, c.y * k, c.z * k); return { dn, pm, th, off: add(add(V(dn.x * PINCH[0], dn.y * PINCH[0], dn.z * PINCH[0]), th, PINCH[1]), pm, PINCH[2]) }; }
   function pose(R, J, H, look, M, calm, rk) {
     const P = frameOf(sub(J.hipR, J.hipL), sub(J.chest, J.pelvis)), C = frameOf(sub(J.shoulderR, J.shoulderL), sub(J.chest, J.pelvis)), tr = len(sub(J.chest, J.pelvis)) / (R.chest.z - R.pelvis.z), dt = M.dt;
     setM("pelvis", R.pelvis, X, Z, Y, J.pelvis, P.r, P.u, P.f, H, tr, H);
@@ -508,10 +524,10 @@
       let K = ik(sh, hd, l1, l2, pole), el = K.mid, wr = lerp(el, K.end, lw / l2);
       /* A HAND ROUND A HANDLE (Dec 21): the racket is where the game has it, so the hand is built round the handle and the forearm goes to THAT wrist. The hand
          may roll round the handle: it takes the roll that bends the wrist least, and near the line of the forearm the way the strings face decides (rk.palm). */
-      const HF = R["hf" + s], on = g && rk && (rk.hand === s ? rk.at : rk.hand2 === s ? rk.at2 : null), kg = M["g" + s] = M.fresh || M["g" + s] == null ? (on != null && on !== false ? 1 : 0) : clamp(M["g" + s] + (on != null && on !== false ? 1 : -1) * dt / 0.12, 0, 1); let G = null;
-      if (on != null && on !== false) { const c = add(rk.g, rk.u, on), e = sm(kg);
-        for (let it = 0; it < 3; it++) { G = gripOf(s, rk, norm(sub(wr, el)), M.p && M.p[s], dt); const wt = sub(c, V(G.off.x * H, G.off.y * H, G.off.z * H)); K = ik(sh, lerp(lerp(el0, hd, lw / l2), wt, e), l1, lw, pole); el = K.mid; wr = K.end; }
-        (M.p = M.p || {})[s] = G.P; } else if (M.p) M.p[s] = null;
+      const HF = R["hf" + s], on = g && rk && (rk.hand === s ? rk.at : rk.hand2 === s ? rk.at2 : null), pin = !g && rk && rk.pin && rk.pin.hand === s ? rk.pin : null, touch = pin || (on != null && on !== false), kg = M["g" + s] = M.fresh || M["g" + s] == null ? (touch ? 1 : 0) : clamp(M["g" + s] + (touch ? 1 : -1) * dt / 0.12, 0, 1); let G = null;
+      if (touch) { const c = pin ? pin.p : add(rk.g, rk.u, on), e = sm(kg);
+        for (let it = 0; it < 3; it++) { G = pin ? pinchOf(s, pin) : gripOf(s, rk, norm(sub(wr, el)), M.p && M.p[s], dt); const wt = sub(c, V(G.off.x * H, G.off.y * H, G.off.z * H)); K = ik(sh, lerp(lerp(el0, hd, lw / l2), wt, e), l1, lw, pole); el = K.mid; wr = K.end; }
+        (M.p = M.p || {})[s] = G.P || null; } else if (M.p) M.p[s] = null;
       /* the elbow is a hinge: the biceps looks where the forearm folds to, and the forearm and hand follow that frame */
       const up = norm(sub(el, sh)), fo = norm(sub(wr, el)), T0 = limb("ua" + s, R["shoulder" + s], R["elbow" + s], sh, el, C, out, H, 0, fo), dn = V(0, 0, -1), Af = { f: T0.f, u: V(-T0.d.x, -T0.d.y, -T0.d.z) }; Af.r = cross(Af.f, Af.u);
       const T1 = limb("fa" + s, R["elbow" + s], R["wrist" + s], el, wr, Af, dn, H), Ah = { f: T1.f, u: V(-T1.d.x, -T1.d.y, -T1.d.z) }; Ah.r = cross(Ah.f, Ah.u);
@@ -528,7 +544,7 @@
       /* PRONATION: the radius rolls over the ulna, so the turn of the hand spreads along the forearm: a third at the elbow, nearly all of it at the wrist */
       { const a = onF(HF.th), t = swing(hf.dn, fo, hf.th), n0 = norm(add(a, fo, -dot(a, fo))), n1 = norm(add(t, fo, -dot(t, fo)), n0); let tw = Math.atan2(dot(cross(n0, n1), fo), dot(n0, n1)); const was = M["tw" + s]; if (!M.fresh && was != null) { while (tw - was > Math.PI) tw -= 2 * Math.PI; while (was - tw > Math.PI) tw += 2 * Math.PI; if (Math.abs(tw) > 4) tw = wrap(tw); } M["tw" + s] = tw; M["bend" + s] = Math.acos(clamp(dot(hf.dn, fo), -1, 1));
         const t2 = 2.2 * Math.tanh(tw / 2.2); twist("fa" + s, T1, 0.34 * t2); twist("fw" + s, T1, 0.92 * t2); }
-      { const c = J["curl" + s] != null ? J["curl" + s] : g ? 1 : 0.30 + 0.12 * clamp(len(sub(hd, M["h" + s] || hd)) / (dt || 1) / 6, 0, 1), was = M["c" + s]; M["c" + s] = M.fresh || was == null ? c : was + (c - was) * (1 - Math.exp(-dt / 0.035)); if (dt > 0 || M.fresh) M["h" + s] = V(hd.x, hd.y, hd.z); shut[s] = G ? "g" : "h" + Math.round(clamp(M["c" + s], 0, 1) * SHUT); }      // a running hand closes a little, a hand at rest hangs half open
+      { const c = J["curl" + s] != null ? J["curl" + s] : g ? 1 : 0.30 + 0.12 * clamp(len(sub(hd, M["h" + s] || hd)) / (dt || 1) / 6, 0, 1), was = M["c" + s]; M["c" + s] = M.fresh || was == null ? c : was + (c - was) * (1 - Math.exp(-dt / 0.035)); if (dt > 0 || M.fresh) M["h" + s] = V(hd.x, hd.y, hd.z); shut[s] = pin ? "p" : G ? "g" : "h" + Math.round(clamp(M["c" + s], 0, 1) * SHUT); }      // a running hand closes a little, a hand at rest hangs half open
       const hp = J["hip" + s], kn = J["knee" + s], an = J["ankle" + s], down = V(0, 0, -1), T = limb("th" + s, R["hip" + s], R["knee" + s], hp, kn, P, down, H, 0, norm(sub(kn, an)));
       const Kf = { r: T.r.x * P.r.x + T.r.y * P.r.y + T.r.z * P.r.z < 0 ? V(-T.r.x, -T.r.y, -T.r.z) : T.r, u: V(-T.d.x, -T.d.y, -T.d.z), f: T.f }; limb("sh" + s, R["knee" + s], R["ankle" + s], kn, an, Kf, down, H);
       /* MUSCLES at work this frame: how far each joint is folded, and how fast it opens */
@@ -556,34 +572,77 @@
         prev = b0; }); for (let i = 1; i < M - 1; i++) idx.push(prev, prev + i, prev + i + 1); };
     const a = V(s * 0.17, -0.135, cz + 0.035), b = V(-s * 0.15, -0.15, cz - 0.36), R0 = [0.3, 0.75, 0.95, 1, 1, 1, 0.95, 0.75, 0.3];
     tubeP(R0.map((_, k) => lerp(a, b, k / 8)), k => [0.056 * R0[k], 0.04 * R0[k]], (k, i) => (k === 2 || k === 6 ? tr : fr));
+    const nBody = idx.length;                                                                   // then the strap round his chest, then the same strap hanging free (off his back: Body3D.bag, opt.bags[].at)
     tubeP([[0.10, -0.10, 0.0], [0.098, -0.05, 0.028], [0.092, 0.015, 0.018], [0.075, 0.062, -0.04], [0.03, 0.084, -0.12], [-0.03, 0.082, -0.2], [-0.085, 0.05, -0.27], [-0.115, -0.02, -0.31], [-0.11, -0.1, -0.33]].map(p => V(s * p[0], p[1], cz + p[2])), () => [0.006, 0.013], () => rgb(shadeHex(frame, 0.18)));
+    const nRing = idx.length, l0 = norm(sub(a, b)), u0 = norm(add(Y, l0, -dot(Y, l0))), o0 = lerp(a, b, 0.5);      // long axis, the side that lay on his back (up when it hangs), middle
+    tubeP(Array.from({ length: 11 }, (_, k) => { const t = k / 5 - 1; return add(add(o0, l0, 0.215 * t), u0, 0.036 + STRAP * (1 - Math.pow(Math.abs(t), 1.5))); }), () => [0.012, 0.005], () => rgb(shadeHex(frame, 0.18)));
     const n = pos.length / 3, nr = new Float32Array(pos.length); for (let t = 0; t < idx.length; t += 3) { const P = i => V(pos[3 * idx[t + i]], pos[3 * idx[t + i] + 1], pos[3 * idx[t + i] + 2]), N = cross(sub(P(1), P(0)), sub(P(2), P(0))); for (let k = 0; k < 3; k++) { nr[3 * idx[t + k]] += N.x; nr[3 * idx[t + k] + 1] += N.y; nr[3 * idx[t + k] + 2] += N.z; } }
     const bw = new Float32Array(n * 3).map((_, i) => (i % 3 === 2 ? 0 : BI.chest)), blank = root.document.createElement("canvas"); blank.width = blank.height = 1;
-    return upload({ pos: new Float32Array(pos), nr, uv: new Float32Array(n * 2), bw, col: new Float32Array(col), idx: new Uint16Array(idx), rest: null }, blank);
+    return Object.assign(upload({ pos: new Float32Array(pos), nr, uv: new Float32Array(n * 2), bw, col: new Float32Array(col), idx: new Uint16Array(idx), rest: null }, blank), { nBody, nRing, l0, u0, o0 });
+  }
+  /* A BAG OFF HIS BACK (Dec 30, the walk-in: he sets it down on the bench). T = { o: its middle, l: its long axis, u: the side the strap is on (all in the world), w: 0 on his back .. 1 at o,
+     strap: 1 = the strap pulled up straight (its top is STRAP x H above the bag) .. 0 = lying on it }. bagAt puts the mesh there; it rides on the chest's matrix, which nothing after it needs. */
+  const STRAP = 0.17, onM = (v, k) => { const i = BI.chest * 16; return V(mats[i] * v.x + mats[i + 4] * v.y + mats[i + 8] * v.z + k * mats[i + 12], mats[i + 1] * v.x + mats[i + 5] * v.y + mats[i + 9] * v.z + k * mats[i + 13], mats[i + 2] * v.x + mats[i + 6] * v.y + mats[i + 10] * v.z + k * mats[i + 14]); };
+  function bagFrame(B, T, H) { const w = T ? (T.w == null ? 1 : T.w) : 0; let o = T && T.o, l = T && T.l, u = T && T.u; if (w < 1) { const oc = onM(B.o0, 1), lc = norm(onM(B.l0, 0)), uc = norm(onM(B.u0, 0)); o = o ? lerp(oc, o, w) : oc; l = l ? lerp(lc, l, w) : lc; u = u ? lerp(uc, u, w) : uc; } l = norm(l); u = norm(add(u, l, -dot(u, l))); return { o, l, u, w, strap: T && T.strap != null ? T.strap : 1 }; }
+  function drawBag(B, f, H, loose = true) {
+    const f0 = cross(B.l0, B.u0), f1 = cross(f.l, f.u); gl.bindVertexArray(B.va); gl.bindTexture(gl.TEXTURE_2D, B.tex);
+    setM("chest", B.o0, B.l0, B.u0, f0, f.o, f.l, f.u, f1, H, H, H); gl.uniformMatrix4fv(loc.B, false, mats); gl.drawElements(gl.TRIANGLES, B.nBody, gl.UNSIGNED_SHORT, 0); if (!loose) return;
+    setM("chest", B.o0, B.l0, B.u0, f0, add(f.o, f.u, 0.036 * H * (1 - f.strap)), f.l, f.u, f1, H, H * f.strap, H); gl.uniformMatrix4fv(loc.B, false, mats); gl.drawElements(gl.TRIANGLES, B.n - B.nRing, gl.UNSIGNED_SHORT, B.nRing * 2);
+  }
+  /* the bag alone, standing somewhere: drawn once and kept until the camera or the bag moves */
+  function bag(ctx, cam, slot, g, T, H, light) {
+    if (!init()) return false; const q = v => Math.round(v * 200), key = [cam.x, cam.back, cam.h, cam.F, cam.HZ, cam.BW].map(v => v.toFixed(3)).join() + [T.o, T.l, T.u].map(v => [v.x, v.y, v.z].map(q)).join() + q(T.strap) + g.frame + g.trim; let S = sprites.get(slot);
+    if (!S || S.key !== key) { const B = bagOf(g.side, g.frame, g.trim), f = bagFrame(B, { ...T, w: 1 }, H), bb = [1e9, 1e9, -1e9, -1e9];
+      for (const p of [add(f.o, f.l, 0.26 * H), add(f.o, f.l, -0.26 * H), add(f.o, f.u, STRAP * H * f.strap)]) { const d = Math.max(0.4, p.y + cam.back), s = cam.F / d, x = cam.BW / 2 + (p.x - cam.x) * s, y = cam.HZ + (cam.h - p.z) * s, r = 0.08 * H * s; bb[0] = Math.min(bb[0], x - r); bb[1] = Math.min(bb[1], y - r); bb[2] = Math.max(bb[2], x + r); bb[3] = Math.max(bb[3], y + r); }
+      const A = cam.AS, x0 = Math.floor(Math.max(bb[0], -2) * A) / A, y0 = Math.floor(Math.max(bb[1], -2) * A) / A, w = Math.ceil((Math.min(bb[2], cam.BW + 2) - x0) * A), h = Math.ceil((Math.min(bb[3], cam.BH + 2) - y0) * A);
+      if (!S) { const c = root.document.createElement("canvas"); sprites.set(slot, S = { c, g: c.getContext("2d") }); } S.key = key; S.r = null; if (!(w > 1 && h > 1) || T.o.y + cam.back < 0.6) return true;
+      last = null; frameGL(cam, w, h, x0, y0, T.o.y + cam.back, -9, light); act.fill(0); gl.uniform1fv(loc.A, act); gl.uniform3f(loc.W, 0, 0, 0); if (FX) gl.uniform4f(loc.T, 0, 0, 0, 0); drawBag(B, f, H); S.r = { x: x0, y: y0, w, h };
+      if (S.c.width < w || S.c.height < h) { S.c.width = w + 8; S.c.height = h + 8; } else S.g.clearRect(0, 0, S.c.width, S.c.height); S.g.drawImage(cv, 0, 0, w, h, 0, 0, w, h); }
+    if (S.r) ctx.drawImage(S.c, 0, 0, S.r.w, S.r.h, S.r.x, S.r.y, S.r.w / cam.AS, S.r.h / cam.AS); return true;
   }
   const bags = new Map();
   function bagOf(side, frame, trim) { const k = side + frame + trim; let m = bags.get(k); if (!m) bags.set(k, m = bagMesh(side, frame, trim)); return m; }
 
   /* ---------- draw ---------- */
+  function frameGL(cam, w, h, x0, y0, mid, floor, light) {                                      // this camera, a w x h window of it at (x0, y0), depth measured from `mid` metres away
+    size(w, h); gl.viewport(0, CH - h, w, h); gl.scissor(0, CH - h, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const A = cam.AS, L = light || { x: -0.6, lo: 0.68, hi: 1.14 };
+    gl.uniform4f(loc.C0, cam.x, cam.back, cam.h, cam.BW); gl.uniform4f(loc.C1, cam.F, cam.HZ, x0, y0); gl.uniform4f(loc.C2, w / A, h / A, mid, floor); gl.uniform4f(loc.L, L.x, -0.45, 0.8, 0); gl.uniform3f(loc.E, cam.x, -cam.back, cam.h); gl.uniform4f(loc.G, L.lo, L.hi, 0, 0);
+  }
   function render(m, J, cam, H, opt) {
     last = null;                                                                               // nobody drawn yet: off the picture, fist() must not draw the hand of the body before
     pose(m.rest, J, H, opt.look, memory(opt.key, opt.t), opt.calm || 0, opt.rk);
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const pr = p => { const d = Math.max(0.4, p.y + cam.back), s = cam.F / d, x = cam.BW / 2 + (p.x - cam.x) * s, y = cam.HZ + (cam.h - p.z) * s, r = 0.1 * H * s; x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); };
     for (const n in J) if (J[n] && J[n].x != null && !/^(aim|palm|grip|curl)/.test(n)) pr(J[n]);
+    const own = (opt.bags || []).map(g => { const B = bagOf(g.side, g.frame, g.trim), f = bagFrame(B, g.at, H); pr(add(f.o, f.l, 0.22 * H)); pr(add(f.o, f.l, -0.22 * H)); return { B, f, off: !!g.at && (g.at.w == null || g.at.w > 0) }; });      // his bags belong to the picture too: they were cut off at its edge
     const A = cam.AS; x0 = Math.floor(Math.max(x0, -2) * A) / A; y0 = Math.floor(Math.max(y0, -2) * A) / A; x1 = Math.min(x1, cam.BW + 2); y1 = Math.min(y1, cam.BH + 2);
     const w = Math.ceil((x1 - x0) * A), h = Math.ceil((y1 - y0) * A); if (!(w > 1 && h > 1) || J.pelvis.y + cam.back < 0.5) return null;
-    size(w, h); gl.viewport(0, CH - h, w, h); gl.scissor(0, CH - h, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.uniformMatrix4fv(loc.B, false, mats); gl.uniform1fv(loc.A, act); gl.uniform3f(loc.W, sway.x, sway.y, sway.z); gl.uniform4f(loc.C0, cam.x, cam.back, cam.h, cam.BW); gl.uniform4f(loc.C1, cam.F, cam.HZ, x0, y0); gl.uniform4f(loc.C2, w / A, h / A, J.pelvis.y + cam.back, opt.floor == null ? 0 : opt.floor);
-    const L = opt.light || { x: -0.6, lo: 0.68, hi: 1.14 }; gl.uniform4f(loc.L, L.x, -0.45, 0.8, 0); gl.uniform3f(loc.E, cam.x, -cam.back, cam.h); gl.uniform4f(loc.G, L.lo, L.hi, 0, 0);
+    frameGL(cam, w, h, x0, y0, J.pelvis.y + cam.back, opt.floor == null ? 0 : opt.floor, opt.light); gl.uniformMatrix4fv(loc.B, false, mats); gl.uniform1fv(loc.A, act); gl.uniform3f(loc.W, sway.x, sway.y, sway.z);
     const T = FX ? [opt.sweat || 0, opt.wet || 0, m.mask ? 1 : 0, (opt.t || 0) % 960] : null;                                  // how sweaty, how wet his shirt
     if (T) { gl.uniform4fv(loc.T, T); if (m.mask) { gl.uniform3fv(loc.SK, m.sk); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, m.mask); gl.activeTexture(gl.TEXTURE0); } }
-    gl.bindVertexArray(m.va); gl.bindTexture(gl.TEXTURE_2D, m.tex); { const r = m.range, n0 = r.hands[0], end = r.hands[1], part = ([a, n]) => gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, a * 2); part([0, n0]); if (m.n > end) part([end, m.n - end]); for (const s of ["R", "L"]) part(r[shut[s] + s]); last = { m, w, h, x0, y0 }; }
-    if (T && T[2] && (opt.bags || []).length) gl.uniform4f(loc.T, 0, 0, 0, 0);
-    for (const g of opt.bags || []) { const B = bagOf(g.side, g.frame, g.trim); gl.bindVertexArray(B.va); gl.bindTexture(gl.TEXTURE_2D, B.tex); gl.drawElements(gl.TRIANGLES, B.n, gl.UNSIGNED_SHORT, 0); }
-    if (T && T[2] && (opt.bags || []).length) gl.uniform4fv(loc.T, T);
-    return { x: x0, y: y0, w, h };
+    last = { m, w, h, x0, y0, T, d0: J.pelvis.y + cam.back, own, H }; body(opt); return { x: x0, y: y0, w, h };
   }
-  /* the hand on the handle again, over a racket drawn in front of the body (the racket is a flat picture: its handle would lie on top of the fingers). Call it right after draw(). */
+  function body(opt) {                                                                         // his mesh and his bags, with the pose and the light that are set
+    const { m, T, own, H } = last; gl.bindVertexArray(m.va); gl.bindTexture(gl.TEXTURE_2D, m.tex); { const r = m.range, n0 = r.hands[0], end = r.hands[1], part = ([a, n]) => gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, a * 2); part([0, n0]); if (m.n > end) part([end, m.n - end]); for (const s of ["R", "L"]) part(r[shut[s] + s]); }
+    if (T && T[2] && (opt.bags || []).length) gl.uniform4f(loc.T, 0, 0, 0, 0);
+    const chest = own.some(q => q.off) ? mats.slice(16 * BI.chest, 16 * BI.chest + 16) : null;
+    for (const { B, f, off } of own) { if (off) { drawBag(B, f, H, f.w >= 0.9); mats.set(chest, 16 * BI.chest); gl.uniformMatrix4fv(loc.B, false, mats); if (f.w >= 0.9) continue; }      // the strap stays round his chest until his hand has it
+      gl.bindVertexArray(B.va); gl.bindTexture(gl.TEXTURE_2D, B.tex); const a = off ? B.nBody : 0; gl.drawElements(gl.TRIANGLES, B.nRing - a, gl.UNSIGNED_SHORT, a * 2); }
+    if (T && T[2] && (opt.bags || []).length) gl.uniform4fv(loc.T, T);
+  }
+  /* HIS RACKET (Dec 30, Ryan: "the player's hand 3D model is penetrating through the racquet, correct the overlay"). The racket is a flat picture, the body a mesh with depth: laid wholly over or
+     wholly under him it cut through fingers, forearm and thigh. So: the body, the racket's picture on it, and once more the body, only where the racket was painted (stencil) and only what is
+     nearer to the camera than the racket is at that very pixel (its solid shape, RacketPaint.solid, goes into the depth buffer unseen). Right for every pose, with no guess about near or far. */
+  function over(ctx, cam, opt) {
+    const { w, h, x0, y0, d0 } = last, A = cam.AS, rk = opt.rk, S = root.RacketPaint.solid({ x: cam.x, y: -cam.back, z: cam.h }, cam.F, rk.g, rk.u, rk.n, opt.racket, 1 / A), v = S.v; let a = 1e9, c = 1e9, e = -1e9, f = -1e9;
+    for (let i = 0; i < S.n; i++) { const s = cam.F / Math.max(0.4, v[3 * i + 1] + cam.back), x = (cam.BW / 2 + (v[3 * i] - cam.x) * s - x0) * A, y = (cam.HZ + (cam.h - v[3 * i + 2]) * s - y0) * A; if (x < a) a = x; if (x > e) e = x; if (y < c) c = y; if (y > f) f = y; }
+    a = Math.max(0, Math.floor(a) - 1); c = Math.max(0, Math.floor(c) - 1); e = Math.min(w, Math.ceil(e) + 1); f = Math.min(h, Math.ceil(f) + 1); if (!(e > a && f > c)) return;      // the racket's box, in pixels of his picture
+    gl.scissor(a, CH - f, e - a, f - c); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.REPLACE, gl.REPLACE); gl.colorMask(false, false, false, false);
+    gl.useProgram(flat.p); gl.uniform4f(flat.C0, cam.x, cam.back, cam.h, cam.BW); gl.uniform4f(flat.C1, cam.F, cam.HZ, x0, y0); gl.uniform4f(flat.C2, w / A, h / A, d0, 0); gl.bindVertexArray(flat.va); gl.bindBuffer(gl.ARRAY_BUFFER, flat.vb); gl.bufferData(gl.ARRAY_BUFFER, v, gl.DYNAMIC_DRAW, 0, S.n * 3); gl.drawArrays(gl.TRIANGLES, 0, S.n);
+    gl.useProgram(prog); gl.colorMask(true, true, true, true); gl.stencilFunc(gl.EQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); body(opt); gl.disable(gl.STENCIL_TEST);
+    ctx.drawImage(cv, a, c, e - a, f - c, x0 + a / A, y0 + c / A, (e - a) / A, (f - c) / A);
+  }
+  function paintRacket(ctx, cam, opt) { const k = opt.rk; if (opt.under) opt.under(); root.RacketPaint.draw(ctx, (x, y, z) => { const s = cam.F / Math.max(0.4, y + cam.back); return { x: cam.BW / 2 + (x - cam.x) * s, y: cam.HZ + (cam.h - z) * s, s }; }, { x: cam.x, y: -cam.back, z: cam.h }, k.g, k.u, k.n, opt.racket, 1 / cam.AS); }
+  /* one hand again, over something drawn in front of the body (the towel). Call it right after draw(). */
   let last = null;
   function fist(ctx, cam, sides, any) {                                                        // any: also an open or half-closed hand (over a towel)
     if (!last) return; const { m, w, h, x0, y0 } = last, on = sides.filter(s => any || shut[s] === "g"); if (!on.length) return; gl.viewport(0, CH - h, w, h); gl.scissor(0, CH - h, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.bindVertexArray(m.va); gl.bindTexture(gl.TEXTURE_2D, m.tex);
@@ -591,12 +650,13 @@
   }
   function draw(ctx, cam, P, J, opt) {
     const m = P.costume ? costume(P.costume) : models.get(keyOf(P)); if (!m || !m.va) return false;
-    const r = render(m, J, cam, opt.H, opt); if (r) ctx.drawImage(cv, 0, 0, r.w, r.h, r.x, r.y, r.w / cam.AS, r.h / cam.AS); return true;
+    const r = render(m, J, cam, opt.H, opt); if (r) ctx.drawImage(cv, 0, 0, r.w, r.h, r.x, r.y, r.w / cam.AS, r.h / cam.AS);
+    if (opt.racket && opt.rk && root.RacketPaint) { paintRacket(ctx, cam, opt); if (r) over(ctx, cam, opt); } return true;
   }
 
   /* ---------- officials and ball kids: simple poses on the same skeleton ---------- */
   const ik = (a, t, l1, l2, pole) => { let d = sub(t, a), L = clamp(len(d), Math.abs(l1 - l2) + 0.01, (l1 + l2) * 0.998); const u = norm(d), c = clamp((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1), p = norm(add(pole, u, -dot(pole, u)), X); return { mid: add(add(a, u, l1 * c), p, l1 * Math.sqrt(1 - c * c)), end: add(a, u, L) }; };
-  /* o: { H, dir (heading, radians, 0 = toward +y), sit, lift, kneel 0..1, pick 0..1 (bent down to the ball), run (stride phase, rad), gait 0..1, arm: -1 | 1 (screen side straight out), safe, back, hold } */
+  /* o.J: a pose of the caller's own, instead of the rest (the ball kid of the walk-in). o: { H, dir (heading, radians, 0 = toward +y), sit, lift, kneel 0..1, pick 0..1 (bent down to the ball), run (stride phase, rad), gait 0..1, arm: -1 | 1 (screen side straight out), safe, back, hold } */
   function joints(x, y, o) {
     const H = o.H, ca = Math.cos(o.dir), sa = Math.sin(o.dir), z0 = o.lift || 0, W = (r, f, z) => V(x + (r * ca - f * sa) * H, y + (-r * -sa + f * ca) * H, z0 + z * H), J = { ankleZ: 0.045 * H };
     const g = o.run != null ? (o.gait == null ? 1 : o.gait) : 0, ph = o.run || 0, kn = o.kneel || 0, pk = o.pick || 0, sit = o.sit ? 1 : 0, idle = Math.sin((o.t || 0) * 1.7 + x) * 0.003;
@@ -621,10 +681,10 @@
     const m = costume(kit); if (!m || !m.va) return false; const q = v => Math.round(v * 60);
     /* people who stand still are drawn once and kept until the camera or their pose moves */
     const key = [cam.x, cam.back, cam.h, cam.F, cam.HZ, cam.BW].map(v => v.toFixed(3)).join() + [x, y, o.dir, o.kneel || 0, o.pick || 0, o.armX || 0, o.gait || 0, o.safe ? 1 : 0, o.back ? 1 : 0, opt.look ? Math.atan2(opt.look.x, opt.look.y) * 0.16 : 0, o.run != null ? o.run * 4 : -1].map(q).join(); let S = sprites.get(slot);
-    if (!S || S.key !== key || S.m !== m) { const r = render(m, joints(x, y, o), cam, o.H, { ...opt, floor: o.lift ? -9 : 0 }); if (!S) { const c = root.document.createElement("canvas"); sprites.set(slot, S = { c, g: c.getContext("2d") }); } S.key = key; S.m = m; S.r = r;
+    if (!S || S.key !== key || S.m !== m || o.J) { const r = render(m, o.J || joints(x, y, o), cam, o.H, { ...opt, floor: o.lift ? -9 : 0 }); if (!S) { const c = root.document.createElement("canvas"); sprites.set(slot, S = { c, g: c.getContext("2d") }); } S.key = o.J ? "" : key; S.m = m; S.r = r;
       if (r) { if (S.c.width < r.w || S.c.height < r.h) { S.c.width = r.w + 8; S.c.height = r.h + 8; } else S.g.clearRect(0, 0, S.c.width, S.c.height); S.g.drawImage(cv, 0, 0, r.w, r.h, 0, 0, r.w, r.h); } }
     if (S.r) ctx.drawImage(S.c, 0, 0, S.r.w, S.r.h, S.r.x, S.r.y, S.r.w / cam.AS, S.r.h / cam.AS); return true;
   }
-  const api = { ready, draw, fist, gripOf, person, joints, build, costume, get on() { return !dead && !!root.BODY3D_DATA && init(); }, models, live, shadeHex };
+  const api = { keep: false, mats, shut, bagOf, modelOf: P => (P.costume ? costume(P.costume) : models.get(keyOf(P))), ready, draw, fist, gripOf, person, bag, STRAP, joints, build, costume, get on() { return !dead && !!root.BODY3D_DATA && init(); }, models, live, shadeHex };
   root.Body3D = api; if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -35,7 +35,7 @@
   function shotB(items, t, dt, K, shot) {
     const { C, place, pro, ext, walk, clamp01, ease, lerp, mouth, startActors } = K, v = C.v, k = C.bag, night = C.conf.session === "night", up = S.upright(K);
     const path = u => walk([[TB, DOORX, 20.5], [TB + 7.3, -5.2, 12.5]], u), here = path(t), wave = ease((t - 5.45) / 0.8);         // up once, and it stays up until the picture changes to the chair
-    const carry = { bag: k.bag, waveHand: k.wave, wave }; if (K.D.entrance(PLAYERS[0].id).shoesShots.indexOf("B") >= 0) carry.shoes = 1;
+    const carry = { bag: k.bag, waveHand: k.wave, wave, free: clamp01((t - 4.75) / 0.75) }; if (K.D.entrance(PLAYERS[0].id).shoesShots.indexOf("B") >= 0) carry.shoes = 1;
     const you = place("you", path, t, dt, carry);
     if (shot === "V") { const u = ease((t - TV) / (TC - TV)), d = lerp(4.6, 9.2, u); S.frameOn(K, you.x + lerp(1.0, 2.2, u) * (1 - 0.84 * up), you.y, d, lerp(1.25, 3.4, u), lerp(lerp(0.60, 0.40, up), lerp(0.235, 0.27, up), u), d, lerp(lerp(0.32, 0.40, up), lerp(0.72, 0.64, up), u)); }
     else { const u = clamp01((t - TB) / (TV - TB)), d0 = 7.6, d1 = lerp(3.0, 3.5, up), d = lerp(d0, d1, u * (1.3 - 0.3 * u)); S.frameOn(K, you.x + lerp(0.5, 0.35, ease(u)) * (1 - 0.8 * up), you.y, d0, lerp(0.95, 1.4, ease(u)), lerp(0.53, 0.31, up), d, lerp(lerp(0.30, 0.25, u), lerp(0.40, 0.27, u), up)); }

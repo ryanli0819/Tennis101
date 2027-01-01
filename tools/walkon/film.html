@@ -11,8 +11,8 @@
     const w = g.contentWindow; w.addEventListener("error", e => errors.push(e.message + " " + (e.filename || "").split("/").pop() + ":" + e.lineno));
     const ce = w.console.error; w.console.error = (...a) => { errors.push(a.join(" ").slice(0, 300)); ce.apply(w.console, a); };
     const ev = src => new Promise((res, rej) => { const s = w.document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error(src)); w.document.head.append(s); });
-    await ev("/tools/walkon/film.js?" + Date.now());
-    const out = await w.Film.job({ me: q.get("me"), opp: q.get("opp"), venue: q.get("venue"), server: +q.get("server"), times: q.get("times") ? q.get("times").split(",").map(Number) : [], cols: +q.get("cols"), cell: +q.get("cell"), measure: q.get("measure") === "1", time: +q.get("time") || 0, body: q.get("body"), views: (q.get("views") || "").split(",").map(Number) });
+    await ev("/tools/body3d/racket-check.js?" + Date.now()); await ev("/tools/walkon/film.js?" + Date.now());
+    const out = await w.Film.job({ me: q.get("me"), opp: q.get("opp"), venue: q.get("venue"), server: +q.get("server"), times: q.get("times") ? q.get("times").split(",").map(Number) : [], cols: +q.get("cols"), cell: +q.get("cell"), measure: q.get("measure") === "1", time: +q.get("time") || 0, until: +q.get("until") || 99, body: q.get("body"), views: (q.get("views") || "").split(",").map(Number) });
     out.info.errors = errors;
     if (out.canvas) await send("picture", await new Promise(r => out.canvas.toBlob(r, out.canvas.width * out.canvas.height > 6e6 ? "image/jpeg" : "image/png", 0.9)));
     await send("numbers", JSON.stringify(out.info));

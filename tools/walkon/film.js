@@ -2,11 +2,12 @@
      load this file with a script tag, then   await Film.start("sinner", "alcaraz", { venue: "us-open", server: 0 });
      Film.sheet([0, 0.5, 1], 4)   -> the walk-in at those seconds, 4 pictures a row, over the page
      Film.measure()               -> plays it whole at 60 pictures a second: joint jumps, sliding feet and camera jumps, joints past a human's limit (human-limits.js), with their times
+                                   and `cut`: how deep (cm) each part of a player's body is inside his racket, by shot (tools/body3d/racket-check.js)
    Every picture is the game's own frame: walkOn.step(1/60) and walkOn.draw, nothing re-made here. */
 (() => {
   const F = window.Film = { DT: 1 / 60 }; let rec = null;
   const draw0 = Body3D.draw, cp = o => JSON.parse(JSON.stringify(o));
-  Body3D.draw = function (g, cam, P, J, o) { if (rec) rec.push({ id: P.id, extra: !!P.costume, src: F.src, name: P.last || "", J: cp(J), H: o.H, P, o: { ...o, look: o.look && cp(o.look), rk: o.rk && { ...cp({ g: o.rk.g, u: o.rk.u, n: o.rk.n }), hand: o.rk.hand, at: o.rk.at } } }); return draw0.apply(this, arguments); };
+  Body3D.draw = function (g, cam, P, J, o) { if (rec) rec.push({ id: P.id, extra: !!P.costume, src: F.src, name: P.last || "", J: cp(J), H: o.H, P, o: { ...o, look: o.look && cp(o.look), rk: o.rk && { ...cp({ g: o.rk.g, u: o.rk.u, n: o.rk.n }), hand: o.rk.hand, at: o.rk.at } } }); const ok = draw0.apply(this, arguments); if (rec && F.check && o.rk && o.racket) rec[rec.length - 1].cut = RacketCheck.now(P, o.H, o.rk, o.bags); return ok; };
   F.start = async (me, opp, { venue = "us-open", server = 0 } = {}) => {
     window.requestAnimationFrame = () => 0; if (walking()) walkOn.skip();
     const V = LockerVenues.VENUES.find(v => v.id === venue); if (!V) throw new Error("Film: no venue " + venue + ", have " + LockerVenues.VENUES.map(v => v.id));
@@ -23,8 +24,9 @@
       const x = i % cols * W * K, y = Math.floor(i / cols) * H * K; g.drawImage(canvas, x, y, W * K, H * K); g.fillStyle = "#000b"; g.fillRect(x, y, 86 * K, 18 * K); g.fillStyle = "#fff"; g.font = 13 * K + "px monospace"; g.fillText(F.t.toFixed(2) + " " + (walking() ? WalkOnScene.shotAt(F.t) : "game"), x + 4 * K, y + 14 * K); });
     return [cols * W, rows * H]; };
   F.job = async j => {                                    // what tools/walkon/film.py asks for
+    if (j.measure) { F.check = true; RacketCheck.on(); }
     await F.start(j.me, j.opp, { venue: j.venue, server: j.server }); const info = { me: j.me, opp: j.opp, venue: j.venue };
-    if (j.measure) { info.measure = F.measure(); if (j.times.length) await F.start(j.me, j.opp, { venue: j.venue, server: j.server }); }
+    if (j.measure) { info.measure = F.measure(j.until); if (j.times.length) await F.start(j.me, j.opp, { venue: j.venue, server: j.server }); }
     if (j.time) { info.ms = F.time(j.time); await F.start(j.me, j.opp, { venue: j.venue, server: j.server }); info.msPainted = F.time(j.time, 1); if (j.times.length) await F.start(j.me, j.opp, { venue: j.venue, server: j.server }); }
     if (!j.times.length) return { info };
     if (j.body) { const canvas = F.bodies(j.body, j.times, j.views, j.cell); return { info, canvas }; }
@@ -36,9 +38,8 @@
     times.forEach((t, i) => { while (F.t < t - 1e-6) F.tick(); rec = []; walkOn.draw(ctx, canvas.width, canvas.height); const f = rec.find(want); rec = null; if (!f) { g.fillStyle = "#fff"; g.fillText("not drawn at " + t, i * S + 8, 20); return; }
       views.forEach((v, r) => { const a = v * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), o = f.J.pelvis, rot = p => ({ ...p, x: (p.x - o.x) * ca - (p.y - o.y) * sa, y: (p.x - o.x) * sa + (p.y - o.y) * ca, z: p.z }), dir = p => ({ ...p, x: p.x * ca - p.y * sa, y: p.x * sa + p.y * ca, z: p.z });
         const J = {}; for (const k in f.J) J[k] = f.J[k] && f.J[k].x != null ? (/^(aim|palm)/.test(k) ? dir : rot)(f.J[k]) : f.J[k]; const D = 7, lk = f.o.look && dir(f.o.look), cam = { x: 0, back: D, h: 1.2, F: D * S / 1.75, HZ: S * 0.62, BW: S, BH: S * 1.4, AS: 1 };
-        const k2 = f.o.rk && { ...f.o.rk, g: rot(f.o.rk.g), u: dir(f.o.rk.u), n: dir(f.o.rk.n) }, keep = [b, CAM_X, CAM_BACK, CAM_H, window.F, HZ, BW]; g.save(); g.translate(i * S, r * S * 1.4); g.beginPath(); g.rect(0, 0, S, S * 1.4); g.clip();
-        const pj = (x, y, z) => { const d = y + D, s = cam.F / d; return { x: S / 2 + x * s, y: cam.HZ + (1.2 - z) * s, s }; }, look = RACKET_LOOK[f.id] || RACKET_LOOK.sinner, racket = () => RacketPaint.draw(g, pj, { x: 0, y: -D, z: 1.2 }, k2.g, k2.u, k2.n, look, 1);
-        const far = k2 && k2.g.y + k2.u.y * 0.42 > J.pelvis.y + 0.02; if (far) racket(); draw0(g, cam, f.P, J, { ...f.o, look: lk, rk: k2, key: null }); if (k2 && !far) { racket(); Body3D.fist(g, cam, [k2.hand]); }
+        const k2 = f.o.rk && { ...f.o.rk, g: rot(f.o.rk.g), u: dir(f.o.rk.u), n: dir(f.o.rk.n) }; g.save(); g.translate(i * S, r * S * 1.4); g.beginPath(); g.rect(0, 0, S, S * 1.4); g.clip();
+        draw0(g, cam, f.P, J, { ...f.o, look: lk, rk: k2, under: null, key: null });
         g.fillStyle = "#fff"; g.font = "12px monospace"; if (!r) g.fillText(F.t.toFixed(2), 6, 14); if (!i) g.fillText(v + " deg", 6, S * 1.4 - 8); g.restore(); }); });
     return c; };
   F.hide = () => { const c = document.getElementById("film"); if (c) c.remove(); };
@@ -48,7 +49,7 @@
     while (walking() && F.t < until) F.tick(); walkOn.draw = draw;
     for (const s in ms) { const m = ms[s].slice(1), q = m.slice().sort((x, y) => x - y); ms[s] = { first: +ms[s][0].toFixed(1), mean: +(m.reduce((x, y) => x + y, 0) / m.length).toFixed(2), median: +q[q.length >> 1].toFixed(2), worst: +q[q.length - 1].toFixed(1) }; } return ms; };
   F.measure = (until = 99) => {
-    const out = { jumps: {}, slide: {}, limits: {}, cam: [], frames: 0 }, prev = {}; let pc = null;
+    const out = { jumps: {}, slide: {}, limits: {}, cut: {}, cam: [], frames: 0 }, prev = {}; let pc = null;
     while (walking() && F.t < until) { rec = []; F.tick(); if (!walking()) break; const shot = WalkOnScene.shotAt(F.t), seen = {}; out.frames++;
       const cam = { x: CAM_X, back: CAM_BACK, h: CAM_H, F: window.F0, shot }; if (pc && pc.shot === shot) { const d = Math.hypot(cam.x - pc.x, cam.back - pc.back, cam.h - pc.h); if (d > 0.4) out.cam.push([+F.t.toFixed(2), shot, +d.toFixed(2)]); } pc = cam;
       for (const r of rec) { const n = seen[r.id + r.name] = (seen[r.id + r.name] || 0) + 1, k = (r.extra ? "x:" : "") + r.id + r.name + n, a = prev[k];
@@ -57,6 +58,7 @@
           const sd = /^ankle/.test(j) && j.slice(-1), T = sd && r.J["toe" + sd], T0 = sd && a.J["toe" + sd];      // a foot flat on the ground may not move
           if (T && T0 && Math.max(A.z, B.z) < 0.0462 * r.H && Math.max(T.z, T0.z) < 0.0462 * r.H) { const s = Math.hypot(A.x - B.x, A.y - B.y) / F.DT; if (s > 0.12) { const q = out.slide[k] || (out.slide[k] = {}); const e = q[shot] || (q[shot] = { n: 0, max: 0 }); e.n++; e.max = Math.max(e.max, +s.toFixed(2)); } } }
         if (window.HumanLimits) { const an = HumanLimits.of(r.J, r.H); for (const j in an) { const l = HumanLimits.LIM[j.replace(/[RL]$/, "")]; if (!l || !isFinite(an[j])) continue; const tol = /^hip/.test(j) ? 0.02 : 3, by = an[j] < l[0] ? l[0] - an[j] : an[j] > l[1] ? an[j] - l[1] : 0; if (by > tol) { const q = out.limits[k] || (out.limits[k] = {}), e = q[shot + " " + j] || (q[shot + " " + j] = { n: 0, by: 0 }); e.n++; e.by = Math.max(e.by, +by.toFixed(2)); } } }
+        for (const p in r.cut) if (r.cut[p] > 0.3) { const q = out.cut[k] || (out.cut[k] = {}), e = q[shot + " " + p] || (q[shot + " " + p] = { n: 0, cm: 0, t: 0 }); e.n++; if (r.cut[p] > e.cm) { e.cm = r.cut[p]; e.t = +F.t.toFixed(2); } }
         prev[k] = { J: r.J, shot }; } rec = null; }
     rec = null; return out; };
 })();

@@ -8,6 +8,7 @@
      Venue.beat(E)       the crowd's animation step: changes a few times a second, more when it is excited
      Venue.react(kind)   "clap" | "roar" | null, with the game time: what the crowd does after a point
      Venue.walls(E)      sponsor boards, fence, speed board, into the board layer (cached the same way)
+     Venue.bench(E, x, y, who)   one player's bench (the walk-in uses the same one: he sets his bag down there)
      Venue.items(E)      benches, ball kids, cameramen, flowers: [{ y, draw }] for the depth sort
    E = { b, proj, camX, min (one layer pixel), surface, sc, ring(ang, grow) , shade, now, ... } (see each function). */
 (function (root) {
@@ -134,18 +135,26 @@
     q([proj(x0, y0, z0), proj(x1, y0, z0), proj(x1, y0, z1), proj(x0, y0, z1)], col);
   }
   const ground = (E, x, y, rx, ry) => { const p = E.proj(x, y); E.b.fillStyle = "rgba(8,12,24,0.25)"; E.b.beginPath(); E.b.ellipse(p.x, p.y, rx * p.s, ry * p.s * 0.35, 0, 0, Math.PI * 2); E.b.fill(); };
-  function bench(E, x, y, who) {                              // who: { bag, trim, towel }
+  /* a sunny day: the umbrella someone holds over him stands here. Seen from under its rim (the walk-in's cameras) as well as from above (the match). */
+  function umbrella(E, x, y) {
+    const { b, proj } = E, n = 10, r = 1.15, zr = 2.3, top = proj(x, y, 2.78), f = proj(x, y, 0), under = E.camH < zr, rim = [], c0 = E.board.rail, c1 = "#d9d6c8";
+    b.fillStyle = "#d8dce4"; b.fillRect(f.x - 0.022 * f.s, top.y, Math.max(E.min, 0.044 * f.s), f.y - top.y);
+    for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; rim.push({ ...proj(x + r * Math.cos(a), y + r * Math.sin(a), zr), far: Math.sin((k + 0.5) / n * Math.PI * 2) > 0 }); }
+    const seg = (k, tip, c) => { const p = rim[k], q = rim[(k + 1) % n]; b.fillStyle = c; b.beginPath(); b.moveTo(tip.x, tip.y); b.lineTo(p.x, p.y); b.lineTo(q.x, q.y); b.closePath(); b.fill(); };
+    if (under) { for (let k = 0; k < n; k++) if (rim[k].far) seg(k, top, E.shade(k % 2 ? c1 : c0, -0.42)); for (let k = 0; k < n; k++) if (!rim[k].far) { const m = proj(x, y, zr + 0.02); seg(k, m, E.shade(k % 2 ? c1 : c0, -0.42)); } }
+    for (const far of under ? [false] : [true, false]) for (let k = 0; k < n; k++) if (rim[k].far === far) seg(k, top, E.shade(k % 2 ? c1 : c0, far ? -0.16 : 0));
+  }
+  function bench(E, x, y, who) {                              // who: { bag (null: not there, or drawn by someone else), trim, towel }; he sits looking at the court, the back rest is on the +x side
+    const wood = "#b9bec8", iron = "#3a3f4a";
     ground(E, x + 0.1, y, 0.9, 1.6);
-    for (const dy of [0.62, -0.62]) for (const dx of [-0.2, 0.2]) box(E, x + dx - 0.03, x + dx + 0.03, y + dy - 0.03, y + dy + 0.03, 0, 0.42, "#3a3f4a");
-    if (!E.sc.lights) {                                      // a sunny day: the umbrella someone holds over him is on a stand here
-      const { b, proj } = E, p = proj(x + 0.35, y, 0), t = proj(x + 0.35, y, 2.45); b.fillStyle = "#d8dce4"; b.fillRect(p.x - 0.025 * p.s, t.y, Math.max(E.min, 0.05 * p.s), p.y - t.y);
-    }
-    box(E, x - 0.25, x + 0.25, y - 0.75, y + 0.75, 0.42, 0.5, "#b9bec8"); box(E, x + 0.2, x + 0.28, y - 0.75, y + 0.75, 0.5, 0.98, "#b9bec8");
-    box(E, x - 0.2, x + 0.2, y + 0.1, y + 0.68, 0.5, 0.56, who.towel); box(E, x - 0.25, x - 0.2, y + 0.1, y + 0.68, 0.2, 0.56, who.towel);   // his towel over the edge
-    box(E, x - 0.22, x + 0.18, y - 0.7, y - 0.02, 0.5, 0.82, who.bag); box(E, x - 0.225, x + 0.185, y - 0.705, y - 0.015, 0.62, 0.68, who.trim);                                    // the racket bag
-    for (const [k, c] of [[0, "#58b6e8"], [1, "#f0a43c"]]) box(E, x - 0.5 + k * 0.12, x - 0.43 + k * 0.12, y + 0.4, y + 0.47, 0, 0.26, c);     // two bottles, lined up
-    if (!E.sc.lights) { const { b, proj } = E, c = proj(x + 0.35, y, 2.2), r = 1.15 * c.s, tp = proj(x + 0.35, y, 2.75);
-      const n = 6; for (let k = 0; k < n; k++) { b.fillStyle = k % 2 ? "#c9c7bc" : E.board.rail; b.beginPath(); b.moveTo(c.x, tp.y); b.lineTo(c.x - r + 2 * r * k / n, c.y); b.lineTo(c.x - r + 2 * r * (k + 1) / n, c.y); b.closePath(); b.fill(); } }
+    if (!E.sc.lights) umbrella(E, x + 0.42, y + 0.3);
+    for (const dy of [0.62, -0.62]) { for (const dx of [0.2, -0.2]) box(E, x + dx - 0.03, x + dx + 0.03, y + dy - 0.03, y + dy + 0.03, 0, 0.44, iron); box(E, x - 0.24, x + 0.24, y + dy - 0.03, y + dy + 0.03, 0.40, 0.45, iron); box(E, x + 0.21, x + 0.26, y + dy - 0.03, y + dy + 0.03, 0.45, 0.96, iron); }
+    for (const z of [0.60, 0.80]) box(E, x + 0.19, x + 0.225, y - 0.75, y + 0.75, z, z + 0.15, wood);             // two boards to lean on
+    for (const dx of [0.10, -0.07, -0.24]) box(E, x + dx, x + dx + 0.14, y - 0.75, y + 0.75, 0.45, 0.5, wood);      // three to sit on
+    const cloth = mix(who.towel, "#f3f1ea", 0.35), hem = mix(who.towel, "#f3f1ea", 0.85), tw = (z0, z1, x0, x1, c) => box(E, x0, x1, y + 0.1, y + 0.62, z0, z1, c);
+    tw(0.5, 0.53, x - 0.24, x + 0.17, cloth); tw(0.505, 0.532, x + 0.09, x + 0.12, hem); tw(0.27, 0.53, x - 0.258, x - 0.243, cloth); tw(0.30, 0.33, x - 0.26, x - 0.258, hem);   // his towel, folded over the edge
+    if (who.bag) { box(E, x - 0.22, x + 0.18, y - 0.7, y - 0.02, 0.5, 0.82, who.bag); box(E, x - 0.225, x + 0.185, y - 0.705, y - 0.015, 0.62, 0.68, who.trim); }                                    // the racket bag
+    for (const [k, c] of [[0, "#58b6e8"], [1, "#f0a43c"]]) { const bx = x - 0.5 + k * 0.12, by = y + 0.4; box(E, bx, bx + 0.07, by, by + 0.07, 0, 0.21, c); box(E, bx + 0.016, bx + 0.054, by + 0.016, by + 0.054, 0.21, 0.255, "#e9edf2"); }     // two bottles, lined up
   }
   function cooler(E, x, y) { ground(E, x, y, 0.5, 0.4); box(E, x - 0.3, x + 0.3, y - 0.22, y + 0.22, 0, 0.42, "#8f4a42"); box(E, x - 0.31, x + 0.31, y - 0.23, y + 0.23, 0.42, 0.5, "#b9bab6"); }
   function flowers(E, x, y) {
@@ -162,16 +171,16 @@
   function kids(E, out) {
     const kit = E.kit;                                       // where they are and what they do: BallKids (src/court/ball-kids.js)
     E.kids.forEach((k, i) => { const busy = k.state !== "home"; out.push({ y: k.y, draw: () => { ground(E, k.x, k.y, 0.28, 0.3);
-      E.figure(k.x, k.y, i + 1, { slot: "kid" + i, h: 0.84, legs: kit.shorts, bare: true, shirt: kit.shirt, hat: kit.stripe, look: E.lookFrom(k.x), run: k.gait > 0.04 ? k.run : null, gait: k.gait, pickK: k.pick, kneelK: k.kneel, kneel: k.kneel > 0.5, back: k.job === "back" && !busy, safe: !!k.towel, dir: k.dir }); if (k.towel && E.towel) E.towel(k); } }); });
+      E.figure(k.x, k.y, i + 1, { slot: "kid" + i, h: 0.84, legs: kit.shorts, bare: true, shirt: kit.shirt, hat: kit.stripe, look: E.lookFrom(k.x), run: k.gait > 0.04 ? k.run : null, gait: k.gait, pickK: k.pick, kneelK: k.kneel, kneel: k.kneel > 0.5, back: k.job === "back" && !busy, safe: !!k.towel, dir: k.dir, J: k.J, gaze: k.gaze }); if (k.towel && E.towel) E.towel(k); } }); });
   }
-  function items(E) {
+  function items(E, bare) {                                    // bare: without the two benches (the walk-in sets its own)
     E.board = BOARD[E.surface] || BOARD.hard; const out = [], bx = 9.7;
-    out.push({ y: -2.6, draw: () => bench(E, bx, -2.6, E.bags[0]) }, { y: 3.4, draw: () => bench(E, bx, 3.4, E.bags[1]) }, { y: -4.5, draw: () => cooler(E, bx + 0.2, -4.5) }, { y: 5.1, draw: () => cooler(E, bx + 0.2, 5.1) });
+    if (!bare) out.push({ y: -2.6, draw: () => bench(E, bx, -2.6, E.bags[0]) }, { y: 3.4, draw: () => bench(E, bx, 3.4, E.bags[1]) }); out.push({ y: -4.5, draw: () => cooler(E, bx + 0.2, -4.5) }, { y: 5.1, draw: () => cooler(E, bx + 0.2, 5.1) });
     for (const [x, y] of [[-8.6, 15.2], [8.6, 15.2], [-10.9, 5.2]]) out.push({ y, draw: () => flowers(E, x, y) });
     out.push({ y: 1.6, draw: () => cameraman(E, -10.6, 1.6, 3, 1) }, { y: 13.6, draw: () => cameraman(E, 8.9, 13.6, 0, -1) });
     out.push({ y: 16.4, draw: () => sign(E, -7.7, 16.4, [[E.speed ? String(E.speed) : "---", "#ffd84a"], ["KM/H", "#9fb0c8"]]) });
     kids(E, out);
     return out.filter(o => E.camBack + o.y > 1.2);
   }
-  root.Venue = { SPONSORS, people, beat, walls, items, react(kind, now) { react.kind = kind; react.at = now; }, excited };
+  root.Venue = { SPONSORS, people, beat, walls, items, bench(E, x, y, who) { E.board = E.board || BOARD[E.surface] || BOARD.hard; bench(E, x, y, who); }, react(kind, now) { react.kind = kind; react.at = now; }, excited };
 })(typeof window !== "undefined" ? window : globalThis);
