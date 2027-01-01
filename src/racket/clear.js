@@ -57,7 +57,8 @@
         const off = r + 0.014 - f.side * c; if (off <= 0) continue; const d = Math.min(off, beside) / Math.max(0.4, k); if (d > best) { best = d; along = off <= beside ? n : v; by = off <= beside ? f.side : b < 0 ? -1 : 1; } }
       if (!it && !near) f.side = 0; if (!best) break; out.x += along.x * by * best; out.y += along.y * by * best; out.z += along.z * by * best; }
     const a0 = Math.hypot(out.x, out.y, out.z), cap = a0 > 0.16 ? 0.16 / a0 : 1, e = fresh ? 1 : 1 - Math.exp(-dt / 0.022), d = { x: (out.x * cap - f.v.x) * e, y: (out.y * cap - f.v.y) * e, z: (out.z * cap - f.v.z) * e }, a = Math.hypot(d.x, d.y, d.z), c = !fresh && a > 7 * dt ? 7 * dt / a : 1; f.v.x += d.x * c; f.v.y += d.y * c; f.v.z += d.z * c;
-    if (Math.hypot(f.v.x, f.v.y, f.v.z) > 5e-4) reach(J, q, f.v);
+    /* only as far as a shoulder and an elbow go (human-limits.js: upper arm 60 behind the chest, elbow 145) */
+    if (Math.hypot(f.v.x, f.v.y, f.v.z) > 5e-4) for (let m = 1; m > 0.1; m *= 0.6) { reach(J, q, { x: f.v.x * m, y: f.v.y * m, z: f.v.z * m }); const e1 = J["elbow" + q], w1 = J["wrist" + q], a1 = { x: e1.x - S.x, y: e1.y - S.y, z: e1.z - S.z }, b1 = { x: w1.x - e1.x, y: w1.y - e1.y, z: w1.z - e1.z }, l1 = Math.hypot(a1.x, a1.y, a1.z), l2 = Math.hypot(b1.x, b1.y, b1.z); if (-dot(a1, st._f) < 0.84 * l1 && dot(a1, b1) > -0.8 * l1 * l2) break; J["elbow" + q] = E; J["wrist" + q] = W; J["hand" + q] = h; }
   }
   root.RacketClear = { fit, turn, reach, free };
 })(typeof window !== "undefined" ? window : globalThis);
