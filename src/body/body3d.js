@@ -391,11 +391,14 @@
     if (P.outfit3d && P.shoes) { const T = rgb(P.shoes).map(v => v * 255);                                                  // a coloured shoe collar in the picture takes this court's shoe colour
       for (let y = 712; y < 800; y++) for (let x = 0; x < c.width; x++) { const i = 4 * (y * c.width + x), hi = Math.max(a[i], a[i + 1], a[i + 2]), p = ch(a[i], a[i + 1], a[i + 2]); if (a[i + 3] < 100 || hi - Math.min(a[i], a[i + 1], a[i + 2]) < 60 || Math.hypot(p[0] - skc[0], p[1] - skc[1], p[2] - skc[2]) < 0.09) continue;
         const r = Math.min(1.15, hi / 235); for (let n = 0; n < 3; n++) a[i + n] = clamp(T[n] * r, 0, 255); } }
-    for (const a of [main, aa]) for (const Zn of zone) { const s0 = ch(...Zn.s), L0 = Zn.s[0] + Zn.s[1] + Zn.s[2];
-      for (let y = Zn.y0; y < Zn.y1; y++) for (let x = 0; x < c.width; x++) { const i = 4 * (y * c.width + x); if (a[i + 3] < 100) continue;
+    /* near the face only cloth that hangs together with the shirt below (or the cap above) takes the new colour: a dark beard under the chin and dark brows are not cloth */
+    for (const a of [main, aa]) for (const Zn of zone) { const s0 = ch(...Zn.s), L0 = Zn.s[0] + Zn.s[1] + Zn.s[2], W = c.width, cap = Zn.y0 === 0, n = Zn.y1 - Zn.y0; let was = null;
+      for (let r = 0; r < n; r++) { const y = cap ? r : Zn.y1 - 1 - r, hit = new Uint8Array(W), joined = was && (cap ? y > 34 : Zn.y0 === 118 && y < 165); for (let x = 0; x < W; x++) { const i = 4 * (y * W + x); if (a[i + 3] < 100) continue;
         if (Zn.y0 === 118 && y >= D.hem + 4) { const d = C => Math.hypot(a[i] - C[0], a[i + 1] - C[1], a[i + 2] - C[2]); if (d(cs[1]) <= d(Zn.s) + 25) continue; }        // a low corner of the shirt hangs over the shorts
         const L = a[i] + a[i + 1] + a[i + 2], q2 = ch(a[i], a[i + 1], a[i + 2]), dS = Math.hypot(q2[0] - s0[0], q2[1] - s0[1], q2[2] - s0[2]) + Math.abs(L - L0) / 1800, dK = Math.hypot(q2[0] - skc[0], q2[1] - skc[1], q2[2] - skc[2]) + (L < 150 ? 0.12 : 0);
-        if (dS > dK) continue; const dl = (L - L0) / 3 * 0.75; for (let k = 0; k < 3; k++) a[i + k] = clamp(Zn.t[k] + dl, 0, 255); } }
+        if (dS <= dK) hit[x] = 1; }
+        if (joined) { const ok = x => hit[x] === 1 && (was[x - 1] || was[x] || was[x + 1]); for (let x = 0; x < W; x++) if (ok(x)) hit[x] = 2; for (let x = 1; x < W; x++) if (hit[x] === 1 && hit[x - 1] === 2) hit[x] = 2; for (let x = W - 2; x >= 0; x--) if (hit[x] === 1 && hit[x + 1] === 2) hit[x] = 2; for (let x = 0; x < W; x++) hit[x] = hit[x] === 2 ? 1 : 0; }
+        was = hit; for (let x = 0; x < W; x++) if (hit[x]) { const i = 4 * (y * W + x), dl = (a[i] + a[i + 1] + a[i + 2] - L0) / 3 * 0.75; for (let k = 0; k < 3; k++) a[i + k] = clamp(Zn.t[k] + dl, 0, 255); } } }
     if (P.outfit3d) [P.shirt, P.shorts].forEach((v, k) => { if (v) cs[k] = rgb(v).map(q => q * 255); });      // from here on the cloth has this court's colours
     /* the black outline of the collar and the shoulders would be a smudge from the side: it takes the shirt's colour */
     { const C0 = cs[0], CL = C0[0] + C0[1] + C0[2]; [D.f[1], D.f[0] + 4 + D.b[1]].forEach(cx => { for (let y = 124; y < 176; y++) for (let k = 28; k < 96; k++) for (const sd of [-1, 1]) { const i = 4 * (y * c.width + Math.round(cx) + sd * k), L = a[i] + a[i + 1] + a[i + 2]; if (a[i + 3] < 128 || L < Math.min(CL * 0.42, 130)) { for (let q = 0; q < 3; q++) a[i + q] = C0[q] * 0.82; a[i + 3] = 255; } } }); }
