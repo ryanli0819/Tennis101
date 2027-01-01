@@ -227,7 +227,7 @@
   /* where a bag lies on bench k: T of Body3D.bag. way: 1 or -1, which end points at the net; n: a second bag lies on the first */
   function bagOnBench(k, way = 1, n = 0) { const H = visHeight(PLAYERS[k]); return { o: { x: BENCH.x - 0.03 + 0.02 * n, y: BENCH.y[k] - 0.34 - 0.05 * n, z: 0.5 + 0.041 * H + n * 0.078 * H }, l: { x: 0.04 * way, y: way, z: 0 }, u: { x: 0, y: 0, z: 1 }, strap: 0.10 }; }
   function restingBag(items, k, way, bags) {
-    for (let n = 0; n < bags; n++) items.push(keep(actor(BENCH.y[k] - 0.4 - 0.01 * n, () => Body3D.bag(b, body3dCam(), "walkon-bag" + k + n, { side: (k ? C.bagOpp : C.bag).bag === "right" ? "R" : "L", ...bagLook(k) }, bagOnBench(k, way, n), visHeight(PLAYERS[k]), body3dLight())), "bag" + k + n, k + n));
+    for (let n = 0; n < bags; n++) items.push(keep(actor(BENCH.y[k] - 0.4 - 0.01 * n, () => Body3D.bag(b, body3dCam(), "walkon-bag" + k + n, { side: ((k ? C.bagOpp : C.bag).bag === "right") === !n ? "R" : "L", low: !!n, model: Body3D.modelOf(P3D(PLAYERS[k])), ...bagLook(k) }, bagOnBench(k, way, n), visHeight(PLAYERS[k]), body3dLight())), "bag" + k + n, k + n));
   }
   /* the rest of the match's courtside: ball kids, line judges, cameramen, flowers (all but the benches and the chair, which the scene puts there itself) */
   function courtside(items) { const v = C.v.umpire; items.push(...[...Venue.items(venueEnv(1 / AS), true), ...Officials.items({ b, proj, q, AS, cam: body3dCam, light: body3dLight, ballX: 0, ballY: 0, kit: { shirt: v.shirt, trousers: v.trousers, wall: SCENE().wall } }, true)].map((o, n) => keep(o, "side" + n, n))); }

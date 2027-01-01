@@ -19,8 +19,8 @@
   const GRAB = 0.62, OFF = 0.88, SIDE = 1.12, FRONT = 1.36, DOWN = 1.76;
   function bagMove(u, p, a, H, free, bagSide, K, n) {
     const at = (r, f, z) => K.from(p, a, r * H, f * H, z * H), dir = (r, f, z) => { const o = K.from({ x: 0, y: 0 }, a, r, f, z); return unit(o); }, end = K.bagOnBench(0, -free, n), up = n * 0.08;
-    const o = through([[OFF, at(0, -0.14, 0.66)], [SIDE, at(free * 0.21, 0.05, 0.505 + up)], [FRONT, at(free * 0.10, 0.27, 0.43 + up)], [DOWN, end.o]], u);
-    const l = unit(through([[OFF, dir(bagSide * 0.66, 0, 0.75)], [SIDE, dir(free * -0.25, -0.75, 0.42)], [FRONT, dir(free, -0.25, 0.10)], [DOWN, end.l]], u)), v = unit(through([[OFF, dir(0, 1, 0)], [SIDE, dir(-free * 0.15, 0.35, 0.93)], [FRONT, dir(0, -0.05, 1)], [DOWN, end.u]], u));
+    const o = through([[OFF, at(bagSide * -0.01, -0.15, 0.70)], [SIDE, at(free * 0.21, 0.05, 0.505 + up)], [FRONT, at(free * 0.10, 0.27, 0.43 + up)], [DOWN, end.o]], u);
+    const l = unit(through([[OFF, dir(bagSide * 0.48, 0, 0.88)], [SIDE, dir(free * -0.25, -0.75, 0.42)], [FRONT, dir(free, -0.25, 0.10)], [DOWN, end.l]], u)), v = unit(through([[OFF, dir(0, 1, 0)], [SIDE, dir(-free * 0.15, 0.35, 0.93)], [FRONT, dir(0, -0.05, 1)], [DOWN, end.u]], u));
     return { o, l, u: v, w: K.ramp(u, OFF - 0.06, 0.20), strap: 1 - 0.9 * K.ramp(u, DOWN + 0.02, 0.26) };
   }
   /* THE LAST STEPS AND THE BAG */
