@@ -7,8 +7,8 @@
   const SEEN = "tennis101.howto.seen";
   const CARDS = [
     { title: "Move", keys: [["W"], ["A", "S", "D"]], say: "Run to the ball. Get close and you hit it.", how: "Drag your thumb to run. Get close and you hit it.", g: "drag" },
-    { title: "Aim", keys: [["←", "↑", "→"]], say: "Pick where your shot goes before you hit.", how: "Flick up-left, up or up-right.", g: "aim" },
-    { title: "Slice", keys: [["E"]], say: "Hold it as you hit. The ball stays slow and low.", how: "Flick sideways. Your next ball is slow and low.", g: "side" },
+    { title: "Aim", keys: [["←", "↑", "→"]], say: "Pick a side before you hit. Or click Left or Right.", how: "Tap Left or Right before you hit.", pad: ["LEFT", "RIGHT"] },
+    { title: "Slice", keys: [["E"]], say: "Hold it as you hit, or click Slice. The ball stays slow and low.", how: "Tap Slice. Your next ball is slow and low.", pad: ["SLICE"] },
     { title: "Slide", keys: [["SPACE"]], say: "Running for a wide ball? Slide to reach it.", how: "Running wide? Flick down to reach the ball.", g: "down" },
     { title: "Hop", keys: [["SHIFT"]], say: "Press just as your rival hits. Your next step is faster.", how: "Tap with your other thumb just as your rival hits. Your next step is faster.", g: "tap" },
     { title: "Dash", keys: [["Q"]], say: "A short burst of speed. It costs energy.", how: "Throw your moving thumb far and hold it there. It costs energy.", g: "fling" },
@@ -27,7 +27,8 @@
   function draw() {
     const c = CARDS[cur.i], T = cur.touch, box = cur.box; box.replaceChildren(); cur.at = performance.now();
     const pic = el("div", "howto-pic"); pic.setAttribute("aria-hidden", "true");
-    if (T) { const pad = el("div", "howto-pad g-" + c.g); pad.append(el("i"), el("i"), el("i")); pic.append(pad); }
+    if (T && c.pad) { const hp = el("div", "howto-hp"); for (const k of ["SLICE", "LEFT", "RIGHT"]) hp.append(el("span", c.pad.includes(k) ? "on" : "", k)); pic.append(hp); }
+    else if (T) { const pad = el("div", "howto-pad g-" + c.g); pad.append(el("i"), el("i"), el("i")); pic.append(pad); }
     else for (const row of c.keys) { const r = el("div", "howto-keys"); for (const k of row) { const b = el("kbd", k.length > 1 ? "wide" : "", k); b.dataset.k = k; r.append(b); } pic.append(r); }
     const h = el("h2", "", c.title), p = el("p", "", T ? c.how : c.say);
     const dots = el("div", "howto-dots"); dots.setAttribute("aria-label", `${cur.i + 1} of ${CARDS.length}`); CARDS.forEach((_, k) => dots.append(el("i", k === cur.i ? "on" : "")));
