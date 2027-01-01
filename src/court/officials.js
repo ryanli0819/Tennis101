@@ -16,14 +16,17 @@
   const SKIN = ["#e1b48b", "#8a5a3c", "#f0c9a2", "#c99a72", "#5a3a2a", "#e8c09a"], HAIR = ["#3a2a20", "#1b1b1f", "#8a8a8a", "#5a4232", "#1b1b1f", "#b08a52"];
   const dark = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * (1 + k)))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
 
+  /* index.html's own clock (the walk-in's and the match's run on without a jump; with reduced motion nobody fidgets) and the venue's day or night */
+  const clock = () => (REDUCED() ? 0 : gameT), today = () => { const v = root.WalkOnData && WalkOnData.VENUES[cfg.venue]; return v ? (SCENE().lights && v.night) || v.day || v.night : null; };
   function figure(E, x, y, k, pose) {                       // pose: { lift, sit, arm: -1 | 0 | 1 (screen side), safe, look: -1..1; h size, legs / shirt / hat colours, bare legs, kneel, run (stride phase), back (hands behind) }
     const { b, proj, q, AS, kit } = E, p = proj(x, y, pose.lift || 0), s = p.s * (pose.h || 1); if (p.s < 0.5) return;
     if (E.cam && root.Body3D && Body3D.on) {                  // a real 3D person (src/body/body3d.js); below: the flat figure, without WebGL
-      const legs3 = pose.legs || (pose.sit ? kit.trousers : "#d3ccb8"), bx = E.ballX || 0, by = E.ballY || 0;
+      /* who he is: one of People.CAST (src/body/people.js), the same person as in the walk-in, in this venue's clothes */
+      const who = pose.who || (/^kid\d$/.test(pose.slot || "") ? pose.slot : pose.sit ? "umpire" : "judge" + k), kit3 = root.People && People.outfit(who, cfg.venue, today()), bx = E.ballX || 0, by = E.ballY || 0;
       const dir = pose.dir != null ? pose.dir : pose.sit ? Math.PI / 2 + 0.25 : Math.atan2(-(x * 0.35 - x), Math.abs(y) < 13 && Math.abs(x) > 6.5 ? y * 0.9 - y : -y);
-      const o = { H: 1.78 * (pose.h || 1), dir, sit: !!pose.sit, lift: pose.lift || 0, kneel: pose.kneelK || 0, pick: pose.pickK || 0, run: pose.run, gait: pose.gait, armX: pose.arm || 0, safe: !!pose.safe, back: !!pose.back, t: 0 };
-      if (Body3D.person(b, E.cam(), x, y, pose.slot || "o" + k + "|" + x + "|" + y, o, { shirt: pose.shirt || kit.shirt, legs: legs3, skin: SKIN[k % SKIN.length], hair: HAIR[k % HAIR.length], hat: pose.hat || (pose.sit ? null : "#f2f2ef"), bare: !!pose.bare, shoe: pose.bare ? "#f0f0ee" : "#26262c" },
-        { look: { x: bx - x, y: by - y, z: 0 }, light: E.light && E.light() })) return;
+      const o = { H: root.People ? People.of(who).H : 1.78 * (pose.h || 1), dir, sit: !!pose.sit, lift: pose.lift || 0, kneel: pose.kneelK || 0, pick: pose.pickK || 0, run: pose.run, gait: pose.gait, armX: pose.arm || 0, act: pose.out ? { out: pose.out } : null, towel: !!pose.safe && !!pose.bare, hands: who.startsWith("camera") ? "camera" : null, safe: !!pose.safe && !pose.bare, back: !!pose.back, t: clock(), J: pose.J };
+      if (Body3D.person(b, E.cam(), x, y, pose.slot || "o" + k + "|" + x + "|" + y, o, kit3,
+        { look: pose.gaze || { x: bx - x, y: by - y, z: 0 }, light: E.light && E.light() })) return;
     }
     const R = (cx, z, w, h, c) => { b.fillStyle = c; b.fillRect(q(p.x + (cx - w / 2) * s), q(p.y - (z + h) * s), Math.max(1 / AS, q(w * s)), Math.max(1 / AS, q(h * s))); };
     const skin = SKIN[k % SKIN.length], hair = HAIR[k % HAIR.length], dz = pose.sit ? -0.42 : pose.kneel ? -0.4 : 0, legs = pose.legs || (pose.sit ? kit.trousers : "#d3ccb8"), shirt = pose.shirt || kit.shirt;   // line judges: light trousers and a white cap, so they read against the wall
@@ -44,23 +47,33 @@
     if (y > -2 && s > 14) { R(-0.05 + lk, 1.6 + dz, 0.03, 0.03, "#1a1410"); R(0.06 + lk, 1.6 + dz, 0.03, 0.03, "#1a1410"); }
   }
   function shadow(E, x, y, r) { const p = E.proj(x, y); E.b.fillStyle = "rgba(8,12,24,0.28)"; E.b.beginPath(); E.b.ellipse(p.x, p.y, r * p.s, r * p.s * 0.3, 0, 0, Math.PI * 2); E.b.fill(); }
-  function chair(E) {
-    const { b, proj, AS, kit } = E, { x, y, seat } = CHAIR, col = "#2a3040";
-    const box = (x0, x1, yy, z0, z1, c) => { const a = proj(x0, yy, z1), d = proj(x1, yy, z0); b.fillStyle = c; b.fillRect(a.x, a.y, Math.max(1 / AS, d.x - a.x), Math.max(1 / AS, d.y - a.y)); };
-    shadow(E, x, y, 0.6);
-    for (const dx of [-0.38, 0.38]) box(x + dx - 0.03, x + dx + 0.03, y + 0.3, 0, seat + 0.75, col);
-    box(x - 0.4, x + 0.4, y + 0.3, seat + 0.05, seat + 0.72, dark(col, 0.3));                                   // back rest
-    figure(E, x, y, 5, { lift: seat, sit: true, look: Math.max(-1, Math.min(1, ((E.ballX || 0) - x) / 6)) });
-    for (const dx of [-0.38, 0.38]) box(x + dx - 0.035, x + dx + 0.035, y - 0.3, 0, seat + 0.1, col);
-    for (let k = 1; k < 5; k++) box(x - 0.36, x + 0.36, y - 0.3, k * 0.28 - 0.02, k * 0.28 + 0.02, col);
-    box(x - 0.46, x + 0.46, y - 0.32, seat - 0.02, seat + 0.5, kit.wall); box(x - 0.46, x + 0.46, y - 0.32, seat + 0.44, seat + 0.5, dark(kit.wall, 0.5));
+  /* THE UMPIRE'S CHAIR: he sits high over the net post, looking along the net; a ladder up the side, a board under his feet, a low panel in the venue's colour
+     that hides his hips and not his body. person: who draws the umpire (the walk-in puts its own man in the same chair); without it, the match's. */
+  function chair(E, person) {
+    const { b, proj, kit } = E, { x, y, seat } = CHAIR, col = "#2a3040", cm = E.cam ? E.cam() : { x: 0, h: 5 };
+    const hex = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))); return "#" + [n >> 16, n >> 8 & 255, n & 255].map(v => f(v).toString(16).padStart(2, "0")).join(""); };
+    const quad = (p, c) => { b.fillStyle = c; b.beginPath(); p.forEach((v, k) => (k ? b.lineTo(v.x, v.y) : b.moveTo(v.x, v.y))); b.closePath(); b.fill(); };
+    const box = (x0, x1, y0, y1, z0, z1, c) => { x0 += x; x1 += x; y0 += y; y1 += y; const xs = x0 > cm.x ? x0 : x1 < cm.x ? x1 : null;           // a solid box as this camera sees it: side, top or underside, front
+      if (xs != null) quad([proj(xs, y0, z0), proj(xs, y1, z0), proj(xs, y1, z1), proj(xs, y0, z1)], hex(c, -0.24));
+      if (cm.h > z1) quad([proj(x0, y0, z1), proj(x1, y0, z1), proj(x1, y1, z1), proj(x0, y1, z1)], hex(c, 0.16)); else if (cm.h < z0) quad([proj(x0, y0, z0), proj(x1, y0, z0), proj(x1, y1, z0), proj(x0, y1, z0)], hex(c, -0.45));
+      quad([proj(x0, y0, z0), proj(x1, y0, z0), proj(x1, y0, z1), proj(x0, y0, z1)], c); };
+    shadow(E, x, y, 0.75);
+    for (const dx of [-0.42, 0.42]) box(dx - 0.03, dx + 0.03, 0.31, 0.37, 0, seat, col);                         // the far legs
+    box(-0.42, 0.42, 0.31, 0.35, 0.62, 0.66, col); box(-0.46, 0.44, 0.33, 0.36, seat - 0.30, seat + 0.14, hex(kit.wall, -0.3));
+    box(0.32, 0.38, -0.32, 0.32, seat, seat + 0.78, hex(col, 0.12));                                             // back rest
+    box(-0.36, 0.38, -0.33, 0.33, seat - 0.05, seat + 0.03, col);                                                 // seat
+    box(-0.80, -0.40, -0.30, 0.30, seat - 0.37, seat - 0.32, col); box(-0.80, -0.76, -0.30, -0.26, seat - 0.37, seat + 0.05, col);       // the board under his feet, on a bracket
+    if (person) person(); else figure(E, x, y, 5, { lift: seat, sit: true, look: Math.max(-1, Math.min(1, ((E.ballX || 0) - x) / 6)) });
+    for (const dx of [-0.42, 0.42]) box(dx - 0.035, dx + 0.035, -0.37, -0.31, 0, seat + 0.1, col);
+    for (let k = 1; k < 5; k++) box(-0.39, 0.39, -0.36, -0.32, k * 0.25 - 0.02, k * 0.25 + 0.02, col);             // the ladder
+    box(-0.46, 0.46, -0.40, -0.36, seat - 0.34, seat + 0.13, kit.wall); box(-0.47, 0.47, -0.41, -0.35, seat + 0.13, seat + 0.18, hex(kit.wall, 0.25));   // the panel, and the arm rest on it
   }
-  function items(E) {
+  function items(E, bare) {                                  // bare: without the umpire's chair
     const inFront = y => { const p = E.proj(0, y); return p.s > 0 && p.s < 400; }, sg = E.signal;
-    const out = [{ y: CHAIR.y, draw: () => chair(E) }];
+    const out = bare ? [] : [{ y: CHAIR.y, draw: () => chair(E) }];
     JUDGES.forEach((j, k) => { if (!inFront(j.y)) return;
       const on = sg && sg.id === j.id, side = j.x < 0 ? -1 : 1;
-      out.push({ y: j.y, draw: () => { shadow(E, j.x, j.y, 0.3); figure(E, j.x, j.y, k, { arm: on && sg.kind === "out" ? side : 0, safe: on && sg.kind === "safe", look: Math.max(-1, Math.min(1, ((E.ballX || 0) - j.x) / 5)) }); } }); });
+      out.push({ y: j.y, draw: () => { shadow(E, j.x, j.y, 0.3); figure(E, j.x, j.y, k, { arm: on && sg.kind === "out" ? side : 0, out: on && sg.kind === "out" ? (j.sx ? { x: j.sx, y: 0 } : { x: 0, y: j.sy }) : null, safe: on && sg.kind === "safe", look: Math.max(-1, Math.min(1, ((E.ballX || 0) - j.x) / 5)) }); } }); });
     return out;
   }
   function signalFor(rec) {
@@ -68,5 +81,5 @@
     const j = own.find(o => (o.sx == null || rec.line === "centre line" || o.sx === (Math.sign(x) || 1)) && (o.sy == null || o.sy === (Math.sign(y) || 1)));
     return j ? { id: j.id, kind: rec.calledIn ? "safe" : "out" } : null;
   }
-  root.Officials = { figure, CHAIR, JUDGES, items, signalFor };
+  root.Officials = { figure, chair, CHAIR, JUDGES, items, signalFor };
 })(typeof window !== "undefined" ? window : globalThis);

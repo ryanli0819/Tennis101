@@ -1,0 +1,972 @@
+{
+ "method": "Watched frame by frame inside the YouTube page (built-in browser, 1080p where offered), stepping 0.06 to 0.15 s, frames only drawn on a canvas in the page and looked at; nothing downloaded or committed. Cadence = heel strikes (toe up, widest split) timed over a known stretch of one shot. Times are seconds in the clip. Degrees are ESTIMATED by eye from the picture, about +-8 degrees. stepOverHeight is only given where the walk is near side-on. 'left' and 'right' are the player's own.",
+ "watchedOn": "2026-12-30",
+ "sources": [
+  {
+   "id": "s1",
+   "url": "https://www.youtube.com/watch?v=VDb1hkvZDc4",
+   "title": "Jannik Sinner vs. Carlos Alcaraz Walk-Out | 2025 US Open"
+  },
+  {
+   "id": "s2",
+   "url": "https://www.youtube.com/watch?v=K6_sgG4epZM",
+   "title": "Novak Djokovic vs. Carlos Alcaraz Walk-Out | 2025 US Open"
+  },
+  {
+   "id": "s3",
+   "url": "https://www.youtube.com/watch?v=nivHTD7X4XM",
+   "title": "Djokovic and Berrettini Walk Out to Night Session | 2021 US Open"
+  },
+  {
+   "id": "s4",
+   "url": "https://www.youtube.com/watch?v=RKVLh8HX4Bw",
+   "title": "Jannik Sinner and Carlos Alcaraz walk out ahead of the Wimbledon final 2025"
+  },
+  {
+   "id": "s6",
+   "url": "https://www.youtube.com/watch?v=Lg9uA1DSqxQ",
+   "title": "Rafael Nadal and Novak Djokovic enter Court Philippe-Chatrier (QF) | Roland Garros 2022"
+  },
+  {
+   "id": "s8",
+   "url": "https://www.youtube.com/watch?v=0OX88LRfe3k",
+   "title": "Roland Garros 2011, men's final. Roger Federer and Rafael Nadal entering the court."
+  },
+  {
+   "id": "s9",
+   "url": "https://www.youtube.com/watch?v=qm5kQDQu7hI",
+   "title": "Sinner v Zverev Walk-Out & Warm-Up | Final | Australian Open 2025"
+  },
+  {
+   "id": "s10",
+   "url": "https://www.youtube.com/watch?v=jkdheq_5J68",
+   "title": "Men's Singles Final Walk-On/Warm Up | Carlos Alcaraz v Novak Djokovic | Australian Open 2026"
+  },
+  {
+   "id": "g1",
+   "url": "https://www.youtube.com/watch?v=7wW0m-lTNRw",
+   "title": "Ben Shelton & Alexander Zverev Walk-Out | Final | 2026 US Open"
+  },
+  {
+   "id": "g2",
+   "url": "https://www.youtube.com/watch?v=FVhRVX-BDag",
+   "title": "Ben Shelton vs. Frances Tiafoe Walk-Out | 2026 US Open Semifinal"
+  },
+  {
+   "id": "g3",
+   "url": "https://www.youtube.com/watch?v=of35XQSdelo",
+   "title": "Sinner v Shelton Walk-Out & Warm-Up | Semifinal | Australian Open 2025"
+  },
+  {
+   "id": "g4",
+   "url": "https://www.youtube.com/watch?v=_TgCowEELW8",
+   "title": "Shelton & Djokovic Walk-Out | 2023 US Open Semifinal"
+  },
+  {
+   "id": "g5",
+   "url": "https://www.youtube.com/watch?v=LdNoIAIUqWQ",
+   "title": "Felix Auger-Aliassime & Alex de Minaur Pre-Match Interviews & Walk-Out | 2025 US Open"
+  },
+  {
+   "id": "g6",
+   "url": "https://www.youtube.com/watch?v=8dOkBik9Ivo",
+   "title": "Is this the coolest walk-out in tennis? Sinner and De Minaur's dramatic entrance (Rotterdam)"
+  },
+  {
+   "id": "g7",
+   "url": "https://www.youtube.com/watch?v=XJ1rAalgfRY",
+   "title": "Jannik Sinner vs. Taylor Fritz Walk-Out | 2024 US Open"
+  },
+  {
+   "id": "g8",
+   "url": "https://www.youtube.com/watch?v=E9DtsVTczgE",
+   "title": "Nick Kyrgios and Novak Djokovic Enter Centre Court | Wimbledon 2022"
+  },
+  {
+   "id": "g9",
+   "url": "https://www.youtube.com/watch?v=AACj6vurp6U",
+   "title": "Felix Auger-Aliassime and Daniil Medvedev Walk Out Onto Court (US Open 2021)"
+  },
+  {
+   "id": "g10",
+   "url": "https://www.youtube.com/watch?v=xF3uEIfqs-E",
+   "title": "Sinner v Medvedev | Final Walk-Out & Warm-Up | Australian Open 2024"
+  },
+  {
+   "id": "g11",
+   "url": "https://www.youtube.com/watch?v=ebloUkqAbmA",
+   "title": "Laver Cup 2026 team walk-outs (Team World and Team Europe)"
+  },
+  {
+   "id": "g12",
+   "url": "https://www.youtube.com/watch?v=d2i7nEN2zDM",
+   "title": "Federer and Nadal walk out, with Tiafoe and Sock | Laver Cup 2022"
+  },
+  {
+   "id": "g13",
+   "url": "https://www.youtube.com/watch?v=qQnqRCQsm-c",
+   "title": "Roger Federer walks onto Centre Court for first time at Wimbledon 2017"
+  },
+  {
+   "id": "g14",
+   "url": "https://www.youtube.com/watch?v=nXjThQ5OwpI",
+   "title": "Roger Federer and Novak Djokovic walk onto Centre Court for Wimbledon 2019 Final"
+  },
+  {
+   "id": "g15",
+   "url": "https://www.youtube.com/watch?v=cDgz2GqKHgA",
+   "title": "Tommy Paul vs Flavio Cobolli | Cincinnati 2026 quarter-final (between points)"
+  },
+  {
+   "id": "g16",
+   "url": "https://www.youtube.com/watch?v=78GBiw2D3xg",
+   "title": "Jiri Lehecka's maiden Masters 1000 final, best shots (between points)"
+  },
+  {
+   "id": "g17",
+   "url": "https://www.youtube.com/watch?v=aOf1SzFg26s",
+   "title": "Court level: Cobolli vs Fils | Cincinnati 2026 (between points)"
+  },
+  {
+   "id": "g18",
+   "url": "https://www.youtube.com/watch?v=xoWjYt-1FDU",
+   "title": "Alejandro Davidovich Fokina vs Rafael Jodar | Shanghai 2026 final (between points)"
+  }
+ ],
+ "general": [
+  {
+   "what": "The heel lands first: toes up about 15 to 20 degrees, front knee nearly straight (5 to 15 degrees bent). The foot is flat about 0.1 s later. The foot never lands flat or toes first in a walk.",
+   "seen": [
+    "s1 2:32-2:34",
+    "s2 2:41-2:43",
+    "g5 1:59-2:01",
+    "g18 2:15-2:16"
+   ]
+  },
+  {
+   "what": "The rear heel lifts early. When the front heel lands, the rear foot already stands on its toes with the rear knee bent about 35 to 45 degrees; both feet are down for only about 0.10 to 0.15 s. The rear shin then folds up behind, and the swing foot passes close to the ground.",
+   "seen": [
+    "s4 3:40-3:42",
+    "s6 0:46-0:49",
+    "g15 2:18-2:20",
+    "s9 2:03-2:08 (slow motion, pose only)"
+   ]
+  },
+  {
+   "what": "Feet land almost on one line under the body (seen from the front they nearly cross) and the knees point straight ahead, toes 5 to 12 degrees out. No one is knock-kneed, no legs in an X, no wide stance.",
+   "seen": [
+    "g17 0:05-0:09",
+    "s1 1:58-2:01",
+    "g3 0:14-0:17"
+   ]
+  },
+  {
+   "what": "The hips go over the standing leg: the pelvis shifts a few centimetres to that side and drops a little on the swing side, while the shoulders turn the other way. The head stays the quietest part. (Sizes are estimates, too small to measure on these clips.)",
+   "seen": [
+    "g17 0:05-0:09",
+    "g1 0:42-0:46",
+    "g3 0:14-0:17"
+   ]
+  },
+  {
+   "what": "With a bag only the free arm swings, 8 to 20 degrees, from the shoulder with a soft elbow. Without a bag both arms swing far more, about 25 to 40 degrees each way, and the hand comes up to belly height in front with the elbow bending, but straightens on the way back.",
+   "seen": [
+    "s4 3:38-3:42",
+    "g11 4:36-4:37",
+    "g11 1:22-1:23",
+    "g12 0:00-0:01"
+   ]
+  },
+  {
+   "what": "The arms lag: the hand reaches its front end a moment (about 0.05 to 0.1 s, estimate) after the opposite heel has landed, and the bag, tote and strap ends swing later still, behind the body.",
+   "seen": [
+    "g12 0:00-0:01",
+    "s4 3:38-3:42",
+    "g11 4:36-4:37"
+   ]
+  },
+  {
+   "what": "The first steps are slower: from standing, step times of 0.77, 0.66, 0.55 and 0.52 s, so three steps to reach full pace, while the arms fall out of their pose during the first step. The last steps get shorter, and the turn and the bag drop begin while the feet still walk.",
+   "seen": [
+    "g7 0:05-0:08",
+    "s2 2:43-2:45",
+    "g5 1:53-1:54",
+    "g9 0:43-0:45"
+   ]
+  },
+  {
+   "what": "Hands and head are always busy, and not in time with the steps: zip, collar, cap, strap, strings, wiping the face, a look at the crowd or the ground. The feet do not change when the hand does something.",
+   "seen": [
+    "s1 1:58-2:03",
+    "s3 0:00-0:04",
+    "g2 0:32-0:36",
+    "g17 0:06-0:09"
+   ]
+  },
+  {
+   "what": "Waves happen on the move without breaking step: 1 to 3 s, with the hand that does not hold the bag or racket. The arm sweeps up from the hip out to the side, the palm opens near or above the head, then the arm falls across the chest.",
+   "seen": [
+    "s10 1:38-1:41",
+    "g14 1:44-1:45",
+    "g11 5:36-5:38",
+    "g11 6:04-6:05"
+   ]
+  },
+  {
+   "what": "Steps are not all equal: in one walk of one man the step time runs from 0.50 to 0.68 s. A little uneven timing (about 5 to 10 percent) looks real; the spread between men is small, 101 to 121 steps a minute.",
+   "seen": [
+    "s1 1:58-2:01"
+   ]
+  },
+  {
+   "what": "A racket in the hand hangs by the grip with the head down and a little ahead of the leg, the wrist loose, so it swings with the arm. Between steps they flip it up to the chest or take it by the throat in the other hand, so no hand keeps one hold for long.",
+   "seen": [
+    "g18 2:15-2:17",
+    "g18 5:02-5:04",
+    "g15 2:17-2:20",
+    "g17 0:05-0:10"
+   ]
+  },
+  {
+   "what": "Waiting players stroll at only about 69 steps a minute, feet hardly lifted, and turn on the spot.",
+   "seen": [
+    "g8 1:23-1:28"
+   ]
+  }
+ ],
+ "players": {
+  "sinner": {
+   "cadenceSpm": 106,
+   "steps": 13,
+   "stepOverHeight": 0.43,
+   "armSwing": {
+    "racketArmDeg": 8,
+    "freeArmDeg": 8,
+    "elbowDeg": 80
+   },
+   "armsOut": "close to the body, elbows bent, hands busy at the chest (strap, zip, collar)",
+   "carry": "bag",
+   "bag": "racket bag on the right shoulder (one strap), white tote on the left shoulder",
+   "trunk": "upright, long and quiet",
+   "leanDeg": 3,
+   "shoulderRoll": "still",
+   "head": "level, eyes ahead or on the ground a few metres on, cap low",
+   "toeOutDeg": 8,
+   "bounce": "normal",
+   "sway": "low",
+   "only": [
+    "fiddles with zip, collar and cap while he walks",
+    "slow long steps, front knee almost straight at the strike"
+   ],
+   "seen": [
+    "s1 1:58-2:03",
+    "s1 1:01-1:04",
+    "s1 2:56-2:59",
+    "s4 3:36-3:42",
+    "s9 0:36-0:42"
+   ],
+   "confidence": "clear",
+   "notSeen": [
+    "a free arm swing without bags"
+   ]
+  },
+  "alcaraz": {
+   "cadenceSpm": 113,
+   "steps": 14,
+   "stepOverHeight": null,
+   "armSwing": {
+    "racketArmDeg": 6,
+    "freeArmDeg": 12,
+    "elbowDeg": 12
+   },
+   "armsOut": "free arm hangs straight a little off the hip, the other hand holds the strap at the chest",
+   "carry": "bag",
+   "bag": "racket bag on the right shoulder, right hand on the strap; white tote on the left shoulder",
+   "trunk": "upright, chest open",
+   "leanDeg": 3,
+   "shoulderRoll": "some",
+   "head": "level, looks straight ahead, drops to the ground after the wave",
+   "toeOutDeg": 8,
+   "bounce": "normal",
+   "sway": "normal",
+   "only": [
+    "waves with the left hand held high for 2.6 s while walking, then lets it fall across the chest (s10 1:38-1:41)"
+   ],
+   "seen": [
+    "s1 2:33-2:35",
+    "s2 2:09-2:12",
+    "s4 3:36-3:41",
+    "s10 1:35-1:44"
+   ],
+   "confidence": "clear",
+   "notSeen": [
+    "stepOverHeight"
+   ]
+  },
+  "djokovic": {
+   "cadenceSpm": 113,
+   "steps": 15,
+   "stepOverHeight": null,
+   "armSwing": {
+    "racketArmDeg": 20,
+    "freeArmDeg": 6,
+    "elbowDeg": 20
+   },
+   "armsOut": "free (right) arm loose, a hand's width off the hip",
+   "carry": "bag",
+   "bag": "racket bag on one shoulder, that hand in a fist on the strap at the chest: left shoulder at the US Open 2021 and 2025, right shoulder at the Australian Open 2026",
+   "trunk": "upright",
+   "leanDeg": 4,
+   "shoulderRoll": "some",
+   "head": "down in the tunnel, up and round at the crowd once outside",
+   "toeOutDeg": 10,
+   "bounce": "normal",
+   "sway": "low",
+   "only": [
+    "waves with the left hand, arm out and up, open palm, for 2 s without breaking step (s10 1:47-1:49)",
+    "without a bag he walks to the baseline with the racket held level in front of the waist by both hands, then lets it hang behind the right leg (s10 3:57-4:03)"
+   ],
+   "seen": [
+    "s2 2:40-2:44",
+    "s3 0:00-0:04",
+    "s3 0:41-0:44",
+    "s10 1:45-1:51",
+    "s10 3:57-4:03"
+   ],
+   "confidence": "clear",
+   "notSeen": [
+    "stepOverHeight"
+   ]
+  },
+  "nadal": {
+   "cadenceSpm": 121,
+   "steps": 6,
+   "stepOverHeight": 0.47,
+   "armSwing": {
+    "racketArmDeg": 8,
+    "freeArmDeg": 12,
+    "elbowDeg": 25
+   },
+   "armsOut": "held a little away from the body by the two bags",
+   "carry": "hang",
+   "bag": "racket bag on the right shoulder, white tote on the left shoulder, and one racket already in the left hand, hanging by the handle with the head down",
+   "trunk": "leans forward, chest and head ahead of the hips",
+   "leanDeg": 9,
+   "shoulderRoll": "strong",
+   "head": "down, eyes on the ground ahead",
+   "toeOutDeg": 10,
+   "bounce": "high",
+   "sway": "normal",
+   "only": [
+    "walks fast with the trunk pushed forward, about 1.75 m/s (estimate)",
+    "small hops on the spot before he starts (s8 0:28)",
+    "without a bag the racket hangs from the left hand by the handle, head down and in front, while the right arm waves (g12 0:15-0:16)"
+   ],
+   "seen": [
+    "s6 0:46-0:49",
+    "s8 0:28-0:42",
+    "g12 0:13-0:16",
+    "g12 0:29-0:32"
+   ],
+   "confidence": "clear",
+   "notSeen": []
+  },
+  "zverev": {
+   "cadenceSpm": 107,
+   "steps": 6,
+   "stepOverHeight": null,
+   "armSwing": {
+    "racketArmDeg": 15,
+    "freeArmDeg": 8,
+    "elbowDeg": 30
+   },
+   "armsOut": "wide: both arms held about 20 degrees off the body, hands open beside the thighs",
+   "carry": "bag",
+   "bag": "black racket bag on the left shoulder, a second bag strap on the right",
+   "trunk": "upright, chest out, shoulders wide",
+   "leanDeg": 0,
+   "shoulderRoll": "some",
+   "head": "level, up at the crowd on court; down with a frown in the tunnel",
+   "toeOutDeg": 12,
+   "bounce": "low",
+   "sway": "normal",
+   "only": [
+    "waves with the left hand high, elbow bent, while still walking",
+    "both arms carried wide like a man with full pockets"
+   ],
+   "seen": [
+    "s9 1:14-1:18",
+    "g1 0:42-0:46"
+   ],
+   "confidence": "partial",
+   "notSeen": [
+    "stepOverHeight"
+   ]
+  },
+  "shelton": {
+   "cadenceSpm": 112,
+   "steps": 7,
+   "stepOverHeight": null,
+   "armSwing": {
+    "racketArmDeg": 15,
+    "freeArmDeg": 6,
+    "elbowDeg": 35
+   },
+   "armsOut": "a little off the body",
+   "carry": "bag",
+   "bag": "racket bag worn as a backpack on both straps, plus a duffel hanging in front from the right shoulder, right hand on its strap",
+   "trunk": "loose, slightly bent forward at the neck",
+   "leanDeg": 5,
+   "shoulderRoll": "strong",
+   "head": "down, looks up from under the hood or hair",
+   "toeOutDeg": 6,
+   "bounce": "normal",
+   "sway": "normal",
+   "only": [
+    "big headphones and hood up in the tunnel",
+    "keeps handling things while walking: bag, headphones, hair",
+    "feet land almost on one line"
+   ],
+   "seen": [
+    "g3 0:14-0:17",
+    "g2 0:32-0:34",
+    "g4 0:03-0:06"
+   ],
+   "confidence": "clear",
+   "notSeen": [
+    "stepOverHeight",
+    "a free arm swing without bags"
+   ]
+  },
+  "de-minaur": {
+   "cadenceSpm": 110,
+   "steps": 5,
+   "stepOverHeight": null,
+   "armSwing": {
+    "racketArmDeg": 12,
+    "freeArmDeg": 12,
+    "elbowDeg": 25
+   },
+   "armsOut": "both arms hang clear of the body, about 15 degrees, hands open",
+   "carry": "bag",
+   "bag": "blue bag on the right shoulder, black bag on the left, both hands free",
+   "trunk": "upright, light",
+   "leanDeg": 4,
+   "shoulderRoll": "some",
+   "head": "down under the cap, watches the ground two or three steps ahead",
+   "toeOutDeg": 8,
+   "bounce": "normal",
+   "sway": "low",
+   "only": [
+    "waves with the left hand, arm bent, for about 1.5 s (g5 2:03-2:05), with the right when the left holds a child's hand (g6 0:42-0:45)"
+   ],
+   "seen": [
+    "g5 1:59-2:10",
+    "g6 0:42-0:50"
+   ],
+   "confidence": "clear",
+   "notSeen": [
+    "stepOverHeight"
+   ]
+  },
+  "auger-aliassime": {
+   "cadenceSpm": 111,
+   "steps": 4,
+   "stepOverHeight": null,
+   "armSwing": {
+    "racketArmDeg": null,
+    "freeArmDeg": null,
+    "elbowDeg": null
+   },
+   "armsOut": "held in by the bags",
+   "carry": "bag",
+   "bag": "big racket bag hanging level at the left hip, small backpack on the back",
+   "trunk": "very upright, long neck, chest up",
+   "leanDeg": 2,
+   "shoulderRoll": "still",
+   "head": "up, turns to look at the stands",
+   "toeOutDeg": null,
+   "bounce": "low",
+   "sway": "low",
+   "only": [
+    "waves with the left hand high for 2 s (g9 0:18-0:20)"
+   ],
+   "seen": [
+    "g5 1:50-1:54",
+    "g9 0:17-0:24"
+   ],
+   "confidence": "partial",
+   "notSeen": [
+    "stepOverHeight",
+    "arm swing",
+    "toe out"
+   ]
+  },
+  "fritz": {
+   "cadenceSpm": 111,
+   "steps": 6,
+   "stepOverHeight": null,
+   "armSwing": {
+    "racketArmDeg": 10,
+    "freeArmDeg": 22,
+    "elbowDeg": 15
+   },
+   "armsOut": "free (left) arm long and nearly straight, swings beside the thigh with a clear gap to the body",
+   "carry": "bag",
+   "bag": "racket bag on the left shoulder; a white pouch and strings in the right hand held at the chest",
+   "trunk": "upright, chest out, chin up",
+   "leanDeg": 0,
+   "shoulderRoll": "some",
+   "head": "up, looks over the camera, later down",
+   "toeOutDeg": 12,
+   "bounce": "normal",
+   "sway": "normal",
+   "only": [
+    "headband",
+    "starts from standing with folded arms: first step takes 0.8 s, second 0.65 s, then a steady 0.54 s"
+   ],
+   "seen": [
+    "g7 0:05-0:10",
+    "g7 0:12-0:18"
+   ],
+   "confidence": "clear",
+   "notSeen": [
+    "stepOverHeight"
+   ]
+  },
+  "kyrgios": {
+   "cadenceSpm": 117,
+   "steps": 4,
+   "stepOverHeight": null,
+   "armSwing": {
+    "racketArmDeg": 15,
+    "freeArmDeg": 4,
+    "elbowDeg": 70
+   },
+   "armsOut": "elbows out, hands on the straps",
+   "carry": "bag",
+   "bag": "racket bag as a backpack on both straps, one or both hands holding the straps at the chest",
+   "trunk": "shoulders rounded forward, slouched",
+   "leanDeg": 7,
+   "shoulderRoll": "strong",
+   "head": "nods and looks about, chin down, cap backwards",
+   "toeOutDeg": 6,
+   "bounce": "normal",
+   "sway": "high",
+   "only": [
+    "paces up and down while he waits: only 69 steps a minute, feet hardly lifted, a pause in every step",
+    "wipes his nose, talks, looks at the pictures"
+   ],
+   "seen": [
+    "g8 0:05-0:21",
+    "g8 1:23-1:28",
+    "g8 1:48-1:54",
+    "g8 2:07-2:10"
+   ],
+   "confidence": "partial",
+   "notSeen": [
+    "stepOverHeight",
+    "feet in the fast corridor walk: cadence there is read from the arm swing"
+   ]
+  },
+  "medvedev": {
+   "cadenceSpm": 110,
+   "steps": 7,
+   "stepOverHeight": null,
+   "armSwing": {
+    "racketArmDeg": 6,
+    "freeArmDeg": 30,
+    "elbowDeg": 55
+   },
+   "armsOut": "free (left) arm swings well forward and across at belly height, hardly goes back",
+   "carry": "bag",
+   "bag": "racket bag on the back, a second bag hanging at the right hip with the right forearm resting on it",
+   "trunk": "loose and lanky, upper back a little rounded",
+   "leanDeg": 4,
+   "shoulderRoll": "some",
+   "head": "pushed slightly forward, looks down his path",
+   "toeOutDeg": 10,
+   "bounce": "low",
+   "sway": "normal",
+   "only": [
+    "lazy long stride with a hand that floats out in front",
+    "waves with the left hand, palm open, close to the head (g10 2:34)"
+   ],
+   "seen": [
+    "g9 0:39-0:45",
+    "g9 0:02-0:05",
+    "g10 0:00-0:02"
+   ],
+   "confidence": "clear",
+   "notSeen": [
+    "stepOverHeight"
+   ]
+  },
+  "mensik": {
+   "cadenceSpm": 108,
+   "steps": 6,
+   "stepOverHeight": null,
+   "armSwing": {
+    "racketArmDeg": 30,
+    "freeArmDeg": 30,
+    "elbowDeg": 35
+   },
+   "armsOut": "both arms swing freely, no bag; hands go forward to belly height and back past the hip",
+   "carry": null,
+   "bag": null,
+   "trunk": "upright, long and loose",
+   "leanDeg": 3,
+   "shoulderRoll": "some",
+   "head": "level, then down at the ground",
+   "toeOutDeg": null,
+   "bounce": "normal",
+   "sway": "normal",
+   "only": [
+    "cap worn backwards",
+    "short wave with the left hand at head height, elbow bent (g11 4:35)"
+   ],
+   "seen": [
+    "g11 4:33-4:37"
+   ],
+   "confidence": "partial",
+   "notSeen": [
+    "stepOverHeight",
+    "toe out",
+    "how he carries a racket or a bag"
+   ]
+  },
+  "nakashima": {
+   "cadenceSpm": 109,
+   "steps": 3,
+   "stepOverHeight": null,
+   "armSwing": {
+    "racketArmDeg": 28,
+    "freeArmDeg": 28,
+    "elbowDeg": 25
+   },
+   "armsOut": "arms swing freely, a little wide of the body, no bag",
+   "carry": null,
+   "bag": null,
+   "trunk": "upright, quiet",
+   "leanDeg": 2,
+   "shoulderRoll": "some",
+   "head": "level, looks straight ahead",
+   "toeOutDeg": null,
+   "bounce": "low",
+   "sway": "low",
+   "only": [
+    "waves with the left arm held out and up for about 1 s, then drops it"
+   ],
+   "seen": [
+    "g11 1:18-1:23"
+   ],
+   "confidence": "partial",
+   "notSeen": [
+    "stepOverHeight",
+    "toe out",
+    "how he carries a racket or a bag"
+   ]
+  },
+  "jodar": {
+   "cadenceSpm": 108,
+   "steps": 9,
+   "stepOverHeight": 0.42,
+   "armSwing": {
+    "racketArmDeg": 15,
+    "freeArmDeg": 25,
+    "elbowDeg": 45
+   },
+   "armsOut": "long arms, held a little away from the slim body",
+   "carry": "hang",
+   "bag": null,
+   "trunk": "upright, long, relaxed",
+   "leanDeg": 2,
+   "shoulderRoll": "some",
+   "head": "bowed, looks at the ground or his strings",
+   "toeOutDeg": 10,
+   "bounce": "normal",
+   "sway": "normal",
+   "only": [
+    "racket hangs from the right hand and points forward and down, ahead of the leg (g18 2:15-2:17, 3:47-3:49)",
+    "swings the racket up to his chest, then takes it by the throat in the left hand, grip pointing back, so the right hand is free (g18 5:02-5:04)",
+    "team walk-on: waves with the right hand high, then claps in front of his chest while still walking (g11 4:52-4:57)"
+   ],
+   "seen": [
+    "g18 0:48-0:49",
+    "g18 2:14-2:17",
+    "g18 3:47-3:49",
+    "g18 5:02-5:04",
+    "g11 4:52-4:57"
+   ],
+   "confidence": "clear",
+   "notSeen": [
+    "bag carry"
+   ]
+  },
+  "tiafoe": {
+   "cadenceSpm": 111,
+   "steps": 3,
+   "stepOverHeight": null,
+   "armSwing": {
+    "racketArmDeg": null,
+    "freeArmDeg": 38,
+    "elbowDeg": 20
+   },
+   "armsOut": "free (left) arm long, swings well forward and well behind the body",
+   "carry": "bag",
+   "bag": "racket bag on the left shoulder, left hand on its strap; the right arm hangs",
+   "trunk": "strong and upright, chest forward",
+   "leanDeg": 5,
+   "shoulderRoll": "strong",
+   "head": "bowed in the tunnel, then up at the crowd",
+   "toeOutDeg": 10,
+   "bounce": "normal",
+   "sway": "normal",
+   "only": [
+    "big headphones over a coloured headband in the tunnel, hands busy with them",
+    "waves with the left arm sweeping from low, out wide and up (g2 0:15-0:20, looks slowed down)"
+   ],
+   "seen": [
+    "g12 0:00-0:01",
+    "g2 0:00-0:07",
+    "g2 0:27-0:31"
+   ],
+   "confidence": "partial",
+   "notSeen": [
+    "stepOverHeight",
+    "racket arm swing",
+    "a racket in his hand while he walks"
+   ]
+  },
+  "tien": {
+   "cadenceSpm": null,
+   "steps": null,
+   "stepOverHeight": null,
+   "armSwing": {
+    "racketArmDeg": null,
+    "freeArmDeg": 15,
+    "elbowDeg": 30
+   },
+   "armsOut": "close to the body",
+   "carry": null,
+   "bag": null,
+   "trunk": "upright, relaxed",
+   "leanDeg": 2,
+   "shoulderRoll": "some",
+   "head": "down at the ground after the wave",
+   "toeOutDeg": null,
+   "bounce": "low",
+   "sway": "low",
+   "only": [
+    "small wave with the left hand beside his head for 1 s, forearm only, then the hand drops (g11 1:40-1:42)"
+   ],
+   "seen": [
+    "g11 1:37-1:42"
+   ],
+   "confidence": "glimpse",
+   "notSeen": [
+    "cadenceSpm",
+    "stepOverHeight",
+    "toe out",
+    "carry"
+   ]
+  },
+  "cobolli": {
+   "cadenceSpm": 103,
+   "steps": 11,
+   "stepOverHeight": null,
+   "armSwing": {
+    "racketArmDeg": 12,
+    "freeArmDeg": 12,
+    "elbowDeg": 30
+   },
+   "armsOut": "arms hang long and close",
+   "carry": "hang",
+   "bag": null,
+   "trunk": "upright, unhurried",
+   "leanDeg": 2,
+   "shoulderRoll": "some",
+   "head": "down or at his box",
+   "toeOutDeg": 12,
+   "bounce": "low",
+   "sway": "normal",
+   "only": [
+    "at the Laver Cup he does not walk on, he jogs with bent elbows, about 175 light steps a minute for 5 s (g11 5:12-5:17)",
+    "between points: racket first lies across the chest in both hands, then hangs head down from the right hand while the left hand wipes brow, cheek and shoulder for about 2 s, step unchanged (g17 0:06-0:09)",
+    "seen from the front his feet land on one line, almost crossing, knees straight ahead (g17 0:05-0:09)"
+   ],
+   "seen": [
+    "g15 1:34-1:37",
+    "g17 0:05-0:10",
+    "g11 5:12-5:18"
+   ],
+   "confidence": "clear",
+   "notSeen": [
+    "stepOverHeight",
+    "bag carry"
+   ]
+  },
+  "federer": {
+   "cadenceSpm": 118,
+   "steps": 4,
+   "stepOverHeight": null,
+   "armSwing": {
+    "racketArmDeg": 4,
+    "freeArmDeg": 4,
+    "elbowDeg": 100
+   },
+   "armsOut": "close to the body; without bags (g14) both arms hang long and swing only a little",
+   "carry": "bag",
+   "bag": "big racket bag as a backpack on both straps with both hands up at the straps, a white cloth bag over the left forearm; in 2011 one strap on the left shoulder; in the 2019 final ball kids carry his bags",
+   "trunk": "very upright and quiet",
+   "leanDeg": 2,
+   "shoulderRoll": "still",
+   "head": "level and still, eyes ahead",
+   "toeOutDeg": 10,
+   "bounce": "low",
+   "sway": "low",
+   "only": [
+    "white headband",
+    "wave: the right hand sweeps up from the hip out to the side, open palm at head height, without breaking step (g14 1:44-1:45)"
+   ],
+   "seen": [
+    "g13 0:07-0:11",
+    "g14 1:42-1:45",
+    "g14 1:51-1:53",
+    "s8 0:08-0:20"
+   ],
+   "confidence": "clear",
+   "notSeen": [
+    "stepOverHeight",
+    "racket in the hand while he walks"
+   ]
+  },
+  "paul": {
+   "cadenceSpm": 115,
+   "steps": 4,
+   "stepOverHeight": 0.42,
+   "armSwing": {
+    "racketArmDeg": 15,
+    "freeArmDeg": 30,
+    "elbowDeg": 45
+   },
+   "armsOut": "free (left) arm swings loosely from the shoulder, hand up to belly height in front",
+   "carry": "hang",
+   "bag": null,
+   "trunk": "upright, loose, relaxed",
+   "leanDeg": 3,
+   "shoulderRoll": "some",
+   "head": "down, cap low, looks at the ground ahead",
+   "toeOutDeg": 8,
+   "bounce": "normal",
+   "sway": "normal",
+   "only": [
+    "racket hangs from the right hand with the head down, then he flips it up in front of the chest and carries it there upright for 4 or 5 steps (g15 2:19-2:20)"
+   ],
+   "seen": [
+    "g15 2:17-2:20"
+   ],
+   "confidence": "clear",
+   "notSeen": [
+    "bag carry and walk-on"
+   ]
+  },
+  "lehecka": {
+   "cadenceSpm": 101,
+   "steps": 4,
+   "stepOverHeight": 0.4,
+   "armSwing": {
+    "racketArmDeg": 5,
+    "freeArmDeg": 5,
+    "elbowDeg": 80
+   },
+   "armsOut": "elbows bent at the sides, both hands in front of the waist",
+   "carry": "front",
+   "bag": null,
+   "trunk": "upright, solid",
+   "leanDeg": 4,
+   "shoulderRoll": "still",
+   "head": "bowed, looks at his strings",
+   "toeOutDeg": 10,
+   "bounce": "low",
+   "sway": "low",
+   "only": [
+    "racket level in front of the waist, right hand on the grip, left fingers on the strings; he picks at them as he walks, so neither arm swings"
+   ],
+   "seen": [
+    "g16 0:10-0:12",
+    "g16 3:06-3:07"
+   ],
+   "confidence": "clear",
+   "notSeen": [
+    "bag carry and walk-on"
+   ]
+  },
+  "fils": {
+   "cadenceSpm": 107,
+   "steps": 5,
+   "stepOverHeight": null,
+   "armSwing": {
+    "racketArmDeg": 10,
+    "freeArmDeg": 15,
+    "elbowDeg": 25
+   },
+   "armsOut": "wide shoulders, arms hang with a clear gap to the body",
+   "carry": "hang",
+   "bag": null,
+   "trunk": "upright, chest open, strong",
+   "leanDeg": 2,
+   "shoulderRoll": "strong",
+   "head": "level, eyes on the ball kid or the ground",
+   "toeOutDeg": 10,
+   "bounce": "normal",
+   "sway": "high",
+   "only": [
+    "racket hangs straight down from the right hand, head near the shin; the free hand catches a ball and tucks it away without stopping"
+   ],
+   "seen": [
+    "g17 0:42-0:46"
+   ],
+   "confidence": "partial",
+   "notSeen": [
+    "stepOverHeight (he walks at the camera)",
+    "bag carry and walk-on"
+   ]
+  },
+  "davidovich-fokina": {
+   "cadenceSpm": 115,
+   "steps": 3,
+   "stepOverHeight": null,
+   "armSwing": {
+    "racketArmDeg": 15,
+    "freeArmDeg": 20,
+    "elbowDeg": 40
+   },
+   "armsOut": "arms wide of the body, restless",
+   "carry": "hang",
+   "bag": null,
+   "trunk": "upright, chest forward",
+   "leanDeg": 3,
+   "shoulderRoll": "strong",
+   "head": "up, looks about, talks",
+   "toeOutDeg": 12,
+   "bounce": "high",
+   "sway": "high",
+   "only": [
+    "changes how he holds the racket every few steps: upright beside the shoulder with the head up (g18 4:45-4:46), out to the side (g18 5:31), hanging forward and down (g18 5:20)",
+    "wipes his face with the free hand and plays with a ball while he walks (g18 5:19-5:21)",
+    "headband, sweatband high on the forearm"
+   ],
+   "seen": [
+    "g18 4:45-4:47",
+    "g18 5:19-5:21",
+    "g18 5:31-5:32"
+   ],
+   "confidence": "partial",
+   "notSeen": [
+    "stepOverHeight",
+    "bag carry and walk-on"
+   ]
+  }
+ }
+}
